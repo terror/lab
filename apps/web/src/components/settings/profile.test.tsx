@@ -1,5 +1,11 @@
 import { Toaster } from '@/components/ui/sonner';
-import { renderWithQuery, sent, sentPaths, stubFetch } from '@/test/helpers';
+import {
+  renderWithQuery,
+  renderWithRouter,
+  sent,
+  sentPaths,
+  stubFetch,
+} from '@/test/helpers';
 import { assert, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -126,7 +132,7 @@ test('the admin cannot leave or delete their account', async () => {
 test('advanced settings save to the account', async () => {
   const fetch = respond(false);
 
-  const { screen } = await renderWithQuery(<Profile />);
+  const { screen } = await renderWithRouter(() => <Profile />);
 
   await screen.getByRole('button', { name: 'Queue' }).click();
 
@@ -145,7 +151,7 @@ test('advanced settings save to the account', async () => {
 test('changing your name saves it', async () => {
   const fetch = respond(false);
 
-  const { screen } = await renderWithQuery(<Profile />);
+  const { screen } = await renderWithRouter(() => <Profile />);
 
   const field = screen.getByRole('textbox', { name: 'Name' });
   const save = screen.getByRole('button', { name: 'Save' });
@@ -167,7 +173,7 @@ test('changing your name saves it', async () => {
 test('removing the profile picture asks first', async () => {
   const fetch = respond(false);
 
-  const { screen } = await renderWithQuery(<Profile />);
+  const { screen } = await renderWithRouter(() => <Profile />);
 
   await screen.getByRole('button', { name: 'Edit profile picture' }).click();
   await screen.getByRole('menuitem', { name: 'Remove picture' }).click();
@@ -186,7 +192,7 @@ test('the picture menu opens by keyboard and shows an upload in progress', async
   const fetch = respond(false, { picture: picture.promise });
   const choose = vi.spyOn(HTMLInputElement.prototype, 'click');
 
-  const { screen } = await renderWithQuery(<Profile />);
+  const { screen } = await renderWithRouter(() => <Profile />);
 
   const edit = screen.getByRole('button', { name: 'Edit profile picture' });
 
@@ -234,7 +240,7 @@ test('the picture menu opens by keyboard and shows an upload in progress', async
 test('instructions offer Save once edited and say when they are saved', async () => {
   respond(false);
 
-  const { screen } = await renderWithQuery(<Profile />);
+  const { screen } = await renderWithRouter(() => <Profile />);
 
   const field = screen.getByRole('textbox', { name: 'Instructions' });
   const save = screen.getByRole('button', { name: 'Save' });
@@ -264,7 +270,7 @@ test('instructions typed during a save stay unsaved', async () => {
 
   respond(false, { memory: memory.promise });
 
-  const { client, screen } = await renderWithQuery(<Profile />);
+  const { client, screen } = await renderWithRouter(() => <Profile />);
 
   const field = screen.getByRole('textbox', { name: 'Instructions' });
   const save = screen.getByRole('button', { name: 'Save' });
@@ -299,7 +305,7 @@ test('a half-finished instruction draft gives way to a newer saved version', asy
     });
   });
 
-  const first = await renderWithQuery(<Profile />);
+  const first = await renderWithRouter(() => <Profile />);
   const field = first.screen.getByRole('textbox', { name: 'Instructions' });
 
   await field.fill('bar');
@@ -307,7 +313,7 @@ test('a half-finished instruction draft gives way to a newer saved version', asy
 
   instructions = 'baz';
 
-  const second = await renderWithQuery(<Profile />);
+  const second = await renderWithRouter(() => <Profile />);
 
   await expect
     .element(second.screen.getByRole('textbox', { name: 'Instructions' }))
@@ -319,12 +325,12 @@ test('a picture that fails to upload says so', async () => {
     picture: Promise.resolve(Response.json({ error: 'baz' }, { status: 400 })),
   });
 
-  const { screen } = await renderWithQuery(
+  const { screen } = await renderWithRouter(() => (
     <>
       <Profile />
       <Toaster />
     </>
-  );
+  ));
 
   await screen
     .getByLabelText('Upload picture')

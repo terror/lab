@@ -41,7 +41,10 @@ function setBudget(limit: number | null) {
 }
 
 export function useBudgetSave() {
-  return useRefreshMutation(setBudget, { set: budgetQueryOptions.queryKey });
+  return useRefreshMutation(setBudget, {
+    fields: { limit: [400] },
+    set: budgetQueryOptions.queryKey,
+  });
 }
 
 export function useRemoveBudget() {

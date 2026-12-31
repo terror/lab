@@ -74,19 +74,13 @@ export async function purgeChat(ownerId: string, id: ConversationId) {
     await lockOwner(tx, ownerId);
     await lockChats(tx, segments);
 
-    const [chat] = await tx
-      .select({ workspaceId: table.workspaceId })
-      .from(table)
-      .where(deleted);
+    const [chat] = await tx.select({ id: table.id }).from(table).where(deleted);
 
     if (!chat) {
       return undefined;
     }
 
-    await tx
-      .insert(deletion)
-      .values({ id, ownerId, workspaceId: chat.workspaceId })
-      .onConflictDoNothing();
+    await tx.insert(deletion).values({ id, ownerId }).onConflictDoNothing();
 
     return removeChat(tx, id);
   });

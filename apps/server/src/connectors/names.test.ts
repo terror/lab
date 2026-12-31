@@ -6,7 +6,6 @@ import { call } from '../../test/client';
 import { clearConnectors, mcp } from '../../test/connectors';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { refreshConnector } from './connections';
 
 afterEach(clearConnectors);
@@ -20,7 +19,7 @@ test('connectors whose names look alike as tool names stay apart', async () => {
 
   const [oldest] = await db
     .insert(schema.connector)
-    .values({ name: '日本', ownerId, url, workspaceId: FIRST_WORKSPACE })
+    .values({ name: '日本', ownerId, url })
     .returning();
 
   await refreshConnector(oldest!);

@@ -13,9 +13,8 @@ test('the api is described with openapi', async () => {
   expect({
     anonymous: anonymous.status,
     memory:
-      body.paths['/api/w/{workspace}/memory'].post.requestBody.content[
-        'application/json'
-      ].schema,
+      body.paths['/api/memory'].post.requestBody.content['application/json']
+        .schema,
     tags: body.tags.map(({ name }: { name: string }) => name),
     title: body.info.title,
   }).toEqual({
@@ -27,13 +26,23 @@ test('the api is described with openapi', async () => {
           maximum: Number.MAX_SAFE_INTEGER,
           type: 'integer',
         },
-        details: { maxLength: 10_000, type: 'string' },
+        details: {
+          description:
+            'Longer notes behind the fact, such as steps, lists, or background. You only see them when you call memory_read.',
+          maxLength: 10_000,
+          type: 'string',
+        },
         projectId: {
           exclusiveMinimum: 0,
           maximum: Number.MAX_SAFE_INTEGER,
           type: 'integer',
         },
-        text: { maxLength: 500, minLength: 1, type: 'string' },
+        text: {
+          description: 'The fact to remember, as one short sentence.',
+          maxLength: 500,
+          minLength: 1,
+          type: 'string',
+        },
       },
       required: ['text'],
       type: 'object',
@@ -46,7 +55,6 @@ test('the api is described with openapi', async () => {
       'Conversations',
       'Dictation',
       'Documents',
-      'Find',
       'Health',
       'Library',
       'Mcp',
@@ -69,7 +77,6 @@ test('the api is described with openapi', async () => {
       'Usage',
       'Version',
       'Workspace',
-      'Workspaces',
     ],
     title: 'Lab API',
   });

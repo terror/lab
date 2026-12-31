@@ -1,48 +1,23 @@
 import { userDocs } from '@lab/harness';
-import {
-  SKILL_DESCRIPTION_LENGTH,
-  SKILL_INSTRUCTIONS_LENGTH,
-  SKILL_NAME_LENGTH,
-} from '@lab/protocol/lengths';
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
-import { requireMember } from '../account/members';
-import { changeUserDoc, readUserDoc } from '../core/user-docs';
-import { found } from '../http/found';
-import { keyParam, validator } from '../http/validator';
-import {
-  type SkillChange,
-  createSkill,
-  deleteSkill,
-  updateSkill,
-} from './service';
+import { requireUser } from '../account/auth';
+import { byPerson } from '../actions/action';
+import { readUserDoc } from '../core/user-docs';
+import { commands } from '../http/command';
+import { table } from '../http/table';
+import { validator } from '../http/validator';
+import { skillCreate, skillDelete, skillUpdate } from './actions';
 
-const fields = z.object({
-  description: z.string().trim().min(1).max(SKILL_DESCRIPTION_LENGTH),
-  instructions: z.string().trim().min(1).max(SKILL_INSTRUCTIONS_LENGTH),
-  name: z.string().trim().min(1).max(SKILL_NAME_LENGTH),
-});
+const keyParam = validator(
+  'param',
+  z.object({ id: z.string().min(1).describe('Its code, from `lab skills`') })
+);
 
-const creation = validator('json', fields);
+const creation = validator('json', skillCreate.input);
 
-const change = validator('json', fields.partial());
-
-const failures = {
-  duplicate: [409, 'A skill with that name already exists'],
-  full: [400, 'Skills are full'],
-  missing: [404, 'Skill not found'],
-} as const;
-
-function saved(result: SkillChange) {
-  if (result.kind !== 'saved') {
-    const [status, message] = failures[result.kind];
-
-    throw new HTTPException(status, { message });
-  }
-}
+const change = validator('json', skillUpdate.input.omit({ id: true }));
 
 async function read(ownerId: string) {
   const doc = await readUserDoc(userDocs.skills, ownerId);
@@ -50,51 +25,68 @@ async function read(ownerId: string) {
   return { skills: [...(doc?.skills ?? [])] };
 }
 
+const listed = z.object({
+  skills: z.array(
+    z.object({ description: z.string(), id: z.string(), name: z.string() })
+  ),
+});
+
+const skillList = commands('See your skills', listed, {
+  about: 'See your skills',
+  name: 'skill_list',
+  show: ({ skills: own }) =>
+    table(
+      ['Skill', 'Name', 'When Lab uses it'],
+      own.map(({ description, id, name }) => [id, name, description]),
+      'No skills yet'
+    ),
+});
+
+const skillCreation = commands('Create a skill', listed, {
+  about: 'Teach Lab a skill',
+  name: 'skill_create',
+  show: () => 'Created the skill',
+  takes: {
+    name: 'name',
+    description: 'description',
+    instructions: 'instructions',
+  },
+});
+
+const skillDeletion = commands('Delete a skill', listed, {
+  about: 'Delete a skill',
+  asks: 'This can’t be undone.',
+  name: 'skill_delete',
+  show: () => 'Deleted the skill',
+  takes: { id: 'skill' },
+});
+
 const skills = new Hono()
-  .use(requireMember)
-  .get('/', async (c) => c.json(await read(c.get('user').id)))
-  .post('/', creation, async (c) => {
-    const result = await changeUserDoc(
-      userDocs.skills,
-      c.get('user').id,
-      (doc) =>
-        createSkill(doc, {
-          ...c.req.valid('json'),
-          id: randomUUID().slice(0, 8),
-          now: Date.now(),
-        })
-    );
+  .use(requireUser)
+  .get('/', skillList, async (c) => c.json(await read(c.get('user').id)))
+  .post('/', skillCreation, creation, async (c) => {
+    const { id } = c.get('user');
 
-    saved(result);
+    await skillCreate.run(byPerson(id), c.req.valid('json'));
 
-    return c.json(await read(c.get('user').id), 201);
+    return c.json(await read(id), 201);
   })
   .patch('/:id', keyParam, change, async (c) => {
-    const result = await changeUserDoc(
-      userDocs.skills,
-      c.get('user').id,
-      (doc) =>
-        updateSkill(doc, {
-          ...c.req.valid('json'),
-          id: c.req.valid('param').id,
-          now: Date.now(),
-        })
-    );
+    const { id } = c.get('user');
 
-    saved(result);
+    await skillUpdate.run(byPerson(id), {
+      ...c.req.valid('json'),
+      ...c.req.valid('param'),
+    });
 
-    return c.json(await read(c.get('user').id));
+    return c.json(await read(id));
   })
-  .delete('/:id', keyParam, async (c) => {
-    const removed = await changeUserDoc(
-      userDocs.skills,
-      c.get('user').id,
-      (doc) => deleteSkill(doc, c.req.valid('param').id)
-    );
+  .delete('/:id', skillDeletion, keyParam, async (c) => {
+    const { id } = c.get('user');
 
-    found(removed, 'Skill not found');
+    await skillDelete.run(byPerson(id), c.req.valid('param'));
 
-    return c.json(await read(c.get('user').id));
+    return c.json(await read(id));
   });
 
 export default skills;

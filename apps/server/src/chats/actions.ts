@@ -1,122 +1,117 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { ConversationId } from '@earendil-works/pi-durable';
-import { schema } from '@lab/db';
-import { TitleDoc } from '@lab/harness';
-import type { ChatSummary } from '@lab/protocol/details';
-import { and, eq, sql } from 'drizzle-orm';
+import { conversationTitle } from '@lab/protocol/chats';
+import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
+import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
 
-import { db } from '../core/db';
-import { abortChats, harness } from '../core/harness';
-import { liveChat, liveChatsOf, withAsides } from '../core/records';
-import { report } from '../core/report';
-import { flushProjections } from './projections';
+import { type By, action } from '../actions/action';
+import { toConversationId } from '../core/ids';
+import { found } from '../http/found';
+import { requireProject } from '../projects/actions';
+import { moveChat } from '../projects/service';
+import { chatSummary, pinChat, renameChat, trashChat } from './changes';
 
-const table = schema.conversation;
+const MISSING = 'Chat not found';
 
-export async function chatSummary(
-  ownerId: string,
-  id: ConversationId
-): Promise<ChatSummary | undefined> {
-  const [row] = await db
-    .select({ id: table.id, pinnedAt: table.pinnedAt, title: table.title })
-    .from(table)
-    .where(liveChat(ownerId, id));
+const chatId = z
+  .number()
+  .int()
+  .min(1)
+  .optional()
+  .describe('The chat id. Defaults to the chat you are in.');
 
-  return row && { id: row.id, pinned: row.pinnedAt !== null, title: row.title };
-}
-
-export async function renameChat(
-  ownerId: string,
-  id: ConversationId,
-  title: string
-): Promise<ChatSummary | undefined> {
-  const chat = await chatSummary(ownerId, id);
-
-  const conversation =
-    chat && (await harness().conversation(id, BACKGROUND_CONTEXT));
-
-  if (!chat || !conversation) {
-    return undefined;
+function chatGiven({ chatId: current }: By, given: number | undefined) {
+  if (given !== undefined) {
+    return toConversationId(given);
   }
 
-  await conversation.commit(async (tx) => {
-    const doc = await tx.doc(TitleDoc, conversation.id);
-
-    doc.title = title;
-    delete doc.after;
-  }, BACKGROUND_CONTEXT);
-
-  return { ...chat, title };
-}
-
-export async function pinChat(
-  ownerId: string,
-  id: ConversationId,
-  pinned: boolean
-): Promise<ChatSummary | undefined> {
-  const [row] = await db
-    .update(table)
-    .set({ pinnedAt: pinned ? new Date() : null })
-    .where(liveChat(ownerId, id))
-    .returning({ id: table.id, title: table.title });
-
-  return row && { ...row, pinned };
-}
-
-export async function trashChat(
-  ownerId: string,
-  id: ConversationId,
-  { running }: { running?: ConversationId } = {}
-): Promise<ChatSummary | undefined> {
-  const chat = await chatSummary(ownerId, id);
-
-  if (!chat) {
-    return undefined;
+  if (current === undefined) {
+    throw new HTTPException(400, { message: 'Pass a chat_id' });
   }
 
-  const trashed = await db
-    .update(table)
-    .set({ deletedAt: new Date() })
-    .where(and(withAsides(id), liveChatsOf(ownerId)))
-    .returning({ id: table.id });
-
-  await abortChats(
-    trashed.map((row) => row.id),
-    { except: running }
-  ).catch(report);
-
-  return trashed.length > 0 ? chat : undefined;
+  return current;
 }
 
-export async function keepChat(id: ConversationId) {
-  await db.update(table).set({ aside: false }).where(eq(table.id, id));
+export async function requireChat(ownerId: string, chat: number) {
+  return found(await chatSummary(ownerId, toConversationId(chat)), MISSING);
 }
 
-export async function readChat(userId: string, id: ConversationId) {
-  await flushProjections();
+export const chatRename = action({
+  name: 'chat_rename',
+  input: z.object({
+    chat_id: chatId,
+    title: z
+      .string()
+      .trim()
+      .min(1)
+      .max(CHAT_TITLE_LENGTH)
+      .describe('The new title.'),
+  }),
+  run: async (by, { chat_id, title }) => ({
+    chat: found(
+      await renameChat(by.ownerId, chatGiven(by, chat_id), title),
+      MISSING
+    ),
+  }),
+  say: ({ chat }) =>
+    `Renamed chat ${chat.id} to "${conversationTitle(chat.title)}".`,
+});
 
-  const member = schema.conversationMember;
+export const chatPin = action({
+  name: 'chat_pin',
+  input: z.object({
+    chat_id: chatId,
+    pinned: z.boolean().describe('True pins the chat, false unpins it.'),
+  }),
+  run: async (by, { chat_id, pinned }) => ({
+    chat: found(
+      await pinChat(by.ownerId, chatGiven(by, chat_id), pinned),
+      MISSING
+    ),
+  }),
+  say: ({ chat }) =>
+    `${chat.pinned ? 'Pinned' : 'Unpinned'} "${conversationTitle(chat.title)}".`,
+});
 
-  await db
-    .update(table)
-    .set({ readAt: sql`${table.lastMessageAt}` })
-    .where(liveChat(userId, id));
+export const chatDelete = action({
+  name: 'chat_delete',
+  input: z.object({
+    chat_id: z.number().int().min(1).describe('The chat id.'),
+  }),
+  run: async ({ chatId: running, ownerId }, { chat_id }) => ({
+    chat: found(
+      await trashChat(ownerId, toConversationId(chat_id), { running }),
+      MISSING
+    ),
+  }),
+  say: ({ chat }) => `Moved "${conversationTitle(chat.title)}" to the Trash.`,
+});
 
-  await db
-    .update(member)
-    .set({
-      readAt: sql`(select ${table.lastMessageAt} from ${table} where ${table.id} = ${id})`,
-    })
-    .where(and(eq(member.conversationId, id), eq(member.userId, userId)));
-}
+export const chatMove = action({
+  name: 'chat_move',
+  input: z.object({
+    chat_id: chatId,
+    project_id: z.number().int().min(1).optional().describe('The project id.'),
+  }),
+  run: async (by, { chat_id, project_id }) => {
+    const { ownerId } = by;
 
-export async function markUnread(userId: string, id: ConversationId) {
-  const member = schema.conversationMember;
+    const project =
+      project_id === undefined
+        ? null
+        : await requireProject(ownerId, project_id);
 
-  await db.update(table).set({ readAt: null }).where(liveChat(userId, id));
+    const chat = chatGiven(by, chat_id);
 
-  await db
-    .update(member)
-    .set({ readAt: null })
-    .where(and(eq(member.conversationId, id), eq(member.userId, userId)));
-}
+    const moved =
+      (await moveChat(ownerId, chat, project_id ?? null)) &&
+      (await chatSummary(ownerId, chat));
+
+    const { id: movedId, title } = found(moved, MISSING);
+
+    return { chat: { id: movedId, title }, project };
+  },
+  say: ({ chat, project }) =>
+    project === null
+      ? `Moved chat ${chat.id} out of its project.`
+      : `Moved chat ${chat.id} into project ${project.id}.`,
+});

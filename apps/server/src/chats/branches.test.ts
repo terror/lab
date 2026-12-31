@@ -26,7 +26,6 @@ import { person } from '../../test/people';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { branchChat, branchSchema } from './branches';
 import { startChat } from './start';
@@ -647,10 +646,7 @@ test('a branch that fails leaves nothing of a chat deleted forever meanwhile', a
   const failed = await startChat(
     ownerId,
     conversation,
-    {
-      relation: { kind: 'fork', parentEntryId: entryId, parentId: id },
-      workspaceId: FIRST_WORKSPACE,
-    },
+    { relation: { kind: 'fork', parentEntryId: entryId, parentId: id } },
     async () => {
       await call(headers, 'DELETE', `/conversations/${id}`);
       await call(headers, 'DELETE', `/trash/conversation/${id}`);

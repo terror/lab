@@ -46,6 +46,70 @@ impl Api {
     Ok(AnswerEvents::new(body.into_reader()))
   }
 
+  fn check(&self, response: Result<Response<Body>, ureq::Error>) -> Result<Response<Body>> {
+    match succeed(response) {
+      Err(Error::SignedOut { .. }) if self.session.is_here() => error::SessionLost.fail(),
+      result => result,
+    }
+  }
+
+  pub(crate) fn command(
+    &self,
+    name: &str,
+    method: &str,
+    path: &str,
+    query: &[(String, String)],
+    body: &Value,
+  ) -> Result<String> {
+    let reads = method == "GET";
+
+    let url = self.url(path);
+
+    let request = |request: RequestBuilder<WithBody>| {
+      self
+        .request(request)
+        .content_type("application/json")
+        .header("lab-command", name)
+        .send(body.to_string())
+    };
+
+    let sent = match method {
+      "DELETE" => self
+        .request(self.agent.delete(url))
+        .header("lab-command", name)
+        .call(),
+      "GET" => self
+        .request(self.agent.get(url))
+        .header("lab-command", name)
+        .query_pairs(
+          query
+            .iter()
+            .map(|(field, value)| (field.as_str(), value.as_str())),
+        )
+        .call(),
+      "PATCH" => request(self.agent.patch(url)),
+      _ => request(self.agent.post(url)),
+    };
+
+    let response = self.check(sent)?;
+
+    let readable = response
+      .headers()
+      .get("content-type")
+      .is_some_and(|kind| kind.as_bytes().starts_with(b"text/plain"));
+
+    if readable {
+      return response
+        .into_body()
+        .read_to_string()
+        .context(error::Request);
+    }
+
+    ensure! { !reads, error::LabOld }
+
+    Ok("Done".into())
+  }
+
   pub(crate) fn delete(&self, path: &str) -> Result {
     self.read(self.request(self.agent.delete(self.url(path))).call())?;
 
@@ -117,10 +181,7 @@ impl Api {
   }
 
   fn read(&self, response: Result<Response<Body>, ureq::Error>) -> Result<Body> {
-    match succeed(response) {
-      Err(Error::SignedOut { .. }) if self.session.is_here() => error::SessionLost.fail(),
-      result => Ok(result?.into_body()),
-    }
+    Ok(self.check(response)?.into_body())
   }
 
   fn request<B>(&self, request: RequestBuilder<B>) -> RequestBuilder<B> {

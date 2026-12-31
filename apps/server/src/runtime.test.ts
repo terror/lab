@@ -18,7 +18,6 @@ import app from './app';
 import * as secrets from './core/credentials';
 import { db } from './core/db';
 import { harness } from './core/harness';
-import { FIRST_WORKSPACE } from './core/workspaces';
 import {
   closeLabHarness,
   exitOnFailure,
@@ -82,9 +81,7 @@ test('deleted conversations are purged from storage', async () => {
 
   await db.delete(schema.conversationDeletion);
 
-  await db
-    .insert(schema.conversationDeletion)
-    .values({ id: drop, workspaceId: FIRST_WORKSPACE });
+  await db.insert(schema.conversationDeletion).values({ id: drop });
 
   expect(await purgeDeleted(path)).toEqual([drop]);
 

@@ -3,20 +3,13 @@ import { documentTypes } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import type { User } from '../account/auth';
-import { requireMember } from '../account/members';
+import { requireUser } from '../account/auth';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, megabytes, uuidParam, validator } from '../http/validator';
 import { fileHeaders } from './headers';
 import { isZip, officeTypes, uploadPage, uploadThumbnail } from './previews';
-import {
-  readSharedPicture,
-  readUpload,
-  readUploadPart,
-  readableId,
-  uploadSize,
-} from './service';
+import { readUpload, readUploadPart, readableId, uploadSize } from './service';
 import { storeUpload } from './storage';
 
 const MAX_PAGES = 50;
@@ -88,35 +81,8 @@ function byteRange(
   };
 }
 
-export const profilePictures = new Hono<{ Variables: { user?: User } }>().get(
-  '/:id',
-  async (c, next) => {
-    await next();
-
-    const user = c.get('user');
-
-    const { data: id } = z.uuid().safeParse(c.req.param('id'));
-
-    if (c.res.status !== 403 || !user?.emailVerified || !id) {
-      return;
-    }
-
-    const picture = await readSharedPicture(id, user.id);
-
-    if (picture) {
-      c.res = undefined;
-
-      c.res = c.body(
-        new Uint8Array(picture.content),
-        200,
-        fileHeaders(picture.mimeType)
-      );
-    }
-  }
-);
-
 const uploads = new Hono()
-  .use(requireMember)
+  .use(requireUser)
   .get('/:id', uuidParam, async (c) => {
     const { id } = c.req.valid('param');
 

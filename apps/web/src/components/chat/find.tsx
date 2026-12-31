@@ -10,6 +10,7 @@ import {
   markRanges,
   rowElement,
 } from '@/lib/chat/found-text';
+import { composing } from '@/lib/composing';
 import { missingAt } from '@/lib/data/conversation-stream';
 import { useChatMatches } from '@/lib/data/search';
 import { inDesktopApp, onNative } from '@/lib/desktop/native';
@@ -352,7 +353,7 @@ export function FindBar({
   const { onInput, onText, step, text, total } = find;
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing) {
+    if (composing(event)) {
       return;
     }
 

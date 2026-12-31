@@ -1,3 +1,4 @@
+import { composing } from '@/lib/composing';
 import { cn } from '@/lib/utils';
 import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
 import {
@@ -39,7 +40,7 @@ export function RenameInput({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) {
+    if (composing(event)) {
       return;
     }
 
@@ -60,6 +61,7 @@ export function RenameInput({
         'w-full rounded-lg bg-sidebar-accent px-2 py-1.5 text-sm text-sidebar-accent-foreground outline-none',
         className
       )}
+      data-keeps-escape
       maxLength={CHAT_TITLE_LENGTH}
       onBlur={commit}
       onChange={(event) => setValue(event.target.value)}

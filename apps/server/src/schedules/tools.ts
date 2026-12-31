@@ -7,10 +7,8 @@ import {
   section,
 } from '@earendil-works/pi-durable';
 import {
-  bool,
   int,
   obj,
-  oneOf,
   opt,
   str,
   failure,
@@ -24,144 +22,46 @@ import {
   whenApproved,
   templates,
 } from '@lab/harness';
-import { assertNever } from '@lab/protocol/assert';
-import {
-  type ComputerPlace,
-  type ScheduledTask,
-  computerPlaces,
-} from '@lab/protocol/details';
-import {
-  SCHEDULE_CRON_LENGTH,
-  SCHEDULE_PROMPT_LENGTH,
-  SCHEDULE_TITLE_LENGTH,
-  TIMEZONE_LENGTH,
-} from '@lab/protocol/lengths';
-import { scheduleWords } from '@lab/protocol/schedules';
+import type { ComputerPlace } from '@lab/protocol/details';
+import { onceAt, scheduleWords } from '@lab/protocol/schedules';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
+import { cut } from '@lab/protocol/text';
+import { HTTPException } from 'hono/http-exception';
 
+import { agentTool, toolInput } from '../actions/agent-tool';
 import { flushProjections } from '../chats/projections';
 import { requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
 import { flushHistory } from '../history/pipeline';
 import { referencesChats } from '../history/tools';
-import { refused } from '../http/refused';
-import { approve } from '../transcript/outside';
 import { listRuns, noteRun, quietRun } from '../transcript/runs';
-import { runNow } from './scheduler';
 import {
-  type ScheduleChange,
-  type ScheduleInput,
-  type ScheduleUpdate,
-  checkEdit,
-  createTask,
-  cronError,
-  deleteTask,
-  findTask,
-  listTasks,
-  updateTask,
-} from './service';
-
-function line(task: ScheduledTask) {
-  const state = task.enabled
-    ? `next run ${task.nextRunAt ?? 'not scheduled'}`
-    : 'paused';
-
-  const facts = [
-    task.cron,
-    task.timezone,
-    state,
-    ...(task.quiet ? ['tells the user only about changes'] : []),
-    ...(task.computer === 'mac' ? ["runs on the user's Mac"] : []),
-  ];
-
-  return `[${task.id}] ${task.title}: ${task.description} (${facts.join(', ')})`;
-}
-
-const computer = oneOf(computerPlaces, {
-  description:
-    "The computer its runs use: cloud for Lab's computer, or mac for the user's own Mac. Leave it out to use Lab's computer, which is always on. Pass mac only when the user wants that, because runs then need the Lab app open on it.",
-});
+  MISSING,
+  line,
+  requireTask,
+  scheduleDelete,
+  scheduleFields,
+  scheduleList,
+  scheduleRun,
+  scheduleUpdate,
+} from './actions';
+import { runTasks, shortenRuns } from './earlier-runs';
+import { checkEdit, createTask, cronError, findTask } from './service';
 
 const computerWords: Record<ComputerPlace, string> = {
   cloud: 'Runs on Lab’s computer',
   mac: 'Runs on your Mac, while the Lab app is open on it',
 };
 
-const cron = str({
-  description:
-    'A five-field cron expression (minute hour day month weekday) for when the task runs.',
-  maxLength: SCHEDULE_CRON_LENGTH,
-  minLength: 9,
-});
-
-const description = str({
-  description:
-    'A short human description of the schedule, like "Every weekday at 9am".',
-  maxLength: 100,
-  minLength: 1,
-});
-
-const prompt = str({
-  description:
-    'The message Lab sends itself each time the task runs. Write it as a complete request.',
-  maxLength: SCHEDULE_PROMPT_LENGTH,
-  minLength: 1,
-});
-
-const quiet = bool({
-  description:
-    'True tells the user only when a run finds something new or different. Use it when they ask to be told if something changes or happens, such as a price drop. Leave it out for briefs, summaries and reminders, which they want every time.',
-});
-
 const quietWords = 'Tells you only when something changes';
-
-const title = str({
-  description: 'A short name for the task.',
-  maxLength: SCHEDULE_TITLE_LENGTH,
-  minLength: 1,
-});
-
-const timezone = str({
-  description: "An IANA timezone. Defaults to the user's timezone.",
-  maxLength: TIMEZONE_LENGTH,
-  minLength: 1,
-});
-
-const id = int({ description: 'The scheduled task id.', minimum: 1 });
 
 function tells(changed: boolean) {
   return changed ? quietWords : 'Tells you about every run';
 }
 
-const missing = 'No scheduled task has that id.';
-
-function updateResult(result: ScheduleUpdate) {
-  switch (result.kind) {
-    case 'invalid':
-      return failure(result.message);
-    case 'missing':
-      return failure(missing);
-    case 'updated':
-      return {
-        details: { task: result.task },
-        output: text(`Updated ${line(result.task)}.`),
-      };
-    default:
-      return assertNever(result);
-  }
-}
-
 const scheduleCreate = waitingTool({
   name: 'schedule_create',
-  parameters: obj({
-    computer: opt(computer),
-    cron,
-    description,
-    prompt,
-    quiet: opt(quiet),
-    timezone: opt(timezone),
-    title,
-  } satisfies Record<keyof ScheduleInput, unknown>),
+  parameters: toolInput(scheduleFields),
   execute: async (args, api, context) => {
     const zone =
       args.timezone ?? (await userTimezone(api.conversationId, api, context));
@@ -172,12 +72,19 @@ const scheduleCreate = waitingTool({
       return failure(invalid);
     }
 
+    const words = scheduleWords(args.cron, zone);
+
+    const task = {
+      ...args,
+      description: (onceAt(args.cron) && words) ?? args.description,
+      timezone: zone,
+    };
+
     return whenApproved(
       requestApproval(api, context, {
         action: `Schedule “${args.title}”`,
         summary: [
-          scheduleWords(args.cron, zone) ??
-            `${args.description} (${args.cron}, ${zone})`,
+          words ?? `${args.description} (${args.cron}, ${zone})`,
           ...(args.quiet ? [quietWords] : []),
           ...(args.computer === 'mac' ? [computerWords.mac] : []),
           args.prompt,
@@ -185,39 +92,23 @@ const scheduleCreate = waitingTool({
       }),
       'The user declined to schedule this task.',
       async () => {
-        const task = await once(api, 'task', context, () =>
-          createTask(api.conversationId, { ...args, timezone: zone })
+        const created = await once(api, 'task', context, () =>
+          createTask(api.conversationId, task)
         );
 
         return {
-          details: { task },
-          output: text(`Scheduled ${line(task)}.`),
+          details: { task: created },
+          output: text(`Scheduled ${line(created)}.`),
         };
       }
     );
   },
 });
 
-const scheduleList = readTool({
-  name: 'schedule_list',
-  parameters: obj({}),
-  execute: async (_args, api) => {
-    const tasks = await listTasks(await requireOwner(api.conversationId));
-
-    return {
-      details: { count: tasks.length, tasks },
-      output: listing(tasks, {
-        empty: 'No scheduled tasks.',
-        line,
-      }),
-    };
-  },
-});
-
 const RUN_LENGTH = 400;
 
 function clipped(said: string) {
-  return said.length > RUN_LENGTH ? `${said.slice(0, RUN_LENGTH)}…` : said;
+  return said.length > RUN_LENGTH ? `${cut(said, RUN_LENGTH)}…` : said;
 }
 
 const scheduleRuns = readTool({
@@ -229,13 +120,13 @@ const scheduleRuns = readTool({
         minimum: 1,
       })
     ),
-    id,
+    id: int({ description: 'The scheduled task id.', minimum: 1 }),
   }),
   execute: async ({ before, id: taskId }, api, context) => {
     const task = await findTask(await requireOwner(api.conversationId), taskId);
 
     if (!task) {
-      return failure(missing);
+      return failure(MISSING);
     }
 
     await Promise.all([flushProjections(), flushHistory()]);
@@ -275,149 +166,87 @@ const scheduleRuns = readTool({
   },
 });
 
-const scheduleUpdate = waitingTool({
-  name: 'schedule_update',
-  parameters: obj({
-    computer: opt(computer),
-    cron: opt(cron),
-    description: opt(description),
-    enabled: opt(
-      bool({ description: 'False pauses the task, true resumes it.' })
-    ),
-    id,
-    prompt: opt(prompt),
-    quiet: opt(quiet),
-    timezone: opt(timezone),
-    title: opt(title),
-  } satisfies Record<keyof ScheduleChange | 'id', unknown>),
-  execute: async ({ id: taskId, ...change }, api, context) => {
-    const ownerId = await requireOwner(api.conversationId);
-
+const changing = agentTool(scheduleUpdate, {
+  before: async ({ ownerId }, { id, ...change }) => {
     const { enabled, title: name, ...sensitive } = change;
 
     if (
       enabled !== true &&
       Object.values(sensitive).every((value) => value === undefined)
     ) {
-      return updateResult(await updateTask(ownerId, taskId, change));
+      return {};
     }
 
-    const task = await findTask(ownerId, taskId);
-
-    if (!task) {
-      return failure(missing);
-    }
+    const task = await requireTask(ownerId, id);
 
     const edit = checkEdit(task, change);
 
     if (edit.kind === 'invalid') {
-      return failure(edit.message);
+      throw new HTTPException(400, { message: edit.message });
     }
 
     const { cron: nextCron, timezone: nextZone } = edit.next;
 
-    return whenApproved(
-      requestApproval(api, context, {
-        action:
-          enabled === true
-            ? `Resume the “${task.title}” scheduled task`
-            : `Change the “${task.title}” scheduled task`,
-        summary: [
-          name === undefined ? '' : `Name: ${name}`,
-          change.description === undefined
-            ? ''
-            : `Description: ${change.description}`,
-          change.cron === undefined && change.timezone === undefined
-            ? ''
-            : `Schedule: ${scheduleWords(nextCron, nextZone) ?? `${nextCron}, ${nextZone}`}`,
-          change.quiet === undefined ? '' : tells(change.quiet),
-          change.computer ? computerWords[change.computer] : '',
-          change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
-        ].filter(Boolean),
-      }),
-      'The user declined to change this task.',
-      async () =>
-        updateResult(
-          await once(api, 'updated', context, () =>
-            updateTask(ownerId, taskId, change)
-          )
-        )
-    );
+    return {
+      approval: {
+        request: {
+          action:
+            enabled === true
+              ? `Resume the “${task.title}” scheduled task`
+              : `Change the “${task.title}” scheduled task`,
+          summary: [
+            name === undefined ? '' : `Name: ${name}`,
+            change.description === undefined
+              ? ''
+              : `Description: ${change.description}`,
+            change.cron === undefined && change.timezone === undefined
+              ? ''
+              : `Schedule: ${scheduleWords(nextCron, nextZone) ?? `${nextCron}, ${nextZone}`}`,
+            change.quiet === undefined ? '' : tells(change.quiet),
+            change.computer ? computerWords[change.computer] : '',
+            change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
+          ].filter(Boolean),
+        },
+        when: 'always',
+      },
+    };
   },
+  declined: 'The user declined to change this task.',
 });
 
-const scheduleDelete = waitingTool({
-  name: 'schedule_delete',
-  parameters: obj({ id }),
-  execute: async (args, api, context) => {
-    const ownerId = await requireOwner(api.conversationId);
+const deleting = agentTool(scheduleDelete, {
+  before: async ({ ownerId }, { id }) => {
+    const task = await requireTask(ownerId, id);
 
-    const task = await once(
-      api,
-      'task',
-      context,
-      async () => (await findTask(ownerId, args.id)) ?? null
-    );
-
-    if (!task) {
-      return failure(missing);
-    }
-
-    return whenApproved(
-      approve(api, context, {
-        action: `Delete the “${task.title}” scheduled task`,
-        summary: [task.description, task.prompt],
-      }),
-      'The user declined to delete this task.',
-      async () => {
-        await deleteTask(ownerId, task.id);
-
-        return {
-          details: { task },
-          output: text(`Deleted ${line(task)}.`),
-        };
-      }
-    );
+    return {
+      done: { task },
+      approval: {
+        request: {
+          action: `Delete the “${task.title}” scheduled task`,
+          summary: [task.description, task.prompt],
+        },
+        when: 'outside',
+      },
+    };
   },
+  declined: 'The user declined to delete this task.',
 });
 
-async function start(ownerId: string, taskId: number, key: string) {
-  try {
-    const task = await runNow(ownerId, taskId, key);
+const running = agentTool(scheduleRun, {
+  before: async ({ ownerId }, { id }) => {
+    const task = await requireTask(ownerId, id);
 
-    return task
-      ? { details: { task }, output: text(`Started ${line(task)}.`) }
-      : failure(missing);
-  } catch (error) {
-    return refused(error);
-  }
-}
-
-const scheduleRun = waitingTool({
-  name: 'schedule_run',
-  parameters: obj({ id }),
-  execute: async (args, api, context) => {
-    const ownerId = await requireOwner(api.conversationId);
-
-    const task = await findTask(ownerId, args.id);
-
-    if (!task) {
-      return failure(missing);
-    }
-
-    const key = await once(api, 'key', context, async () =>
-      crypto.randomUUID()
-    );
-
-    return whenApproved(
-      requestApproval(api, context, {
-        action: `Run the “${task.title}” scheduled task now`,
-        summary: [task.prompt],
-      }),
-      'The user declined to run this task now.',
-      () => start(ownerId, task.id, key)
-    );
+    return {
+      approval: {
+        request: {
+          action: `Run the “${task.title}” scheduled task now`,
+          summary: [task.prompt],
+        },
+        when: 'always',
+      },
+    };
   },
+  declined: 'The user declined to run this task now.',
 });
 
 const scheduleUnchanged = labTool({
@@ -486,8 +315,12 @@ export const schedule = defineExtension({
           timeZone: await userTimezone(api.conversationId, api, context),
         });
 
+        const tasks = await runTasks(api.conversationId);
+
         return {
-          messages: messages.map((message) => withTime(message, format)),
+          messages: shortenRuns(messages, tasks).map((message) =>
+            withTime(message, format)
+          ),
         };
       },
     }),
@@ -502,11 +335,11 @@ export const schedule = defineExtension({
   ],
   tools: [
     scheduleCreate,
-    scheduleDelete,
-    scheduleList,
-    scheduleRun,
+    deleting,
+    agentTool(scheduleList),
+    running,
     scheduleRuns,
     scheduleUnchanged,
-    scheduleUpdate,
+    changing,
   ],
 });

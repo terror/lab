@@ -12,13 +12,16 @@ import {
   call,
   chat,
   create,
+  saying,
   settle,
   toolDetails,
   toolOutputs,
+  untilAsked,
 } from '../../test/client';
 import { serveMcp } from '../../test/mcp';
 import { prompts, script, toolCall } from '../../test/models';
 import { harness } from '../core/harness';
+import { table } from '../http/table';
 import { memory } from './tools';
 
 const DECLINED = 'The user declined to save this memory.';
@@ -157,7 +160,7 @@ test('the agent remembers, updates, and forgets facts', async () => {
         error: {
           issues: [],
           kind: 'failed',
-          message: 'No memory has the id bar.',
+          message: 'Memory not found',
         },
       },
       { id, text: 'qux' },
@@ -458,18 +461,18 @@ test('a project memory is only used in its project and goes with it', async () =
   ).body;
 
   script(
-    toolCall('remember', { project: true, text: 'bar' }),
+    toolCall('remember', { project_id: project.id, text: 'bar' }),
     fauxAssistantMessage('foo')
   );
 
   await chat(headers, { content: 'foo', projectId: project.id });
 
   script(
-    toolCall('remember', { project: true, text: 'baz' }),
+    toolCall('remember', { project_id: project.id + 1000, text: 'baz' }),
     fauxAssistantMessage('foo')
   );
 
-  const loose = await chat(headers, { content: 'foo' });
+  const unknown = await chat(headers, { content: 'foo' });
 
   prompts.length = 0;
 
@@ -504,7 +507,6 @@ test('a project memory is only used in its project and goes with it', async () =
         BACKGROUND_CONTEXT
       )
     )?.memories,
-    loose: await toolOutputs(headers, loose),
     missing: await call(headers, 'POST', '/memory', {
       projectId: project.id,
       text: 'foo',
@@ -517,15 +519,49 @@ test('a project memory is only used in its project and goes with it', async () =
     restored,
     saved,
     trashed,
+    unknown: await toolOutputs(headers, unknown),
   }).toEqual({
     kept: [],
-    loose: ['This chat is not in a project.'],
     missing: { body: { error: 'Project not found' }, status: 404 },
     prompts: [true, undefined],
     restored: [['bar', { id: project.id, name: 'foo' }]],
     saved: [['bar', { id: project.id, name: 'foo' }]],
     trashed: [],
+    unknown: ['Project not found'],
   });
+});
+
+test('a memory stays in the project you approved it for', async () => {
+  const headers = await signIn();
+
+  const [first, second] = [
+    (await call(headers, 'POST', '/projects', { name: 'foo' })).body.project.id,
+    (await call(headers, 'POST', '/projects', { name: 'bar' })).body.project.id,
+  ];
+
+  script(
+    toolCall('remember', { project_id: first, text: 'baz' }, 'qux'),
+    fauxAssistantMessage('foo')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    attachments: [{ name: 'foo', text: 'bar', type: 'file' }],
+    content: 'foo',
+    projectId: first,
+  });
+
+  await untilAsked(headers, body.id, 'qux');
+  await call(headers, 'PATCH', `/conversations/${body.id}`, {
+    projectId: second,
+  });
+  await answer(headers, body.id, 'qux', 'approved');
+  await settle(body.id);
+
+  const { memories } = (await call(headers, 'GET', '/memory')).body;
+
+  expect(memories.map(({ project }: { project: unknown }) => project)).toEqual([
+    { id: first, name: 'foo' },
+  ]);
 });
 
 test('the agent saves, reads, and clears the details of a memory', async () => {
@@ -555,8 +591,8 @@ test('the agent saves, reads, and clears the details of a memory', async () => {
     'foo\n\nbar',
     `Updated [${id}]: foo\n\nYour fact list now shows this version.`,
     'foo\n\nThis memory has no details.',
-    'No memory has the id bar.',
-    'Pass a text or details to change.',
+    'Memory not found',
+    'Pass a text or details to change',
   ]);
 });
 
@@ -594,5 +630,33 @@ test('instructions and memories are added to the prompt', async () => {
     undefined,
     undefined,
     "The user's custom instructions:\nfoo\n\nThings you remember about the user, with their ids for the memory_update and forget tools and the day each was saved or last changed. Use one only when it helps with what the user is asking, and do not bring up the others. When one has details that would help, read them with memory_read:\n- [bar] baz (1970-01-01)\n- [qux] quux (1970-01-02, has details)",
+  ]);
+});
+
+test('commands say what happened to memories', async () => {
+  const headers = await signIn();
+
+  const say = saying(headers);
+
+  const added = await say('memory_add', 'POST', '/memory', { text: 'foo' });
+
+  const { body } = await call(headers, 'GET', '/memory');
+
+  const { id } = body.memories[0];
+
+  const path = `/memory/${id}`;
+
+  expect([
+    added,
+    await say('memory_edit', 'PATCH', path, { text: 'bar' }),
+    await say('memory_list', 'GET', '/memory'),
+    await say('memory_forget', 'DELETE', path),
+    await say('memory_list', 'GET', '/memory'),
+  ]).toEqual([
+    'Remembered it',
+    'Changed the memory',
+    table(['Memory', 'Project', 'What it says'], [[id, '', 'bar']], ''),
+    'Forgot it',
+    'Lab doesn’t remember anything yet',
   ]);
 });

@@ -90,6 +90,8 @@ impl Test {
   pub(crate) fn interrupted(self, started: bool, undoing: bool) -> Self {
     let directory = self.directory();
 
+    let guard = PROGRAMS.lock().unwrap();
+
     fs::copy(directory.join("lab"), directory.join("lab.new")).unwrap();
     fs::write(directory.join("lab.old"), "old").unwrap();
     fs::write(directory.join("compose.yaml.new"), "new").unwrap();
@@ -108,6 +110,8 @@ impl Test {
       fs::write(directory.join(".env"), UPDATED).unwrap();
       fs::write(directory.join("compose.yaml"), "new").unwrap();
     }
+
+    drop(guard);
 
     self
   }

@@ -51,6 +51,14 @@ function Covered() {
   );
 }
 
+function SideChat() {
+  const [app, setApp] = useState<string>();
+
+  return (
+    <Conversation app={app} id={1} onApp={setApp} onSide={() => undefined} />
+  );
+}
+
 async function open(width: number, Chat = Beside) {
   await page.viewport(width, 800);
 
@@ -174,4 +182,25 @@ test('a subagent covers the open app, which is still there when it closes', asyn
   await expect.element(app).toBeVisible();
 
   expect(frame()).toBe(before);
+});
+
+test('an app opens over a side chat that hasn’t started', async () => {
+  const screen = await open(1500, SideChat);
+
+  emitChat([...created, replied(3, 'quux')]);
+
+  await screen.getByRole('button', { name: 'More' }).last().click();
+  await screen.getByRole('menuitem', { name: 'Side chat' }).click();
+
+  const side = screen.getByRole('region', { name: 'Side chat' });
+
+  await expect.element(side).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Open beside' }).click();
+
+  await expect
+    .element(screen.getByRole('region', { name: 'App' }))
+    .toBeVisible();
+
+  await expect.element(side).not.toBeInTheDocument();
 });

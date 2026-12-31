@@ -7,7 +7,6 @@ import { helperOptions, int, obj } from '@lab/harness';
 import { SMALL_CONTEXT } from '@lab/protocol/failure';
 import { LOCAL, type LocalTrial } from '@lab/protocol/local';
 
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
 import { connectedModel, models } from './models';
 
@@ -53,7 +52,7 @@ export async function tryLocal(
   timeout = TIMEOUT_MS
 ): Promise<LocalTrial> {
   const model = found(
-    await connectedModel(FIRST_WORKSPACE, { id, provider: LOCAL }),
+    await connectedModel({ id, provider: LOCAL }),
     'Model not found'
   );
 

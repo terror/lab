@@ -116,7 +116,6 @@ export async function startChat(
     relation = { kind: 'root' },
     requestId,
     title,
-    workspaceId,
   }: {
     agent?: string;
     computer?: ComputerPlace;
@@ -126,7 +125,6 @@ export async function startChat(
     relation?: Relation;
     requestId?: string;
     title?: string;
-    workspaceId: number;
   },
   start: () => Promise<unknown>
 ) {
@@ -154,7 +152,6 @@ export async function startChat(
         requestId,
         sharedAt: people && now,
         title,
-        workspaceId,
         ...(branch && { lastMessageAt: now, readAt: now }),
       });
 
@@ -184,7 +181,7 @@ export async function startChat(
 
       await tx
         .insert(schema.conversationDeletion)
-        .values({ id: conversation.id, workspaceId })
+        .values({ id: conversation.id })
         .onConflictDoNothing();
 
       return removeChat(tx, conversation.id);
@@ -209,7 +206,6 @@ export async function createChat(
     people,
     projectId,
     title,
-    workspaceId,
   }: {
     change: AgentChange;
     computer?: ComputerPlace;
@@ -217,7 +213,6 @@ export async function createChat(
     people?: readonly string[];
     projectId?: number;
     title?: string;
-    workspaceId: number;
   }
 ) {
   const conversation = await harness().createConversation(
@@ -240,7 +235,6 @@ export async function createChat(
       projectId,
       requestId: draft.requestId,
       title,
-      workspaceId,
     },
     () => submitMessage(conversation, draft)
   );

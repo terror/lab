@@ -1,89 +1,36 @@
-import type {
-  Api,
-  Model,
-  ModelThinkingLevel,
-  MutableModels,
-} from '@earendil-works/pi-ai';
+import type { Api, Model, ModelThinkingLevel } from '@earendil-works/pi-ai';
 import {
   clampThinkingLevel,
   getSupportedThinkingLevels,
 } from '@earendil-works/pi-ai/models';
 import { builtinModels } from '@earendil-works/pi-ai/providers/all';
-import {
-  type ConversationId,
-  DEFAULT_HARNESS_IDENTITY,
-} from '@earendil-works/pi-durable';
+import { DEFAULT_HARNESS_IDENTITY } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { LOCAL } from '@lab/protocol/local';
 import type { modelKeySchema, modelSchema } from '@lab/protocol/schemas';
-import { eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import type { z } from 'zod';
 
 import { credentials } from '../core/credentials';
 import { db } from '../core/db';
 import { report } from '../core/report';
-import { FIRST_WORKSPACE, workspaceOf } from '../core/workspaces';
 import { env } from '../env';
 import { localProvider, savedModels } from './local';
 import { modelMaker, plainName } from './maker';
 
+export const models = builtinModels({
+  authContext: {
+    env: async () => undefined,
+    fileExists: async () => false,
+  },
+  credentials,
+  identity: DEFAULT_HARNESS_IDENTITY,
+  modelsStore: savedModels,
+});
+
 const REFRESH_MS = 30_000;
 
 let refreshedAt = 0;
-
-function withStrictChoice(model: Model<Api>): Model<Api> {
-  return model.api === 'openai-responses' && model.id.startsWith('gpt-')
-    ? { ...model, compat: { ...model.compat, supportsStrictMode: true } }
-    : model;
-}
-
-function openModels(workspaceId: number) {
-  const models = builtinModels({
-    authContext: {
-      env: async () => undefined,
-      fileExists: async () => false,
-    },
-    credentials: credentials(workspaceId),
-    identity: DEFAULT_HARNESS_IDENTITY,
-    modelsStore: savedModels(workspaceId),
-  });
-
-  models.setProvider(
-    localProvider(async () => {
-      await models.refresh({ force: true, providers: [LOCAL] });
-    })
-  );
-
-  for (const id of ['opencode', 'opencode-go']) {
-    const provider = models.getProvider(id);
-
-    if (provider) {
-      models.setProvider({
-        ...provider,
-        getModels: () => provider.getModels().map(withStrictChoice),
-      });
-    }
-  }
-
-  return models;
-}
-
-const opened = new Map<number, MutableModels>();
-
-export function workspaceModels(workspaceId: number) {
-  const models = opened.get(workspaceId) ?? openModels(workspaceId);
-
-  opened.set(workspaceId, models);
-
-  return models;
-}
-
-export async function modelsFor(conversationId: ConversationId) {
-  return workspaceModels(await workspaceOf(conversationId));
-}
-
-export const models = workspaceModels(FIRST_WORKSPACE);
 
 export async function refreshLocal() {
   refreshedAt = Date.now();
@@ -91,8 +38,27 @@ export async function refreshLocal() {
   await models.refresh({ force: true, providers: [LOCAL] });
 }
 
+models.setProvider(localProvider(refreshLocal));
+
 export async function restoreLocal() {
   await models.refresh({ allowNetwork: false, providers: [LOCAL] });
+}
+
+function withStrictChoice(model: Model<Api>): Model<Api> {
+  return model.api === 'openai-responses' && model.id.startsWith('gpt-')
+    ? { ...model, compat: { ...model.compat, supportsStrictMode: true } }
+    : model;
+}
+
+for (const id of ['opencode', 'opencode-go']) {
+  const provider = models.getProvider(id);
+
+  if (provider) {
+    models.setProvider({
+      ...provider,
+      getModels: () => provider.getModels().map(withStrictChoice),
+    });
+  }
 }
 
 const unsupported = new Set([
@@ -141,8 +107,8 @@ function family(name: string) {
   return name.replace(/\s*\(.*\)$/, '');
 }
 
-async function availableModels(workspaceId: number) {
-  const available = await workspaceModels(workspaceId).getAvailable();
+async function availableModels() {
+  const available = await models.getAvailable();
 
   return available.toSorted(
     (a, b) =>
@@ -161,11 +127,8 @@ export function sameModel(a: ModelKey, b: ModelKey) {
   return a.id === b.id && a.provider === b.provider;
 }
 
-export async function workspaceSettings(workspaceId: number) {
-  const [saved] = await db
-    .select()
-    .from(schema.workspace)
-    .where(eq(schema.workspace.id, workspaceId));
+export async function workspaceSettings() {
+  const [saved] = await db.select().from(schema.workspace);
 
   return saved;
 }
@@ -174,10 +137,10 @@ function allows(allowed: ModelKey[] | null | undefined, model: ModelKey) {
   return !allowed || allowed.some((key) => sameModel(key, model));
 }
 
-async function usableModels(workspaceId: number) {
+async function usableModels() {
   const [available, saved] = await Promise.all([
-    availableModels(workspaceId),
-    workspaceSettings(workspaceId),
+    availableModels(),
+    workspaceSettings(),
   ]);
 
   const usable = available.filter((model) =>
@@ -218,12 +181,12 @@ function usualModel({ saved, usable }: Usable) {
   return model && { model, thinkingLevel: undefined };
 }
 
-export async function defaultModel(workspaceId: number) {
-  return usualModel(await usableModels(workspaceId));
+export async function defaultModel() {
+  return usualModel(await usableModels());
 }
 
-export async function requireDefaultModel(workspaceId: number) {
-  const found = await usableModels(workspaceId);
+export async function requireDefaultModel() {
+  const found = await usableModels();
 
   const chosen = usualModel(found);
 
@@ -239,34 +202,26 @@ export async function requireDefaultModel(workspaceId: number) {
 }
 
 export async function saveWorkspace(
-  workspaceId: number,
   values: Partial<typeof schema.workspace.$inferInsert>
 ) {
-  await db
-    .update(schema.workspace)
-    .set(values)
-    .where(eq(schema.workspace.id, workspaceId));
+  await db.update(schema.workspace).set(values);
 }
 
-export async function setDefaultModel(
-  workspaceId: number,
-  { id, provider, thinkingLevel }: Selection
-) {
-  await findModel(workspaceId, { id, provider });
+export async function setDefaultModel({
+  id,
+  provider,
+  thinkingLevel,
+}: Selection) {
+  await findModel({ id, provider });
 
-  await saveWorkspace(workspaceId, {
-    defaultModel: { id, provider, thinkingLevel },
-  });
+  await saveWorkspace({ defaultModel: { id, provider, thinkingLevel } });
 }
 
-export async function setAllowedModels(
-  workspaceId: number,
-  allowed: ModelKey[] | null
-) {
-  const chosen = await defaultModel(workspaceId);
+export async function setAllowedModels(allowed: ModelKey[] | null) {
+  const chosen = await defaultModel();
 
   if (!chosen || allowed === null) {
-    await saveWorkspace(workspaceId, { allowedModels: allowed });
+    await saveWorkspace({ allowedModels: allowed });
     return;
   }
 
@@ -278,7 +233,7 @@ export async function setAllowedModels(
     });
   }
 
-  await saveWorkspace(workspaceId, {
+  await saveWorkspace({
     allowedModels: allowed,
     defaultModel: { id, provider, thinkingLevel: chosen.thinkingLevel },
   });
@@ -295,15 +250,12 @@ function described(model: Model<Api>) {
   };
 }
 
-export async function listModels(workspaceId: number) {
-  if (
-    workspaceId === FIRST_WORKSPACE &&
-    Date.now() - refreshedAt > REFRESH_MS
-  ) {
+export async function listModels() {
+  if (Date.now() - refreshedAt > REFRESH_MS) {
     void refreshLocal().catch(report);
   }
 
-  const found = await usableModels(workspaceId);
+  const found = await usableModels();
 
   const usual = usualModel(found);
 
@@ -324,8 +276,8 @@ export async function listModels(workspaceId: number) {
   };
 }
 
-export async function modelChoices(workspaceId: number) {
-  const { available, saved } = await usableModels(workspaceId);
+export async function modelChoices() {
+  const { available, saved } = await usableModels();
 
   return {
     allowed: saved?.allowedModels ?? null,
@@ -336,28 +288,23 @@ export async function modelChoices(workspaceId: number) {
   };
 }
 
-export async function connectedModel(
-  workspaceId: number,
-  { id, provider }: ModelKey
-) {
-  const connections = workspaceModels(workspaceId);
-
-  return (await connections.checkAuth(provider))
-    ? connections.getModel(provider, id)
+export async function connectedModel({ id, provider }: ModelKey) {
+  return (await models.checkAuth(provider))
+    ? models.getModel(provider, id)
     : undefined;
 }
 
-export async function usableModel(workspaceId: number, key: ModelKey) {
+export async function usableModel(key: ModelKey) {
   const [model, saved] = await Promise.all([
-    connectedModel(workspaceId, key),
-    workspaceSettings(workspaceId),
+    connectedModel(key),
+    workspaceSettings(),
   ]);
 
   return allows(saved?.allowedModels, key) ? model : undefined;
 }
 
-export async function findModel(workspaceId: number, key: ModelKey) {
-  const model = await usableModel(workspaceId, key);
+export async function findModel(key: ModelKey) {
+  const model = await usableModel(key);
 
   if (!model) {
     throw new HTTPException(400, {
@@ -386,22 +333,19 @@ export function modelChange(
   };
 }
 
-export async function chosenModel(
-  workspaceId: number,
-  selection: Selection | undefined
-) {
+export async function chosenModel(selection: Selection | undefined) {
   if (!selection) {
-    return requireDefaultModel(workspaceId);
+    return requireDefaultModel();
   }
 
   return {
-    model: await findModel(workspaceId, selection),
+    model: await findModel(selection),
     thinkingLevel: selection.thinkingLevel,
   };
 }
 
-export async function chosenChange(workspaceId: number, selection?: Selection) {
-  const { model, thinkingLevel } = await chosenModel(workspaceId, selection);
+export async function chosenChange(selection?: Selection) {
+  const { model, thinkingLevel } = await chosenModel(selection);
 
   return modelChange(model, thinkingLevel);
 }

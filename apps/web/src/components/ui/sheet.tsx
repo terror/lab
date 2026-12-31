@@ -154,6 +154,7 @@ function SheetContent({
   children,
   onBlur,
   onCloseAutoFocus,
+  onEscapeKeyDown,
   onInteractOutside,
   onOpenAutoFocus,
   side = 'right',
@@ -175,6 +176,16 @@ function SheetContent({
           'fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-slow ease-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:pb-safe-0 data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l motion-reduce:transition-none data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-pulled:data-open:animate-none data-[side=bottom]:data-open:slide-in-from-bottom data-[side=left]:data-open:slide-in-from-left data-[side=right]:data-open:slide-in-from-right-10 data-closed:animate-out data-closed:ease-in data-closed:fade-out-0 data-pulled:data-closed:ease-out data-[side=bottom]:data-closed:slide-out-to-bottom data-[side=left]:data-closed:slide-out-to-left data-[side=right]:data-closed:slide-out-to-right-10',
           className
         )}
+        onEscapeKeyDown={(event) => {
+          onEscapeKeyDown?.(event);
+
+          if (
+            event.target instanceof Element &&
+            event.target.closest('[data-keeps-escape]')
+          ) {
+            event.preventDefault();
+          }
+        }}
         onInteractOutside={keepOpenForToasts(onInteractOutside)}
         {...useReturnFocus({ onBlur, onCloseAutoFocus, onOpenAutoFocus })}
         {...props}

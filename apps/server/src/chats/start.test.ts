@@ -4,14 +4,12 @@ import {
   contentText,
   fauxAssistantMessage,
 } from '@earendil-works/pi-ai';
-import { schema } from '@lab/db';
+import { LiveDoc } from '@earendil-works/pi-durable';
 import { plainTitle } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
 
-import { idOf, signIn, signInAdmin } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import {
-  anotherWorkspace,
   answer,
   branch,
   call,
@@ -24,15 +22,13 @@ import {
   toolOutputs,
   until,
 } from '../../test/client';
-import { clearConnectors, mcp } from '../../test/connectors';
 import { script, toolCall } from '../../test/models';
-import { join, person } from '../../test/people';
-import { appPipeline } from '../artifacts/apps';
-import { db } from '../core/db';
+import { person } from '../../test/people';
+import { credentials } from '../core/credentials';
 import { harness } from '../core/harness';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { modelChange, models, requireDefaultModel } from '../models/models';
-import { createTask } from '../schedules/service';
+import { startPipelines } from '../pipelines';
+import { openLabHarness } from '../runtime';
 import { createChat, startChat } from './start';
 
 test('titles are written by the helper model from a short transcript', async () => {
@@ -254,12 +250,8 @@ test('generated titles are plain text', () => {
   plain('Foo "bar"', 'Foo "bar"');
 });
 
-async function agentChat(
-  headers: Headers,
-  content = 'foo',
-  workspaceId = FIRST_WORKSPACE
-) {
-  const { model } = await requireDefaultModel(1);
+async function agentChat(headers: Headers, content = 'foo') {
+  const { model } = await requireDefaultModel();
 
   return createChat(await idOf(headers), {
     change: modelChange(model),
@@ -268,14 +260,13 @@ async function agentChat(
       content,
       writer: { kind: 'agent', name: 'bar' },
     },
-    workspaceId,
   });
 }
 
 test('a chat cut off while it starts is made again only without its message', async () => {
   const { headers, id: ownerId } = await person();
 
-  const { model } = await requireDefaultModel(FIRST_WORKSPACE);
+  const { model } = await requireDefaultModel();
 
   const again = async (requestId: string) =>
     (
@@ -295,7 +286,6 @@ test('a chat cut off while it starts is made again only without its message', as
       requestId: sent,
       writer: { kind: 'owner' },
     },
-    workspaceId: FIRST_WORKSPACE,
   });
 
   const empty = await startChat(
@@ -304,7 +294,7 @@ test('a chat cut off while it starts is made again only without its message', as
       { ownership: { kind: 'ownerless' } },
       BACKGROUND_CONTEXT
     ),
-    { requestId: unsent, workspaceId: FIRST_WORKSPACE },
+    { requestId: unsent },
     async () => undefined
   );
 
@@ -314,134 +304,6 @@ test('a chat cut off while it starts is made again only without its message', as
     restarted: [restarted === empty, (await again(unsent)) === restarted],
     started: await again(sent),
   }).toEqual({ restarted: [false, true], started });
-});
-
-test('everything made from a chat stays in its workspace', async () => {
-  const { headers, id: ownerId } = await person();
-
-  await join(ownerId);
-
-  const workspaceId = await anotherWorkspace();
-
-  script(
-    toolCall('artifact_create', { content: 'foo', id: 'bar', title: 'Bar' }),
-    toolCall('project_create', { name: 'foo' }, 'baz'),
-    fauxAssistantMessage('foo')
-  );
-
-  const root = await agentChat(headers, 'foo', workspaceId);
-
-  await answer(headers, root, 'baz', 'approved');
-  await settle(root);
-
-  const items = await entries(headers, root);
-
-  const reply = items.findLast(({ model }) => model?.[0]?.role === 'assistant');
-
-  const asked = items.find(({ kind }) => kind === 'lab.message');
-
-  await branch(headers, root, { kind: 'fork' });
-  await branch(headers, root, { entryId: reply?.id, kind: 'retry' });
-  await branch(headers, root, {
-    content: 'foo',
-    entryId: asked?.id,
-    kind: 'edit',
-  });
-  await branch(headers, root, {
-    content: 'foo',
-    entryId: reply?.id,
-    kind: 'side',
-  });
-
-  await call(headers, 'POST', `/conversations/${root}/artifacts/bar/copy`);
-
-  const [project] = (await call(headers, 'GET', '/projects')).body.projects;
-
-  await chat(headers, { content: 'foo', projectId: project.id });
-
-  await call(headers, 'PUT', `/conversations/${root}/artifacts/bar/pin`, {
-    projectId: project.id,
-  });
-
-  const task = await createTask(root, {
-    cron: '0 9 * * *',
-    description: 'foo',
-    prompt: 'foo',
-    timezone: 'UTC',
-    title: 'foo',
-  });
-
-  const made = async (
-    table:
-      | typeof schema.app
-      | typeof schema.artifactPin
-      | typeof schema.conversation
-      | typeof schema.project
-      | typeof schema.scheduledTask
-      | typeof schema.usageEvent
-  ) => {
-    const rows = await db
-      .select({ workspaceId: table.workspaceId })
-      .from(table)
-      .where(eq(table.ownerId, ownerId));
-
-    return rows.map((row) => row.workspaceId);
-  };
-
-  const chatsBefore = await made(schema.conversation);
-
-  await call(headers, 'DELETE', `/conversations/${root}`);
-  await call(headers, 'DELETE', `/trash/conversation/${root}`);
-  await call(headers, 'POST', `/schedules/${task.id}/run`);
-
-  await settle();
-
-  await appPipeline.flush();
-
-  expect({
-    apps: await made(schema.app),
-    chats: await made(schema.conversation),
-    chatsBefore,
-    pins: await made(schema.artifactPin),
-    projects: await made(schema.project),
-    spent: new Set(await made(schema.usageEvent)),
-    tasks: await made(schema.scheduledTask),
-  }).toEqual({
-    apps: Array.from({ length: 2 }, () => workspaceId),
-    chats: Array.from({ length: 8 }, () => workspaceId),
-    chatsBefore: Array.from({ length: 7 }, () => workspaceId),
-    pins: [workspaceId],
-    projects: [workspaceId],
-    spent: new Set([workspaceId]),
-    tasks: [workspaceId],
-  });
-});
-
-test('a connector added in a chat goes to its workspace', async () => {
-  const headers = await signInAdmin();
-
-  await join(await idOf(headers), { role: 'admin' });
-
-  const workspaceId = await anotherWorkspace();
-
-  script(
-    toolCall('connector_add', { name: 'waldo', url: mcp() }, 'foo'),
-    fauxAssistantMessage('foo')
-  );
-
-  const id = await agentChat(headers, 'foo', workspaceId);
-
-  await answer(headers, id, 'foo', 'approved');
-  await settle(id);
-
-  expect(
-    await db
-      .select({ workspaceId: schema.connector.workspaceId })
-      .from(schema.connector)
-      .where(eq(schema.connector.name, 'waldo'))
-  ).toEqual([{ workspaceId }]);
-
-  await clearConnectors();
 });
 
 function waiting(headers: Headers) {
@@ -549,4 +411,84 @@ test('an agent’s chat reaches you only for what you have to approve', async ()
       },
     ],
   });
+});
+
+async function lastAnswer(headers: Headers, id: number) {
+  const last = (await entries(headers, id)).at(-1)?.model?.at(-1);
+
+  return contentText(last?.content as AssistantMessage['content'], '');
+}
+
+test('an answer cut off by a restart carries on', async () => {
+  const headers = await signIn();
+
+  const arrived = Promise.withResolvers<void>();
+
+  script(async (_context, options) => {
+    arrived.resolve();
+
+    await new Promise((resolve) => {
+      options?.signal?.addEventListener('abort', resolve);
+    });
+
+    return fauxAssistantMessage('foo');
+  }, fauxAssistantMessage('bar'));
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'baz',
+  });
+
+  await arrived.promise;
+
+  await harness().close(BACKGROUND_CONTEXT);
+  await openLabHarness();
+
+  startPipelines();
+  harness().resume();
+
+  await settle(body.id);
+
+  expect(await lastAnswer(headers, body.id)).toBe('bar');
+});
+
+test('an answer is tried again when Lab’s keys can’t be read', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
+
+  script(fauxAssistantMessage('bar'));
+
+  const read = spyOn(credentials, 'read').mockRejectedValue(
+    new Error('Database connection lost while looking up Lab’s keys.')
+  );
+
+  await conversation?.submit(
+    { content: 'qux', type: 'input' },
+    BACKGROUND_CONTEXT
+  );
+
+  const failure = async (): Promise<string> => {
+    const live = await harness().snapshot(LiveDoc, id, BACKGROUND_CONTEXT);
+
+    if (live?.generation?.retry) {
+      return live.generation.retry.error;
+    }
+
+    await Bun.sleep(5);
+
+    return failure();
+  };
+
+  const failed = await failure();
+
+  read.mockRestore();
+
+  await settle(id);
+
+  expect([failed, await lastAnswer(headers, id)]).toEqual([
+    expect.stringContaining('Database connection lost'),
+    'bar',
+  ]);
 });

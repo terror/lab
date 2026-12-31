@@ -11,7 +11,11 @@ import { settleDraft, useOutgoingDraft } from '@/lib/data/drafts';
 import { usePreference } from '@/lib/data/preferences';
 import { settleSkill, useUnsentSkill } from '@/lib/data/skills';
 import { useUnsent } from '@/lib/storage';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useIsMutating,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useRef } from 'react';
 
 export type OutgoingMessage = {
@@ -40,6 +44,10 @@ export function useChatComposer(
   const [skill, setSkill] = useUnsentSkill(id);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  const sendKey = ['send', id];
+
+  const submitting = useIsMutating({ mutationKey: sendKey }) > 0;
+
   const send = useMutation({
     mutationFn: (message: OutgoingMessage) =>
       sendMessage(
@@ -51,6 +59,7 @@ export function useChatComposer(
         message.attachments,
         followUp === 'steer'
       ),
+    mutationKey: sendKey,
     onSuccess: (_, sent) => {
       settleDraft(id, sent.content);
       settleAttachments(id, sent.attachments);
@@ -119,7 +128,7 @@ export function useChatComposer(
       },
       quotes,
       skill,
-      submitting: send.isPending,
+      submitting,
     },
     send: send.mutate,
   };

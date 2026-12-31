@@ -6,7 +6,6 @@ import { idOf, signIn } from '../test/auth';
 import { call, create, saveTask } from '../test/client';
 import { db } from './core/db';
 import { toConversationId, toEntryId } from './core/ids';
-import { FIRST_WORKSPACE } from './core/workspaces';
 
 test('a first app, a hundredth chat and a hundredth run each count once, for a day', async () => {
   const headers = await signIn();
@@ -42,7 +41,6 @@ test('a first app, a hundredth chat and a hundredth run each count once, for a d
     ownerId,
     title: 'foo',
     updatedAt: new Date(Date.now() - 60_000),
-    workspaceId: FIRST_WORKSPACE,
   });
 
   const app = await latest();
@@ -52,7 +50,6 @@ test('a first app, a hundredth chat and a hundredth run each count once, for a d
       aside: index === 0,
       id: toConversationId(2_000_000_000 + index),
       ownerId,
-      workspaceId: FIRST_WORKSPACE,
     }))
   );
 

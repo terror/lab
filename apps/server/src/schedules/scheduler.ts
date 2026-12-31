@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
+import { onceAt } from '@lab/protocol/schedules';
 import { and, eq, lte } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
@@ -48,7 +49,7 @@ async function sendRun(
   row: Row,
   { due, id: run, requestId }: { due: boolean; id: number; requestId: string }
 ) {
-  if (due && (await waiting(row))) {
+  if (due && !onceAt(row.cron) && (await waiting(row))) {
     throw new HTTPException(409, {
       message: 'Skipped because the last run is still waiting',
     });
@@ -88,10 +89,9 @@ async function sendRun(
 
   const id = await startOnce(row.ownerId, requestId, async () =>
     createChat(row.ownerId, {
-      change: await chosenChange(row.workspaceId),
+      change: await chosenChange(),
       draft,
       title: row.title,
-      workspaceId: row.workspaceId,
     })
   );
 

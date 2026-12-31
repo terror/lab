@@ -7,10 +7,9 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireMember } from '../account/members';
+import { requireUser } from '../account/auth';
 import { sharing } from '../chats/sharing';
 import { canOpen } from '../core/records';
-import { workspaceOf } from '../core/workspaces';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
@@ -79,7 +78,7 @@ const pinning = validator(
 );
 
 const artifacts = new Hono()
-  .use(requireMember)
+  .use(requireUser)
   .get('/:artifactId', appParams, readableApp, artifact, async (c) => {
     const { content, kit, title, version } = c.var.artifact;
 
@@ -351,10 +350,7 @@ const artifacts = new Hono()
     async (c) => {
       const { id } = c.get('user');
 
-      await checkSpend({
-        userId: id,
-        workspaceId: await workspaceOf(c.var.conversation.id),
-      });
+      await checkSpend(id);
 
       return c.json({
         text: await askModel(

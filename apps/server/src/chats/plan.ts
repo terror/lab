@@ -11,6 +11,14 @@ export function readPlan(id: ConversationId) {
   return harness().snapshot(PlanDoc, id, BACKGROUND_CONTEXT);
 }
 
+export function planStep(steps: readonly { status: string; text: string }[]) {
+  const at = steps.findIndex(({ status }) => status !== 'done');
+
+  const step = steps[at];
+
+  return step ? { count: steps.length, index: at + 1, label: step.text } : null;
+}
+
 export async function watchPlan(conversation: Conversation) {
   await conversation.commit(async (tx) => {
     await tx.doc(PlanDoc, conversation.id);

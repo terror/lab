@@ -2,10 +2,10 @@ import type { ConversationId, EntryRecord } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { readSavedFiles } from '@lab/protocol/details';
 import { imageTypes } from '@lab/protocol/schemas';
+import { cut } from '@lab/protocol/text';
 import { type InferInsertModel, and, eq, inArray } from 'drizzle-orm';
 
 import { db } from '../core/db';
-import type { Place } from '../core/records';
 import { decodeText, storable } from '../core/text';
 import { dropUnshown } from '../transcript/lineage';
 import { messageData, messagePerson } from '../transcript/message-entry';
@@ -90,7 +90,7 @@ function items(entry: EntryRecord, ownerId: string): Item[] {
           mimeType: 'text/plain',
           name: storable(name),
           position,
-          preview: storable(text.slice(0, PREVIEW_LENGTH)),
+          preview: storable(cut(text, PREVIEW_LENGTH)),
           size: content.byteLength,
           uploadId,
         },
@@ -103,7 +103,7 @@ function items(entry: EntryRecord, ownerId: string): Item[] {
 
 async function libraryRows(
   entries: readonly EntryRecord[],
-  owned: ReadonlyMap<ConversationId, Place>
+  owned: ReadonlyMap<ConversationId, string>
 ) {
   const uploads = await uploadOwners(
     entries.flatMap((entry) =>
@@ -113,7 +113,7 @@ async function libraryRows(
 
   const rows = await Promise.all(
     entries.map(async (entry): Promise<Item[]> => {
-      const ownerId = owned.get(entry.conversationId)?.ownerId;
+      const ownerId = owned.get(entry.conversationId);
 
       if (!ownerId) {
         return [];
@@ -223,7 +223,7 @@ async function savedItem(
       content: new TextEncoder().encode(text),
       kind: 'file',
       mimeType: 'text/plain',
-      preview: text.slice(0, PREVIEW_LENGTH) || null,
+      preview: cut(text, PREVIEW_LENGTH) || null,
       size: upload.content.byteLength,
     },
   ];

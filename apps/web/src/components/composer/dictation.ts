@@ -103,7 +103,15 @@ function useRecognition(onDraftChange: Dispatch<SetStateAction<string>>) {
   const [state, setState] = useState<DictationState>(idle);
   const recognition = useRef<Recognition>(undefined);
 
-  useEffect(() => () => recognition.current?.abort(), []);
+  useEffect(
+    () => () => {
+      const current = recognition.current;
+
+      recognition.current = undefined;
+      current?.abort();
+    },
+    []
+  );
 
   const start = () => {
     const Recognizer = recognizer();

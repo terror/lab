@@ -1,7 +1,7 @@
 import { schema } from '@lab/db';
 import { documentTypes } from '@lab/protocol/schemas';
 import { expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
 import { idOf, signIn } from '../../test/auth';
@@ -186,7 +186,7 @@ test('the original and the newest versions are kept', async () => {
   ]);
 });
 
-test('everyone in a chat can edit its files, and only its owner keeps them', async () => {
+test('everyone in a chat can edit its files until it is deleted forever', async () => {
   const [owner, member, stranger] = [
     await signIn(),
     await signIn(),
@@ -218,7 +218,7 @@ test('everyone in a chat can edit its files, and only its owner keeps them', asy
 
   expect({ member: await seen(member), owner: await seen(owner) }).toEqual({
     member: [404, 404],
-    owner: [200, 200],
+    owner: [404, 404],
   });
 });
 
@@ -288,6 +288,46 @@ test('the same file in another chat is edited apart, and a fork shares it', asyn
     ).body.documents.map((document: { id: string }) => document.id);
 
   expect([await listed(other), await listed(fork)]).toEqual([[], [created.id]]);
+});
+
+test('an edited file stays while a fork still shows it, and then goes with every version', async () => {
+  const headers = await signIn();
+
+  const { id, path, uploadId } = await attach(headers);
+
+  const { body: created } = await send(headers, 'POST', path, {
+    session: randomUUID(),
+    uploadId,
+  });
+
+  const { body: saved } = await send(
+    headers,
+    'PUT',
+    `/documents/${created.id}`,
+    { base: created.uploadId, session: randomUUID() }
+  );
+
+  const fork = await branch(headers, id, { kind: 'fork' });
+
+  const left = async () => ({
+    document: await status(headers, `/documents/${created.id}`),
+    uploads: await db.$count(
+      schema.upload,
+      inArray(schema.upload.id, [uploadId, created.uploadId, saved.uploadId])
+    ),
+  });
+
+  const purge = async (chatId: number) => {
+    await call(headers, 'DELETE', `/conversations/${chatId}`);
+    await call(headers, 'DELETE', `/trash/conversation/${chatId}`);
+
+    return left();
+  };
+
+  expect([await purge(id), await purge(fork)]).toEqual([
+    { document: 200, uploads: 3 },
+    { document: 404, uploads: 0 },
+  ]);
 });
 
 test('only Office files can be edited', async () => {

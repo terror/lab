@@ -20,7 +20,6 @@ import { startServer } from '../../test/serve';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
 import * as reports from '../core/report';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import {
   type ConnectorState,
   connectorState,
@@ -41,7 +40,6 @@ test('connectors keep being tried again when one breaks at startup', async () =>
     name: 'Foo',
     ownerId,
     url: mcp(),
-    workspaceId: FIRST_WORKSPACE,
   };
 
   await db.insert(schema.connector).values([connector, connector]);
@@ -397,7 +395,6 @@ test('a connector that doesn’t answer holds up starting only for a while', asy
       name: 'Foo',
       ownerId: await idOf(headers),
       url: server.url.href,
-      workspaceId: FIRST_WORKSPACE,
     })
     .returning();
 

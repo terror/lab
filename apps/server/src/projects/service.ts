@@ -5,15 +5,8 @@ import { HTTPException } from 'hono/http-exception';
 
 import { type Transaction, db, lockOwner } from '../core/db';
 import { abortChats } from '../core/harness';
-import {
-  type Place,
-  liveChatsOf,
-  notTrashed,
-  withAsides,
-} from '../core/records';
+import { liveChatsOf, notTrashed, withAsides } from '../core/records';
 import { report } from '../core/report';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
-import { found } from '../http/found';
 
 const PROJECT_LIMIT = 100;
 
@@ -28,7 +21,7 @@ const fields = {
   instructions: table.instructions,
   name: table.name,
 } satisfies Record<
-  Exclude<keyof Row, 'createdAt' | 'deletedAt' | 'ownerId' | 'workspaceId'>,
+  Exclude<keyof Row, 'createdAt' | 'deletedAt' | 'ownerId'>,
   unknown
 >;
 
@@ -67,19 +60,6 @@ export async function findProject(
   return project;
 }
 
-export async function newChatWorkspace(ownerId: string, projectId?: number) {
-  if (projectId === undefined) {
-    return LEGACY_PATH_WORKSPACE;
-  }
-
-  const [project] = await db
-    .select({ workspaceId: table.workspaceId })
-    .from(table)
-    .where(ownedProject(ownerId, projectId));
-
-  return found(project, 'Project not found').workspaceId;
-}
-
 async function hasRoom(tx: Transaction, ownerId: string) {
   const [{ count } = { count: 0 }] = await tx
     .select({ count: sql<number>`count(*)::int` })
@@ -90,7 +70,7 @@ async function hasRoom(tx: Transaction, ownerId: string) {
 }
 
 export async function createProject(
-  { ownerId, workspaceId }: Place,
+  ownerId: string,
   name: string
 ): Promise<Project | undefined> {
   return db.transaction(async (tx) => {
@@ -102,7 +82,7 @@ export async function createProject(
 
     const [row] = await tx
       .insert(table)
-      .values({ name: oneLine(name), ownerId, workspaceId })
+      .values({ name: oneLine(name), ownerId })
       .returning(fields);
 
     return row;

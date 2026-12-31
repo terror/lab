@@ -5,7 +5,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireMember } from '../account/members';
+import { requireUser } from '../account/auth';
 import { eventSender, liveStream, onAbort } from '../http/live-stream';
 import { streamUser } from '../http/user-streams';
 import { uuidParam, validator } from '../http/validator';
@@ -26,7 +26,7 @@ function requirePending(pending: boolean) {
 }
 
 const mac = new Hono()
-  .use(requireMember)
+  .use(requireUser)
   .get('/requests', device, async (c) => {
     const { id: ownerId } = c.get('user');
 

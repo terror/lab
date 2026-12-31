@@ -1,0 +1,158 @@
+import type { Context } from '@earendil-works/chord/context';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import {
+  actionTool,
+  failure,
+  once,
+  requestApproval,
+  text,
+  unsafe,
+  whenApproved,
+} from '@lab/harness';
+import type { ApprovalRequest, ToolDetails } from '@lab/protocol/details';
+import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
+
+import { requireOwner } from '../core/records';
+import { refused } from '../http/refused';
+import { approve } from '../transcript/outside';
+import type { Action, ActionName, By } from './action';
+
+const approvals = { always: requestApproval, outside: approve };
+
+type Before<Name extends ActionName> = {
+  approval?: { request: ApprovalRequest; when: keyof typeof approvals };
+  done?: ToolDetails<Name>;
+};
+
+type Options<Name extends ActionName, Input extends z.ZodObject> = {
+  before: (
+    by: Omit<By, 'key'>,
+    input: z.output<Input>
+  ) => Promise<Before<Name>>;
+  declined?: string;
+  gone?: string;
+};
+
+export function toolInput<Input extends z.ZodObject>(input: Input) {
+  const { $schema: _, ...schema } = z.toJSONSchema(input, {
+    io: 'input',
+    override: ({ jsonSchema }) => {
+      if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) {
+        delete jsonSchema.maximum;
+      }
+    },
+  });
+
+  return unsafe<z.input<Input>>({ ...schema, additionalProperties: false });
+}
+
+function trimmed(input: z.ZodObject, args: object) {
+  const fields: Record<string, z.ZodType> = input.shape;
+
+  return Object.fromEntries(
+    Object.entries(args).map(([name, value]) => {
+      if (typeof value !== 'string') {
+        return [name, value];
+      }
+
+      const field = fields[name]?.safeParse(value);
+
+      return [name, field?.success ? field.data : value.trim()];
+    })
+  );
+}
+
+function missing(error: unknown, gone?: string) {
+  return (
+    error instanceof HTTPException &&
+    error.status === 404 &&
+    (gone === undefined || error.message === gone)
+  );
+}
+
+async function prepared<Name extends ActionName>(
+  api: ToolExecutionApi,
+  context: Context,
+  before: () => Promise<Before<Name>>
+) {
+  const saved = await api.memo<Before<Name>>('before', context);
+
+  if (saved) {
+    return saved;
+  }
+
+  return api.memo('before', await before(), context);
+}
+
+export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
+  action: Action<Name, Input>,
+  { before, declined, gone }: Partial<Options<Name, Input>> = {}
+) {
+  const { input, name, run, say } = action;
+
+  return actionTool<Name>({
+    callers: declined ? ['model'] : ['model', 'tools'],
+    name,
+    parameters: toolInput(input),
+    prepareArguments: (args) =>
+      typeof args === 'object' && args !== null ? trimmed(input, args) : args,
+    execute: async (args, api, context) => {
+      const checked = input.strict().safeParse(args);
+
+      if (!checked.success) {
+        return failure(
+          checked.error.issues.map(({ message }) => message).join('\n')
+        );
+      }
+
+      const given = input.parse(args);
+
+      try {
+        const asking = {
+          chatId: api.conversationId,
+          ownerId: await requireOwner(api.conversationId),
+        };
+
+        const { approval, done } = before
+          ? await prepared(api, context, () => before(asking, given))
+          : {};
+
+        return await whenApproved(
+          approval
+            ? approvals[approval.when](api, context, approval.request)
+            : Promise.resolve(undefined),
+          declined ?? '',
+          async () => {
+            const key = await once(api, 'key', context, async () =>
+              crypto.randomUUID()
+            );
+
+            const by = { ...asking, key };
+
+            try {
+              const { details } = await once(api, 'result', context, () =>
+                run(by, given).then(
+                  (result) => ({ details: result }),
+                  (error: unknown) => {
+                    if (done && missing(error, gone)) {
+                      return { details: done };
+                    }
+
+                    throw error;
+                  }
+                )
+              );
+
+              return { details, output: text(await say(details, by)) };
+            } catch (error) {
+              return refused(error);
+            }
+          }
+        );
+      } catch (error) {
+        return refused(error);
+      }
+    },
+  });
+}

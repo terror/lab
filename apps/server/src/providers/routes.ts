@@ -4,12 +4,10 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireServerAdmin } from '../account/auth';
-import { requireMember } from '../account/members';
+import { requireAdmin, requireUser } from '../account/auth';
 import { credentials } from '../core/credentials';
 import { type Field, addressField, keyField } from '../core/fields';
 import { NO_KEY } from '../core/own-servers';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { speechProviders } from '../dictation/own-speech';
 import { found } from '../http/found';
 import type { BunServer } from '../http/live-stream';
@@ -26,6 +24,7 @@ const connection = validator(
   z.object({
     apiKey: z.string().trim().min(1).optional(),
     method: z.literal('api_key'),
+    onlyNew: z.boolean().optional(),
     settings: z.record(z.string(), z.string().trim().min(1)).optional(),
   })
 );
@@ -110,13 +109,11 @@ function provider(id: string) {
 }
 
 const providers = new Hono()
-  .use(requireMember)
-  .use(requireServerAdmin)
+  .use(requireUser)
+  .use(requireAdmin)
   .get('/', async (c) => {
     const stored = new Set(
-      (await credentials(LEGACY_PATH_WORKSPACE).list()).map(
-        ({ providerId }) => providerId
-      )
+      (await credentials.list()).map(({ providerId }) => providerId)
     );
 
     const entries = await Promise.all(
@@ -140,9 +137,9 @@ const providers = new Hono()
     return c.json({ providers: list });
   })
   .put('/:id', keyParam, connection, async (c) => {
-    const { check, fields, id } = provider(c.req.valid('param').id);
+    const { check, fields, id, name } = provider(c.req.valid('param').id);
 
-    const { apiKey, settings } = c.req.valid('json');
+    const { apiKey, onlyNew, settings } = c.req.valid('json');
 
     const values: Record<string, string | undefined> = { ...settings, apiKey };
 
@@ -166,11 +163,19 @@ const providers = new Hono()
       env.address = await check(env.address ?? '', apiKey ?? NO_KEY, env);
     }
 
-    await credentials(LEGACY_PATH_WORKSPACE).modify(id, async () => ({
-      key: apiKey ?? NO_KEY,
-      type: 'api_key',
-      ...(Object.keys(env).length > 0 && { env }),
-    }));
+    await credentials.modify(id, async (stored) => {
+      if (onlyNew && stored) {
+        throw new HTTPException(409, {
+          message: `${name} is already connected. Change it in Settings → Providers.`,
+        });
+      }
+
+      return {
+        key: apiKey ?? NO_KEY,
+        type: 'api_key',
+        ...(Object.keys(env).length > 0 && { env }),
+      };
+    });
 
     if (id === LOCAL) {
       await refreshLocal();
@@ -192,7 +197,7 @@ const providers = new Hono()
   .delete('/:id', keyParam, async (c) => {
     const { id } = provider(c.req.valid('param').id);
 
-    await credentials(LEGACY_PATH_WORKSPACE).delete(id);
+    await credentials.delete(id);
 
     return c.body(null, 204);
   });

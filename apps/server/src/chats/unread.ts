@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { cut } from '@lab/protocol/text';
 import {
   type SQL,
   and,
@@ -28,7 +29,7 @@ import { askedBy } from '../transcript/payer';
 import { chatStates, running } from './activity';
 import { wanted } from './asks';
 import { chatFailure } from './ending';
-import { readPlan } from './plan';
+import { planStep, readPlan } from './plan';
 import { flushProjections } from './projections';
 
 export const unreadColumn = sql<boolean>`coalesce(${schema.conversation.readAt} < ${schema.conversation.lastMessageAt}, true)`;
@@ -46,14 +47,6 @@ export function membership(userId: string) {
     eq(member.conversationId, schema.conversation.id),
     eq(member.userId, userId)
   );
-}
-
-function planStep(steps: readonly { status: string; text: string }[]) {
-  const at = steps.findIndex(({ status }) => status !== 'done');
-
-  const step = steps[at];
-
-  return step ? { count: steps.length, index: at + 1, label: step.text } : null;
 }
 
 const PREVIEW_LENGTH = 280;
@@ -154,7 +147,7 @@ async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
           from: author.name,
           id: row.id,
           mentioned,
-          preview: plain(text).slice(0, PREVIEW_LENGTH) || 'Sent a file',
+          preview: cut(plain(text), PREVIEW_LENGTH) || 'Sent a file',
           sentAt: sentAt.toISOString(),
           title: row.title,
         })),

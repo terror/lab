@@ -1,7 +1,6 @@
 import type { schema } from '@lab/db';
 
 import { env } from '../env';
-import { FIRST_WORKSPACE } from './workspaces';
 
 export function isAdmin({ email }: { email?: string | null }) {
   return email?.toLowerCase() === env.LAB_ADMIN_EMAIL.toLowerCase();
@@ -18,21 +17,14 @@ export function emailAllowed(email: string, patterns: readonly string[]) {
   );
 }
 
-export type Access = 'active' | 'removed' | 'suspended' | 'uninvited';
+type Access = 'active' | 'removed' | 'suspended' | 'uninvited';
 
 export type Identity = { email?: string | null; emailVerified?: boolean };
 
-type Row = typeof schema.workspaceMember.$inferSelect;
-
-type Membership = Pick<Row, 'allowedByServer' | 'removedAt' | 'suspendedAt'>;
-
-export type Seat = {
-  role: Row['role'];
-  userId: string;
-  workspaceId: number;
-};
-
-export type Payer = Pick<Seat, 'userId' | 'workspaceId'>;
+type Membership = Pick<
+  typeof schema.workspaceMember.$inferSelect,
+  'allowedByServer' | 'removedAt' | 'suspendedAt'
+>;
 
 export function standing(
   { email, emailVerified }: Identity,
@@ -61,36 +53,9 @@ export function standing(
     : 'uninvited';
 }
 
-export function roleIn(
+export function memberStanding(
   user: Identity,
-  member: Pick<Row, 'role' | 'workspaceId'>
+  member: Membership | null | undefined
 ) {
-  if (member.workspaceId !== FIRST_WORKSPACE) {
-    return member.role;
-  }
-
-  return isAdmin(user) ? 'admin' : 'member';
-}
-
-export function seated(
-  user: Identity,
-  member: (Membership & Pick<Row, 'workspaceId'>) | null | undefined
-): Access {
-  if (!member) {
-    return 'uninvited';
-  }
-
-  if (member.workspaceId === FIRST_WORKSPACE) {
-    return standing(user, member);
-  }
-
-  if (user.emailVerified !== true) {
-    return 'uninvited';
-  }
-
-  if (member.removedAt) {
-    return 'removed';
-  }
-
-  return member.suspendedAt ? 'suspended' : 'active';
+  return member ? standing(user, member) : 'uninvited';
 }

@@ -37,8 +37,13 @@ type Credential =
   | { apiKey: string; kind: 'key' }
   | { kind: 'oauth'; tokens: OAuthTokens };
 
+export const SIGN_IN_PLACES = ['settings', 'welcome'] as const;
+
+export type SignInPlace = (typeof SIGN_IN_PLACES)[number];
+
 type SignIn = {
   client?: OAuthClientInformationMixed;
+  from?: SignInPlace;
   nonce: string;
   verifier: string;
 };
@@ -58,6 +63,7 @@ const clientSchema = OAuthClientInformationFullSchema.or(
 const stateSchema = z.object({
   apiKey: z.string().optional(),
   client: clientSchema,
+  from: z.enum(SIGN_IN_PLACES).optional().catch(undefined),
   nonce: z.string().optional(),
   pendingClient: clientSchema,
   tokens: OAuthTokensSchema.optional().catch(undefined),
@@ -106,14 +112,14 @@ function opened(
     return {};
   }
 
-  const { client, nonce, pendingClient = client, verifier } = saved;
+  const { client, from, nonce, pendingClient = client, verifier } = saved;
 
   return {
     client,
     credential: credentialOf(saved),
     pending:
       nonce && verifier
-        ? { client: pendingClient, nonce, verifier }
+        ? { client: pendingClient, from, nonce, verifier }
         : undefined,
   };
 }
@@ -150,6 +156,7 @@ async function change(
       {
         client,
         ...credential,
+        from: pending?.from,
         nonce: pending?.nonce,
         pendingClient: pending?.client,
         verifier: pending?.verifier,
@@ -232,6 +239,12 @@ export async function startedSignIn(connectorId: number, state: string) {
   return pending && state === `${connectorId}.${pending.nonce}`
     ? pending
     : undefined;
+}
+
+export async function signInPlace(connectorId: number): Promise<SignInPlace> {
+  const { pending } = await load(connectorId);
+
+  return pending?.from ?? 'settings';
 }
 
 export function signInIssuer({ url }: Target, { client }: SignIn) {
@@ -336,7 +349,8 @@ const signInProvider = {
 
 export function startingAuth(
   { id, url }: Target,
-  onRedirect: (url: URL) => void
+  onRedirect: (url: URL) => void,
+  from?: SignInPlace
 ): OAuthClientProvider {
   const nonce = randomUUID();
 
@@ -360,7 +374,7 @@ export function startingAuth(
     saveCodeVerifier: (verifier) =>
       change(id, (current) => ({
         ...current,
-        pending: { client, nonce, verifier },
+        pending: { client, from, nonce, verifier },
       })),
     state: () => `${id}.${nonce}`,
   };

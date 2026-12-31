@@ -4,13 +4,9 @@ import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 import { type Transaction, db } from '../core/db';
 import { report } from '../core/report';
 import { standing } from '../core/standing';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
-import { env } from '../env';
 import { invited, roster } from './roster';
 
 const table = schema.workspaceMember;
-
-const here = eq(table.workspaceId, LEGACY_PATH_WORKSPACE);
 
 const TRIES = 5;
 
@@ -19,7 +15,7 @@ const PAUSE_MS = 2_000;
 type Person = { email: string; id: string };
 
 type Change = Partial<
-  Omit<typeof table.$inferInsert, 'email' | 'id' | 'userId' | 'workspaceId'>
+  Omit<typeof table.$inferInsert, 'email' | 'id' | 'userId'>
 >;
 
 async function link(tx: Transaction, person: Person, change?: Change) {
@@ -28,7 +24,7 @@ async function link(tx: Transaction, person: Person, change?: Change) {
   await tx
     .update(table)
     .set({ userId: null })
-    .where(and(here, eq(table.userId, person.id), ne(table.email, email)));
+    .where(and(eq(table.userId, person.id), ne(table.email, email)));
 
   const verified = tx
     .select({ id: schema.user.id })
@@ -40,38 +36,18 @@ async function link(tx: Transaction, person: Person, change?: Change) {
   await tx
     .update(table)
     .set({ ...change, userId: sql`coalesce((${verified}), ${table.userId})` })
-    .where(and(here, eq(table.email, email)));
+    .where(eq(table.email, email));
 }
 
 export async function saveMember(person: Person, change?: Change) {
   await db.transaction(async (tx) => {
     await tx
       .insert(table)
-      .values({
-        allowedByServer: true,
-        email: person.email.toLowerCase(),
-        workspaceId: LEGACY_PATH_WORKSPACE,
-      })
+      .values({ allowedByServer: true, email: person.email.toLowerCase() })
       .onConflictDoNothing();
 
     await link(tx, person, change);
   });
-}
-
-async function resetAdmins() {
-  const role = sql<
-    'admin' | 'member'
-  >`case when ${table.email} = ${env.LAB_ADMIN_EMAIL.toLowerCase()} then 'admin' else 'member' end`;
-
-  await db
-    .update(table)
-    .set({ role })
-    .where(and(here, ne(table.role, role)));
-}
-
-export async function enrol(person: Person) {
-  await saveMember(person);
-  await resetAdmins();
 }
 
 type Standing = Awaited<ReturnType<typeof invited>>[number];
@@ -106,8 +82,6 @@ export async function enrolEveryone() {
     await settle(person).catch((error) => failures.push(error));
   }
 
-  await resetAdmins();
-
   if (failures.length > 0) {
     throw failures[0];
   }
@@ -132,7 +106,7 @@ function active(people: readonly { access: string; id: string }[]) {
   );
 }
 
-export async function seatEveryone() {
+export async function admitEveryone() {
   await enrolled().catch(report);
 
   const expected = active(await invited());

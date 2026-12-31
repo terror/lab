@@ -5,22 +5,24 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { db } from '../core/db';
-import { allowance } from '../core/policy';
-import type { Payer } from '../core/standing';
+import { policy } from '../core/policy';
 
 const table = schema.usageEvent;
 
-export const spendSchema = z.number().positive().max(1_000_000);
+export const spendSchema = z
+  .number()
+  .positive()
+  .max(1_000_000, 'Enter an amount up to $1,000,000');
 
 const thisMonth = gte(table.createdAt, sql`date_trunc('month', now())`);
 
 const spent = sql`coalesce(sum(${table.cost}), 0)`.mapWith(Number);
 
-export async function monthSpends(workspaceId: number) {
+export async function monthSpends() {
   const rows = await db
     .select({ ownerId: table.ownerId, spent })
     .from(table)
-    .where(and(eq(table.workspaceId, workspaceId), thisMonth))
+    .where(thisMonth)
     .groupBy(table.ownerId);
 
   return new Map(rows.map((row) => [row.ownerId, row.spent]));
@@ -36,17 +38,11 @@ export async function chatSpends(ids: readonly ConversationId[]) {
   return new Map(rows.map((row) => [row.id, row.spent]));
 }
 
-export async function monthSpend({ userId, workspaceId }: Payer) {
+export async function monthSpend(ownerId: string) {
   const [month] = await db
     .select({ spent })
     .from(table)
-    .where(
-      and(
-        eq(table.ownerId, userId),
-        eq(table.workspaceId, workspaceId),
-        thisMonth
-      )
-    );
+    .where(and(eq(table.ownerId, ownerId), thisMonth));
 
   return month?.spent ?? 0;
 }
@@ -56,28 +52,28 @@ const dollars = new Intl.NumberFormat('en-US', {
   style: 'currency',
 });
 
-async function checkLimit(payer: Payer, limit: number | undefined) {
-  if (limit !== undefined && (await monthSpend(payer)) >= limit) {
+async function checkLimit(ownerId: string, limit: number | undefined) {
+  if (limit !== undefined && (await monthSpend(ownerId)) >= limit) {
     throw new HTTPException(402, {
       message: `You’ve used this month’s ${dollars.format(limit)} limit. Ask the admin to raise it.`,
     });
   }
 }
 
-export async function checkSpend(payer: Payer) {
-  const { active, limit } = await allowance(payer);
+export async function checkSpend(ownerId: string) {
+  const { active, spendLimit } = await policy(ownerId);
 
   if (!active) {
     throw new HTTPException(403, { message: 'This account can’t use Lab' });
   }
 
-  await checkLimit(payer, limit);
+  await checkLimit(ownerId, spendLimit);
 }
 
-export async function checkAnswer(asker: Payer) {
-  const { active, limit } = await allowance(asker);
+export async function checkAnswer(ownerId: string) {
+  const { active, spendLimit } = await policy(ownerId);
 
   if (active) {
-    await checkLimit(asker, limit);
+    await checkLimit(ownerId, spendLimit);
   }
 }

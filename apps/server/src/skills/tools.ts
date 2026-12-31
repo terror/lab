@@ -1,225 +1,70 @@
 import { defineExtension, section } from '@earendil-works/pi-durable';
-import {
-  obj,
-  opt,
-  str,
-  failure,
-  once,
-  readTool,
-  requestApproval,
-  text,
-  userDocs,
-  waitingTool,
-  whenApproved,
-  templates,
-} from '@lab/harness';
-import {
-  SKILL_DESCRIPTION_LENGTH,
-  SKILL_INSTRUCTIONS_LENGTH,
-  SKILL_LIMIT,
-  SKILL_NAME_LENGTH,
-} from '@lab/protocol/lengths';
-import { randomUUID } from 'node:crypto';
+import { userDocs, templates } from '@lab/harness';
 
+import { agentTool } from '../actions/agent-tool';
 import { requireOwner } from '../core/records';
-import { approve } from '../transcript/outside';
 import {
-  type SkillChange,
-  createSkill,
-  deleteSkill,
-  updateSkill,
-} from './service';
+  requireSkill,
+  skillCreate,
+  skillDelete,
+  skillRead,
+  skillUpdate,
+} from './actions';
 
-const failures = {
-  duplicate: 'A skill with that name already exists. Pick another name.',
-  full: `Skills are full (${SKILL_LIMIT}). Ask the user which skill to delete.`,
-  missing: 'No skill has that id.',
-};
-
-const notes = {
-  Created:
-    'This is a new skill; it now also appears in your list of saved skills.',
-  Updated: 'Your list of saved skills now shows this version.',
-};
-
-function result(change: SkillChange, verb: keyof typeof notes) {
-  if (change.kind !== 'saved') {
-    return failure(failures[change.kind]);
-  }
-
-  const { skill } = change;
-
-  return {
-    details: skill,
-    output: text(
-      `${verb} the skill [${skill.id}] ${skill.name}.\n\n${notes[verb]}`
-    ),
-  };
-}
-
-const name = str({
-  description: 'A short name for the skill.',
-  maxLength: SKILL_NAME_LENGTH,
-  minLength: 1,
+const creating = agentTool(skillCreate, {
+  before: async (_by, { description, instructions, name }) => ({
+    approval: {
+      request: {
+        action: `Save the “${name}” skill`,
+        summary: [description, instructions],
+      },
+      when: 'always',
+    },
+  }),
+  declined: 'The user declined to save this skill.',
 });
 
-const description = str({
-  description: 'One sentence saying when to use the skill.',
-  maxLength: SKILL_DESCRIPTION_LENGTH,
-  minLength: 1,
-});
-
-const instructions = str({
-  description: 'The full instructions to follow when using the skill.',
-  maxLength: SKILL_INSTRUCTIONS_LENGTH,
-  minLength: 1,
-});
-
-const id = str({ description: 'The id of the skill.' });
-
-const skillRead = readTool({
-  name: 'skill_read',
-  parameters: obj({ id }),
-  execute: async (args, api, context) => {
-    const doc = await api.snapshot(
-      userDocs.skills,
-      await requireOwner(api.conversationId),
-      context
-    );
-
-    const skill = doc?.skills.find((entry) => entry.id === args.id);
-
-    if (!skill) {
-      return failure(failures.missing);
-    }
+const changing = agentTool(skillUpdate, {
+  before: async ({ ownerId }, { id, ...change }) => {
+    const current = await requireSkill(ownerId, id);
 
     return {
-      details: skill,
-      output: text(`# ${skill.name}\n\n${skill.instructions}`),
+      approval: {
+        request: {
+          action: `Change the “${current.name}” skill`,
+          summary: [
+            change.name === undefined ? '' : `Name: ${change.name}`,
+            change.description === undefined
+              ? ''
+              : `Description: ${change.description}`,
+            change.instructions === undefined
+              ? ''
+              : `Instructions: ${change.instructions}`,
+          ].filter(Boolean),
+        },
+        when: 'always',
+      },
     };
   },
+  declined: 'The user declined to change this skill.',
 });
 
-const skillCreate = waitingTool({
-  name: 'skill_create',
-  trims: ['description', 'instructions', 'name'],
-  parameters: obj({ description, instructions, name }),
-  execute: async (fields, api, context) => {
-    return whenApproved(
-      requestApproval(api, context, {
-        action: `Save the “${fields.name}” skill`,
-        summary: [fields.description, fields.instructions],
-      }),
-      'The user declined to save this skill.',
-      async () => {
-        const skillId = await api.memo('id', randomUUID().slice(0, 8), context);
+const deleting = agentTool(skillDelete, {
+  before: async ({ ownerId }, { id }) => {
+    const skill = await requireSkill(ownerId, id);
 
-        const key = await requireOwner(api.conversationId);
-
-        const change = await api.commit(
-          async (tx) =>
-            createSkill(await tx.doc(userDocs.skills, key, null), {
-              ...fields,
-              id: skillId,
-              now: api.now(),
-            }),
-          context
-        );
-
-        return result(change, 'Created');
-      }
-    );
+    return {
+      approval: {
+        request: {
+          action: `Delete the “${skill.name}” skill`,
+          summary: [skill.description],
+        },
+        when: 'outside',
+      },
+      done: skill,
+    };
   },
-});
-
-const skillUpdate = waitingTool({
-  name: 'skill_update',
-  trims: ['description', 'instructions', 'name'],
-  parameters: obj({
-    description: opt(description),
-    id,
-    instructions: opt(instructions),
-    name: opt(name),
-  }),
-  execute: async (fields, api, context) => {
-    const key = await requireOwner(api.conversationId);
-
-    const current = (
-      await api.snapshot(userDocs.skills, key, context)
-    )?.skills.find((skill) => skill.id === fields.id);
-
-    if (!current) {
-      return failure(failures.missing);
-    }
-
-    return whenApproved(
-      requestApproval(api, context, {
-        action: `Change the “${current.name}” skill`,
-        summary: [
-          fields.name === undefined ? '' : `Name: ${fields.name}`,
-          fields.description === undefined
-            ? ''
-            : `Description: ${fields.description}`,
-          fields.instructions === undefined
-            ? ''
-            : `Instructions: ${fields.instructions}`,
-        ].filter(Boolean),
-      }),
-      'The user declined to change this skill.',
-      async () => {
-        const change = await api.commit(
-          async (tx) =>
-            updateSkill(await tx.doc(userDocs.skills, key, null), {
-              ...fields,
-              now: api.now(),
-            }),
-          context
-        );
-
-        return result(change, 'Updated');
-      }
-    );
-  },
-});
-
-const skillDelete = waitingTool({
-  name: 'skill_delete',
-  parameters: obj({ id }),
-  execute: async (args, api, context) => {
-    const key = await requireOwner(api.conversationId);
-
-    const skill = await once(
-      api,
-      'skill',
-      context,
-      async () =>
-        (await api.snapshot(userDocs.skills, key, context))?.skills.find(
-          (entry) => entry.id === args.id
-        ) ?? null
-    );
-
-    if (!skill) {
-      return failure(failures.missing);
-    }
-
-    return whenApproved(
-      approve(api, context, {
-        action: `Delete the “${skill.name}” skill`,
-        summary: [skill.description],
-      }),
-      'The user declined to delete this skill.',
-      async () => {
-        await api.commit(async (tx) => {
-          deleteSkill(await tx.doc(userDocs.skills, key, null), skill.id);
-        }, context);
-
-        return {
-          details: skill,
-          output: text(`Deleted the skill [${skill.id}] ${skill.name}.`),
-        };
-      }
-    );
-  },
+  declined: 'The user declined to delete this skill.',
 });
 
 export const skills = defineExtension({
@@ -235,5 +80,5 @@ export const skills = defineExtension({
       return templates.skills({ skills: doc?.skills ?? [] });
     }),
   ],
-  tools: [skillCreate, skillDelete, skillRead, skillUpdate],
+  tools: [creating, deleting, agentTool(skillRead), changing],
 });

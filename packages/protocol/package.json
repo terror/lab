@@ -26,6 +26,7 @@
     "./schedules": "./src/schedules.ts",
     "./schemas": "./src/schemas.ts",
     "./sign-in": "./src/sign-in.ts",
+    "./text": "./src/text.ts",
     "./tools": "./src/tools.ts"
   },
   "scripts": {

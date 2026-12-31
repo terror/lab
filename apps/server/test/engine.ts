@@ -17,10 +17,9 @@ export async function storePath() {
 
 export function openEngine(path: string, options: Partial<Options> = {}) {
   return openHarness({
-    catalog: models,
     extensions: [],
     hiddenTools: async () => new Set(),
-    modelsFor: async () => models,
+    models,
     path,
     ...options,
   });

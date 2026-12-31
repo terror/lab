@@ -1,7 +1,7 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 
 import { isBranch, lineage } from '../transcript/lineage';
-import { chatSummary } from './actions';
+import { chatSummary } from './changes';
 
 export async function chatOrigin(ownerId: string, id: ConversationId) {
   const segments = await lineage(id);

@@ -15,7 +15,7 @@ export function DraftMarks({
     <div
       ref={ref}
       aria-hidden='true'
-      className='pointer-events-none absolute inset-0 overflow-y-auto px-5 pt-4 pb-2 leading-snug wrap-break-word whitespace-pre-wrap text-transparent select-none'
+      className='pointer-events-none absolute inset-0 overflow-y-auto px-5 pt-4 pb-2 leading-snug wrap-break-word whitespace-pre-wrap text-transparent select-none bidi-plaintext'
       data-slot='draft-marks'
     >
       {splitMentions(text, [...labels.keys()]).map((part, index) =>

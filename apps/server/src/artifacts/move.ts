@@ -4,11 +4,11 @@ import { schema } from '@lab/db';
 import { type Artifact, ArtifactsDoc, artifactVersions } from '@lab/harness';
 import { eq } from 'drizzle-orm';
 
-import { readChat } from '../chats/actions';
+import { readChat } from '../chats/changes';
 import { currentAgent } from '../chats/model';
 import { type Transaction, db, lockChat } from '../core/db';
 import { harness } from '../core/harness';
-import { ofApp, requireChat } from '../core/records';
+import { ofApp } from '../core/records';
 import { readOutside } from '../transcript/outside';
 import { appPipeline, appTables, usedApps } from './apps';
 import { copyChatImages, startAppChat, withChatImages } from './copy';
@@ -98,7 +98,6 @@ async function moveApp(
     place: { kind: 'app-home' },
     reply: 'Here it is. What would you like to change?',
     request: `Keep the app “${artifact.title}” from a chat I deleted.`,
-    workspaceId: (await requireChat(id)).workspaceId,
   });
 
   await db.transaction(async (tx) => {

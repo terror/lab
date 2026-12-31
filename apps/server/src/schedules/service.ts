@@ -3,16 +3,17 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { assertNever } from '@lab/protocol/assert';
 import type { ScheduledTask } from '@lab/protocol/details';
-import { scheduleWords } from '@lab/protocol/schedules';
+import { onceAt, scheduleWords } from '@lab/protocol/schedules';
 import { Cron } from 'croner';
 import { and, asc, eq, getTableColumns, lte } from 'drizzle-orm';
 
+import { keepChat } from '../chats/changes';
 import { chatFailure } from '../chats/ending';
 import { unreadColumn } from '../chats/unread';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { notTrashed, requireChat } from '../core/records';
+import { notTrashed, requireOwner } from '../core/records';
 import { latestMessage, messageSchedule } from '../transcript/message-entry';
 
 const table = schema.scheduledTask;
@@ -56,9 +57,19 @@ export function cronError(cron: string, timezone: string) {
     return `Unknown timezone: ${timezone}`;
   }
 
+  const once = onceAt(cron);
+
+  if (!once && /^\s*\d{4}-/.test(cron)) {
+    return 'Invalid schedule: write a one-time run as 2027-01-31T09:00, without an offset.';
+  }
+
   try {
-    return new Cron(cron, { mode: '5-part', paused: true, timezone }).nextRun()
-      ? undefined
+    if (new Cron(cron, { mode: '5-part', paused: true, timezone }).nextRun()) {
+      return undefined;
+    }
+
+    return once
+      ? 'Pick a time that hasn’t passed yet'
       : 'Invalid schedule: it never runs.';
   } catch (error) {
     return `Invalid schedule: ${error instanceof Error ? error.message : String(error)}`;
@@ -91,10 +102,7 @@ export function toTask(row: Row): ScheduledTask {
     quiet: row.quiet,
     timezone: row.timezone,
     title: row.title,
-  } satisfies Record<
-    Exclude<keyof Row, 'createdAt' | 'ownerId' | 'workspaceId'>,
-    unknown
-  >;
+  } satisfies Record<Exclude<keyof Row, 'createdAt' | 'ownerId'>, unknown>;
 }
 
 function selectTasks() {
@@ -311,18 +319,21 @@ export async function createTask(
   conversationId: ConversationId,
   input: ScheduleInput
 ) {
-  const { ownerId, workspaceId } = await requireChat(conversationId);
+  const ownerId = await requireOwner(conversationId);
 
-  const [row] = await db
-    .insert(table)
-    .values({
-      ...input,
-      conversationId,
-      nextRunAt: nextRun({ ...input, enabled: true }, new Date()),
-      ownerId,
-      workspaceId,
-    })
-    .returning();
+  const [row] = await db.transaction(async (tx) => {
+    await keepChat(conversationId, tx);
+
+    return tx
+      .insert(table)
+      .values({
+        ...input,
+        conversationId,
+        nextRunAt: nextRun({ ...input, enabled: true }, new Date()),
+        ownerId,
+      })
+      .returning();
+  });
 
   if (!row) {
     throw new Error('Unable to schedule the task.');

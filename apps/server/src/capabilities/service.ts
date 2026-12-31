@@ -3,7 +3,6 @@ import type { ToolName } from '@lab/protocol/details';
 import { and, eq, isNotNull } from 'drizzle-orm';
 
 import { db } from '../core/db';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { imagesAvailable } from '../images/service';
 import { searchAvailable } from '../web/service';
 import { flushToolUse } from './tool-use';
@@ -38,8 +37,8 @@ export async function readCapabilities(ownerId: string) {
       .from(schema.conversation)
       .where(eq(schema.conversation.ownerId, ownerId))
       .limit(FRESH_CHATS),
-    imagesAvailable(LEGACY_PATH_WORKSPACE),
-    searchAvailable(LEGACY_PATH_WORKSPACE),
+    imagesAvailable(),
+    searchAvailable(),
   ]);
 
   const tried = (name: ToolName) => used.some(({ tool }) => tool === name);

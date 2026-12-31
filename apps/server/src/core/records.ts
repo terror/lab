@@ -19,11 +19,9 @@ import { db } from './db';
 import { harness } from './harness';
 import { storable } from './text';
 
-export type Place = { ownerId: string; workspaceId: number };
-
 export async function owners(ids: readonly ConversationId[]) {
   if (ids.length === 0) {
-    return new Map<ConversationId, Place>();
+    return new Map<ConversationId, string>();
   }
 
   const unique = [...new Set(ids)];
@@ -33,7 +31,6 @@ export async function owners(ids: readonly ConversationId[]) {
       .select({
         id: schema.conversation.id,
         ownerId: schema.conversation.ownerId,
-        workspaceId: schema.conversation.workspaceId,
       })
       .from(schema.conversation)
       .where(inArray(schema.conversation.id, unique)),
@@ -41,7 +38,6 @@ export async function owners(ids: readonly ConversationId[]) {
       .select({
         id: schema.conversationDeletion.id,
         ownerId: schema.conversationDeletion.ownerId,
-        workspaceId: schema.conversationDeletion.workspaceId,
       })
       .from(schema.conversationDeletion)
       .where(
@@ -53,8 +49,8 @@ export async function owners(ids: readonly ConversationId[]) {
   ]);
 
   return new Map(
-    [...deleted, ...live].flatMap(({ id, ownerId, workspaceId }) =>
-      ownerId === null ? [] : [[id, { ownerId, workspaceId }] as const]
+    [...deleted, ...live].flatMap(({ id, ownerId }) =>
+      ownerId === null ? [] : [[id, ownerId] as const]
     )
   );
 }
@@ -233,7 +229,7 @@ export function contains(column: AnyPgColumn, search: string) {
   return ilike(column, `%${pattern}%`);
 }
 
-type Chat = Place & { id: ConversationId };
+type Chat = { id: ConversationId; ownerId: string };
 
 async function delegator(conversationId: ConversationId) {
   const record = await harness().commit(
@@ -247,10 +243,10 @@ async function delegator(conversationId: ConversationId) {
 export async function chatOf(
   conversationId: ConversationId
 ): Promise<Chat | undefined> {
-  const place = (await owners([conversationId])).get(conversationId);
+  const ownerId = (await owners([conversationId])).get(conversationId);
 
-  if (place) {
-    return { id: conversationId, ...place };
+  if (ownerId) {
+    return { id: conversationId, ownerId };
   }
 
   const parent = await delegator(conversationId);
@@ -262,15 +258,11 @@ export async function conversationOwner(conversationId: ConversationId) {
   return (await chatOf(conversationId))?.ownerId;
 }
 
-export class OwnerlessChat extends Error {
-  override message = 'This chat has no owner.';
-}
-
 async function lookupChat(conversationId: ConversationId) {
   const chat = await chatOf(conversationId);
 
   if (!chat) {
-    throw new OwnerlessChat();
+    throw new Error('This chat has no owner.');
   }
 
   return chat;

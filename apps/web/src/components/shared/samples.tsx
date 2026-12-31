@@ -2,13 +2,16 @@ import { SampleCard } from '@/components/ui/sample-card';
 import { useDraft } from '@/lib/data/drafts';
 import type { Sample } from '@/lib/data/samples';
 import { cn } from '@/lib/utils';
+import type { ReactNode } from 'react';
 
 export function Samples({
+  children,
   draft: draftKey,
   leaving = false,
   onPick,
   samples,
 }: {
+  children?: ReactNode;
   draft: Parameters<typeof useDraft>[0];
   leaving?: boolean;
   onPick: () => void;
@@ -41,6 +44,7 @@ export function Samples({
           </li>
         ))}
       </ul>
+      {children}
     </div>
   );
 }

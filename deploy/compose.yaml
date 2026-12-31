@@ -11,6 +11,10 @@ services:
     image: ${LAB_IMAGE:-ghcr.io/terror/lab}:${LAB_VERSION}
     logging: *logging
     restart: always
+    cap_add: [CHOWN, DAC_OVERRIDE]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     env_file: .env
     environment:
       DATABASE_URL: postgres://lab:${POSTGRES_PASSWORD}@postgres:5432/lab
@@ -48,6 +52,10 @@ services:
     image: postgres:17
     logging: *logging
     restart: always
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     environment:
       POSTGRES_DB: lab
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

@@ -59,7 +59,7 @@ export function usageFields({
 
 export async function recordUsage(
   conversationId: ConversationId,
-  event: Omit<UsageEvent, 'conversationId' | 'ownerId' | 'workspaceId'>,
+  event: Omit<UsageEvent, 'conversationId' | 'ownerId'>,
   payer?: string
 ) {
   const chat = await chatOf(conversationId);
@@ -68,14 +68,13 @@ export async function recordUsage(
     return;
   }
 
-  const ownerId = payer ?? (await chatPayer(chat))?.userId;
+  const ownerId = payer ?? (await chatPayer(chat));
 
   if (ownerId !== undefined) {
     await db.insert(schema.usageEvent).values({
       ...event,
       conversationId: chat.id,
       ownerId,
-      workspaceId: chat.workspaceId,
     });
   }
 }

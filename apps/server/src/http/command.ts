@@ -1,0 +1,60 @@
+import type { MiddlewareHandler } from 'hono';
+import { describeRoute, resolver } from 'hono-openapi';
+import type { z } from 'zod';
+
+export const COMMAND_HEADER = 'lab-command';
+
+export type ListedCommand = {
+  about: string;
+  asks?: string;
+  name: `${string}_${string}`;
+  options?: Readonly<Record<string, number>>;
+  set?: Readonly<Record<string, boolean | number | string>>;
+  takes?: Readonly<Record<string, string>>;
+};
+
+type Command<Data> = ListedCommand & {
+  show: (data: Data, params: Record<string, string>) => string;
+};
+
+export function commands<Output extends z.ZodType>(
+  summary: string,
+  output: Output,
+  ...offered: readonly Command<z.infer<Output>>[]
+): MiddlewareHandler {
+  const described = describeRoute({
+    responses: {
+      200: {
+        content: { 'application/json': { schema: resolver(output) } },
+        description: 'Done',
+      },
+    },
+    summary,
+    'x-commands': offered.map(({ about, asks, name, options, set, takes }) => ({
+      about,
+      asks,
+      name,
+      options,
+      set,
+      takes,
+    })),
+  });
+
+  const answer: MiddlewareHandler = async (c, next) => {
+    await next();
+
+    const wanted = c.req.header(COMMAND_HEADER);
+
+    const command = offered.find(({ name }) => name === wanted);
+
+    if (!command || !c.res.ok) {
+      return;
+    }
+
+    const data = c.res.status === 204 ? undefined : await c.res.json();
+
+    c.res = c.text(command.show(output.parse(data), c.req.param()), 200);
+  };
+
+  return Object.assign(answer, described);
+}

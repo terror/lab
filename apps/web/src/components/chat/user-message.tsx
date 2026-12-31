@@ -31,6 +31,7 @@ import {
 } from '@/lib/chat/speakers';
 import { ToolConversation } from '@/lib/chat/tool-history';
 import { copyText } from '@/lib/clipboard';
+import { composing } from '@/lib/composing';
 import { useUnsentEdit } from '@/lib/data/branches';
 import { documentKindOf } from '@/lib/data/documents';
 import { uploadUrl } from '@/lib/data/uploads';
@@ -84,7 +85,7 @@ function EditMessage({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.nativeEvent.isComposing) {
+    if (composing(event)) {
       return;
     }
 
@@ -109,7 +110,8 @@ function EditMessage({
     >
       <AutosizeTextarea
         aria-label='Message'
-        className='resize-none bg-transparent px-1 text-base leading-snug outline-none'
+        className='resize-none bg-transparent px-1 text-base leading-snug outline-none bidi-plaintext'
+        data-keeps-escape
         maxRows={12}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
@@ -238,6 +240,7 @@ function HoldMenu({
   text: string;
 }) {
   const phone = usePhone();
+  const edited = useRef(false);
 
   if (!phone) {
     return children;
@@ -246,7 +249,13 @@ function HoldMenu({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-      <ContextMenuContent>
+      <ContextMenuContent
+        onCloseAutoFocus={(event) => {
+          if (edited.current) {
+            event.preventDefault();
+          }
+        }}
+      >
         <ContextMenuItem
           onSelect={() => {
             copyText(text).catch((error: Error) => notifyError(error.message));
@@ -256,7 +265,12 @@ function HoldMenu({
           Copy
         </ContextMenuItem>
         {onEdit && (
-          <ContextMenuItem onSelect={onEdit}>
+          <ContextMenuItem
+            onSelect={() => {
+              edited.current = true;
+              onEdit();
+            }}
+          >
             <Pencil aria-hidden='true' />
             Edit
           </ContextMenuItem>
@@ -401,7 +415,7 @@ export function UserMessage({
                     </div>
                   )}
                   {text && (
-                    <div>
+                    <div className='bidi-plaintext'>
                       <MentionText
                         names={bubble.names}
                         shared={bubble.sender.kind === 'person'}

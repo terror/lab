@@ -5,9 +5,12 @@ import { page } from 'vitest/browser';
 
 import { AppUpdates } from './app-updates';
 
-async function openLab(check: () => Promise<unknown>) {
+async function openLab(
+  check: () => Promise<unknown>,
+  install = () => Promise.resolve<unknown>(null)
+) {
   const invoke = vi.fn((command: string) =>
-    command === 'check_for_update' ? check() : Promise.resolve(null)
+    command === 'check_for_update' ? check() : install()
   );
 
   vi.stubGlobal('labDesktop', { invoke });
@@ -28,19 +31,36 @@ function checkFromMenu() {
   );
 }
 
-test('a downloaded update is installed when you restart', async () => {
-  const invoke = await openLab(() => Promise.resolve('1.0.0'));
+test('a downloaded update is installed once when you restart', async () => {
+  const installed = Promise.withResolvers<null>();
+
+  const invoke = await openLab(
+    () => Promise.resolve('1.0.0'),
+    () => installed.promise
+  );
 
   await expect
     .element(page.getByText('A new version of the Lab app is available.'))
     .toBeVisible();
 
-  await page.getByRole('button', { name: 'Restart' }).click();
+  const restart = page.getByRole('button', { name: 'Restart' });
+
+  await restart.click();
+
+  await expect.element(page.getByText('Restarting…')).toBeVisible();
+  await expect.element(restart).not.toBeInTheDocument();
 
   expect(invoke.mock.calls).toEqual([
     ['check_for_update', {}],
     ['install_update', {}],
   ]);
+
+  installed.reject(new Error('foo'));
+
+  await expect.element(restart).toBeVisible();
+  await expect
+    .element(page.getByText('Couldn’t update the Lab app. Try again.'))
+    .toBeVisible();
 });
 
 test('the menu says when there is no update', async () => {

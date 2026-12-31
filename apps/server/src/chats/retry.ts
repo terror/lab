@@ -12,7 +12,7 @@ import { requireChat } from '../core/records';
 import { chosenChange } from '../models/models';
 import { ASKER_GONE, chatPayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
-import { markUnread } from './actions';
+import { markUnread } from './changes';
 import { firstQueuedAuthor } from './messages';
 import { replacementModel } from './model';
 
@@ -21,14 +21,9 @@ export async function retryAnswer(
   conversation: Conversation,
   model: z.infer<typeof modelSchema> | undefined
 ) {
-  const chat = await requireChat(conversation.id);
+  const payer = await chatPayer(await requireChat(conversation.id));
 
-  const payer = await chatPayer(chat);
-
-  const askers = [
-    payer?.userId,
-    (await firstQueuedAuthor(conversation.id))?.id,
-  ];
+  const askers = [payer, (await firstQueuedAuthor(conversation.id))?.id];
 
   if (!askers.includes(userId)) {
     throw new HTTPException(403, {
@@ -36,10 +31,10 @@ export async function retryAnswer(
     });
   }
 
-  await checkSpend({ userId, workspaceId: chat.workspaceId });
+  await checkSpend(userId);
 
   const change = model
-    ? await chosenChange(chat.workspaceId, model)
+    ? await chosenChange(model)
     : ((await replacementModel(conversation.id)) ?? {});
 
   try {

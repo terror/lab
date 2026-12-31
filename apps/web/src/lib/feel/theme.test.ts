@@ -1,3 +1,4 @@
+import '@/index.css';
 import { useStoredPreferences } from '@/lib/data/preferences';
 import { reduceMotion, renderHookWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
@@ -65,8 +66,14 @@ test('the page paints with the theme and fonts saved in preferences', async () =
   expect(bar.content).toBe('#0a0a0a');
 });
 
-test('the status bar follows the theme', async () => {
+function scheme() {
+  return getComputedStyle(document.documentElement).colorScheme;
+}
+
+test('the status bar and the browser’s own controls follow the theme', async () => {
   const bar = statusBar();
+
+  const before = scheme();
 
   stubFetch(() =>
     Response.json({ preferences: { ...defaultPreferences, theme: 'dark' } })
@@ -75,6 +82,8 @@ test('the status bar follows the theme', async () => {
   await renderHookWithQuery(() => useThemeClass());
 
   await expect.poll(() => bar.content).toBe('#0a0a0a');
+
+  expect([before, scheme()]).toEqual(['light', 'dark']);
 });
 
 async function prefer(value: '' | 'dark' | 'light') {

@@ -156,6 +156,31 @@ test('typing in a Word file saves it, also when leaving', async () => {
   });
 }, 90_000);
 
+test('choosing the version already open keeps edits that aren’t saved', async () => {
+  const { screen, state } = await openWord();
+
+  await screen.getByText('foo', { exact: true }).click({ force: true });
+  await userEvent.keyboard('bar');
+
+  await expect
+    .element(screen.getByText('Saved', { exact: true }), { timeout: 30_000 })
+    .toBeVisible();
+
+  state.refusal = 503;
+
+  await userEvent.keyboard('baz');
+
+  const failed = screen.getByText('Couldn’t save', { exact: true });
+
+  await expect.element(failed, { timeout: 30_000 }).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Version 2' }).click();
+  await screen.getByRole('menuitemradio', { name: /^Version 2/ }).click();
+
+  await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
+  await expect.element(failed).toBeVisible();
+}, 90_000);
+
 test('a file someone else changed is not overwritten, also when you keep typing', async () => {
   const { requests, screen, state } = await openWord();
 
@@ -174,13 +199,21 @@ test('a file someone else changed is not overwritten, also when you keep typing'
 
   state.versions = [saved(2), ...state.versions];
 
+  await screen
+    .getByRole('button', { name: 'Version 1' })
+    .click({ timeout: 30_000 });
+
+  expect(requests).toHaveLength(1);
+
+  await screen.getByRole('menuitemradio', { name: /^Version 2/ }).click();
+
+  await expect.poll(() => requests.length).toBe(2);
+
   await screen.getByRole('button', { name: 'Open the latest' }).click();
 
   await expect
     .element(screen.getByRole('button', { name: 'Version 2' }))
     .toBeVisible();
-
-  expect(requests).toHaveLength(1);
 }, 90_000);
 
 test('picking a version someone else just saved keeps what isn’t saved yet', async () => {
@@ -255,25 +288,6 @@ test('rows can’t be added to a workbook with a table', async () => {
   await router.navigate({ to: '/' });
 
   expect(requests).toEqual([]);
-}, 90_000);
-
-test('picking the version you are on keeps what isn’t saved yet', async () => {
-  const { requests, screen } = await openWord();
-
-  await screen.getByText('foo', { exact: true }).click({ force: true });
-  await userEvent.keyboard('bar');
-
-  await expect
-    .element(screen.getByText('Saved', { exact: true }), { timeout: 30_000 })
-    .toBeVisible();
-
-  await userEvent.keyboard('baz');
-  await screen.getByRole('button', { name: 'Version 2' }).click();
-  await screen.getByRole('menuitemradio', { name: /^Version 2/ }).click();
-
-  await expect
-    .poll(() => requests, { timeout: 10_000 })
-    .toEqual(['POST /api/conversations/1/documents', 'PUT /api/documents/bar']);
 }, 90_000);
 
 test('restoring a version leaves the latest one you went back to', async () => {

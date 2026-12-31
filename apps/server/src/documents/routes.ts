@@ -3,8 +3,7 @@ import { Hono } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import { z } from 'zod';
 
-import type { User } from '../account/auth';
-import { requireMember } from '../account/members';
+import { type User, requireUser } from '../account/auth';
 import { isZip } from '../files/previews';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
@@ -79,7 +78,7 @@ async function edited<T extends { content: File }>({ content, ...rest }: T) {
 }
 
 export const chatDocumentRoutes = new Hono()
-  .use(requireMember)
+  .use(requireUser)
   .get('/', idParam, readableChat, async (c) =>
     c.json({ documents: await chatDocuments(c.var.conversation.id) })
   )
@@ -109,7 +108,7 @@ export const chatDocumentRoutes = new Hono()
   );
 
 const documents = new Hono()
-  .use(requireMember)
+  .use(requireUser)
   .get('/:id', uuidParam, openable, async (c) =>
     c.json(await readDocument(c.req.valid('param').id))
   )

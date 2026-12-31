@@ -1,8 +1,8 @@
 import '@/index.css';
-import { renderWithRouter, stubFetch } from '@/test/helpers';
+import { emulateTouch, renderWithRouter, stubFetch } from '@/test/helpers';
 import { libraryItem } from '@/test/library';
 import { expect, test } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import { Library } from './library';
 
@@ -197,4 +197,59 @@ test('arrow keys still step back from the last image', async () => {
   await expect
     .element(screen.getByRole('dialog', { name: 'bar' }))
     .toBeVisible();
+});
+
+test('swiping through pictures on a phone goes past a page of files', async () => {
+  await page.viewport(390, 844);
+  await emulateTouch();
+
+  const item = {
+    conversation: { id: 1, title: 'foo' },
+    createdAt: new Date(0).toISOString(),
+    size: 1,
+    upload: null,
+  };
+
+  const pages = new Map([
+    [
+      null,
+      {
+        items: Array.from({ length: 60 }, (_, index) => ({
+          ...item,
+          id: index + 1,
+          kind: 'image',
+          name: `image ${index + 1}`,
+        })),
+        next: 'files',
+      },
+    ],
+    [
+      'files',
+      { items: [{ ...item, id: 61, kind: 'file', name: 'bar' }], next: 'last' },
+    ],
+    [
+      'last',
+      { items: [{ ...item, id: 62, kind: 'image', name: 'baz' }], next: null },
+    ],
+  ]);
+
+  stubFetch(({ pathname, searchParams }) =>
+    Response.json(
+      pathname === '/api/library'
+        ? pages.get(searchParams.get('cursor'))
+        : { apps: [] }
+    )
+  );
+
+  const { screen } = await renderWithRouter(Library);
+
+  await screen.getByRole('button', { name: 'image 1', exact: true }).click();
+
+  const slides = screen.getByRole('dialog').getByRole('listitem');
+
+  await expect.element(slides).toHaveLength(60);
+
+  slides.last().element().scrollIntoView({ behavior: 'instant' });
+
+  await expect.element(slides).toHaveLength(61);
 });

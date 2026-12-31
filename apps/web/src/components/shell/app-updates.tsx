@@ -1,6 +1,6 @@
 import { desktop, onNative } from '@/lib/desktop/native';
 import { notify, notifyError, notifyWhile } from '@/lib/feel/notify';
-import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 
 const HOUR = 60 * 60 * 1000;
@@ -13,31 +13,34 @@ const appUpdateQueryOptions = queryOptions({
   staleTime: HOUR,
 });
 
-async function installUpdate() {
+const toast = { duration: Infinity, id: 'app-update' };
+
+function offer() {
+  notify('A new version of the Lab app is available.', {
+    ...toast,
+    action: {
+      label: 'Restart',
+      onClick: (event) => {
+        event.preventDefault();
+        void restart();
+      },
+    },
+  });
+}
+
+async function restart() {
+  notify('Restarting…', { ...toast, action: undefined });
+
   try {
     await desktop.installUpdate();
-  } catch (cause) {
-    throw new Error('Couldn’t update the Lab app. Try again.', { cause });
+  } catch {
+    offer();
+    notifyError('Couldn’t update the Lab app. Try again.');
   }
 }
 
 export function AppUpdates() {
   const { data: version, refetch } = useQuery(appUpdateQueryOptions);
-  const { mutate: install } = useMutation({ mutationFn: installUpdate });
-
-  const offer = useEffectEvent(() => {
-    notify('A new version of the Lab app is available.', {
-      action: {
-        label: 'Restart',
-        onClick: (event) => {
-          event.preventDefault();
-          install();
-        },
-      },
-      duration: Infinity,
-      id: 'app-update',
-    });
-  });
 
   const check = useEffectEvent(async () => {
     const { data, isError } = await notifyWhile(

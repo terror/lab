@@ -5,7 +5,16 @@ import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { answered, call, chat, toolOutputs, upload } from '../../test/client';
+import {
+  answer,
+  answered,
+  call,
+  chat,
+  settle,
+  toolOutputs,
+  untilAsked,
+  upload,
+} from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
 import { blocked, person } from '../../test/people';
 import { db, lockOwner } from '../core/db';
@@ -117,7 +126,7 @@ test('project files belong to one person and stop at a limit', async () => {
   ]).toEqual([
     refused,
     refused,
-    { body: { error: 'File not found' }, status: 404 },
+    refused,
     { body: { error: 'Upload not found' }, status: 400 },
     201,
     { body: { error: 'A project can have up to 20 files' }, status: 400 },
@@ -247,15 +256,54 @@ test('Lab lists and adds project files, and deletes one only once you approve', 
       `Added [${second.id}] foo .md to "foo".`,
       `Added [${first.id}] bar .txt to "foo".`,
       'Pass a name and text, or the library_id of a text file.',
-      'No project has that id.',
+      'Project not found',
       `[${first.id}] bar .txt (3 bytes)\n[${second.id}] foo .md (3 bytes)`,
     ],
     deleted: [
       'The user declined to delete this file.',
       `Deleted [${first.id}] bar .txt from "foo".`,
-      `No file in this project has the id ${first.id}.`,
+      'File not found',
     ],
     left: [second],
+  });
+});
+
+test('a file is kept when its project goes to the Trash before you approve deleting it', async () => {
+  const headers = await signIn();
+
+  const id = await project(headers);
+
+  await call(headers, 'POST', `/projects/${id}/files`, {
+    name: 'foo',
+    text: 'bar',
+  });
+
+  const files = async () =>
+    (await call(headers, 'GET', `/projects/${id}/files`)).body.files;
+
+  const [file] = await files();
+
+  script(
+    toolCall('project_file_delete', { id: file.id, project_id: id }, 'baz'),
+    fauxAssistantMessage('qux')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await untilAsked(headers, body.id, 'baz');
+  await call(headers, 'DELETE', `/projects/${id}`);
+  await answer(headers, body.id, 'baz', 'approved');
+  await settle(body.id);
+
+  const outputs = await toolOutputs(headers, body.id);
+
+  await call(headers, 'POST', `/trash/project/${id}/restore`);
+
+  expect({ files: await files(), outputs }).toEqual({
+    files: [file],
+    outputs: ['Project not found'],
   });
 });
 

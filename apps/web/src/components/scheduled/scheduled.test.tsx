@@ -38,6 +38,29 @@ test('without samples the empty page says what to do', async () => {
     .toBeVisible();
 });
 
+test('a task that ran once is done and can’t be paused', async () => {
+  stubSchedules([
+    scheduledTask({
+      cron: '2020-01-31T09:00',
+      lastRunAt: '2020-01-31T09:00:00.000Z',
+    }),
+  ]);
+
+  const { screen } = await renderWithRouter(Scheduled);
+
+  await expect.element(screen.getByText('bar\u00a0· Done')).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
+
+  await expect
+    .element(screen.getByRole('menuitem', { name: 'Run now' }))
+    .toBeVisible();
+
+  await expect
+    .element(screen.getByRole('menuitem', { name: 'Pause' }))
+    .not.toBeInTheDocument();
+});
+
 test('deleting a scheduled task asks first', async () => {
   const fetch = stubSchedules([scheduledTask({ id: 7 })]);
 

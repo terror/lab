@@ -1,15 +1,26 @@
 import type { ScheduledTask, TaskRun } from '@/lib/data/schedules';
 import { untilRun } from '@/lib/time';
 import { assertNever } from '@lab/protocol/assert';
+import { onceAt } from '@lab/protocol/schedules';
 
 export const tellOptions = [
   { label: 'Every run', value: 'every' },
   { label: 'Only changes', value: 'changes' },
 ] as const;
 
+export function isDone({ cron, enabled, lastRunAt, nextRunAt }: ScheduledTask) {
+  return (
+    enabled && !nextRunAt && lastRunAt !== null && onceAt(cron) !== undefined
+  );
+}
+
 export function taskSchedule(task: ScheduledTask, now: number) {
   if (!task.enabled) {
     return `${task.description}\u00a0· Paused`;
+  }
+
+  if (isDone(task) && !task.lastError) {
+    return `${task.description}\u00a0· Done`;
   }
 
   if (!task.nextRunAt) {

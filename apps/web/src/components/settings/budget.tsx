@@ -1,6 +1,7 @@
 import { CompactLoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Meter } from '@/components/ui/meter';
 import {
@@ -109,11 +110,12 @@ function BudgetForm({ budget }: { budget: Budget }) {
 
   const onRemove = (previous: number) => {
     setDraft(undefined);
+    save.reset();
     remove.mutate(previous);
   };
 
   return (
-    <form className='flex items-center gap-2' onSubmit={onSubmit}>
+    <form className='flex flex-wrap items-center gap-2' onSubmit={onSubmit}>
       <Input
         aria-label='Monthly budget in US dollars'
         className='w-32'
@@ -144,6 +146,7 @@ function BudgetForm({ budget }: { budget: Budget }) {
           Remove
         </Button>
       )}
+      <FieldError className='w-full'>{save.fieldError('limit')}</FieldError>
     </form>
   );
 }

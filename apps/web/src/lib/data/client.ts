@@ -1,4 +1,4 @@
-import type { AccountType, WorkspaceType } from '@lab/server';
+import type { AppType } from '@lab/server';
 import {
   type ClientResponse,
   DetailedError,
@@ -9,9 +9,7 @@ import { z } from 'zod';
 
 const detailSchema = z.object({ data: z.object({ error: z.string() }) });
 
-export const client = hc<AccountType | WorkspaceType>(
-  `${window.location.origin}/api`
-);
+export const client = hc<AppType>(`${window.location.origin}/api`);
 
 export async function call<T extends ClientResponse<unknown>>(
   response: Promise<T>

@@ -19,8 +19,6 @@ import { copySources } from '../app-data/sources';
 import { copyValues } from '../app-data/state';
 import { harness } from '../core/harness';
 import { toEntryId } from '../core/ids';
-import { requireChat } from '../core/records';
-import { workspaceOf } from '../core/workspaces';
 import { found } from '../http/found';
 import { chosenChange, findModel, modelChange } from '../models/models';
 import { chatPlace } from '../sandbox/place';
@@ -32,8 +30,8 @@ import {
 } from '../transcript/lineage';
 import { latestMessage } from '../transcript/message-entry';
 import { checkSpend } from '../usage/spend';
-import { keepChat } from './actions';
 import { running } from './activity';
+import { keepChat } from './changes';
 import {
   checkAttachments,
   draftSchema,
@@ -182,13 +180,10 @@ async function regenerate(
 ) {
   return {
     change: model
-      ? await chosenChange(await workspaceOf(source.id), model)
+      ? await chosenChange(model)
       : await answeredWith(source, entry),
     start: async (conversation: Conversation) => {
-      await checkSpend({
-        userId: ownerId,
-        workspaceId: await workspaceOf(source.id),
-      });
+      await checkSpend(ownerId);
       await settleModel(conversation);
 
       await conversation.submit(
@@ -254,8 +249,6 @@ async function startBranch(
     BACKGROUND_CONTEXT
   );
 
-  const { workspaceId } = await requireChat(source.id);
-
   const conversation = await openBranch(relation, agent);
 
   return startChat(
@@ -268,7 +261,6 @@ async function startBranch(
       relation,
       requestId,
       title: place.kind === 'side' ? undefined : (title?.title ?? undefined),
-      workspaceId,
     },
     async () => {
       const artifacts = await harness().snapshot(
@@ -315,8 +307,7 @@ async function startSide(
 ) {
   const entry = await messageAt(source, entryId, 'assistant');
 
-  const chosen =
-    model && (await findModel(await workspaceOf(source.id), model));
+  const chosen = model && (await findModel(model));
 
   checkAttachments(chosen ?? (await answeringModel(source.id)), attachments);
 

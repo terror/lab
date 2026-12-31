@@ -5,7 +5,7 @@ import { capabilitiesQueryOptions } from './capabilities';
 import { call, client } from './client';
 import { dictationQueryOptions } from './dictation';
 import { modelsQueryOptions } from './models';
-import { useRefreshMutation } from './mutations';
+import { type SaveOptions, useRefreshMutation } from './mutations';
 
 export const providersQueryOptions = queryOptions({
   queryKey: ['providers'],
@@ -35,15 +35,19 @@ export async function removeProviderKey(id: string) {
   await call(client.providers[':id'].$delete({ param: { id } }));
 }
 
-export function useProviderUpdate<T = void>(
-  mutationFn: (value: T) => Promise<void>
+export function useProviderUpdate<T = void, F extends string = never>(
+  mutationFn: (value: T) => Promise<void>,
+  options: SaveOptions<T, F> = {}
 ) {
   return useRefreshMutation(mutationFn, {
+    ...options,
+    gcTime: 0,
     invalidate: [
       providersQueryOptions.queryKey,
       modelsQueryOptions.queryKey,
       dictationQueryOptions.queryKey,
       capabilitiesQueryOptions.queryKey,
     ],
+    networkMode: 'always',
   });
 }

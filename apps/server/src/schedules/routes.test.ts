@@ -8,7 +8,6 @@ import {
 } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { userDocs } from '@lab/harness';
 import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -17,11 +16,14 @@ import { idOf, signIn } from '../../test/auth';
 import {
   answer,
   answered,
+  branch,
   call,
   chat,
+  create,
   entries,
   pretendRunning,
   saveTask,
+  saying,
   settle,
   toolDetails,
   toolOutputs,
@@ -35,12 +37,12 @@ import { project } from '../chats/projections';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { readUserDoc } from '../core/user-docs';
 import { env } from '../env';
+import { table } from '../http/table';
 import { models } from '../models/models';
 import { useSandboxProvider } from '../sandbox/active-provider';
 import { runDueTasks, startScheduler } from './scheduler';
-import { updateTask } from './service';
+import { createTask, updateTask } from './service';
 
 const task = {
   cron: '0 9 * * *',
@@ -176,24 +178,6 @@ test('the reported timezone must be a known one', async () => {
     body: { error: 'Unknown timezone' },
     status: 400,
   });
-});
-
-test('the timezone is saved at both of its addresses', async () => {
-  const { headers, id } = await person();
-
-  const saved = async (path: string, timezone: string) => {
-    const { status } = await call(headers, 'PUT', path, { timezone });
-
-    return [status, (await readUserDoc(userDocs.profile, id))?.timezone];
-  };
-
-  expect([
-    await saved('/profile/timezone', 'Asia/Tokyo'),
-    await saved('/schedules/timezone', 'Europe/Paris'),
-  ]).toEqual([
-    [204, 'Asia/Tokyo'],
-    [204, 'Europe/Paris'],
-  ]);
 });
 
 test('tasks skip runs while their chat is in the trash', async () => {
@@ -450,6 +434,99 @@ test('a schedule has five fields', async () => {
     "Invalid schedule: CronPattern: mode '5-part' requires exactly 5 parts, but pattern '* * * * * *' has 6 parts.",
     "Invalid schedule: CronPattern: mode '5-part' requires exactly 5 parts, but pattern '0 30 9 * * *' has 6 parts.",
   ]);
+});
+
+test('a one-time task runs once, even behind a waiting question', async () => {
+  const headers = await signIn();
+
+  const once = { ...task, cron: '2126-01-31T09:00', timezone: 'Asia/Tokyo' };
+
+  script(
+    toolCall('schedule_create', { ...once, cron: '2020-01-31T09:00' }),
+    toolCall('schedule_create', { ...once, cron: '2126-01-31T09:00Z' }),
+    toolCall('schedule_create', once, 'foo'),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await answered(headers, [['foo', 'approved']]);
+
+  const [past, offset] = await toolOutputs(headers, id);
+
+  const listed = async () => {
+    const [{ description, enabled, lastError, nextRunAt }] = (
+      await call(headers, 'GET', '/schedules')
+    ).body.tasks;
+
+    return { description, enabled, lastError, nextRunAt };
+  };
+
+  const before = await listed();
+
+  script(
+    toolCall('ask_user', { options: ['foo', 'bar'], question: 'baz' }, 'qux')
+  );
+
+  for (const content of ['quux', 'corge']) {
+    await call(headers, 'POST', `/conversations/${id}/messages`, { content });
+  }
+
+  await db
+    .update(schema.scheduledTask)
+    .set({
+      cron: '2001-01-01T09:00',
+      nextRunAt: new Date('2001-01-01T00:00:00Z'),
+    })
+    .where(eq(schema.scheduledTask.conversationId, id));
+
+  await runDueTasks(new Date('2001-01-01T00:00:10Z'));
+  await runDueTasks(new Date('2001-01-02T00:00:00Z'));
+
+  const description =
+    'Once on Thursday, January 31, 2126 at 9:00 AM, Tokyo time';
+
+  const runs = await db.$count(
+    schema.scheduledRun,
+    eq(schema.scheduledRun.conversationId, id)
+  );
+
+  const shown = async () => {
+    const text = await saying(headers)('schedule_list', 'GET', '/schedules');
+
+    return text.trimEnd().split(/\s+/).at(-1);
+  };
+
+  const after = await listed();
+
+  const ran = await shown();
+
+  await db
+    .update(schema.scheduledTask)
+    .set({ lastRunAt: null })
+    .where(eq(schema.scheduledTask.conversationId, id));
+
+  expect({
+    after,
+    before,
+    missed: await shown(),
+    offset,
+    past,
+    ran,
+    runs,
+  }).toEqual({
+    after: { description, enabled: true, lastError: null, nextRunAt: null },
+    before: {
+      description,
+      enabled: true,
+      lastError: null,
+      nextRunAt: '2126-01-31T00:00:00.000Z',
+    },
+    missed: 'Missed',
+    offset:
+      'Invalid schedule: write a one-time run as 2027-01-31T09:00, without an offset.',
+    past: 'Pick a time that hasn’t passed yet',
+    ran: 'Done',
+    runs: 1,
+  });
 });
 
 test('only retiming a due task moves its run', async () => {
@@ -1197,9 +1274,9 @@ test('Lab lists past runs, with answers only when it can look at other chats', a
   expect({ off: await look(false), on: await look(true) }).toEqual({
     off: [
       '[run] date, done\n\n[Answers are left out because referencing other chats is turned off in Settings → Memory.]',
-      'No scheduled task has that id.',
+      'Scheduled task not found',
     ],
-    on: ['[run] date, done: foo', 'No scheduled task has that id.'],
+    on: ['[run] date, done: foo', 'Scheduled task not found'],
   });
 });
 
@@ -1244,6 +1321,7 @@ test('Lab runs a task now only once you approve', async () => {
     approved,
     trashed,
     await toolDetails(headers, denied.asked),
+    await toolDetails(headers, trashed.asked),
   ]).toEqual([
     {
       asked: denied.asked,
@@ -1268,6 +1346,20 @@ test('Lab runs a task now only once you approve', async () => {
           action: 'Run the “foo” scheduled task now',
           decision: 'denied',
           summary: ['bar'],
+        },
+      },
+    ],
+    [
+      {
+        approval: {
+          action: 'Run the “foo” scheduled task now',
+          decision: 'approved',
+          summary: ['bar'],
+        },
+        error: {
+          issues: [],
+          kind: 'failed',
+          message: 'This task’s chat is in the Trash',
         },
       },
     ],
@@ -1382,6 +1474,98 @@ test('a quiet task reports its first run, changes, and the first of several fail
       ['quux'],
     ],
     unread: true,
+  });
+});
+
+test('a run sees the last answers of earlier runs, not the work behind them', async () => {
+  const headers = await signIn();
+
+  const { id } = await ask(headers, 'approved', true);
+
+  let heard: string[] = [];
+
+  function hear(reply: string) {
+    return ({ messages }: { messages: Message[] }) => {
+      heard = messages.flatMap(({ content, role }) =>
+        role === 'system' || role === 'toolResult'
+          ? role
+          : `${role} ${[content]
+              .flat()
+              .map((part) => {
+                if (typeof part === 'string') {
+                  return part.split('\n').at(-1);
+                }
+
+                return part.type === 'text' ? part.text : part.type;
+              })
+              .join(' ')}`
+      );
+
+      return fauxAssistantMessage(reply);
+    };
+  }
+
+  async function run(day: number, ...steps: FauxResponseStep[]) {
+    script(toolCall('trash_list', {}), ...steps);
+
+    await fire(headers, id, day);
+    await settle(id);
+  }
+
+  async function say(content: string, reply: string) {
+    script(toolCall('trash_list', {}), hear(reply));
+
+    await call(headers, 'POST', `/conversations/${id}/messages`, { content });
+    await settle(id);
+
+    return heard.filter((message) => message !== 'system');
+  }
+
+  const long = 'two'.repeat(20_000);
+
+  await run(-5, hear('one'));
+  await run(-4, hear(long));
+  await say('shorter', 'sure');
+  await run(-3, hear('three'));
+  await run(-2, hear('four'));
+
+  await run(
+    -1,
+    fauxAssistantMessage(
+      [
+        { text: 'same', type: 'text' },
+        fauxToolCall('schedule_unchanged', { note: 'same' }),
+      ],
+      { stopReason: 'toolUse' }
+    )
+  );
+
+  await run(0, hear('five'));
+
+  const ran = heard.filter((message) => message !== 'system');
+
+  const work = ['assistant toolCall', 'toolResult'];
+
+  const before = [
+    'user foo',
+    ...work,
+    'assistant baz',
+    'user bar',
+    `assistant ${long}`,
+    'user shorter',
+    ...work,
+    'assistant sure',
+    'user bar',
+    'assistant three',
+    'user bar',
+    'assistant four',
+    'user bar',
+    ...work,
+  ];
+
+  expect({ asked: await say('why', 'because'), ran }).toEqual({
+    asked: [...before, 'assistant five', 'user why', ...work],
+    ran: before,
   });
 });
 
@@ -1638,4 +1822,85 @@ test('Lab is told when each message was sent, without changing what it was told 
   ]);
 
   expect(new Set(prompts.map((prompt) => JSON.stringify(prompt))).size).toBe(1);
+});
+
+test('commands get an answer to read, and everyone else gets JSON', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const [{ id }] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  await db
+    .update(schema.scheduledTask)
+    .set({ nextRunAt: new Date('2026-01-02T15:04:05Z') })
+    .where(eq(schema.scheduledTask.id, id));
+
+  const say = saying(headers);
+
+  const path = `/schedules/${id}`;
+
+  expect([
+    await say('schedule_list', 'GET', '/schedules'),
+    await say('schedule_rename', 'PATCH', path, { title: 'bar' }),
+    await say('schedule_pause', 'PATCH', path, { enabled: false }),
+    await say('schedule_list', 'GET', '/schedules'),
+    await say('schedule_resume', 'PATCH', path, { enabled: true }),
+    JSON.parse(await say('foo', 'PATCH', path, {})).task.title,
+    await say('schedule_delete', 'DELETE', path),
+    await say('schedule_delete', 'DELETE', path),
+    await say('schedule_list', 'GET', '/schedules'),
+  ]).toEqual([
+    table(
+      ['Task', 'Title', 'When', 'Next'],
+      [[String(id), 'foo', task.description, 'Jan 2, 2026, 3:04 PM']],
+      ''
+    ),
+    `Renamed task ${id} to bar`,
+    'Paused bar',
+    table(
+      ['Task', 'Title', 'When', 'Next'],
+      [[String(id), 'bar', task.description, 'Paused']],
+      ''
+    ),
+    'Resumed bar',
+    'bar',
+    'Deleted the task',
+    '{"error":"Scheduled task not found"}',
+    'No scheduled tasks yet',
+  ]);
+});
+
+test('a task made in a side chat tells you when it runs', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  const side = await branch(headers, id, {
+    content: 'bar',
+    entryId: (await entries(headers, id)).at(-1)!.id,
+    kind: 'side',
+  });
+
+  const created = await createTask(side, {
+    ...task,
+    computer: null,
+    quiet: false,
+  });
+
+  await db
+    .update(schema.conversation)
+    .set({ readAt: new Date() })
+    .where(eq(schema.conversation.id, side));
+
+  await call(headers, 'POST', `/schedules/${created.id}/run`);
+  await settle(side);
+
+  const { body } = await call(headers, 'GET', '/conversations/unread');
+
+  expect({
+    asides: body.asides,
+    scheduled: body.chats.find((item: { id: number }) => item.id === side)
+      ?.scheduled,
+  }).toEqual({ asides: [], scheduled: true });
 });

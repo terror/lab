@@ -38,7 +38,6 @@ const fromChat = {
   ownerId: item.ownerId,
   position: item.position,
   uploader: { id: schema.user.id, name: schema.user.name },
-  workspaceId: schema.conversation.workspaceId,
 };
 
 type Edit = { content: Uint8Array; session: string };
@@ -106,10 +105,6 @@ async function chatFile(conversationId: ConversationId, uploadId: string) {
     .from(item)
     .innerJoin(schema.upload, eq(schema.upload.id, item.uploadId))
     .innerJoin(schema.user, eq(schema.user.id, schema.upload.ownerId))
-    .innerJoin(
-      schema.conversation,
-      eq(schema.conversation.id, item.conversationId)
-    )
     .where(
       and(
         eq(item.uploadId, uploadId),
@@ -171,6 +166,19 @@ export async function createDocument(
 
   return db.transaction(async (tx) => {
     await lockOwner(tx, document.ownerId);
+
+    const [attached] = await tx
+      .select({ id: item.id })
+      .from(item)
+      .where(
+        and(
+          eq(item.entryId, document.entryId),
+          eq(item.position, document.position)
+        )
+      )
+      .for('share');
+
+    found(attached, 'File not found');
 
     const [created] = await tx
       .insert(table)

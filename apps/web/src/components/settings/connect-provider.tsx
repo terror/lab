@@ -13,6 +13,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
   FieldTitle,
@@ -48,35 +49,58 @@ function placeholder(
   );
 }
 
+export function ProviderField({
+  field,
+  name,
+  onChange,
+  values,
+}: {
+  field: Provider['fields'][number];
+  name: string;
+  onChange: (id: string, value: string) => void;
+  values: Record<string, string>;
+}) {
+  const { id, label, secret } = field;
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={`field-${id}`}>{label}</FieldLabel>
+      <Input
+        autoComplete='off'
+        data-1p-ignore={!secret}
+        id={`field-${id}`}
+        onChange={(event) => onChange(id, event.target.value)}
+        placeholder={placeholder(field, name)}
+        type={secret ? 'password' : 'text'}
+        value={values[id] ?? ''}
+      />
+    </Field>
+  );
+}
+
 function ProviderFields({
+  error,
   onChange,
   provider,
   values,
 }: {
+  error: string | undefined;
   onChange: (id: string, value: string) => void;
   provider: Provider;
   values: Record<string, string>;
 }) {
   return (
     <>
-      {provider.fields.map((field) => {
-        const { id, label, secret } = field;
-
-        return (
-          <Field key={id}>
-            <FieldLabel htmlFor={`field-${id}`}>{label}</FieldLabel>
-            <Input
-              autoComplete='off'
-              data-1p-ignore={!secret}
-              id={`field-${id}`}
-              onChange={(event) => onChange(id, event.target.value)}
-              placeholder={placeholder(field, provider.name)}
-              type={secret ? 'password' : 'text'}
-              value={values[id] ?? ''}
-            />
-          </Field>
-        );
-      })}
+      {provider.fields.map((field) => (
+        <ProviderField
+          key={field.id}
+          field={field}
+          name={provider.name}
+          onChange={onChange}
+          values={values}
+        />
+      ))}
+      <FieldError>{error}</FieldError>
       <FieldDescription>
         {provider.about ?? 'Stored encrypted and only used by this server.'}
       </FieldDescription>
@@ -87,11 +111,13 @@ function ProviderFields({
 function ProviderPicker({
   editing,
   onChange,
+  pending,
   provider,
   providers,
 }: {
   editing: boolean;
   onChange: (id: string | undefined) => void;
+  pending: boolean;
   provider: Provider | undefined;
   providers: Provider[];
 }) {
@@ -106,6 +132,7 @@ function ProviderPicker({
           </span>
           {!editing && (
             <Button
+              disabled={pending}
               onClick={() => onChange(undefined)}
               size='sm'
               type='button'
@@ -153,19 +180,11 @@ function ProviderPicker({
   );
 }
 
-export function ConnectDialog({
-  initial,
-  onOpenChange,
-  providers,
-}: {
-  initial: string | undefined;
-  onOpenChange: (open: boolean) => void;
-  providers: Provider[];
-}) {
-  const [selected, setSelected] = useState(initial);
+export function useProviderForm(
+  provider: Provider | undefined,
+  { onSaved, onlyNew }: { onSaved?: (id: string) => void; onlyNew?: true } = {}
+) {
   const [changed, setChanged] = useState<Record<string, string>>({});
-
-  const provider = providers.find(({ id }) => id === selected);
 
   const values = {
     ...Object.fromEntries(
@@ -176,15 +195,56 @@ export function ConnectDialog({
     ...changed,
   };
 
-  const connect = useProviderUpdate(({ id }: Provider) => {
-    const { apiKey, ...settings } = values;
+  const connect = useProviderUpdate(
+    async ({ id }: Provider) => {
+      const { apiKey, ...settings } = values;
 
-    return connectProvider(id, {
-      method: 'api_key',
-      ...(apiKey?.trim() && { apiKey }),
-      ...(Object.keys(settings).length > 0 && { settings }),
-    });
-  });
+      await connectProvider(id, {
+        method: 'api_key',
+        onlyNew,
+        ...(apiKey?.trim() && { apiKey }),
+        ...(Object.keys(settings).length > 0 && { settings }),
+      });
+
+      onSaved?.(id);
+    },
+    { fields: { form: [400] } }
+  );
+
+  return {
+    change: (id: string, value: string) =>
+      setChanged((current) => ({ ...current, [id]: value })),
+    clear: () => {
+      setChanged({});
+      connect.reset();
+    },
+    connect,
+    error: connect.fieldError('form'),
+    ready:
+      provider !== undefined &&
+      !provider.fields.some(
+        ({ id, optional }) => !optional && !values[id]?.trim()
+      ) &&
+      !connect.isPending,
+    values,
+  };
+}
+
+export function ConnectDialog({
+  initial,
+  onOpenChange,
+  providers,
+}: {
+  initial: string | undefined;
+  onOpenChange: (open: boolean) => void;
+  providers: Provider[];
+}) {
+  const [selected, setSelected] = useState(initial);
+
+  const provider = providers.find(({ id }) => id === selected);
+
+  const { change, clear, connect, error, ready, values } =
+    useProviderForm(provider);
 
   const onSubmit = () => {
     if (provider) {
@@ -200,13 +260,7 @@ export function ConnectDialog({
           description='Lab uses the providers you connect for models, web search, maps, dictation, and its computer.'
           onCancel={() => onOpenChange(false)}
           onSubmit={onSubmit}
-          ready={
-            provider !== undefined &&
-            !provider.fields.some(
-              ({ id, optional }) => !optional && !values[id]?.trim()
-            ) &&
-            !connect.isPending
-          }
+          ready={ready}
           title={initial ? `Edit ${provider?.name}` : 'Add provider'}
         >
           <FieldGroup>
@@ -214,16 +268,16 @@ export function ConnectDialog({
               editing={initial !== undefined}
               onChange={(id) => {
                 setSelected(id);
-                setChanged({});
+                clear();
               }}
+              pending={connect.isPending}
               provider={provider}
               providers={providers}
             />
             {provider && (
               <ProviderFields
-                onChange={(id, value) =>
-                  setChanged((current) => ({ ...current, [id]: value }))
-                }
+                error={error}
+                onChange={change}
                 provider={provider}
                 values={values}
               />

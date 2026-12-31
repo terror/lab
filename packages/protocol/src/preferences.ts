@@ -28,6 +28,10 @@ export type ShortcutCommand = (typeof SHORTCUT_COMMANDS)[number];
 
 export type Shortcuts = Partial<Record<ShortcutCommand, string>>;
 
+export const WELCOMES = ['none', 'setup', 'waiting', 'seen'] as const;
+
+export type Welcome = (typeof WELCOMES)[number];
+
 export const FLAGS = ['words'] as const;
 
 export type Flag = (typeof FLAGS)[number];
@@ -57,6 +61,7 @@ export type Preferences = Settings & {
   hints: string[];
   scene: string;
   shortcuts: Shortcuts;
+  welcome: Welcome;
 };
 
 export const defaultPreferences: Preferences = {
@@ -72,4 +77,5 @@ export const defaultPreferences: Preferences = {
   scene: 'auto',
   shortcuts: {},
   theme: 'system',
+  welcome: 'none',
 };

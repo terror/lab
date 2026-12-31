@@ -109,6 +109,59 @@ test('a dialog opened from a menu gives focus back to the menu’s button', asyn
     .toHaveFocus();
 });
 
+function FormOpener() {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('bar');
+
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>foo</Button>
+      <Dialog onOpenChange={setOpen} open={open}>
+        <DialogContent aria-describedby={undefined}>
+          {open && (
+            <>
+              <DialogTitle>{title}</DialogTitle>
+              <input aria-label='baz' />
+              <Button onClick={() => setTitle('qux')}>rename</Button>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+test('a dialog keeps what it shows while it closes, and starts over when it opens again', async () => {
+  const screen = await render(<FormOpener />);
+
+  const opener = screen.getByRole('button', { name: 'foo' }).element();
+
+  await screen.getByRole('button', { name: 'foo' }).click();
+  await screen.getByRole('textbox', { name: 'baz' }).fill('quux');
+  await screen.getByRole('button', { name: 'rename' }).click();
+
+  await expect
+    .element(screen.getByRole('dialog', { name: 'qux' }))
+    .toBeVisible();
+
+  const dialog = screen.getByRole('dialog').element();
+  const { clientHeight } = dialog;
+
+  dialog.style.animationDuration = '60s';
+
+  await userEvent.keyboard('{Escape}');
+
+  await expect.poll(() => dialog.getAttribute('data-state')).toBe('closed');
+
+  expect(dialog.clientHeight).toBe(clientHeight);
+
+  opener.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+  await expect.poll(() => dialog.getAttribute('data-state')).toBe('open');
+
+  expect(dialog.querySelector('input')?.value).toBe('');
+});
+
 test('a title cut to one line keeps the tails of its letters', async () => {
   const screen = await render(
     <Dialog open>

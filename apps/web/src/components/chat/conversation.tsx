@@ -223,6 +223,7 @@ function ConversationView({
   const room = usePaneRoom();
 
   const sidePane = useSidePane({
+    app,
     beside: room.beside,
     id,
     model: thread.model,

@@ -123,6 +123,44 @@ test('renaming a task leaves its unusual schedule alone', async () => {
   expect(await save()).toBe('{"title":"qux"}');
 });
 
+test('a task can run once, at a time that hasn’t passed', async () => {
+  const { save, screen } = await open({ quiet: true });
+
+  await screen.getByRole('button', { name: 'Once' }).click();
+  await screen.getByLabelText('Date').fill('2020-01-31');
+
+  await expect
+    .element(screen.getByText('Pick a time that hasn’t passed yet'))
+    .toBeVisible();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Save' }))
+    .toBeDisabled();
+
+  await screen.getByLabelText('Date').fill('2126-01-31');
+  await screen.getByLabelText('Time', { exact: true }).fill('15:30');
+
+  await expect
+    .element(
+      screen.getByText(
+        'Once on Thursday, January 31, 2126 at 3:30 PM, Tokyo time'
+      )
+    )
+    .toBeVisible();
+
+  await expect.element(screen.getByText('Tell me')).not.toBeInTheDocument();
+
+  expect(await save()).toBe('{"cron":"2126-01-31T15:30"}');
+});
+
+test('a task that ran once can still be renamed', async () => {
+  const { save, screen } = await open({ cron: '2020-01-31T09:00' });
+
+  await screen.getByLabelText('Name').fill('qux');
+
+  expect(await save()).toBe('{"title":"qux"}');
+});
+
 test('an unfinished schedule can’t be saved', async () => {
   const { screen } = await open();
 

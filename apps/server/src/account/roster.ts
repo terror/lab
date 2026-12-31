@@ -1,10 +1,9 @@
 import { schema } from '@lab/db';
-import { type SQL, and, eq, sql } from 'drizzle-orm';
+import { type SQL, eq, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { db } from '../core/db';
-import { seated, standing } from '../core/standing';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
+import { memberStanding, standing } from '../core/standing';
 
 const table = schema.workspaceMember;
 
@@ -21,14 +20,17 @@ function everyone(match: SQL, order: readonly AnyPgColumn[] = []) {
       name: schema.user.name,
     })
     .from(schema.user)
-    .leftJoin(table, and(eq(table.workspaceId, LEGACY_PATH_WORKSPACE), match))
+    .leftJoin(table, match)
     .orderBy(...order);
 }
 
 export async function roster(...order: AnyPgColumn[]) {
   const users = await everyone(eq(table.userId, schema.user.id), order);
 
-  return users.map((user) => ({ ...user, access: seated(user, user.member) }));
+  return users.map((user) => ({
+    ...user,
+    access: memberStanding(user, user.member),
+  }));
 }
 
 export async function invited() {

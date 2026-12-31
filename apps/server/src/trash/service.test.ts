@@ -10,6 +10,7 @@ import {
   chat,
   create,
   entries,
+  saying,
   settle,
   upload,
 } from '../../test/client';
@@ -19,8 +20,8 @@ import { blocked, person } from '../../test/people';
 import { projectAll } from '../chats/projections';
 import { type Transaction, db, lockOwner } from '../core/db';
 import { toConversationId, toEntryId } from '../core/ids';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { historyPipeline } from '../history/pipeline';
+import { table } from '../http/table';
 import { libraryPipeline } from '../library/items';
 import { useSandboxProvider } from '../sandbox/active-provider';
 
@@ -350,7 +351,7 @@ test('a chat can be deleted forever while its messages are saved', async () => {
         tx.insert(schema.messageText).values({
           conversationId: id,
           createdAt: new Date(),
-          entryId: toEntryId(1_000_000),
+          entryId: toEntryId(2_000_000),
           ownerId,
           role: 'user',
           text: 'bar',
@@ -549,10 +550,7 @@ test('restoring waits for a delete that is finishing', async () => {
       [`conversation/${id}`, `project/${project}`].map(
         (path) => () => call(headers, 'POST', `/trash/${path}/restore`)
       ),
-      (tx) =>
-        tx
-          .insert(conversationDeletion)
-          .values({ id, workspaceId: FIRST_WORKSPACE })
+      (tx) => tx.insert(conversationDeletion).values({ id })
     )
   ).toEqual([404, 404]);
 });
@@ -585,4 +583,71 @@ test('emptying the trash goes on past a chat it can’t delete', async () => {
     emptied,
     left: left.items.map(({ id }: { id: number }) => id),
   }).toEqual({ emptied: { chats: [last, first], failed: 1 }, left: [stuck] });
+
+  expect(await saying(headers)('trash_empty', 'DELETE', '/trash')).toBe(
+    '{"error":"Couldn’t delete 1 item. Try again later."}'
+  );
+});
+
+test('commands say what happened to the Trash', async () => {
+  const headers = await signIn();
+
+  const say = saying(headers);
+
+  const id = await create(headers);
+
+  await settle(toConversationId(id));
+
+  await call(headers, 'PATCH', `/conversations/${id}`, { title: 'foo' });
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'bar' });
+
+  const project = body.project.id;
+
+  const trashed = async () => {
+    await call(headers, 'DELETE', `/projects/${project}`);
+  };
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+
+  await trashed();
+
+  const chatPath = `/trash/conversation/${id}`;
+
+  const projectPath = `/trash/project/${project}`;
+
+  expect([
+    await say('trash_list', 'GET', '/trash'),
+    await say('project_restore', 'POST', `${projectPath}/restore`),
+    await say('chat_restore', 'POST', `${chatPath}/restore`),
+    await say('trash_list', 'GET', '/trash'),
+  ]).toEqual([
+    table(
+      ['Number', 'Kind', 'Title'],
+      [
+        [String(project), 'Project', 'bar'],
+        [String(id), 'Chat', 'foo'],
+      ],
+      ''
+    ),
+    `Restored project ${project}`,
+    `Restored chat ${id}`,
+    'The Trash is empty',
+  ]);
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+
+  await trashed();
+
+  expect([
+    await say('chat_purge', 'DELETE', chatPath),
+    await say('project_purge', 'DELETE', projectPath),
+    await say('chat_restore', 'POST', `${chatPath}/restore`),
+    await say('trash_empty', 'DELETE', '/trash'),
+  ]).toEqual([
+    `Deleted chat ${id} forever`,
+    `Deleted project ${project} forever`,
+    '{"error":"Not in the Trash"}',
+    'Emptied the Trash',
+  ]);
 });

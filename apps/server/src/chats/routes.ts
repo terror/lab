@@ -1,23 +1,27 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { TitleDoc } from '@lab/harness';
+import { conversationTitle } from '@lab/protocol/chats';
 import { computerPlaces } from '@lab/protocol/details';
-import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
 import { thinkingLevelSchema } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireMember } from '../account/members';
+import { requireUser } from '../account/auth';
+import { byPerson } from '../actions/action';
 import { harness } from '../core/harness';
+import { commands } from '../http/command';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
-import { idParam, validator } from '../http/validator';
+import { table } from '../http/table';
+import { positiveId, validator } from '../http/validator';
 import { chosenModel, modelChange } from '../models/models';
-import { moveChat, newChatWorkspace } from '../projects/service';
+import { findProject, moveChat } from '../projects/service';
 import { setChatPlace } from '../sandbox/place';
 import { ownedChat, readableChat } from '../transcript/gates';
-import { keepChat, pinChat, renameChat, trashChat } from './actions';
+import { chatDelete, chatPin, chatRename } from './actions';
 import { running } from './activity';
+import { keepChat } from './changes';
 import { chatForks } from './forks';
 import {
   listActive,
@@ -79,7 +83,7 @@ const update = validator(
       computer: z.enum(computerPlaces).optional(),
       pinned: z.boolean().optional(),
       projectId: z.number().int().positive().nullable().optional(),
-      title: z.string().trim().min(1).max(CHAT_TITLE_LENGTH).optional(),
+      title: chatRename.input.shape.title.optional(),
     })
     .refine(
       (value) => Object.values(value).some((field) => field !== undefined),
@@ -89,9 +93,82 @@ const update = validator(
     )
 );
 
+const idParam = validator(
+  'param',
+  z.object({
+    id: positiveId.describe('Number of the chat, from `lab chats`'),
+  })
+);
+
+const takes = { id: 'chat' };
+
+const chatList = commands(
+  'See your chats',
+  z.object({
+    conversations: z.array(
+      z.object({
+        id: z.number(),
+        running: z.boolean(),
+        title: z.string().nullable(),
+        unread: z.boolean(),
+        waiting: z.boolean(),
+      })
+    ),
+  }),
+  {
+    about: 'See your latest chats',
+    name: 'chat_list',
+    options: { limit: 20 },
+    show: ({ conversations: chats }) =>
+      table(
+        ['Chat', 'Title', ''],
+        chats.map((chat) => [
+          String(chat.id),
+          conversationTitle(chat.title),
+          stateOf(chat),
+        ]),
+        'No chats yet'
+      ),
+  }
+);
+
+const chatChange = commands('Change a chat', z.undefined(), {
+  about: 'Rename a chat',
+  name: 'chat_rename',
+  show: (_, { id }) => `Renamed chat ${id}`,
+  takes: { ...takes, title: 'title' },
+});
+
+const chatDeletion = commands('Move a chat to the trash', z.undefined(), {
+  about: 'Move a chat to the trash',
+  name: 'chat_delete',
+  show: (_, { id }) => `Moved chat ${id} to the trash`,
+  takes,
+});
+
+function stateOf({
+  running: answering,
+  unread,
+  waiting,
+}: {
+  running: boolean;
+  unread: boolean;
+  waiting: boolean;
+}) {
+  if (waiting) {
+    return 'Asking';
+  }
+
+  if (answering) {
+    return 'Answering';
+  }
+
+  return unread ? 'New' : '';
+}
+
 const conversations = new Hono()
-  .use(requireMember)
-  .get('/', listQuery, async (c) =>
+  .use(requireUser)
+  .get('/', chatList, listQuery, async (c) =>
     c.json(await listConversations(c.get('user'), c.req.valid('query')))
   )
   .get('/active', async (c) =>
@@ -121,9 +198,11 @@ const conversations = new Hono()
       thinkingLevel,
     } = c.req.valid('json');
 
-    const workspaceId = await newChatWorkspace(user.id, projectId);
+    if (projectId !== undefined) {
+      found(await findProject(user.id, projectId), 'Project not found');
+    }
 
-    const chosen = await chosenModel(workspaceId, model);
+    const chosen = await chosenModel(model);
 
     checkAttachments(chosen.model, attachments);
 
@@ -131,7 +210,7 @@ const conversations = new Hono()
       await checkPeople(user.id, people);
     }
 
-    const id = await startOnce(user.id, requestId, async () =>
+    const id = await startOnce(user.id, requestId, () =>
       createChat(user.id, {
         change: modelChange(
           chosen.model,
@@ -148,7 +227,6 @@ const conversations = new Hono()
         },
         people,
         projectId,
-        workspaceId,
       })
     );
 
@@ -206,8 +284,10 @@ const conversations = new Hono()
 
     return c.body(null, 204);
   })
-  .patch('/:id', idParam, ownedChat, update, async (c) => {
+  .patch('/:id', chatChange, idParam, ownedChat, update, async (c) => {
     const { conversation } = c.var;
+
+    const by = byPerson(c.get('user').id);
 
     const { aside, computer, pinned, projectId, title } = c.req.valid('json');
 
@@ -223,7 +303,7 @@ const conversations = new Hono()
     }
 
     if (title !== undefined) {
-      await renameChat(c.get('user').id, conversation.id, title);
+      await chatRename.run(by, { chat_id: conversation.id, title });
     }
 
     if (computer !== undefined) {
@@ -231,13 +311,15 @@ const conversations = new Hono()
     }
 
     if (pinned !== undefined) {
-      await pinChat(c.get('user').id, conversation.id, pinned);
+      await chatPin.run(by, { chat_id: conversation.id, pinned });
     }
 
     return c.body(null, 204);
   })
-  .delete('/:id', idParam, ownedChat, async (c) => {
-    await trashChat(c.get('user').id, c.var.conversation.id);
+  .delete('/:id', chatDeletion, idParam, ownedChat, async (c) => {
+    await chatDelete.run(byPerson(c.get('user').id), {
+      chat_id: c.var.conversation.id,
+    });
 
     return c.body(null, 204);
   });

@@ -18,7 +18,6 @@ import {
 import type { Approval, ToolDetails } from '@lab/protocol/details';
 
 import { requireChat } from '../core/records';
-import { workspaceOf } from '../core/workspaces';
 import { sandboxEdit, sandboxWrite } from './change-tools';
 import { changing } from './changing';
 import { computersOf } from './chat-computer';
@@ -133,7 +132,7 @@ export const sandbox = defineExtension({
     section('sandbox', async ({ conversationId, read }, context) => {
       const { id, ownerId } = await requireChat(conversationId);
 
-      const computers = await computersOf(await workspaceOf(id), ownerId);
+      const computers = await computersOf(ownerId);
 
       if (!computers.cloud && !computers.mac) {
         return undefined;

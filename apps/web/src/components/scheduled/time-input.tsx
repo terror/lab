@@ -38,7 +38,7 @@ export function TimeInput({
   return (
     <InputGroup>
       <InputGroupInput
-        className='dark:scheme-dark [&::-webkit-calendar-picker-indicator]:hidden'
+        className='[&::-webkit-calendar-picker-indicator]:hidden'
         id={id}
         onChange={(event) => onChange(event.target.value)}
         type='time'

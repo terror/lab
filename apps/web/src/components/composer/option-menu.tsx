@@ -1,6 +1,7 @@
 import type { Room } from '@/components/composer/caret';
 import type { Group } from '@/components/composer/typed-menu';
 import { Listbox, ListboxOption } from '@/components/ui/listbox';
+import { composing } from '@/lib/composing';
 import { cn } from '@/lib/utils';
 import { CornerDownLeft } from 'lucide-react';
 import {
@@ -69,16 +70,9 @@ export function useOptionMenu<T>({
     setActive((next + options.length) % options.length);
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    const { altKey, ctrlKey, key, metaKey, nativeEvent, shiftKey } = event;
+    const { altKey, ctrlKey, key, metaKey, shiftKey } = event;
 
-    if (
-      !open ||
-      altKey ||
-      ctrlKey ||
-      metaKey ||
-      shiftKey ||
-      nativeEvent.isComposing
-    ) {
+    if (!open || altKey || ctrlKey || metaKey || shiftKey || composing(event)) {
       return false;
     }
 
@@ -109,6 +103,7 @@ export function useOptionMenu<T>({
         'aria-activedescendant': selected && idOf(selected),
         'aria-autocomplete': 'list' as const,
         'aria-controls': id,
+        'data-keeps-escape': true,
       }
     : {};
 

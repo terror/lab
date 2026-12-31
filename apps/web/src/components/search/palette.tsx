@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/command';
 import { Kbd, Keys } from '@/components/ui/kbd';
 import { Pills } from '@/components/ui/pills';
+import { composing } from '@/lib/composing';
 import { addToDraft, useDraft } from '@/lib/data/drafts';
 import { useChatModel } from '@/lib/data/models';
 import {
@@ -197,7 +198,7 @@ export function Palette({
   }, [answered]);
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing) {
+    if (composing(event)) {
       return;
     }
 

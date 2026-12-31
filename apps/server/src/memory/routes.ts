@@ -1,23 +1,26 @@
 import { type MemoryState, userDocs } from '@lab/harness';
-import {
-  INSTRUCTIONS_LENGTH,
-  MEMORY_DETAILS_LENGTH,
-  MEMORY_LENGTH,
-  MEMORY_LIMIT,
-} from '@lab/protocol/lengths';
+import { INSTRUCTIONS_LENGTH, MEMORY_LIMIT } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
-import { requireMember } from '../account/members';
+import { requireUser } from '../account/auth';
+import { byPerson } from '../actions/action';
+import { toConversationId } from '../core/ids';
 import { changeUserDoc, readUserDoc } from '../core/user-docs';
+import { commands } from '../http/command';
 import { found } from '../http/found';
-import { keyParam, positiveId, validator } from '../http/validator';
+import { table } from '../http/table';
+import { positiveId, validator } from '../http/validator';
 import { findProject } from '../projects/service';
 import {
-  addMemory,
-  editMemory,
+  FULL,
+  factDetails,
+  factText,
+  memoryAdd,
+  memoryUpdate,
+} from './actions';
+import {
   keepMerges,
   listMemories,
   listMerges,
@@ -45,31 +48,35 @@ const settings = validator(
   })
 );
 
-const fact = z.string().trim().min(1).max(MEMORY_LENGTH);
-
-const details = z.string().trim().max(MEMORY_DETAILS_LENGTH).optional();
+const keyParam = validator(
+  'param',
+  z.object({ id: z.string().min(1).describe('Its code, from `lab memory`') })
+);
 
 const addition = validator(
   'json',
   z.object({
     chatId: positiveId.optional(),
-    details,
+    details: factDetails,
     projectId: positiveId.optional(),
-    text: fact,
+    text: factText,
   })
 );
 
-const content = validator('json', z.object({ details, text: fact }));
+const content = validator(
+  'json',
+  z.object({ details: factDetails, text: factText })
+);
 
 const record = z.object({
   apart: z.boolean().optional(),
   chatId: positiveId.optional(),
   createdAt: z.number(),
-  details,
+  details: factDetails,
   id: z.string().min(1).max(36),
   projectId: positiveId.optional(),
   stale: z.boolean().optional(),
-  text: fact,
+  text: factText,
   updatedAt: z.number().optional(),
 } satisfies Record<keyof MemoryState['memories'][number], z.ZodType>);
 
@@ -81,9 +88,52 @@ const restoration = validator(
   })
 );
 
+const remembered = z.object({
+  memories: z.array(
+    z.object({
+      id: z.string(),
+      project: z.object({ name: z.string() }).nullable(),
+      text: z.string(),
+    })
+  ),
+});
+
+const memoryList = commands('See what Lab remembers', remembered, {
+  about: 'See what Lab remembers about you',
+  name: 'memory_list',
+  show: ({ memories }) =>
+    table(
+      ['Memory', 'Project', 'What it says'],
+      memories.map(({ id, project, text }) => [id, project?.name ?? '', text]),
+      'Lab doesn’t remember anything yet'
+    ),
+});
+
+const memoryAddition = commands('Add a memory', remembered, {
+  about: 'Have Lab remember something',
+  name: 'memory_add',
+  show: () => 'Remembered it',
+  takes: { text: 'text' },
+});
+
+const memoryChange = commands('Change a memory', remembered, {
+  about: 'Change what a memory says',
+  name: 'memory_edit',
+  show: () => 'Changed the memory',
+  takes: { id: 'memory', text: 'text' },
+});
+
+const memoryDeletion = commands('Forget a memory', remembered, {
+  about: 'Have Lab forget something',
+  asks: 'This can’t be undone.',
+  name: 'memory_forget',
+  show: () => 'Forgot it',
+  takes: { id: 'memory' },
+});
+
 const memory = new Hono()
-  .use(requireMember)
-  .get('/', async (c) => c.json(await read(c.get('user').id)))
+  .use(requireUser)
+  .get('/', memoryList, async (c) => c.json(await read(c.get('user').id)))
   .patch('/', settings, async (c) => {
     const { instructions, referenceChats } = c.req.valid('json');
 
@@ -99,33 +149,20 @@ const memory = new Hono()
 
     return c.json(await read(c.get('user').id));
   })
-  .post('/', addition, async (c) => {
-    const fields = c.req.valid('json');
+  .post('/', memoryAddition, addition, async (c) => {
+    const { id } = c.get('user');
 
-    if (fields.projectId !== undefined) {
-      found(
-        await findProject(c.get('user').id, fields.projectId),
-        'Project not found'
-      );
-    }
+    const { chatId, projectId, ...fact } = c.req.valid('json');
 
-    const entry = {
-      ...fields,
-      createdAt: Date.now(),
-      id: randomUUID().slice(0, 8),
-    };
-
-    const added = await changeUserDoc(
-      userDocs.memory,
-      c.get('user').id,
-      (doc) => addMemory(doc, entry)
+    await memoryAdd.run(
+      {
+        ...byPerson(id),
+        ...(chatId !== undefined && { chatId: toConversationId(chatId) }),
+      },
+      { ...fact, project_id: projectId }
     );
 
-    if (!added) {
-      throw new HTTPException(400, { message: 'Memory is full' });
-    }
-
-    return c.json(await read(c.get('user').id), 201);
+    return c.json(await read(id), 201);
   })
   .post('/restore', restoration, async (c) => {
     const fields = c.req.valid('json');
@@ -144,7 +181,7 @@ const memory = new Hono()
     );
 
     if (!restored) {
-      throw new HTTPException(400, { message: 'Memory is full' });
+      throw new HTTPException(400, { message: FULL });
     }
 
     return c.json(await read(c.get('user').id));
@@ -161,25 +198,17 @@ const memory = new Hono()
 
     return c.json(await read(c.get('user').id));
   })
-  .patch('/:id', keyParam, content, async (c) => {
-    const { id } = c.req.valid('param');
+  .patch('/:id', memoryChange, keyParam, content, async (c) => {
+    const { id } = c.get('user');
 
-    const edited = await changeUserDoc(
-      userDocs.memory,
-      c.get('user').id,
-      (doc) =>
-        editMemory(doc, {
-          ...c.req.valid('json'),
-          id,
-          now: Date.now(),
-        })
-    );
+    await memoryUpdate.run(byPerson(id), {
+      ...c.req.valid('json'),
+      ...c.req.valid('param'),
+    });
 
-    found(edited, 'Memory not found');
-
-    return c.json(await read(c.get('user').id));
+    return c.json(await read(id));
   })
-  .delete('/:id', keyParam, async (c) => {
+  .delete('/:id', memoryDeletion, keyParam, async (c) => {
     const { id } = c.req.valid('param');
 
     const forgotten = found(

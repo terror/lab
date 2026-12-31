@@ -14,13 +14,13 @@ import { chatState, running } from '../chats/activity';
 import { answerAsks, ask } from '../chats/asks';
 import { chatFailure } from '../chats/ending';
 import { stopAnswer, submitMessage } from '../chats/messages';
+import { planStep, readPlan } from '../chats/plan';
 import { retryAnswer } from '../chats/retry';
 import { createChat, requestTitle } from '../chats/start';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { privateChat } from '../core/records';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { extensions } from '../extensions';
 import { flushHistory } from '../history/pipeline';
@@ -28,6 +28,7 @@ import { found } from '../http/found';
 import { checkRate } from '../http/limits';
 import { plainText } from '../http/validator';
 import { chosenChange, listModels, sameModel } from '../models/models';
+import { latestMessage } from '../transcript/message-entry';
 import { changingTool, readOnlyTool } from './tool';
 
 const ANSWER_SHOWN = 40_000;
@@ -158,9 +159,40 @@ function described(asked: Ask, id: ConversationId) {
   }
 }
 
-async function progress(id: ConversationId) {
+async function working(conversation: Conversation) {
+  const [{ calls }, plan, asked] = await Promise.all([
+    chatState(conversation.id),
+    readPlan(conversation.id),
+    latestMessage(conversation),
+  ]);
+
+  const since = asked?.model?.[0]?.timestamp;
+
+  const step = planStep(plan?.steps ?? []);
+
+  const tools = new Set(
+    calls
+      .filter(({ status }) => status === 'running' || status === 'sleeping')
+      .map(({ name }) => name)
+  );
+
+  return [
+    since === undefined
+      ? 'Lab is still working.'
+      : `Lab is still working, ${Math.round((Date.now() - since) / 1000)} seconds after the last message.`,
+    step && `Step ${step.index} of ${step.count}: ${step.label}`,
+    tools.size > 0 && `Running now: ${[...tools].join(', ')}`,
+    'Call chat_wait again, or chat_stop to stop it.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+async function progress(conversation: Conversation) {
+  const { id } = conversation;
+
   if (!(await waitFor(id))) {
-    return 'Lab is still working. Call chat_wait again.';
+    return working(conversation);
   }
 
   const [answer, asked, { queued }, failure] = await Promise.all([
@@ -187,7 +219,7 @@ const modelList = readOnlyTool({
   description: mcpDescriptions.modelList,
   input: z.object({}),
   run: async () => {
-    const { default: usual, models } = await listModels(LEGACY_PATH_WORKSPACE);
+    const { default: usual, models } = await listModels();
 
     return models
       .map((listed) =>
@@ -212,7 +244,7 @@ const chatStart = changingTool({
 
     const id = await createChat(user.id, {
       change: {
-        ...(await chosenChange(LEGACY_PATH_WORKSPACE, wanted)),
+        ...(await chosenChange(wanted)),
         tools: { remove: withheldTools },
       },
       draft: {
@@ -220,7 +252,6 @@ const chatStart = changingTool({
         content,
         writer: { kind: 'agent', name: agent },
       },
-      workspaceId: LEGACY_PATH_WORKSPACE,
     });
 
     return `Started chat ${id} at ${address(id)}\nCall chat_wait for the answer.`;
@@ -259,8 +290,7 @@ const chatWait = readOnlyTool({
   name: 'chat_wait',
   description: mcpDescriptions.chatWait({ seconds: WAIT_SECONDS }),
   input: z.object({ chat }),
-  run: async (user, { chat: id }) =>
-    progress((await agentChat(user.id, id)).id),
+  run: async (user, { chat: id }) => progress(await agentChat(user.id, id)),
 });
 
 const chatAnswer = changingTool({

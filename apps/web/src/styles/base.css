@@ -1,3 +1,7 @@
+@utility bidi-plaintext {
+  unicode-bidi: plaintext;
+}
+
 @utility focus-ring-inset {
   outline-offset: -2px;
 }
@@ -29,6 +33,11 @@
 
 @utility year-grid-wide {
   grid-template-columns: var(--weekdays) repeat(var(--weeks), minmax(0, 1fr));
+}
+
+@utility step-grid {
+  grid-template-columns: minmax(0, 27.5rem) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
 }
 
 @utility hit-area {

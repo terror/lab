@@ -1,12 +1,11 @@
 import { schema } from '@lab/db';
-import { beforeEach, expect, spyOn, test } from 'bun:test';
+import { beforeEach, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
 import { access } from '../account/access';
 import { db } from '../core/db';
-import * as standings from '../core/standing';
 import { env } from '../env';
 
 beforeEach(() => {
@@ -158,53 +157,57 @@ test('an invite lets in the account with that address, whatever its capitals', a
   );
 });
 
-test('the server’s settings decide who its admin is, whatever is stored', async () => {
-  env.LAB_ALLOWED_EMAILS = ['*'];
-
-  const former = await signIn({ email: 'quux@bar.com', emailVerified: true });
-
-  const admin = await signInAdmin();
-
-  await db
-    .update(schema.workspaceMember)
-    .set({ role: 'admin' })
-    .where(eq(schema.workspaceMember.email, 'quux@bar.com'));
-
-  await db
-    .update(schema.workspaceMember)
-    .set({ role: 'member' })
-    .where(eq(schema.workspaceMember.email, env.LAB_ADMIN_EMAIL));
-
-  expect([
-    (await call(former, 'GET', '/people')).status,
-    (await call(admin, 'GET', '/people')).status,
-  ]).toEqual([403, 200]);
-});
-
-test('an admin of the workspace is not an admin of the server', async () => {
+test('only the admin manages Lab', async () => {
   env.LAB_ALLOWED_EMAILS = ['*'];
 
   const headers = await signIn();
 
-  const statuses = async () => {
-    const replies = await Promise.all([
-      call(headers, 'GET', '/people'),
-      call(headers, 'GET', '/workspace/models'),
-      call(headers, 'GET', '/providers'),
-      call(headers, 'PATCH', '/people/foo', { suspended: true }),
-      call(headers, 'DELETE', '/people/foo'),
-      call(headers, 'POST', '/people/links', { email: 'foo@bar.com' }),
-    ]);
+  const replies = await Promise.all([
+    call(headers, 'GET', '/people'),
+    call(headers, 'GET', '/workspace/models'),
+    call(headers, 'GET', '/providers'),
+    call(headers, 'PATCH', '/people/foo', { suspended: true }),
+    call(headers, 'DELETE', '/people/foo'),
+    call(headers, 'POST', '/people/links', { email: 'foo@bar.com' }),
+  ]);
 
-    return replies.map(({ status }) => status);
-  };
+  expect(replies.map(({ status }) => status)).toEqual([
+    403, 403, 403, 403, 403, 403,
+  ]);
+});
 
-  const member = await statuses();
+test('inviting someone back skips the scheduled runs they missed', async () => {
+  const admin = await signInAdmin();
 
-  spyOn(standings, 'roleIn').mockReturnValue('admin');
+  const email = 'corge@bar.com';
 
-  expect({ admin: await statuses(), member }).toEqual({
-    admin: [200, 200, 403, 403, 403, 403],
-    member: [403, 403, 403, 403, 403, 403],
+  await signIn({ email, emailVerified: true });
+
+  const [user] = await db
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(eq(schema.user.email, email));
+
+  const ownerId = user?.id ?? '';
+
+  await db.insert(schema.scheduledTask).values({
+    cron: '0 9 * * *',
+    description: 'foo',
+    nextRunAt: new Date('2026-01-01T09:00:00Z'),
+    ownerId,
+    prompt: 'bar',
+    timezone: 'UTC',
+    title: 'baz',
   });
+
+  const { status } = await call(admin, 'POST', '/people/invites', {
+    email,
+  });
+
+  const [task] = await db
+    .select({ nextRunAt: schema.scheduledTask.nextRunAt })
+    .from(schema.scheduledTask)
+    .where(eq(schema.scheduledTask.ownerId, ownerId));
+
+  expect([status, Number(task?.nextRunAt) > Date.now()]).toEqual([201, true]);
 });

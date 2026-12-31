@@ -56,9 +56,13 @@ async function row(activity: ListedActivity, selected = false) {
 
   const text = link.element().textContent;
 
+  const words = link.element().lastElementChild?.getBoundingClientRect();
+
+  const seen = (words?.width ?? 0) > 1 && link.element().childElementCount > 1;
+
   await screen.unmount();
 
-  return [text, mark];
+  return [text, mark, seen];
 }
 
 test('chat rows show and name what each chat is doing', async () => {
@@ -69,11 +73,11 @@ test('chat rows show and name what each chat is doing', async () => {
     await row('unread'),
     await row('unread', true),
   ]).toEqual([
-    ['foo', undefined],
-    ['fooRunning', 'live-mark'],
-    ['fooNeeds you', 'dot'],
-    ['fooUnread', 'dot'],
-    ['foo', undefined],
+    ['foo', undefined, false],
+    ['fooRunning', 'live-mark', false],
+    ['fooNeeds you', 'dot', true],
+    ['fooUnread', 'dot', false],
+    ['foo', undefined, false],
   ]);
 });
 
