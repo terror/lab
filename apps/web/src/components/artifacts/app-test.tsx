@@ -2,13 +2,12 @@ import { artifactCalls, testCalls } from '@/lib/data/artifact-calls';
 import { reportTrial } from '@/lib/data/artifacts';
 import { useLibraryImages } from '@/lib/data/library';
 import { APP_TEST_ACTIONS } from '@lab/protocol/app-test';
+import { APP_ERROR_LIMIT } from '@lab/protocol/lengths';
 import { useMemo, useRef } from 'react';
 import { z } from 'zod';
 
 import type { Shown } from './app-view';
 import { SandboxFrame } from './sandbox-frame';
-
-const ERRORS = 5;
 
 const stepsSchema = z
   .array(
@@ -63,7 +62,7 @@ export function AppTest({
               blank: false,
               errors: [...(problem ? [problem] : []), ...errors.current].slice(
                 0,
-                ERRORS
+                APP_ERROR_LIMIT
               ),
               tested: true,
               version,

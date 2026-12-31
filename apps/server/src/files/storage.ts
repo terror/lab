@@ -1,5 +1,6 @@
 import { schema } from '@lab/db';
 import {
+  type SQL,
   and,
   eq,
   inArray,
@@ -45,23 +46,22 @@ const uploadHolders = {
   projectFile,
 } satisfies { [Name in UploadHolder]: (typeof schema)[Name] };
 
+function bytes(size: SQL) {
+  return { bytes: sql`coalesce(sum(${size}), 0)`.mapWith(Number) };
+}
+
 async function usedBytes(reader: Reader, ownerId: string) {
-  const [uploads, items, files, values] = await Promise.all([
+  const used = await Promise.all([
     reader
-      .select({
-        bytes:
-          sql`coalesce(sum(octet_length(${table.content}) + coalesce(octet_length(${table.thumbnail}), 0)), 0)`.mapWith(
-            Number
-          ),
-      })
+      .select(
+        bytes(
+          sql`octet_length(${table.content}) + coalesce(octet_length(${table.thumbnail}), 0)`
+        )
+      )
       .from(table)
       .where(eq(table.ownerId, ownerId)),
     reader
-      .select({
-        bytes: sql`coalesce(sum(octet_length(${library.content})), 0)`.mapWith(
-          Number
-        ),
-      })
+      .select(bytes(sql`octet_length(${library.content})`))
       .from(library)
       .leftJoin(table, eq(table.id, library.uploadId))
       .where(
@@ -71,31 +71,18 @@ async function usedBytes(reader: Reader, ownerId: string) {
         )
       ),
     reader
-      .select({
-        bytes:
-          sql`coalesce(sum(octet_length(${projectFile.content})), 0)`.mapWith(
-            Number
-          ),
-      })
+      .select(bytes(sql`octet_length(${projectFile.content})`))
       .from(projectFile)
       .where(eq(projectFile.ownerId, ownerId)),
     reader
-      .select({
-        bytes:
-          sql`coalesce(sum(octet_length(${state.key}) + octet_length(${state.value})), 0)`.mapWith(
-            Number
-          ),
-      })
+      .select(
+        bytes(sql`octet_length(${state.key}) + octet_length(${state.value})`)
+      )
       .from(state)
       .where(eq(state.ownerId, ownerId)),
   ]);
 
-  return (
-    (uploads[0]?.bytes ?? 0) +
-    (items[0]?.bytes ?? 0) +
-    (files[0]?.bytes ?? 0) +
-    (values[0]?.bytes ?? 0)
-  );
+  return used.flat().reduce((total, row) => total + row.bytes, 0);
 }
 
 function full(limit: number, own: boolean) {
