@@ -12,6 +12,8 @@ const url = new URL(
   process.env.DATABASE_URL ?? 'postgres://lab:lab@127.0.0.1:5432/lab'
 );
 
+const upload = '00000000-0000-4000-8000-000000000001';
+
 const admin = new SQL(url.href);
 
 const database = `lab_migrations_${process.pid}`;
@@ -131,8 +133,12 @@ test('databases from before and after the workspace columns came lose only those
   await fill(sql, 2);
 
   await sql.unsafe(`
+    insert into library_item
+      (entry_id, position, conversation_id, owner_id, name, kind, mime_type,
+        size, content, created_at)
+      values (1, 1, 1, 'foo1', 'foo', 'file', 'foo', 3, 'foo', now());
     insert into document (owner_id, workspace_id, entry_id, position, name)
-      values ('foo1', 1, 1, 1, 'foo')
+      values ('foo1', 1, 1, 1, 'foo');
   `);
 
   const saved = await rows(sql);
@@ -222,4 +228,45 @@ test('side chats that were shared, pinned or given a task stop being hidden', as
   await sql.close();
 
   expect(hidden.map(({ id }) => id)).toEqual([2, 6, 7]);
+});
+
+test('edited documents left behind by deleted chats go with their versions', async () => {
+  const db = createDatabase(url.href);
+
+  const sql = db.$client;
+
+  await migrateBefore(db, 84);
+  await fill(sql, 1);
+
+  await sql.unsafe(`
+    insert into upload (id, owner_id, content, mime_type)
+      values ('${upload}', 'foo1', 'foo', 'foo');
+    insert into library_item
+      (entry_id, position, conversation_id, owner_id, name, kind, mime_type,
+        size, content, created_at)
+      values (1, 0, 1, 'foo1', 'foo', 'file', 'foo', 3, 'foo', now());
+    insert into document (owner_id, entry_id, position, name)
+      values
+        ('foo1', 1, 0, 'kept'),
+        ('foo1', 1, 1, 'other position'),
+        ('foo1', 2, 0, 'other message');
+    insert into document_version (document_id, number, upload_id)
+      select id, 1, '${upload}' from document;
+  `);
+
+  await applyMigrations(db);
+
+  const left = await sql.unsafe(`
+    select name, number from document
+      left join document_version on document_id = id
+  `);
+
+  const [versions] = await sql.unsafe(
+    'select count(*)::int as count from document_version'
+  );
+
+  await sql.close();
+
+  expect([...left]).toEqual([{ name: 'kept', number: 1 }]);
+  expect(versions).toEqual({ count: 1 });
 });

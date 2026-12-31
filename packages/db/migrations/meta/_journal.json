@@ -589,6 +589,13 @@
       "when": 1798743040700,
       "tag": "0083_keep_side_chats",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798743813009,
+      "tag": "0084_remove_leftover_documents",
+      "breakpoints": true
     }
   ]
 }
