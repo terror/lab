@@ -40,7 +40,7 @@ async function open({
   content: Blob;
   kind: keyof typeof documentTypes;
 }) {
-  const state = { stale: false, versions: [saved(1)] };
+  const state = { down: false, stale: false, versions: [saved(1)] };
   const requests = new Array<string>();
 
   const load = window.fetch;
@@ -56,6 +56,10 @@ async function open({
 
     if (method === 'POST' || method === 'PUT') {
       requests.push(`${method} ${pathname}`);
+
+      if (state.down) {
+        return Response.json({ error: 'foo' }, { status: 503 });
+      }
 
       if (state.stale) {
         return Response.json({ error: 'foo' }, { status: 409 });
@@ -162,8 +166,33 @@ test('typing in a Word file saves it, also when leaving', async () => {
   });
 }, 90_000);
 
-test('a file someone else changed is not overwritten', async () => {
+test('choosing the version already open keeps edits that aren’t saved', async () => {
   const { screen, state } = await openWord();
+
+  await screen.getByText('foo', { exact: true }).click({ force: true });
+  await userEvent.keyboard('bar');
+
+  await expect
+    .element(screen.getByText('Saved', { exact: true }), { timeout: 30_000 })
+    .toBeVisible();
+
+  state.down = true;
+
+  await userEvent.keyboard('baz');
+
+  const failed = screen.getByText('Couldn’t save', { exact: true });
+
+  await expect.element(failed, { timeout: 30_000 }).toBeVisible();
+
+  await screen.getByRole('button', { name: 'Version 2' }).click();
+  await screen.getByRole('menuitemradio', { name: /^Version 2/ }).click();
+
+  await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
+  await expect.element(failed).toBeVisible();
+}, 90_000);
+
+test('a file someone else changed is not overwritten', async () => {
+  const { requests, screen, state } = await openWord();
 
   state.stale = true;
 
@@ -177,6 +206,13 @@ test('a file someone else changed is not overwritten', async () => {
     .toBeVisible();
 
   state.versions = [saved(2), ...state.versions];
+
+  await screen
+    .getByRole('button', { name: 'Version 1' })
+    .click({ timeout: 30_000 });
+  await screen.getByRole('menuitemradio', { name: /^Version 2/ }).click();
+
+  await expect.poll(() => requests.length).toBe(2);
 
   await screen.getByRole('button', { name: 'Open the latest' }).click();
 
