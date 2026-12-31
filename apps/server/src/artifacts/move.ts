@@ -5,6 +5,7 @@ import { type Artifact, ArtifactsDoc, artifactVersions } from '@lab/harness';
 import { LIBRARY_IMAGE } from '@lab/protocol/images';
 import { and, eq, inArray } from 'drizzle-orm';
 
+import { readChat } from '../chats/actions';
 import { currentAgent } from '../chats/model';
 import { type Transaction, db } from '../core/db';
 import { harness } from '../core/harness';
@@ -149,6 +150,8 @@ async function moveApp(
         );
     }
   });
+
+  await readChat(ownerId, to);
 }
 
 export async function moveApps(
