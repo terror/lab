@@ -3,6 +3,7 @@ import { NoPreview } from '@/components/files/no-preview';
 import { OfficePages } from '@/components/files/office-pages';
 import { PdfPages } from '@/components/files/pdf-pages';
 import { PictureScreen } from '@/components/files/picture-screen';
+import { TextFile } from '@/components/files/text-file';
 import { LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -52,11 +53,7 @@ function TextPreview({ item }: { item: LibraryItem }) {
     return <NoPreview />;
   }
 
-  return (
-    <pre className='max-h-128 min-h-48 overflow-auto rounded-xl bg-muted p-4 font-mono text-xs/relaxed whitespace-pre-wrap'>
-      {text.data}
-    </pre>
-  );
+  return <TextFile name={item.name} text={text.data} />;
 }
 
 function FilePreview({ item }: { item: LibraryItem }) {
