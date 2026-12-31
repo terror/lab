@@ -93,5 +93,6 @@ We tried these with Lab on a Mac with an M2 Pro and 32 GB of memory:
 The first answer is slow because the model reads Lab’s instructions and tools.
 The server remembers them after that.
 
-Small models sometimes say they did something when they didn’t. Check now and
-then, and keep thinking on for Gemma 4, which Lab does unless you turn it off.
+Small models sometimes say they did something when they didn’t. For more
+reliable answers, turn up Thinking in the message box’s model menu. Answers then
+take longer.
