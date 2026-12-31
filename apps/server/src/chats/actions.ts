@@ -5,7 +5,7 @@ import { TitleDoc } from '@lab/harness';
 import type { ChatSummary } from '@lab/protocol/details';
 import { and, eq, sql } from 'drizzle-orm';
 
-import { db } from '../core/db';
+import { type Transaction, db } from '../core/db';
 import { abortChats, harness } from '../core/harness';
 import { liveChat, liveChatsOf, withAsides } from '../core/records';
 import { report } from '../core/report';
@@ -60,6 +60,10 @@ export async function pinChat(
     .where(liveChat(ownerId, id))
     .returning({ id: table.id, title: table.title });
 
+  if (row && pinned) {
+    await keepChat(row.id);
+  }
+
   return row && { ...row, pinned };
 }
 
@@ -88,8 +92,11 @@ export async function trashChat(
   return trashed.length > 0 ? chat : undefined;
 }
 
-export async function keepChat(id: ConversationId) {
-  await db.update(table).set({ aside: false }).where(eq(table.id, id));
+export async function keepChat(
+  id: ConversationId,
+  tx: Pick<Transaction, 'update'> = db
+) {
+  await tx.update(table).set({ aside: false }).where(eq(table.id, id));
 }
 
 export async function readChat(userId: string, id: ConversationId) {
