@@ -12,7 +12,7 @@ import { requireChat } from '../core/records';
 import { chosenChange } from '../models/models';
 import { ASKER_GONE, chatPayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
-import { markUnread } from './actions';
+import { markUnread } from './changes';
 import { firstQueuedAuthor } from './messages';
 import { replacementModel } from './model';
 

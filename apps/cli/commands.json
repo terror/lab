@@ -72,7 +72,7 @@
         "place": "path"
       },
       {
-        "about": "What to call it",
+        "about": "The new title",
         "default": null,
         "field": "title",
         "kind": "string",

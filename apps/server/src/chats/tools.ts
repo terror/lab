@@ -12,20 +12,26 @@ import {
   obj,
   once,
   opt,
-  str,
   waitingTool,
   whenApproved,
 } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
 import type { ChatSummary } from '@lab/protocol/details';
-import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
 
+import { agentTool } from '../actions/agent-tool';
 import { toConversationId } from '../core/ids';
 import { isShared, requireConversation, requireOwner } from '../core/records';
 import { refused } from '../http/refused';
 import { projectOf } from '../projects/service';
-import { chatSummary, pinChat, renameChat, trashChat } from './actions';
+import {
+  chatDelete,
+  chatMove,
+  chatPin,
+  chatRename,
+  requireChat,
+} from './actions';
 import { branchChat, forkBeforeAsked } from './branches';
+import { chatSummary } from './changes';
 import {
   changedPeople,
   nameList,
@@ -35,7 +41,7 @@ import {
 import { shareChat } from './share';
 import { chatPeople, setPeople } from './sharing';
 
-const missingChat = 'No chat has that id.';
+const missingChat = 'Chat not found';
 
 const chatId = int({
   description: 'The chat id. Defaults to this chat.',
@@ -65,63 +71,10 @@ function chatResult(
     : failure(missingChat);
 }
 
-const chatRename = labTool({
-  name: 'chat_rename',
-  trims: ['title'],
-  callers: ['model', 'tools'],
-  parameters: obj({
-    chat_id: opt(chatId),
-    title: str({
-      description: 'The new title.',
-      maxLength: CHAT_TITLE_LENGTH,
-      minLength: 1,
-    }),
+const deleting = agentTool(chatDelete, {
+  before: async ({ ownerId }, { chat_id }) => ({
+    done: { chat: await requireChat(ownerId, chat_id) },
   }),
-  execute: async (args, api) =>
-    chatResult(
-      await renameChat(
-        await requireOwner(api.conversationId),
-        toConversationId(args.chat_id ?? api.conversationId),
-        args.title
-      ),
-      (chat) => `Renamed chat ${chat.id} to "${conversationTitle(chat.title)}".`
-    ),
-});
-
-const chatPin = labTool({
-  name: 'chat_pin',
-  callers: ['model', 'tools'],
-  parameters: obj({
-    chat_id: opt(chatId),
-    pinned: bool({ description: 'True pins the chat, false unpins it.' }),
-  }),
-  execute: async (args, api) =>
-    chatResult(
-      await pinChat(
-        await requireOwner(api.conversationId),
-        toConversationId(args.chat_id ?? api.conversationId),
-        args.pinned
-      ),
-      (chat) =>
-        `${chat.pinned ? 'Pinned' : 'Unpinned'} "${conversationTitle(chat.title)}".`
-    ),
-});
-
-const chatDelete = labTool({
-  name: 'chat_delete',
-  callers: ['model', 'tools'],
-  parameters: obj({
-    chat_id: int({ description: 'The chat id.', minimum: 1 }),
-  }),
-  execute: async (args, api) =>
-    chatResult(
-      await trashChat(
-        await requireOwner(api.conversationId),
-        toConversationId(args.chat_id),
-        { running: api.conversationId }
-      ),
-      (chat) => `Moved "${conversationTitle(chat.title)}" to the Trash.`
-    ),
 });
 
 async function forkOf(
@@ -267,5 +220,12 @@ const chatShare = waitingTool({
 
 export const chats = defineExtension({
   name: 'lab.chats',
-  tools: [chatDelete, chatFork, chatPin, chatRename, chatShare],
+  tools: [
+    deleting,
+    chatFork,
+    agentTool(chatMove),
+    agentTool(chatPin),
+    agentTool(chatRename),
+    chatShare,
+  ],
 });

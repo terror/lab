@@ -3,10 +3,8 @@ import {
   defineExtension,
   section,
 } from '@earendil-works/pi-durable';
-import { schema } from '@lab/db';
 import {
   failure,
-  labTool,
   readTool,
   once,
   text,
@@ -21,11 +19,8 @@ import {
 } from '@lab/harness';
 import { FILE_READ_LENGTH } from '@lab/protocol/lengths';
 import { cut } from '@lab/protocol/text';
-import { eq } from 'drizzle-orm';
 
 import { agentTool } from '../actions/agent-tool';
-import { db } from '../core/db';
-import { toConversationId } from '../core/ids';
 import { requireOwner } from '../core/records';
 import { refused } from '../http/refused';
 import { readLibrary } from '../library/service';
@@ -42,31 +37,7 @@ import {
   requireProject,
 } from './actions';
 import { addFile, listFiles, readFile } from './files';
-import { findProject, moveChat, projectOf } from './service';
-
-async function move(
-  conversationId: ConversationId,
-  chatId: ConversationId,
-  projectId: number | null
-) {
-  const ownerId = await requireOwner(conversationId);
-
-  if (!(await moveChat(ownerId, chatId, projectId))) {
-    return undefined;
-  }
-
-  const [chat] = await db
-    .select({ id: schema.conversation.id, title: schema.conversation.title })
-    .from(schema.conversation)
-    .where(eq(schema.conversation.id, chatId));
-
-  const project =
-    projectId === null
-      ? null
-      : ((await findProject(ownerId, projectId)) ?? null);
-
-  return chat && { chat, project };
-}
+import { findProject, projectOf } from './service';
 
 const projectId = int({ description: 'The project id.', minimum: 1 });
 
@@ -120,40 +91,6 @@ const deleting = agentTool(projectDelete, {
   before: async ({ ownerId }, { id }) => ({
     done: { project: await requireProject(ownerId, id) },
   }),
-});
-
-const chatMove = labTool({
-  name: 'chat_move',
-  callers: ['model', 'tools'],
-  parameters: obj({
-    chat_id: opt(
-      int({
-        description: 'The chat to move. Defaults to this chat.',
-        minimum: 1,
-      })
-    ),
-    project_id: opt(projectId),
-  }),
-  execute: async (args, api) => {
-    const chat = toConversationId(args.chat_id ?? api.conversationId);
-
-    const target = args.project_id ?? null;
-
-    const moved = await move(api.conversationId, chat, target);
-
-    if (!moved) {
-      return failure('No chat or project has that id.');
-    }
-
-    return {
-      details: moved,
-      output: text(
-        target === null
-          ? `Moved chat ${chat} out of its project.`
-          : `Moved chat ${chat} into project ${target}.`
-      ),
-    };
-  },
 });
 
 const projectFileRead = readTool({
@@ -324,7 +261,6 @@ export const project = defineExtension({
     }),
   ],
   tools: [
-    chatMove,
     creating,
     deleting,
     projectFileAdd,

@@ -9,7 +9,7 @@ import {
   whenApproved,
 } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
-import { type TrashEntry, type TrashKind } from '@lab/protocol/details';
+import type { TrashEntry, TrashKind } from '@lab/protocol/details';
 
 import { agentTool } from '../actions/agent-tool';
 import { requireOwner } from '../core/records';

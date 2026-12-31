@@ -13,7 +13,7 @@ import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { HANDOFF_KIND } from '../transcript/message-entry';
-import { keepChat } from './actions';
+import { keepChat } from './changes';
 import { addPeople, checkPeople, setPeople, sharedAgent } from './sharing';
 
 async function sharedStart(conversation: Conversation): Promise<EntryDraft> {

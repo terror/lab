@@ -177,7 +177,7 @@ test('sharing a chat says why it can’t', async () => {
   }).toEqual({
     answering:
       'This chat can’t be shared while you are answering in it. The user can share it from its menu.',
-    missing: 'No chat has that id.',
+    missing: 'Chat not found',
     unknown: 'No one person here is called "bar"',
     unshared: 'That chat is not shared.',
   });
@@ -243,7 +243,7 @@ test('Lab forks a chat, and the one it is in up to what you just asked', async (
     outputs: [
       `Forked "foo" into the new chat ${here}.`,
       `Forked "foo" into the new chat ${there}.`,
-      'No chat has that id.',
+      'Chat not found',
     ],
     there: await texts(other),
   });

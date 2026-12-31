@@ -102,23 +102,18 @@ test.each([
       .flatMap((extension) => extension.tools ?? [])
       .find((tool) => tool.name === 'trash_purge');
 
+    const before = {
+      approval: { request: { action: 'bar', summary: [] }, when: 'always' },
+      done: { item },
+    };
+
     const api = {
       callId: 'foo',
       commit: async () => undefined,
       conversationId: await create(headers),
       details: async () => undefined,
       memo: async (name: string, ...given: unknown[]) =>
-        given.length === 1
-          ? name === 'before'
-            ? {
-                approval: {
-                  request: { action: 'bar', summary: [] },
-                  when: 'always',
-                },
-                done: { item },
-              }
-            : undefined
-          : given[0],
+        given.length === 1 ? { before }[name] : given[0],
       watchDoc: async () => ({
         stop: async () => undefined,
         value: { answers: { foo: 'approved' } },

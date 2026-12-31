@@ -2,13 +2,13 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { TitleDoc } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
 import { computerPlaces } from '@lab/protocol/details';
-import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
 import { thinkingLevelSchema } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { byPerson } from '../actions/action';
 import { harness } from '../core/harness';
 import { commands } from '../http/command';
 import { found } from '../http/found';
@@ -19,8 +19,9 @@ import { chosenModel, modelChange } from '../models/models';
 import { findProject, moveChat } from '../projects/service';
 import { setChatPlace } from '../sandbox/place';
 import { ownedChat, readableChat } from '../transcript/gates';
-import { keepChat, pinChat, renameChat, trashChat } from './actions';
+import { chatDelete, chatPin, chatRename } from './actions';
 import { running } from './activity';
+import { keepChat } from './changes';
 import { chatForks } from './forks';
 import {
   listActive,
@@ -82,13 +83,7 @@ const update = validator(
       computer: z.enum(computerPlaces).optional(),
       pinned: z.boolean().optional(),
       projectId: z.number().int().positive().nullable().optional(),
-      title: z
-        .string()
-        .trim()
-        .min(1)
-        .max(CHAT_TITLE_LENGTH)
-        .optional()
-        .describe('What to call it'),
+      title: chatRename.input.shape.title.optional(),
     })
     .refine(
       (value) => Object.values(value).some((field) => field !== undefined),
@@ -292,6 +287,8 @@ const conversations = new Hono()
   .patch('/:id', chatChange, idParam, ownedChat, update, async (c) => {
     const { conversation } = c.var;
 
+    const by = byPerson(c.get('user').id);
+
     const { aside, computer, pinned, projectId, title } = c.req.valid('json');
 
     if (aside === false) {
@@ -306,7 +303,7 @@ const conversations = new Hono()
     }
 
     if (title !== undefined) {
-      await renameChat(c.get('user').id, conversation.id, title);
+      await chatRename.run(by, { chat_id: conversation.id, title });
     }
 
     if (computer !== undefined) {
@@ -314,13 +311,15 @@ const conversations = new Hono()
     }
 
     if (pinned !== undefined) {
-      await pinChat(c.get('user').id, conversation.id, pinned);
+      await chatPin.run(by, { chat_id: conversation.id, pinned });
     }
 
     return c.body(null, 204);
   })
   .delete('/:id', chatDeletion, idParam, ownedChat, async (c) => {
-    await trashChat(c.get('user').id, c.var.conversation.id);
+    await chatDelete.run(byPerson(c.get('user').id), {
+      chat_id: c.var.conversation.id,
+    });
 
     return c.body(null, 204);
   });

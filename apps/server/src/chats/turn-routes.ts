@@ -14,9 +14,9 @@ import { chosenChange } from '../models/models';
 import { ownedChat, readableChat } from '../transcript/gates';
 import { requirePayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
-import { readChat } from './actions';
 import { answerAsks } from './asks';
 import { branchChat, branchSchema } from './branches';
+import { readChat } from './changes';
 import {
   DRAFT_BYTES,
   draftSchema,

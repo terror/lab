@@ -7,7 +7,7 @@ import { scheduleWords } from '@lab/protocol/schedules';
 import { Cron } from 'croner';
 import { and, asc, eq, getTableColumns, lte } from 'drizzle-orm';
 
-import { keepChat } from '../chats/actions';
+import { keepChat } from '../chats/changes';
 import { chatFailure } from '../chats/ending';
 import { unreadColumn } from '../chats/unread';
 import { db } from '../core/db';
