@@ -89,6 +89,10 @@ export function PreviewList({ items }: { items: readonly PreviewItem[] }) {
   );
 }
 
+export function listPreview(items: readonly PreviewItem[] | undefined) {
+  return items?.length ? <PreviewList items={items} /> : undefined;
+}
+
 export function PreviewPassage({ children }: { children: string }) {
   return (
     <p className='line-clamp-6 text-sm/relaxed whitespace-pre-wrap text-foreground/80'>

@@ -2,7 +2,7 @@ import { PLAN_STATUSES, type PlanStatus } from '@lab/protocol/plan';
 import { ListChecks } from 'lucide-react';
 
 import { field, text } from './format';
-import { PreviewList } from './previews';
+import { listPreview } from './previews';
 import type { ToolRenderers } from './types';
 
 const statusLabels: Record<PlanStatus, string> = {
@@ -21,18 +21,16 @@ export const planRenderers = {
     preview: ({ args }) => {
       const steps = Array.isArray(args.steps) ? args.steps : [];
 
-      return (
-        <PreviewList
-          items={steps.map((step: unknown, index) => {
-            const status = field(step, 'status');
+      return listPreview(
+        steps.map((step: unknown, index) => {
+          const status = field(step, 'status');
 
-            return {
-              key: String(index),
-              label: text(field(step, 'text')) ?? '',
-              meta: isStatus(status) ? statusLabels[status] : undefined,
-            };
-          })}
-        />
+          return {
+            key: String(index),
+            label: text(field(step, 'text')) ?? '',
+            meta: isStatus(status) ? statusLabels[status] : undefined,
+          };
+        })
       );
     },
     quiet: true,

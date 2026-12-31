@@ -4,7 +4,7 @@ import type { ToolDetails } from '@lab/protocol/details';
 import { FileText, Folder } from 'lucide-react';
 
 import { counted, namedTitle, readRange, text } from './format';
-import { PreviewList, passagePreview } from './previews';
+import { PreviewList, listPreview, passagePreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 type Project = ToolDetails<'project_create'>['project'];
@@ -119,13 +119,11 @@ export const projectRenderers = {
   project_file_list: {
     icon: FileText,
     preview: ({ details }) =>
-      details && (
-        <PreviewList
-          items={details.files.map(({ id, name }) => ({
-            key: String(id),
-            label: name,
-          }))}
-        />
+      listPreview(
+        details?.files.map(({ id, name }) => ({
+          key: String(id),
+          label: name,
+        }))
       ),
     summary: ({ details }) => counted(details?.count, 'file'),
     title: ({ active }) =>
@@ -141,8 +139,7 @@ export const projectRenderers = {
   },
   project_list: {
     icon: Folder,
-    preview: ({ details }) =>
-      details && <PreviewList items={details.projects.map(projectItem)} />,
+    preview: ({ details }) => listPreview(details?.projects.map(projectItem)),
     summary: ({ details }) => counted(details?.count, 'project'),
     title: ({ active }) => (active ? 'Listing projects' : 'Listed projects'),
     work: 'thinking',

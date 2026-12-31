@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 import { text } from './format';
-import { PreviewList } from './previews';
+import { PreviewList, listPreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 const names = new Intl.ListFormat('en-US');
@@ -129,16 +129,14 @@ export const manageRenderers = {
   },
   trash_empty: {
     icon: Trash2,
-    preview: ({ details }) =>
-      details && <PreviewList items={details.items.map(trashItem)} />,
+    preview: ({ details }) => listPreview(details?.items.map(trashItem)),
     title: ({ active }) =>
       active ? 'Emptying the Trash' : 'Emptied the Trash',
     work: 'thinking',
   },
   trash_list: {
     icon: Trash2,
-    preview: ({ details }) =>
-      details && <PreviewList items={details.items.map(trashItem)} />,
+    preview: ({ details }) => listPreview(details?.items.map(trashItem)),
     title: ({ active }) =>
       active ? 'Checking the Trash' : 'Checked the Trash',
     work: 'thinking',

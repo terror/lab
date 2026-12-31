@@ -7,7 +7,7 @@ import { CalendarClock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { counted, namedTitle, text } from './format';
-import { PreviewList, PreviewPassage } from './previews';
+import { PreviewPassage, listPreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 type Task = ToolDetails<'schedule_list'>['tasks'][number];
@@ -117,21 +117,14 @@ export const scheduleRenderers = {
   },
   schedule_list: {
     icon: CalendarClock,
-    preview: ({ details }) => {
-      if (!details) {
-        return undefined;
-      }
-
-      return (
-        <PreviewList
-          items={details.tasks.map((task) => ({
-            key: String(task.id),
-            label: text(task.title) ?? 'Untitled task',
-            meta: schedule(task),
-          }))}
-        />
-      );
-    },
+    preview: ({ details }) =>
+      listPreview(
+        details?.tasks.map((task) => ({
+          key: String(task.id),
+          label: text(task.title) ?? 'Untitled task',
+          meta: schedule(task),
+        }))
+      ),
     summary: ({ details }) => counted(details?.count, 'task'),
     title: ({ active }) =>
       active ? 'Listing scheduled tasks' : 'Listed scheduled tasks',
@@ -146,14 +139,12 @@ export const scheduleRenderers = {
   schedule_runs: {
     icon: CalendarClock,
     preview: ({ details }) =>
-      details && (
-        <PreviewList
-          items={details.runs.map(({ startedAt, status }) => ({
-            key: startedAt,
-            label: capitalized(Object.values(dayTime(startedAt)).join(', ')),
-            meta: runWords[status],
-          }))}
-        />
+      listPreview(
+        details?.runs.map(({ startedAt, status }) => ({
+          key: startedAt,
+          label: capitalized(Object.values(dayTime(startedAt)).join(', ')),
+          meta: runWords[status],
+        }))
       ),
     summary: ({ details }) => counted(details?.count, 'run'),
     title: ({ active }) =>
