@@ -35,10 +35,17 @@ function reason(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-async function record(signal: AbortSignal, stopped: AbortSignal) {
+async function record(
+  signal: AbortSignal,
+  stopped: AbortSignal,
+  onOpen: () => void
+) {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
 
   try {
+    signal.throwIfAborted();
+    onOpen();
+
     const recorder = new MediaRecorder(stream, {
       audioBitsPerSecond: BITS_PER_SECOND,
     });
@@ -92,7 +99,6 @@ async function transcribe(audio: File, signal?: AbortSignal) {
 export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
   const [state, setState] = useState<DictationState>(idle);
   const canceling = useRef<AbortController>(undefined);
-  const stopping = useRef<AbortController>(undefined);
 
   const { data } = useQuery(dictationQueryOptions);
 
@@ -117,8 +123,12 @@ export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
       }
     });
 
-  const run = async (signal: AbortSignal, stopped: AbortSignal) => {
-    const audio = await record(signal, stopped);
+  const run = async (signal: AbortSignal) => {
+    const stopping = new AbortController();
+
+    const audio = await record(signal, stopping.signal, () =>
+      setState({ kind: 'listening', stop: () => stopping.abort() })
+    );
 
     signal.throwIfAborted();
     setState((last) => ({ kind: 'writing', delivery: pendingDelivery(last) }));
@@ -139,14 +149,12 @@ export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
 
   const start = () => {
     const cancel = new AbortController();
-    const stop = new AbortController();
 
     canceling.current = cancel;
-    stopping.current = stop;
 
-    setState({ kind: 'listening' });
+    setState({ kind: 'opening' });
 
-    run(cancel.signal, stop.signal).catch((error: Error) => {
+    run(cancel.signal).catch((error: Error) => {
       if (!cancel.signal.aborted) {
         setState(idle);
         notifyError(reason(error));
@@ -160,16 +168,28 @@ export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
   };
 
   const stop = (delivery?: Delivery) => {
-    if (delivery) {
-      setState((last) => (last.kind === 'idle' ? last : { ...last, delivery }));
+    if (state.kind === 'opening') {
+      canceling.current?.abort();
+      setState(delivery ? { kind: 'written', delivery } : idle);
+      return;
     }
 
-    stopping.current?.abort();
+    if (delivery) {
+      setState((last) =>
+        last.kind === 'idle' || last.kind === 'opening'
+          ? last
+          : { ...last, delivery }
+      );
+    }
+
+    if (state.kind === 'listening') {
+      state.stop();
+    }
   };
 
   return {
     cancel,
-    holding: state.kind === 'listening' || state.kind === 'writing',
+    holding: state.kind !== 'idle' && state.kind !== 'written',
     onType: () => undefined,
     own: data?.own === true,
     start,

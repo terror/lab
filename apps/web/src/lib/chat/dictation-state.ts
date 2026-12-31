@@ -2,14 +2,17 @@ export type Delivery = 'background' | 'submit';
 
 export type DictationState =
   | { kind: 'idle' }
-  | { kind: 'listening'; delivery?: Delivery }
+  | { kind: 'opening' }
+  | { kind: 'listening'; delivery?: Delivery; stop: () => void }
   | { kind: 'writing'; delivery?: Delivery }
   | { kind: 'written'; delivery: Delivery };
 
 export const idle: DictationState = { kind: 'idle' };
 
 export function pendingDelivery(state: DictationState) {
-  return state.kind === 'idle' ? undefined : state.delivery;
+  return state.kind === 'idle' || state.kind === 'opening'
+    ? undefined
+    : state.delivery;
 }
 
 export const failures: Record<string, string> = {
