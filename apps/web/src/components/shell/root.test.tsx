@@ -11,7 +11,9 @@ test('a page that hands out access stays empty in the panel', async () => {
 
   const connect = await renderWithRouter(Root, { path: '/connect' });
 
-  await expect.element(connect.screen.getByRole('heading')).toBeVisible();
+  await expect
+    .element(connect.screen.getByRole('heading', { level: 1 }))
+    .toBeVisible();
 
   await connect.screen.unmount();
 
