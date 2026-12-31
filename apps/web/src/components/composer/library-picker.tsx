@@ -15,6 +15,7 @@ import { SearchField } from '@/components/ui/search-field';
 import { type LibraryItem, useLibrarySearch } from '@/lib/data/library';
 import { loadedItems } from '@/lib/data/paged-list';
 import { emptyCopy } from '@/lib/feel/voice';
+import { openWithoutKeyboard } from '@/lib/keyboard';
 import { useState } from 'react';
 
 const grid = 'grid grid-cols-3 gap-2 sm:grid-cols-4';
@@ -124,7 +125,10 @@ export function LibraryPicker({
 }) {
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className='sm:max-w-2xl'>
+      <DialogContent
+        className='sm:max-w-2xl'
+        onOpenAutoFocus={openWithoutKeyboard}
+      >
         <PickerBody {...props} onCancel={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>

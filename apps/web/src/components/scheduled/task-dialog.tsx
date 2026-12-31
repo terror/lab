@@ -18,6 +18,7 @@ import {
   useScheduleAction,
 } from '@/lib/data/schedules';
 import { changed, useFormDraft } from '@/lib/form-draft';
+import { openWithoutKeyboard } from '@/lib/keyboard';
 import { computerPlaces } from '@lab/protocol/details';
 import {
   SCHEDULE_PROMPT_LENGTH,
@@ -200,8 +201,8 @@ export function TaskDialog({
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent
-        className='overflow-y-auto sm:max-w-lg'
-        style={{ maxHeight: 'calc(100dvh - 2rem)' }}
+        className='sm:max-w-lg'
+        onOpenAutoFocus={openWithoutKeyboard}
       >
         <TaskForm onClose={() => onOpenChange(false)} task={task} />
       </DialogContent>
