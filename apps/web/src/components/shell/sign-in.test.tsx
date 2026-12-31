@@ -96,7 +96,7 @@ test('the desktop app signs in with what the browser hands back', async () => {
     .click();
 
   await expect
-    .element(screen.getByRole('status'))
+    .element(screen.getByRole('status').first())
     .toHaveTextContent('Finish signing in from your browser.');
 
   window.dispatchEvent(new CustomEvent('lab:signed-in', { detail: 'foo' }));
