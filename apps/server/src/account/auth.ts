@@ -1,5 +1,6 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { schema } from '@lab/db';
+import { userDocs } from '@lab/harness';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { symmetricEncrypt } from 'better-auth/crypto';
@@ -8,12 +9,14 @@ import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
+import { report } from '../core/report';
 import {
   type Access,
   type Identity,
   type Seat,
   isAdmin,
 } from '../core/standing';
+import { changeUserDoc } from '../core/user-docs';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { access, refusals, seat, unfinished } from './access';
@@ -62,6 +65,16 @@ async function admit(userId: string) {
   return current;
 }
 
+const GREET_WAIT_MS = 3000;
+
+async function greet(user: { email: string; id: string }) {
+  if (!isAdmin(user)) {
+    await changeUserDoc(userDocs.preferences, user.id, (doc) => {
+      doc.welcome = 'waiting';
+    });
+  }
+}
+
 export const auth = betterAuth({
   account: { encryptOAuthTokens: true },
   advanced: { ipAddress: { ipAddressHeaders: [env.LAB_ADDRESS_HEADER] } },
@@ -79,6 +92,16 @@ export const auth = betterAuth({
               message: refusals[current].errorDescription,
             });
           }
+        },
+      },
+    },
+    user: {
+      create: {
+        after: async (user) => {
+          await Promise.race([
+            greet(user).catch(report),
+            Bun.sleep(GREET_WAIT_MS),
+          ]);
         },
       },
     },

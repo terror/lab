@@ -37,10 +37,14 @@ type Credential =
   | { apiKey: string; kind: 'key' }
   | { kind: 'oauth'; tokens: OAuthTokens };
 
+export const SIGN_IN_PLACES = ['settings', 'welcome'] as const;
+
+export type SignInPlace = (typeof SIGN_IN_PLACES)[number];
+
 type AuthState = {
   client?: OAuthClientInformationMixed;
   credential?: Credential;
-  pending?: { nonce: string; verifier: string };
+  pending?: { from?: SignInPlace; nonce: string; verifier: string };
 };
 
 const stateSchema = z.object({
@@ -48,6 +52,7 @@ const stateSchema = z.object({
   client: OAuthClientInformationFullSchema.or(OAuthClientInformationSchema)
     .optional()
     .catch(undefined),
+  from: z.enum(SIGN_IN_PLACES).optional().catch(undefined),
   nonce: z.string().optional(),
   tokens: OAuthTokensSchema.optional().catch(undefined),
   verifier: z.string().optional(),
@@ -95,12 +100,12 @@ function opened(
     return {};
   }
 
-  const { client, nonce, verifier } = saved;
+  const { client, from, nonce, verifier } = saved;
 
   return {
     client,
     credential: credentialOf(saved),
-    pending: nonce && verifier ? { nonce, verifier } : undefined,
+    pending: nonce && verifier ? { from, nonce, verifier } : undefined,
   };
 }
 
@@ -218,6 +223,12 @@ export async function checkState(connectorId: number, state: string) {
   return pending !== undefined && state === `${connectorId}.${pending.nonce}`;
 }
 
+export async function signInPlace(connectorId: number): Promise<SignInPlace> {
+  const { pending } = await load(connectorId);
+
+  return pending?.from ?? 'settings';
+}
+
 export async function finishAuthorization(connectorId: number) {
   await change(connectorId, (current) => ({ ...current, pending: undefined }));
 }
@@ -303,7 +314,8 @@ function renewalRefused(connectorId: number, current: AuthState) {
 
 export function connectorAuth(
   connector: Target,
-  onRedirect?: (url: URL) => void
+  onRedirect?: (url: URL) => void,
+  from?: SignInPlace
 ): OAuthClientProvider {
   const { id: connectorId, url } = connector;
 
@@ -356,7 +368,7 @@ export function connectorAuth(
       if (interactive) {
         await change(connectorId, (current) => ({
           ...current,
-          pending: { nonce, verifier },
+          pending: { from, nonce, verifier },
         }));
       }
     },

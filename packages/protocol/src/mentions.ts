@@ -65,7 +65,7 @@ export function named<T extends { name: string }>(
   return things.filter(({ name }) => names.has(name.toLowerCase()));
 }
 
-function firstName(name: string) {
+export function firstName(name: string) {
   return name.trim().split(/\s+/)[0] ?? '';
 }
 

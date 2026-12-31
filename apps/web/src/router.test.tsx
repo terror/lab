@@ -1,13 +1,15 @@
 import { loadMarkdown } from '@/components/markdown/load-markdown';
 import { authClient } from '@/lib/data/auth';
+import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { queryClient } from '@/lib/data/query-client';
 import {
   FakeEventSource,
   fetchedPaths,
   renderWithQuery,
+  sent,
   stubFetch,
 } from '@/test/helpers';
-import { defaultPreferences } from '@lab/protocol/preferences';
+import { type Welcome, defaultPreferences } from '@lab/protocol/preferences';
 import { RouterProvider } from '@tanstack/react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -106,10 +108,13 @@ test('coming back to the app while signing in keeps the sign-in going', async ()
     .toContain('/api/auth/handoff/accept');
 });
 
-async function renderSignedIn() {
+async function renderSignedIn(
+  welcome: Welcome = 'none',
+  preferences = { missing: false }
+) {
   vi.stubGlobal('EventSource', FakeEventSource);
 
-  stubFetch(({ pathname }) => {
+  const fetch = stubFetch(({ pathname }, init) => {
     if (pathname === '/api/auth/get-session') {
       return Response.json({
         session: {},
@@ -118,13 +123,20 @@ async function renderSignedIn() {
     }
 
     if (pathname === '/api/preferences') {
-      return Response.json({ preferences: defaultPreferences });
+      if (preferences.missing) {
+        return Response.json({ error: 'foo' }, { status: 404 });
+      }
+
+      return init?.method === 'PATCH'
+        ? Response.json({ error: 'foo' }, { status: 500 })
+        : Response.json({ preferences: { ...defaultPreferences, welcome } });
     }
 
     return pathname.endsWith('/matches')
       ? Response.json({ entries: [2], words: [] })
       : Response.json({
           chats: [],
+          connectors: [],
           conversations: [],
           forks: [],
           id: 1,
@@ -136,11 +148,11 @@ async function renderSignedIn() {
         });
   });
 
-  return renderApp();
+  return { fetch, screen: await renderApp() };
 }
 
 test('a link to a found message opens the find bar', async () => {
-  const screen = await renderSignedIn();
+  const { screen } = await renderSignedIn();
 
   void router.navigate({
     params: { id: 1 },
@@ -161,10 +173,49 @@ test('a project address without a number goes home', async () => {
   await expect.poll(() => router.state.location.pathname).toBe('/');
 });
 
+test('a welcome that arrives late doesn’t interrupt a new person’s message', async () => {
+  const preferences = { missing: true };
+
+  const { screen } = await renderSignedIn('waiting', preferences);
+
+  await screen.getByLabelText('Message').fill('foo');
+
+  preferences.missing = false;
+
+  await queryClient.invalidateQueries({ queryKey: ['preferences'] });
+
+  await screen.getByLabelText('Message').fill('bar');
+
+  expect([
+    queryClient.getQueryData(preferencesQueryOptions.queryKey)?.welcome,
+    router.state.location.pathname,
+  ]).toEqual(['waiting', '/']);
+});
+
+test('a new person sees the welcome at home until they leave it', async () => {
+  const { fetch, screen } = await renderSignedIn('waiting');
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'Welcome to Lab' }))
+    .toHaveFocus();
+
+  await screen.getByRole('button', { name: 'Skip' }).click();
+
+  await expect.element(screen.getByLabelText('Message')).toBeVisible();
+
+  await queryClient.invalidateQueries({ queryKey: ['preferences'] });
+
+  const saved = ['PATCH', '/api/preferences', '{"welcome":"seen"}'];
+
+  await expect.poll(() => sent(fetch, 'PATCH')).toEqual([saved, saved]);
+
+  expect(router.state.location.pathname).toBe('/');
+});
+
 test('a coding agent’s request reaches its page unchanged', async () => {
   const request = 'client_id=foo&exp=1&resource=http%3A%2F%2Fbar&sig=a%2Bb%3D';
 
-  const screen = await renderSignedIn();
+  const { screen } = await renderSignedIn();
 
   void router.navigate({
     href: `/connect?${new URLSearchParams({ request }).toString()}`,

@@ -50,6 +50,7 @@ export const accountRoutes: Rules = {
   'GET /api/profile': rule('person'),
   'PATCH /api/profile': rule('person'),
   'GET /api/profile/export': rule('person'),
+  'GET /api/profile/inviter': rule('person'),
   'POST /api/profile/leave': rule('item'),
   'DELETE /api/profile/picture': rule('person'),
   'PUT /api/profile/picture': rule('person'),

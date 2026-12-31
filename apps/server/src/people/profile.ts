@@ -1,9 +1,38 @@
 import { schema } from '@lab/db';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
+import { access } from '../account/access';
 import { db } from '../core/db';
 import { report } from '../core/report';
+import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { pruneUploads } from '../files/storage';
+
+export async function inviter(userId: string) {
+  const { user, workspaceMember } = schema;
+
+  const [person] = await db
+    .select({
+      email: user.email,
+      emailVerified: user.emailVerified,
+      image: user.image,
+      name: user.name,
+    })
+    .from(workspaceMember)
+    .innerJoin(user, eq(user.id, workspaceMember.invitedBy))
+    .where(
+      and(
+        eq(workspaceMember.workspaceId, LEGACY_PATH_WORKSPACE),
+        eq(workspaceMember.userId, userId),
+        eq(workspaceMember.allowedByServer, false)
+      )
+    );
+
+  if (!person || (await access(person)) !== 'active') {
+    return null;
+  }
+
+  return { image: person.image, name: person.name };
+}
 
 export async function rename(userId: string, name: string) {
   await db.update(schema.user).set({ name }).where(eq(schema.user.id, userId));
