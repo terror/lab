@@ -295,11 +295,6 @@ export function AttachMenu({
     input.current.click();
   };
 
-  const openPicker = () => {
-    afterClose.current = () => undefined;
-    setPicker('open');
-  };
-
   const choose = ({ run, when }: AttachAction) => {
     if (when === 'closed') {
       afterClose.current = run;
@@ -368,7 +363,7 @@ export function AttachMenu({
         onOpenChange={changeOpen}
         onUpload={upload}
         open={open}
-        options={{ ...options, full, onLibrary: openPicker }}
+        options={{ ...options, full, onLibrary: () => setPicker('open') }}
         picks={picks}
       />
       {picker !== 'unloaded' && (

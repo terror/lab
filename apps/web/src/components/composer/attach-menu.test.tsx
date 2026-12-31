@@ -240,6 +240,26 @@ test('adding from the library closes it while the file is still being read', asy
   await expect.element(screen.getByLabelText('Reading foo')).toBeVisible();
 });
 
+test('closing the library gives focus back to the button that opened it', async () => {
+  stubMenu();
+
+  const { screen } = await renderWithQuery(<Drafting />);
+
+  const opener = screen.getByRole('button', { name: 'Add to your message' });
+
+  await opener.click();
+  await screen.getByRole('menuitem', { name: 'Add from library' }).click();
+
+  await expect
+    .element(screen.getByRole('dialog', { name: 'Add from library' }))
+    .toBeVisible();
+  await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
+
+  await userEvent.keyboard('{Escape}');
+
+  await expect.element(opener).toHaveFocus();
+});
+
 test('a message with no room for more files can still start in the background', async () => {
   stubMenu();
 
