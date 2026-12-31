@@ -50,6 +50,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Check for duplicate packages
+        run: bun dedupe --check
+
       - name: Check formatting
         run: bun run --bun oxfmt --check
 
