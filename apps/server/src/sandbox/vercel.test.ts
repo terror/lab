@@ -327,6 +327,39 @@ test('a stopped computer started to delete files stops again once, unless someth
   ]);
 });
 
+test('a command that ends because it was stopped counts as stopped', async () => {
+  const [started, killed] = [
+    Promise.withResolvers<void>(),
+    Promise.withResolvers<void>(),
+  ];
+
+  fakeSandbox({
+    runCommand: async ({ cmd }: { cmd: string }) => {
+      if (cmd === 'timeout') {
+        started.resolve();
+
+        await killed.promise;
+
+        return { exitCode: 137 };
+      }
+
+      killed.resolve();
+
+      return new Promise(() => {});
+    },
+  });
+
+  const stopping = new AbortController();
+
+  const running = run('waldo', 'foo', { signal: stopping.signal });
+
+  await started.promise;
+
+  stopping.abort(new Error('bar'));
+
+  expect(await running.catch(String)).toBe('Error: bar');
+});
+
 test.skipIf(!Bun.which('timeout'))(
   'stopping a chat kills everything its command started',
   async () => {

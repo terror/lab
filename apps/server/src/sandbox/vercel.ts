@@ -456,6 +456,8 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
             connection.signal
           );
 
+          signal?.throwIfAborted();
+
           return { exitCode };
         }
 
@@ -479,6 +481,8 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
           stdout: sink,
           timeoutMs: timeoutMs + STOP_MS,
         });
+
+        signal?.throwIfAborted();
 
         return { exitCode: finished.exitCode };
       } finally {
