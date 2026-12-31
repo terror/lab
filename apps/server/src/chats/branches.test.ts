@@ -6,7 +6,7 @@ import { ArtifactsDoc } from '@lab/harness';
 import { expect, onTestFinished, setSystemTime, spyOn, test } from 'bun:test';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import {
   branch,
   call,
@@ -26,7 +26,6 @@ import { person } from '../../test/people';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { conversationOwner } from '../core/records';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { branchChat, branchSchema } from './branches';
@@ -129,7 +128,7 @@ test('a reply is retried with another model in a branch beside the original', as
     original,
     row: [
       {
-        ownerId: (await conversationOwner(id)) ?? '',
+        ownerId: await idOf(headers),
         parentEntryId: system!.id,
         parentId: id,
         projectId: created.project.id,

@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { expect, setSystemTime, spyOn, test } from 'bun:test';
 import { createECDH, randomBytes } from 'node:crypto';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import { call, chat, create } from '../../test/client';
 import { script } from '../../test/models';
 import * as unread from '../chats/unread';
@@ -257,13 +257,11 @@ test('one person’s error leaves everyone else’s alerts alone', async () => {
     ['bar', 'baz'].map(async (name) => {
       const headers = await signIn();
 
-      const { body } = await call(headers, 'GET', '/auth/get-session');
-
       const at = `https://web.push.apple.com/${name}`;
 
       await call(headers, 'PUT', '/push', subscription(at));
 
-      return { at, headers, id: body.user.id };
+      return { at, headers, id: await idOf(headers) };
     })
   );
 

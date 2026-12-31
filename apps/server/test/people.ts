@@ -4,15 +4,13 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import { type Transaction, db } from '../src/core/db';
 import { FIRST_WORKSPACE } from '../src/core/workspaces';
-import { signIn } from './auth';
+import { idOf, signIn } from './auth';
 import { anotherWorkspace, call, raw, until } from './client';
 
 export async function person() {
   const headers = await signIn();
 
-  const { body } = await call(headers, 'GET', '/auth/get-session');
-
-  const id = body.user.id as string;
+  const id = await idOf(headers);
 
   const name = `foo ${id}`;
 

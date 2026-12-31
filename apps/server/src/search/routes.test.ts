@@ -3,11 +3,10 @@ import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import { call, chat, create, entries, settle } from '../../test/client';
 import { db } from '../core/db';
 import { toConversationId, toEntryId } from '../core/ids';
-import { conversationOwner } from '../core/records';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 
 test('workspace search finds chats, projects, and scheduled tasks', async () => {
@@ -37,7 +36,7 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
   await db.insert(schema.scheduledTask).values({
     cron: '0 8 * * 5',
     description: 'Fridays',
-    ownerId: (await conversationOwner(titled)) ?? '',
+    ownerId: await idOf(headers),
     prompt: 'foo',
     timezone: 'UTC',
     title: 'Lisbon weather',
@@ -147,7 +146,7 @@ test('finding in a long chat lists every match but takes its words from the firs
 
   const conversationId = toConversationId(id);
 
-  const ownerId = (await conversationOwner(conversationId)) ?? '';
+  const ownerId = await idOf(headers);
 
   await settle(id);
 
@@ -318,14 +317,14 @@ test('message search matches quoted phrases and ignores a leading dash', async (
 test('searching for a symbol finds only what has it', async () => {
   const headers = await signIn();
 
-  const plain = await chat(headers, { content: 'foo' });
+  await chat(headers, { content: 'foo' });
 
   await call(headers, 'POST', '/projects', { name: 'foo' });
 
   await db.insert(schema.scheduledTask).values({
     cron: '0 8 * * 5',
     description: 'foo',
-    ownerId: (await conversationOwner(plain)) ?? '',
+    ownerId: await idOf(headers),
     prompt: 'foo',
     timezone: 'UTC',
     title: 'foo',

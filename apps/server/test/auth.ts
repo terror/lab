@@ -8,6 +8,7 @@ import { access } from '../src/account/access';
 import { enrol } from '../src/account/memberships';
 import { db } from '../src/core/db';
 import { env } from '../src/env';
+import { call } from './client';
 
 const auth = betterAuth({
   baseURL: env.LAB_ORIGIN,
@@ -29,6 +30,12 @@ async function headersOf(user: {
   const { test } = await auth.$context;
 
   return test.getAuthHeaders({ userId: user.id });
+}
+
+export async function idOf(headers: Headers): Promise<string> {
+  const { body } = await call(headers, 'GET', '/auth/get-session');
+
+  return body.user.id;
 }
 
 export async function signIn(

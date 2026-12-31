@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import {
   answer,
   call,
@@ -16,7 +16,6 @@ import {
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
-import { conversationOwner } from '../core/records';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 
 test('read conversations are not unread', async () => {
@@ -57,7 +56,7 @@ test('unread conversations from the last day are listed with a preview', async (
     .set({ createdAt: new Date(0) })
     .where(eq(schema.messageText.conversationId, old));
 
-  const ownerId = (await conversationOwner(id)) ?? '';
+  const ownerId = await idOf(headers);
 
   await db.insert(schema.scheduledTask).values({
     conversationId: id,

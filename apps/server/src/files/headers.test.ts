@@ -1,10 +1,9 @@
 import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 
-import { signIn } from '../../test/auth';
-import { create, raw } from '../../test/client';
+import { idOf, signIn } from '../../test/auth';
+import { raw } from '../../test/client';
 import { db } from '../core/db';
-import { conversationOwner } from '../core/records';
 
 async function served(headers: Headers, ownerId: string, mimeType: string) {
   const [row] = await db
@@ -23,7 +22,7 @@ async function served(headers: Headers, ownerId: string, mimeType: string) {
 test('user files are sandboxed except pdfs', async () => {
   const headers = await signIn();
 
-  const ownerId = (await conversationOwner(await create(headers))) ?? '';
+  const ownerId = await idOf(headers);
 
   expect({
     html: await served(headers, ownerId, 'text/html'),
@@ -47,7 +46,7 @@ test('user files are sandboxed except pdfs', async () => {
 test('user files are cached per session', async () => {
   const headers = await signIn();
 
-  const ownerId = (await conversationOwner(await create(headers))) ?? '';
+  const ownerId = await idOf(headers);
 
   const [row] = await db
     .insert(schema.upload)
@@ -65,7 +64,7 @@ test('user files are cached per session', async () => {
 test('part of a file can be asked for', async () => {
   const headers = await signIn();
 
-  const ownerId = (await conversationOwner(await create(headers))) ?? '';
+  const ownerId = await idOf(headers);
 
   const [row] = await db
     .insert(schema.upload)

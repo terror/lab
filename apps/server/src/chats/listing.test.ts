@@ -2,7 +2,7 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import {
   call,
   chat,
@@ -159,9 +159,10 @@ test('running chats are listed for their owner and the people in them', async ()
     await signIn(),
   ];
 
-  const { body } = await call(member, 'GET', '/auth/get-session');
-
-  const id = await chat(owner, { content: 'foo', people: [body.user.id] });
+  const id = await chat(owner, {
+    content: 'foo',
+    people: [await idOf(member)],
+  });
 
   const active = async (headers: Headers) => {
     await pretendRunning(id);

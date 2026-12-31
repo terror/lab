@@ -4,7 +4,7 @@ import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import {
   branch,
   call,
@@ -103,13 +103,13 @@ test('a chat you point at can be read when the others can’t', async () => {
 test('Lab leaves shared chats out when it looks through your chats', async () => {
   const headers = await signIn();
 
-  const member = await call(await signIn(), 'GET', '/auth/get-session');
+  const member = await idOf(await signIn());
 
   await call(headers, 'PATCH', '/memory', { referenceChats: true });
 
   const shared = await chat(headers, {
     content: 'zebra',
-    people: [member.body.user.id],
+    people: [member],
   });
 
   script(

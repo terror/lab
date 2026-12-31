@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { idOf, signIn, signInAdmin } from '../../test/auth';
 import { call, chat, raw, settle, spent } from '../../test/client';
 import { script } from '../../test/models';
 import { access } from '../account/access';
@@ -38,12 +38,7 @@ test('suspending someone locks them out and stops their work until restored', as
 
   const signal = await asked.promise;
 
-  const [user] = await db
-    .select({ id: schema.user.id })
-    .from(schema.user)
-    .where(eq(schema.user.email, person.email));
-
-  const ownerId = user?.id ?? '';
+  const ownerId = await idOf(headers);
 
   const [connector] = await db
     .insert(schema.connector)

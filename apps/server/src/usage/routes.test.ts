@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { expect, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { idOf, signIn, signInAdmin } from '../../test/auth';
 import {
   anotherWorkspace,
   artifactChat,
@@ -17,7 +17,6 @@ import { prompts, script, toolCall } from '../../test/models';
 import { withoutOldKeys } from '../../test/old-keys';
 import { person, say, secondWorkspaceOf } from '../../test/people';
 import { db } from '../core/db';
-import { conversationOwner } from '../core/records';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { blocked } from '../extensions';
@@ -107,7 +106,7 @@ test('cached tokens count as input', async () => {
     input: 4,
     model: 'foo',
     output: 8,
-    ownerId: (await conversationOwner(id)) ?? '',
+    ownerId: await idOf(headers),
     provider: 'bar',
     workspaceId: FIRST_WORKSPACE,
   });
@@ -160,7 +159,7 @@ test('models outside the catalog get a readable name', async () => {
     kind: 'image',
     model: 'foo/bar-1.5-baz',
     output: 0,
-    ownerId: (await conversationOwner(id)) ?? '',
+    ownerId: await idOf(headers),
     provider: 'vercel-ai-gateway',
     workspaceId: FIRST_WORKSPACE,
   });
@@ -200,7 +199,7 @@ test('a monthly budget tracks spend this month', async () => {
 
   const elsewhere = {
     monthlyLimit: 7,
-    ownerId: (await conversationOwner(id)) ?? '',
+    ownerId: await idOf(headers),
     workspaceId: await anotherWorkspace(),
   };
 

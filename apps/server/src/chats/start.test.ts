@@ -9,7 +9,7 @@ import { plainTitle } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { idOf, signIn, signInAdmin } from '../../test/auth';
 import {
   anotherWorkspace,
   answer,
@@ -259,11 +259,9 @@ async function agentChat(
   content = 'foo',
   workspaceId = FIRST_WORKSPACE
 ) {
-  const { body } = await call(headers, 'GET', '/auth/get-session');
-
   const { model } = await requireDefaultModel(1);
 
-  return createChat(body.user.id, {
+  return createChat(await idOf(headers), {
     change: modelChange(model),
     draft: {
       attachments: [],
@@ -422,9 +420,7 @@ test('everything made from a chat stays in its workspace', async () => {
 test('a connector added in a chat goes to its workspace', async () => {
   const headers = await signInAdmin();
 
-  const { body } = await call(headers, 'GET', '/auth/get-session');
-
-  await join(body.user.id, { role: 'admin' });
+  await join(await idOf(headers), { role: 'admin' });
 
   const workspaceId = await anotherWorkspace();
 

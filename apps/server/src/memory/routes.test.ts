@@ -4,7 +4,7 @@ import { userDocs } from '@lab/harness';
 import { type Approval, readApproval } from '@lab/protocol/details';
 import { expect, onTestFinished, test } from 'bun:test';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { idOf, signIn, signInAdmin } from '../../test/auth';
 import {
   answer,
   answered,
@@ -19,7 +19,6 @@ import {
 import { serveMcp } from '../../test/mcp';
 import { prompts, script, toolCall } from '../../test/models';
 import { harness } from '../core/harness';
-import { conversationOwner } from '../core/records';
 import { memory } from './tools';
 
 const DECLINED = 'The user declined to save this memory.';
@@ -395,14 +394,14 @@ async function copyAndSave(headers: Headers, source: number) {
 test('a copied app counts as outside content unless it is your own', async () => {
   const [owner, member] = [await signIn(), await signIn()];
 
-  const { user } = (await call(member, 'GET', '/auth/get-session')).body;
+  const memberId = await idOf(member);
 
   script(
     toolCall('artifact_create', { content: 'foo', id: 'bar', title: 'Baz' }),
     fauxAssistantMessage('qux')
   );
 
-  const shared = await chat(owner, { content: '@Lab foo', people: [user.id] });
+  const shared = await chat(owner, { content: '@Lab foo', people: [memberId] });
 
   const own = await copyAndSave(owner, await artifactChat(owner));
 
@@ -495,7 +494,7 @@ test('a project memory is only used in its project and goes with it', async () =
   await call(headers, 'DELETE', `/projects/${project.id}`);
   await call(headers, 'DELETE', `/trash/project/${project.id}`);
 
-  const ownerId = await conversationOwner(await create(headers));
+  const ownerId = await idOf(headers);
 
   expect({
     kept: (

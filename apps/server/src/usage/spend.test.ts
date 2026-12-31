@@ -7,7 +7,7 @@ import { schema } from '@lab/db';
 import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
-import { signInAdmin } from '../../test/auth';
+import { idOf, signInAdmin } from '../../test/auth';
 import {
   call,
   chat,
@@ -190,11 +190,9 @@ async function checkLimits(
 }
 
 test('the limit comes from the person’s seat in the workspace', async () => {
-  const { body } = await call(await signInAdmin(), 'GET', '/auth/get-session');
-
   const usual = over('$20.00');
 
-  await checkLimits(body.user.id, {}, ['allowed', usual]);
+  await checkLimits(await idOf(await signInAdmin()), {}, ['allowed', usual]);
   await checkLimits((await person()).id, { role: 'admin' }, [usual, 'allowed']);
   await checkLimits((await person()).id, { monthlyLimit: 30 }, [
     usual,

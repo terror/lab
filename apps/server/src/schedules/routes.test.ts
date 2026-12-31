@@ -13,7 +13,7 @@ import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import {
   answer,
   answered,
@@ -34,7 +34,6 @@ import { project } from '../chats/projections';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { conversationOwner } from '../core/records';
 import { readUserDoc } from '../core/user-docs';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
@@ -406,14 +405,12 @@ test('you can change a task yourself, and its description follows', async () => 
 test('a task with no runs left can be paused but not resumed', async () => {
   const headers = await signIn();
 
-  const id = await chat(headers, { content: 'foo' });
-
   const [finished] = await db
     .insert(schema.scheduledTask)
     .values({
       ...task,
       cron: '0 0 31 2 *',
-      ownerId: (await conversationOwner(id)) ?? '',
+      ownerId: await idOf(headers),
       workspaceId: FIRST_WORKSPACE,
     })
     .returning({ id: schema.scheduledTask.id });
@@ -691,11 +688,10 @@ test('a run that hits a passing problem is tried again', async () => {
 test('a due task paused behind another does not run', async () => {
   const headers = await signIn();
 
-  const { id } = await ask(headers, 'approved');
-
+  await ask(headers, 'approved');
   await ask(headers, 'approved');
 
-  const ownerId = (await conversationOwner(id)) ?? '';
+  const ownerId = await idOf(headers);
 
   const owned = eq(schema.scheduledTask.ownerId, ownerId);
 
@@ -733,7 +729,7 @@ test('a task that can’t be scheduled does not hold up the others', async () =>
     ...task,
     cron: 'foo',
     nextRunAt: new Date('2025-12-31T00:00:00Z'),
-    ownerId: (await conversationOwner(id)) ?? '',
+    ownerId: await idOf(headers),
     workspaceId: FIRST_WORKSPACE,
   });
 

@@ -12,7 +12,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { idOf, signIn, signInAdmin } from '../../test/auth';
 import {
   type Item,
   branch,
@@ -326,7 +326,7 @@ test('subagents count as part of the chat that started them', async () => {
 
   const id = await chat(headers, { content: 'foo' });
 
-  const ownerId = await conversationOwner(id);
+  const ownerId = await idOf(headers);
 
   const ids = await subagents(harness(), id);
 

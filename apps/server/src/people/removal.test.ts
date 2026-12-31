@@ -2,7 +2,7 @@ import { schema } from '@lab/db';
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { idOf, signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
 import { access, accessTurn } from '../account/access';
 import { db } from '../core/db';
@@ -20,12 +20,7 @@ async function join(email: string) {
 
   const headers = await signIn({ email, emailVerified: true });
 
-  const [user] = await db
-    .select({ id: schema.user.id })
-    .from(schema.user)
-    .where(eq(schema.user.email, email));
-
-  return { headers, id: user?.id ?? '' };
+  return { headers, id: await idOf(headers) };
 }
 
 async function exists(id: string) {

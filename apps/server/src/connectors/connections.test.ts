@@ -4,7 +4,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { afterEach, expect, onTestFinished, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signInAdmin } from '../../test/auth';
+import { idOf, signInAdmin } from '../../test/auth';
 import {
   answer,
   answered,
@@ -20,7 +20,6 @@ import { db } from '../core/db';
 import { registry } from '../core/registry';
 import * as reports from '../core/report';
 import { FIRST_WORKSPACE } from '../core/workspaces';
-import { env } from '../env';
 import {
   type ConnectorState,
   connectorState,
@@ -35,8 +34,7 @@ afterEach(clearConnectors);
 test('connectors keep being tried again when one breaks at startup', async () => {
   const headers = await signInAdmin();
 
-  const { id: ownerId } = (await call(headers, 'GET', '/auth/get-session')).body
-    .user;
+  const ownerId = await idOf(headers);
 
   const connector = {
     name: 'Foo',
@@ -161,8 +159,7 @@ test('a connector that couldn’t connect is tried again', async () => {
 
   const server = track(serveMcp());
 
-  const { id: ownerId } = (await call(headers, 'GET', '/auth/get-session')).body
-    .user;
+  const ownerId = await idOf(headers);
 
   const { body } = await call(headers, 'POST', '/connectors', {
     name: 'Foo',
@@ -386,16 +383,11 @@ test('a connector that doesn’t answer holds up starting only for a while', asy
     port: 0,
   });
 
-  const [owner] = await db
-    .select()
-    .from(schema.user)
-    .where(eq(schema.user.email, env.LAB_ADMIN_EMAIL));
-
   const [row] = await db
     .insert(schema.connector)
     .values({
       name: 'Foo',
-      ownerId: owner!.id,
+      ownerId: await idOf(headers),
       url: server.url.href,
       workspaceId: FIRST_WORKSPACE,
     })

@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { afterEach, expect, spyOn, test } from 'bun:test';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { idOf, signIn, signInAdmin } from '../../test/auth';
 import {
   call,
   chat,
@@ -450,7 +450,7 @@ test('stopping a chat cancels its image generation', async () => {
 test('a shared chat lists its images so they can be edited', async () => {
   const headers = await signIn();
 
-  const member = await call(await signIn(), 'GET', '/auth/get-session');
+  const member = await idOf(await signIn());
 
   const gateway = stubGateway(image());
 
@@ -470,7 +470,7 @@ test('a shared chat lists its images so they can be edited', async () => {
     attachments: [picture('bar')],
     content: '@Lab foo',
     model,
-    people: [member.body.user.id],
+    people: [member],
   });
 
   const { body } = await call(headers, 'GET', '/library');

@@ -2,11 +2,10 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signIn } from '../test/auth';
+import { idOf, signIn } from '../test/auth';
 import { call, create } from '../test/client';
 import { db } from './core/db';
 import { toConversationId, toEntryId } from './core/ids';
-import { conversationOwner } from './core/records';
 import { FIRST_WORKSPACE } from './core/workspaces';
 
 test('a first app, a hundredth chat and a hundredth run each count once, for a day', async () => {
@@ -14,7 +13,7 @@ test('a first app, a hundredth chat and a hundredth run each count once, for a d
 
   const id = await create(headers);
 
-  const ownerId = (await conversationOwner(id)) ?? '';
+  const ownerId = await idOf(headers);
 
   const latest = async () =>
     (await call(headers, 'GET', '/milestones')).body.milestone;

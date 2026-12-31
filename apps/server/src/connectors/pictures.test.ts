@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { idOf, signIn, signInAdmin } from '../../test/auth';
 import { call, chat, toolDetails, toolOutputs } from '../../test/client';
 import { png, shownImages } from '../../test/computer';
 import { clearConnectors, track } from '../../test/connectors';
@@ -99,7 +99,7 @@ test('images from connectors a script uses stay out of the chat', async () => {
 });
 
 test('images that don’t fit in storage are left out', async () => {
-  const { body } = await call(await signIn(), 'GET', '/auth/get-session');
+  const id = await idOf(await signIn());
 
   env.LAB_STORAGE_LIMIT = 0;
 
@@ -107,7 +107,7 @@ test('images that don’t fit in storage are left out', async () => {
     { data: picture, mimeType: 'image/png', type: 'image' as const },
   ];
 
-  expect(await keepPictures(body.user.id, 'foo', content)).toEqual({
+  expect(await keepPictures(id, 'foo', content)).toEqual({
     content,
     images: [],
   });

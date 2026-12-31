@@ -2,7 +2,7 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import { call, raw, upload } from '../../test/client';
 import app from '../app';
 import { db } from '../core/db';
@@ -109,12 +109,10 @@ test('other people can load a profile picture but not other files', async () => 
 
   const file = `/api/uploads/${body.id}`;
 
-  const { user } = (await call(other, 'GET', '/auth/get-session')).body;
-
   await db
     .update(schema.user)
     .set({ image: file })
-    .where(eq(schema.user.id, user.id));
+    .where(eq(schema.user.id, await idOf(other)));
 
   const picture = await app.request(set.body.image ?? '', { headers: other });
 
