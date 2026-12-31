@@ -61,7 +61,7 @@ Most missed steps fail to compile. The ones below that don't are marked.
 | A column                 | `packages/db/src/schema`, then `bun run db:generate`. **Not checked:** returning it from the API                                            |
 | A button under an answer | `apps/web/src/lib/chat/answer-actions.ts` and `components/chat/message-actions.tsx`                                                         |
 | A list or count of chats | the conditions in `apps/server/src/core/records.ts`                                                                                         |
-| A schedule option        | `ScheduleInput` in `apps/server/src/schedules/service.ts`. **Not checked:** the feature's `tools.ts` and `routes.ts`, and `task-dialog.tsx` |
+| A schedule option        | `task` in `packages/protocol/src/details.ts`, then its column. **Not checked:** the control in `task-dialog.tsx` and the words about a task |
 | A home scene             | a directory in `apps/web/src/scenes`                                                                                                        |
 
 ## Rules nothing checks

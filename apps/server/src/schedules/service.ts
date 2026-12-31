@@ -21,15 +21,9 @@ export const UNDESCRIBED = 'Pass a description of the new schedule too.';
 
 type Row = typeof table.$inferSelect;
 
-export type ScheduleInput = Pick<
+export type ScheduleInput = Omit<
   ScheduledTask,
-  | 'computer'
-  | 'cron'
-  | 'description'
-  | 'prompt'
-  | 'quiet'
-  | 'timezone'
-  | 'title'
+  'conversationId' | 'enabled' | 'id' | 'lastError' | 'lastRunAt' | 'nextRunAt'
 >;
 
 export type ScheduleChange = Partial<ScheduleInput> & { enabled?: boolean };
