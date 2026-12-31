@@ -32,7 +32,12 @@ test('the api is described with openapi', async () => {
           maximum: Number.MAX_SAFE_INTEGER,
           type: 'integer',
         },
-        text: { maxLength: 500, minLength: 1, type: 'string' },
+        text: {
+          description: 'What to remember',
+          maxLength: 500,
+          minLength: 1,
+          type: 'string',
+        },
       },
       required: ['text'],
       type: 'object',

@@ -8,9 +8,9 @@ cd ~/lab
 ./lab
 ```
 
-Add `--help` to a command to see what it takes. Commands about chats act as the
-admin. If yours doesn’t have a command from this page,
-[update](../running/backups.md) Lab.
+Add `--help` to a command to see what it takes. Commands about chats, projects,
+memory, skills and scheduled tasks act as the admin. If yours doesn’t have a
+command from this page, [update](../running/backups.md) Lab.
 
 ## From another computer
 
@@ -104,7 +104,39 @@ cat notes.txt | ./lab ask "Summarize this" -
 | `chats read CHAT`         | Read a chat                                  |
 | `chats rename CHAT TITLE` | Rename a chat                                |
 | `chats delete CHAT`       | Move a chat to the trash                     |
+| `chats restore CHAT`      | Take a chat out of the Trash                 |
+| `chats purge CHAT`        | Delete a chat in the Trash forever           |
 | `search WORDS`            | Search your chats                            |
+| `trash`                   | See what’s in your Trash                     |
+| `trash empty`             | Delete everything in it forever              |
+
+## Projects
+
+| Command                                  | What it does                              |
+| ---------------------------------------- | ----------------------------------------- |
+| `projects`                               | See your projects                         |
+| `projects create NAME`                   | Create one                                |
+| `projects rename PROJECT NAME`           | Rename one                                |
+| `projects instruct PROJECT INSTRUCTIONS` | Set what Lab should know in its chats     |
+| `projects files PROJECT`                 | See its files                             |
+| `projects delete-file PROJECT FILE`      | Delete one of its files                   |
+| `projects delete PROJECT`                | Move one and its chats to the Trash       |
+| `projects restore PROJECT`               | Take one out of the Trash, with its chats |
+| `projects purge PROJECT`                 | Delete one in the Trash forever           |
+
+## What Lab knows
+
+| Command                                       | What it does                     |
+| --------------------------------------------- | -------------------------------- |
+| `memory`                                      | See what Lab remembers about you |
+| `memory add TEXT`                             | Have Lab remember something      |
+| `memory edit MEMORY TEXT`                     | Change what a memory says        |
+| `memory forget MEMORY`                        | Have Lab forget something        |
+| `skills`                                      | See your skills                  |
+| `skills create NAME DESCRIPTION INSTRUCTIONS` | Teach Lab a skill                |
+| `skills delete SKILL`                         | Delete a skill                   |
+
+Lab asks before it deletes something for good. Add `--yes` to not be asked.
 
 ## Scheduled tasks
 

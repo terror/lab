@@ -7,10 +7,12 @@ import {
   call,
   chat,
   create,
+  saying,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
+import { table } from '../http/table';
 
 async function ids(headers: Headers, query: string) {
   const { body } = await call(headers, 'GET', `/conversations?${query}`);
@@ -387,4 +389,50 @@ test('concurrent creates and restores stay within the project limit', async () =
       status: 400,
     },
   });
+});
+
+test('commands say what happened to projects', async () => {
+  const headers = await signIn();
+
+  const say = saying(headers);
+
+  const created = await say('project_create', 'POST', '/projects', {
+    name: 'foo',
+  });
+
+  const id = Number(/\d+/.exec(created)?.[0]);
+
+  const path = `/projects/${id}`;
+
+  await call(headers, 'POST', `${path}/files`, { name: 'qux', text: 'foo' });
+
+  const { body } = await call(headers, 'GET', `${path}/files`);
+
+  const file = body.files[0].id;
+
+  expect([
+    created,
+    await say('project_rename', 'PATCH', path, { name: 'bar' }),
+    await say('project_instruct', 'PATCH', path, { instructions: 'baz' }),
+    await say('project_list', 'GET', '/projects'),
+    await say('project_files', 'GET', `${path}/files`),
+    await say('project_delete_file', 'DELETE', `${path}/files/${file}`),
+    await say('project_files', 'GET', `${path}/files`),
+    await say('project_delete', 'DELETE', path),
+    await say('project_list', 'GET', '/projects'),
+  ]).toEqual([
+    `Created project ${id}, foo`,
+    `Renamed project ${id} to bar`,
+    'Saved the instructions of bar',
+    table(
+      ['Project', 'Name', 'Chats', 'Files', 'Memories'],
+      [[String(id), 'bar', '0', '1', '0']],
+      ''
+    ),
+    table(['File', 'Name'], [[String(file), 'qux']], ''),
+    'Deleted the file',
+    'No files in this project',
+    `Moved project ${id} to the Trash`,
+    'No projects yet',
+  ]);
 });

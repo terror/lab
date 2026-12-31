@@ -20,7 +20,7 @@ import {
   chat,
   entries,
   pretendRunning,
-  raw,
+  saying,
   settle,
   toolDetails,
   toolOutputs,
@@ -35,7 +35,6 @@ import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { conversationOwner } from '../core/records';
 import { env } from '../env';
-import { COMMAND_HEADER } from '../http/command';
 import { table } from '../http/table';
 import { models } from '../models/models';
 import { useSandboxProvider } from '../sandbox/active-provider';
@@ -1574,20 +1573,7 @@ test('commands get an answer to read, and everyone else gets JSON', async () => 
     .set({ nextRunAt: new Date('2026-01-02T15:04:05Z') })
     .where(eq(schema.scheduledTask.id, id));
 
-  const say = async (
-    name: string,
-    method: string,
-    path: string,
-    body?: object
-  ) => {
-    const asking = new Headers(headers);
-
-    asking.set(COMMAND_HEADER, name);
-
-    const response = await raw(asking, path, method, body);
-
-    return response.text();
-  };
+  const say = saying(headers);
 
   const path = `/schedules/${id}`;
 

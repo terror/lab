@@ -23,7 +23,11 @@ type Operation = {
 
 const groups: Readonly<Record<string, string>> = {
   chat: 'chats',
+  memory: 'memory',
+  project: 'projects',
   schedule: 'schedules',
+  skill: 'skills',
+  trash: 'trash',
 };
 
 const ownWords: Readonly<Record<string, string[]>> = {
@@ -88,7 +92,21 @@ function parametersOf(command: ListedCommand, operation: Operation) {
   });
 }
 
-export async function listCommands(app: Hono) {
+function filled(path: string, set: ListedCommand['set'] = {}) {
+  const given = Object.entries(set);
+
+  const inPath = given.filter(([field]) => path.includes(`{${field}}`));
+
+  return {
+    path: inPath.reduce(
+      (address, [field, value]) => address.replace(`{${field}}`, String(value)),
+      path.replace(/^\/api\//, '')
+    ),
+    set: Object.fromEntries(given.filter((entry) => !inPath.includes(entry))),
+  };
+}
+
+export async function routedCommands(app: Hono) {
   const { paths } = await generateSpecs(app, { includeEmptyPaths: true });
 
   return Object.entries(paths)
@@ -96,16 +114,24 @@ export async function listCommands(app: Hono) {
       Object.entries(item as Record<string, Operation>).flatMap(
         ([method, operation]) =>
           (operation['x-commands'] ?? []).map((command) => ({
-            about: command.about,
-            asks: command.asks ?? null,
-            command: ownWords[command.name] ?? words(command.name),
-            method: method.toUpperCase(),
-            name: command.name,
-            parameters: parametersOf(command, operation),
-            path: path.replace(/^\/api\//, ''),
-            set: command.set ?? {},
+            command: {
+              about: command.about,
+              asks: command.asks ?? null,
+              command: ownWords[command.name] ?? words(command.name),
+              method: method.toUpperCase(),
+              name: command.name,
+              parameters: parametersOf(command, operation),
+              ...filled(path, command.set),
+            },
+            route: `${method.toUpperCase()} ${path.replaceAll(/\{(\w+)\}/g, ':$1')}`,
           }))
       )
     )
-    .toSorted((a, b) => a.name.localeCompare(b.name));
+    .toSorted((a, b) => a.command.name.localeCompare(b.command.name));
+}
+
+export async function listCommands(app: Hono) {
+  const routed = await routedCommands(app);
+
+  return routed.map(({ command }) => command);
 }

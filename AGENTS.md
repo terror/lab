@@ -52,17 +52,18 @@ Tests set their own. Never read, print or copy an `.env` file.
 
 Most missed steps fail to compile. The ones below that don't are marked.
 
-| To add                   | Start with                                                                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| A tool                   | its result in `packages/protocol/src/details.ts`, its prompt in `packages/harness/src/prompts/tools`, then the feature's `tools.ts`         |
-| A connector              | `packages/protocol/src/connectors.ts`                                                                                                       |
-| A preference             | `packages/protocol/src/preferences.ts`                                                                                                      |
-| A page                   | `apps/web/src/router.tsx`                                                                                                                   |
-| A column                 | `packages/db/src/schema`, then `bun run db:generate`. **Not checked:** returning it from the API                                            |
-| A button under an answer | `apps/web/src/lib/chat/answer-actions.ts` and `components/chat/message-actions.tsx`                                                         |
-| A list or count of chats | the conditions in `apps/server/src/core/records.ts`                                                                                         |
-| A schedule option        | `ScheduleInput` in `apps/server/src/schedules/service.ts`. **Not checked:** the feature's `tools.ts` and `routes.ts`, and `task-dialog.tsx` |
-| A home scene             | a directory in `apps/web/src/scenes`                                                                                                        |
+| To add                   | Start with                                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| A tool                   | its result in `packages/protocol/src/details.ts`, its prompt in `packages/harness/src/prompts/tools`, then the feature's `tools.ts`          |
+| A connector              | `packages/protocol/src/connectors.ts`                                                                                                        |
+| A preference             | `packages/protocol/src/preferences.ts`                                                                                                       |
+| A page                   | `apps/web/src/router.tsx`                                                                                                                    |
+| A column                 | `packages/db/src/schema`, then `bun run db:generate`. **Not checked:** returning it from the API                                             |
+| A button under an answer | `apps/web/src/lib/chat/answer-actions.ts` and `components/chat/message-actions.tsx`                                                          |
+| A list or count of chats | the conditions in `apps/server/src/core/records.ts`                                                                                          |
+| A schedule option        | `ScheduleInput` in `apps/server/src/schedules/service.ts`. **Not checked:** the feature's `tools.ts` and `routes.ts`, and `task-dialog.tsx`  |
+| An API route             | `commands(…)` on it, then `just commands`. `lab` is built from it. If it can’t be one, say why in `apps/server/src/http/without-commands.ts` |
+| A home scene             | a directory in `apps/web/src/scenes`                                                                                                         |
 
 ## Rules nothing checks
 

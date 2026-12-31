@@ -38,6 +38,25 @@
     "set": {}
   },
   {
+    "about": "Delete a chat in the Trash forever",
+    "asks": "This can’t be undone.",
+    "command": ["chats", "purge"],
+    "method": "DELETE",
+    "name": "chat_purge",
+    "parameters": [
+      {
+        "about": "Its number, from `lab trash`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      }
+    ],
+    "path": "trash/conversation/{id}",
+    "set": {}
+  },
+  {
     "about": "Rename a chat",
     "asks": null,
     "command": ["chats", "rename"],
@@ -65,6 +84,25 @@
     "set": {}
   },
   {
+    "about": "Take a chat out of the Trash",
+    "asks": null,
+    "command": ["chats", "restore"],
+    "method": "POST",
+    "name": "chat_restore",
+    "parameters": [
+      {
+        "about": "Its number, from `lab trash`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      }
+    ],
+    "path": "trash/conversation/{id}/restore",
+    "set": {}
+  },
+  {
     "about": "Search your chats",
     "asks": null,
     "command": ["search"],
@@ -81,6 +119,267 @@
       }
     ],
     "path": "search",
+    "set": {}
+  },
+  {
+    "about": "Have Lab remember something",
+    "asks": null,
+    "command": ["memory", "add"],
+    "method": "POST",
+    "name": "memory_add",
+    "parameters": [
+      {
+        "about": "What to remember",
+        "default": null,
+        "field": "text",
+        "kind": "string",
+        "name": "text",
+        "place": "body"
+      }
+    ],
+    "path": "memory",
+    "set": {}
+  },
+  {
+    "about": "Change what a memory says",
+    "asks": null,
+    "command": ["memory", "edit"],
+    "method": "PATCH",
+    "name": "memory_edit",
+    "parameters": [
+      {
+        "about": "Its code, from `lab memory`",
+        "default": null,
+        "field": "id",
+        "kind": "string",
+        "name": "memory",
+        "place": "path"
+      },
+      {
+        "about": "What to remember",
+        "default": null,
+        "field": "text",
+        "kind": "string",
+        "name": "text",
+        "place": "body"
+      }
+    ],
+    "path": "memory/{id}",
+    "set": {}
+  },
+  {
+    "about": "Have Lab forget something",
+    "asks": "This can’t be undone.",
+    "command": ["memory", "forget"],
+    "method": "DELETE",
+    "name": "memory_forget",
+    "parameters": [
+      {
+        "about": "Its code, from `lab memory`",
+        "default": null,
+        "field": "id",
+        "kind": "string",
+        "name": "memory",
+        "place": "path"
+      }
+    ],
+    "path": "memory/{id}",
+    "set": {}
+  },
+  {
+    "about": "See what Lab remembers about you",
+    "asks": null,
+    "command": ["memory"],
+    "method": "GET",
+    "name": "memory_list",
+    "parameters": [],
+    "path": "memory",
+    "set": {}
+  },
+  {
+    "about": "Create a project",
+    "asks": null,
+    "command": ["projects", "create"],
+    "method": "POST",
+    "name": "project_create",
+    "parameters": [
+      {
+        "about": "What to call it",
+        "default": null,
+        "field": "name",
+        "kind": "string",
+        "name": "name",
+        "place": "body"
+      }
+    ],
+    "path": "projects",
+    "set": {}
+  },
+  {
+    "about": "Move a project and its chats to the Trash",
+    "asks": null,
+    "command": ["projects", "delete"],
+    "method": "DELETE",
+    "name": "project_delete",
+    "parameters": [
+      {
+        "about": "Number of the project, from `lab projects`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "project",
+        "place": "path"
+      }
+    ],
+    "path": "projects/{id}",
+    "set": {}
+  },
+  {
+    "about": "Delete a file from a project",
+    "asks": "This can’t be undone.",
+    "command": ["projects", "delete-file"],
+    "method": "DELETE",
+    "name": "project_delete_file",
+    "parameters": [
+      {
+        "about": "Number of the project, from `lab projects`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "project",
+        "place": "path"
+      },
+      {
+        "about": "Number of the file, from `lab projects files`",
+        "default": null,
+        "field": "fileId",
+        "kind": "integer",
+        "name": "file",
+        "place": "path"
+      }
+    ],
+    "path": "projects/{id}/files/{fileId}",
+    "set": {}
+  },
+  {
+    "about": "See the files in a project",
+    "asks": null,
+    "command": ["projects", "files"],
+    "method": "GET",
+    "name": "project_files",
+    "parameters": [
+      {
+        "about": "Number of the project, from `lab projects`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "project",
+        "place": "path"
+      }
+    ],
+    "path": "projects/{id}/files",
+    "set": {}
+  },
+  {
+    "about": "Set what Lab should know in a project’s chats",
+    "asks": null,
+    "command": ["projects", "instruct"],
+    "method": "PATCH",
+    "name": "project_instruct",
+    "parameters": [
+      {
+        "about": "Number of the project, from `lab projects`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "project",
+        "place": "path"
+      },
+      {
+        "about": "What Lab should know in its chats",
+        "default": null,
+        "field": "instructions",
+        "kind": "string",
+        "name": "instructions",
+        "place": "body"
+      }
+    ],
+    "path": "projects/{id}",
+    "set": {}
+  },
+  {
+    "about": "See your projects",
+    "asks": null,
+    "command": ["projects"],
+    "method": "GET",
+    "name": "project_list",
+    "parameters": [],
+    "path": "projects",
+    "set": {}
+  },
+  {
+    "about": "Delete a project in the Trash forever",
+    "asks": "This can’t be undone.",
+    "command": ["projects", "purge"],
+    "method": "DELETE",
+    "name": "project_purge",
+    "parameters": [
+      {
+        "about": "Its number, from `lab trash`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "project",
+        "place": "path"
+      }
+    ],
+    "path": "trash/project/{id}",
+    "set": {}
+  },
+  {
+    "about": "Rename a project",
+    "asks": null,
+    "command": ["projects", "rename"],
+    "method": "PATCH",
+    "name": "project_rename",
+    "parameters": [
+      {
+        "about": "Number of the project, from `lab projects`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "project",
+        "place": "path"
+      },
+      {
+        "about": "What to call it",
+        "default": null,
+        "field": "name",
+        "kind": "string",
+        "name": "name",
+        "place": "body"
+      }
+    ],
+    "path": "projects/{id}",
+    "set": {}
+  },
+  {
+    "about": "Take a project out of the Trash, with its chats",
+    "asks": null,
+    "command": ["projects", "restore"],
+    "method": "POST",
+    "name": "project_restore",
+    "parameters": [
+      {
+        "about": "Its number, from `lab trash`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "project",
+        "place": "path"
+      }
+    ],
+    "path": "trash/project/{id}/restore",
     "set": {}
   },
   {
@@ -198,6 +497,90 @@
       }
     ],
     "path": "schedules/{id}/run",
+    "set": {}
+  },
+  {
+    "about": "Teach Lab a skill",
+    "asks": null,
+    "command": ["skills", "create"],
+    "method": "POST",
+    "name": "skill_create",
+    "parameters": [
+      {
+        "about": "What to call it",
+        "default": null,
+        "field": "name",
+        "kind": "string",
+        "name": "name",
+        "place": "body"
+      },
+      {
+        "about": "When Lab should use it",
+        "default": null,
+        "field": "description",
+        "kind": "string",
+        "name": "description",
+        "place": "body"
+      },
+      {
+        "about": "What Lab should do",
+        "default": null,
+        "field": "instructions",
+        "kind": "string",
+        "name": "instructions",
+        "place": "body"
+      }
+    ],
+    "path": "skills",
+    "set": {}
+  },
+  {
+    "about": "Delete a skill",
+    "asks": "This can’t be undone.",
+    "command": ["skills", "delete"],
+    "method": "DELETE",
+    "name": "skill_delete",
+    "parameters": [
+      {
+        "about": "Its code, from `lab skills`",
+        "default": null,
+        "field": "id",
+        "kind": "string",
+        "name": "skill",
+        "place": "path"
+      }
+    ],
+    "path": "skills/{id}",
+    "set": {}
+  },
+  {
+    "about": "See your skills",
+    "asks": null,
+    "command": ["skills"],
+    "method": "GET",
+    "name": "skill_list",
+    "parameters": [],
+    "path": "skills",
+    "set": {}
+  },
+  {
+    "about": "Empty the Trash",
+    "asks": "This can’t be undone.",
+    "command": ["trash", "empty"],
+    "method": "DELETE",
+    "name": "trash_empty",
+    "parameters": [],
+    "path": "trash",
+    "set": {}
+  },
+  {
+    "about": "See what’s in your Trash",
+    "asks": null,
+    "command": ["trash"],
+    "method": "GET",
+    "name": "trash_list",
+    "parameters": [],
+    "path": "trash",
     "set": {}
   }
 ]

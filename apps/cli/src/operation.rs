@@ -48,12 +48,10 @@ impl Operation {
           body.insert(parameter.field.clone(), value);
         }
         Place::Path => {
-          path = path.replace(&format!("{{{}}}", parameter.field), &value.to_string());
+          path = path.replace(&format!("{{{}}}", parameter.field), &encode(&plain(&value)));
         }
         Place::Query => {
-          let value = value.as_str().map_or_else(|| value.to_string(), Into::into);
-
-          query.push((parameter.field.clone(), value));
+          query.push((parameter.field.clone(), plain(&value)));
         }
       }
     }
@@ -82,6 +80,20 @@ impl Operation {
       )?
     )
   }
+}
+
+fn encode(text: &str) -> String {
+  text
+    .bytes()
+    .map(|byte| match byte {
+      b'-' | b'_' | b'0'..=b'9' | b'A'..=b'Z' | b'a'..=b'z' => char::from(byte).to_string(),
+      _ => format!("%{byte:02X}"),
+    })
+    .collect()
+}
+
+fn plain(value: &Value) -> String {
+  value.as_str().map_or_else(|| value.to_string(), Into::into)
 }
 
 #[cfg(test)]
@@ -150,6 +162,20 @@ mod tests {
       "schedules/12",
       &[],
       json!({ "title": "13" }),
+    );
+    case(
+      &["memory", "forget", "--yes", "a/é"],
+      "memory_forget",
+      "memory/a%2F%C3%A9",
+      &[],
+      json!({}),
+    );
+    case(
+      &["projects", "restore", "3"],
+      "project_restore",
+      "trash/project/3/restore",
+      &[],
+      json!({}),
     );
     case(
       &["schedules", "delete", "--yes", "12"],

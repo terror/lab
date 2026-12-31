@@ -17,6 +17,7 @@ import { harness } from '../src/core/harness';
 import { toConversationId } from '../src/core/ids';
 import { requireChat } from '../src/core/records';
 import { extensions } from '../src/extensions';
+import { COMMAND_HEADER } from '../src/http/command';
 import { flushAll } from '../src/pipelines';
 import { script, toolCall } from './models';
 
@@ -475,4 +476,16 @@ export async function pendingToolCall(headers: Headers, id: number) {
 
 export async function forks(headers: Headers, id: number) {
   return (await call(headers, 'GET', `/conversations/${id}`)).body.forks;
+}
+
+export function saying(headers: Headers) {
+  return async (name: string, method: string, path: string, body?: object) => {
+    const asking = new Headers(headers);
+
+    asking.set(COMMAND_HEADER, name);
+
+    const response = await raw(asking, path, method, body);
+
+    return response.text();
+  };
 }
