@@ -31,6 +31,7 @@ const mimeTypes: Record<string, string> = {
   ogg: 'audio/ogg',
   pdf: documentTypes.pdf,
   png: 'image/png',
+  pptx: documentTypes.pptx,
   svg: 'image/svg+xml',
   txt: 'text/plain',
   wav: 'audio/wav',

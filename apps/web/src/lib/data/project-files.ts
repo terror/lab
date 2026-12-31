@@ -33,7 +33,7 @@ async function addProjectFile(projectId: number, file: File) {
 
   if (attachment?.type !== 'file') {
     throw new Error(
-      `Couldn’t read any text in ${file.name}. Add text files, PDFs, Word or Excel files.`
+      `Couldn’t read any text in ${file.name}. Add text files, PDFs, Word, Excel or PowerPoint files.`
     );
   }
 

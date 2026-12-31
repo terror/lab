@@ -16,7 +16,11 @@ import { storeUpload } from './storage';
 
 const MAX_THUMBNAIL_BYTES = 1_000_000;
 
-const officeTypes: readonly string[] = [documentTypes.docx, documentTypes.xlsx];
+const officeTypes: readonly string[] = [
+  documentTypes.docx,
+  documentTypes.pptx,
+  documentTypes.xlsx,
+];
 
 const ZIP_SIGNATURE = 'PK\u0003\u0004';
 
@@ -37,7 +41,10 @@ const form = validator(
   z.object({
     document: z
       .instanceof(File)
-      .refine(isDocument, 'Upload a PDF, Word or Excel file up to 20 MB'),
+      .refine(
+        isDocument,
+        'Upload a PDF, Word, Excel or PowerPoint file up to 20 MB'
+      ),
     thumbnail: z
       .instanceof(File)
       .refine(

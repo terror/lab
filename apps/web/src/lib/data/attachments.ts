@@ -82,7 +82,7 @@ export async function readAttachment(
 
   if (text === undefined) {
     throw new Error(
-      `Couldn’t read ${file.name} as text. Attach text files, PDFs, Word or Excel files, or images.`
+      `Couldn’t read ${file.name} as text. Attach text files, PDFs, Word, Excel or PowerPoint files, or images.`
     );
   }
 

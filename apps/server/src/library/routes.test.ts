@@ -138,6 +138,7 @@ test('text extracted from a document downloads as a text file', async () => {
 
   await downloaded('foo.docx');
   await downloaded('foo.pdf');
+  await downloaded('foo.pptx');
   await downloaded('foo.xlsx');
 });
 
@@ -236,7 +237,7 @@ test('uploaded pdfs keep their original and thumbnail', async () => {
     size: 6,
     rejected: {
       body: {
-        error: 'Upload a PDF, Word or Excel file up to 20 MB',
+        error: 'Upload a PDF, Word, Excel or PowerPoint file up to 20 MB',
       },
       status: 400,
     },
@@ -284,11 +285,11 @@ test('images have a small preview and keep their original', async () => {
   });
 });
 
-test('uploaded Word and Excel files must be zip files', async () => {
+test('uploaded Word, Excel and PowerPoint files must be zip files', async () => {
   const headers = await signIn();
 
   const results = await Promise.all(
-    (['docx', 'xlsx'] as const).flatMap((extension) =>
+    (['docx', 'pptx', 'xlsx'] as const).flatMap((extension) =>
       ['PK\u0003\u0004', '<foo>'].map(async (content) => {
         const { body, status } = await upload(
           headers,
@@ -306,6 +307,8 @@ test('uploaded Word and Excel files must be zip files', async () => {
 
   expect(results).toEqual([
     [201, 200, documentTypes.docx],
+    [400, 400, 'application/json'],
+    [201, 200, documentTypes.pptx],
     [400, 400, 'application/json'],
     [201, 200, documentTypes.xlsx],
     [400, 400, 'application/json'],

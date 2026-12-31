@@ -22,6 +22,12 @@ const officeFormats = [
     oldExtension: 'xls',
     oldType: 'application/vnd.ms-excel',
   },
+  {
+    app: 'PowerPoint',
+    extension: 'pptx',
+    oldExtension: 'ppt',
+    oldType: 'application/vnd.ms-powerpoint',
+  },
 ] as const;
 
 type OfficeFormat = (typeof officeFormats)[number];

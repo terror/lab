@@ -12,7 +12,7 @@ import { lineage, shownIn, within } from '../transcript/lineage';
 const table = schema.libraryItem;
 
 export function extractedName(name: string) {
-  return /\.(docx|pdf|xlsx)$/i.test(name) ? `${name}.txt` : name;
+  return /\.(docx|pdf|pptx|xlsx)$/i.test(name) ? `${name}.txt` : name;
 }
 
 type LibraryContent =
