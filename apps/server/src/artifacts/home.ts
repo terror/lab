@@ -35,7 +35,7 @@ function placed(userId: string, { artifactId, conversationId }: Place) {
   );
 }
 
-export async function addToHome(
+export async function addToHomes(
   client: Pick<Transaction, 'insert'>,
   people: readonly string[],
   conversationId: ConversationId,
@@ -47,6 +47,14 @@ export async function addToHome(
       .values(people.map((userId) => ({ artifactId, conversationId, userId })))
       .onConflictDoNothing();
   }
+}
+
+export function addToHome(
+  userId: string,
+  conversationId: ConversationId,
+  artifactId: string
+) {
+  return addToHomes(db, [userId], conversationId, artifactId);
 }
 
 export async function removeFromHome(
@@ -150,7 +158,7 @@ export async function orderHome(
 ) {
   await db.transaction(async (tx) => {
     for (const { artifactId, conversationId } of first) {
-      await addToHome(tx, [userId], conversationId, artifactId);
+      await addToHomes(tx, [userId], conversationId, artifactId);
     }
 
     const rows = await tx

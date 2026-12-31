@@ -8,7 +8,7 @@ import { contains, follows, keepsApps, notTrashed } from '../core/records';
 import { closeStreams } from '../http/user-streams';
 import { readArtifact } from '../transcript/artifacts';
 import { appPipeline, kept, listApps } from './apps';
-import { addToHome } from './home';
+import { addToHomes } from './home';
 
 const app = schema.app;
 
@@ -72,7 +72,7 @@ export async function setAppPeople(
         .onConflictDoNothing()
         .returning({ userId: table.userId });
 
-      await addToHome(
+      await addToHomes(
         tx,
         added.map(({ userId }) => userId),
         id,

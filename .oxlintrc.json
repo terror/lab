@@ -163,6 +163,12 @@
       }
     },
     {
+      "files": ["apps/server/src/**/*routes.ts"],
+      "rules": {
+        "lab/routes-without-queries": "error"
+      }
+    },
+    {
       "files": ["{apps,packages}/**/*.test.{ts,tsx}"],
       "rules": {
         "lab/paired-tests": "error"

@@ -162,7 +162,32 @@ const orderedLayers = {
   },
 };
 
+const routesWithoutQueries = {
+  create(context) {
+    const check = ({ source }) => {
+      if (source?.value?.endsWith('/core/db')) {
+        context.report({
+          message:
+            'Routes don’t query the database. Move the query into this feature’s service.ts and call it from here.',
+          node: source,
+        });
+      }
+    };
+
+    return {
+      ExportAllDeclaration: check,
+      ExportNamedDeclaration: check,
+      ImportDeclaration: check,
+      ImportExpression: check,
+    };
+  },
+};
+
 export default {
   meta: { name: 'lab' },
-  rules: { layers: orderedLayers, 'paired-tests': pairedTests },
+  rules: {
+    layers: orderedLayers,
+    'paired-tests': pairedTests,
+    'routes-without-queries': routesWithoutQueries,
+  },
 };

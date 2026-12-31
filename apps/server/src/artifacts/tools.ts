@@ -25,7 +25,6 @@ import {
 
 import { listSources } from '../app-data/sources';
 import { changeValue, readValues } from '../app-data/state';
-import { db } from '../core/db';
 import { requirePayer } from '../transcript/payer';
 import { chatParameter, findArtifact, withArtifact } from './find-app';
 import {
@@ -303,7 +302,7 @@ const home = labTool({
       const userId = await requirePayer(api.conversationId);
 
       if (shown) {
-        await addToHome(db, [userId], artifact.id, id);
+        await addToHome(userId, artifact.id, id);
 
         if (chosen) {
           await sizeOnHome(
