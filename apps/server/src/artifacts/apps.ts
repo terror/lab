@@ -152,13 +152,24 @@ async function lastChange(id: ConversationId, artifactId: string) {
 
 export const kept = isNull(table.deletedAt);
 
-export const appTables = [
-  schema.appHome,
-  schema.appMember,
-  schema.appSource,
-  schema.artifactPin,
-  schema.artifactState,
-];
+type AppTable = {
+  [Name in keyof typeof schema]: (typeof schema)[Name] extends {
+    artifactId: unknown;
+    conversationId: unknown;
+  }
+    ? Name
+    : never;
+}[keyof typeof schema];
+
+export const appTables = Object.values({
+  appHome: schema.appHome,
+  appMember: schema.appMember,
+  appSource: schema.appSource,
+  artifactPin: schema.artifactPin,
+  artifactState: schema.artifactState,
+} satisfies {
+  [Name in Exclude<AppTable, 'app'>]: (typeof schema)[Name];
+});
 
 export async function usedApps(reader: Reader, id: ConversationId) {
   const rows = await Promise.all(
