@@ -196,7 +196,36 @@ jobs:
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
 
+  changes:
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 5
+
+    outputs:
+      docker: ${{ steps.changes.outputs.docker }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Look for changes to the images
+        id: changes
+        run: |
+          files=$(git diff --name-only --no-renames HEAD^1)
+          outside='^(\.agents/|apps/(desktop|web)/|changelog/|docs/|[^/]+\.md$)'
+
+          if test "$GITHUB_EVENT_NAME" = pull_request &&
+            ! grep --invert-match --quiet --extended-regexp "$outside" <<< "$files"
+          then
+            echo 'docker=false' >> "$GITHUB_OUTPUT"
+          fi
+
   docker:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docker != 'false' }}
+
     runs-on: ubuntu-latest
 
     timeout-minutes: 15
