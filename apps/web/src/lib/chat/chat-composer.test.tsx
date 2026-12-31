@@ -60,6 +60,31 @@ test('files, quotes and a skill stay with their chat until they are sent', async
   ]);
 });
 
+test('a message still being sent shows as sending after coming back', async () => {
+  const answer = Promise.withResolvers<Response>();
+
+  stubFetch(() => answer.promise);
+
+  const client = createQueryClient();
+
+  const first = await renderHookWithQuery(() => useChatComposer(6), client);
+
+  first.result.current.send({ attachments: [], content: 'foo', quotes: [] });
+
+  await first.unmount();
+
+  const { result } = await renderHookWithQuery(
+    () => useChatComposer(6),
+    client
+  );
+
+  expect(result.current.composer.submitting).toBe(true);
+
+  answer.resolve(Response.json({}));
+
+  await expect.poll(() => result.current.composer.submitting).toBe(false);
+});
+
 test('a message is the same request until it arrives, changes or is stopped', async () => {
   const statuses = [500, 200, 500, 500, 200, 502, 502, 200];
 
