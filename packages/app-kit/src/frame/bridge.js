@@ -47,6 +47,23 @@ function isBlank(drawn) {
   return !shown && document.body.innerText.trim() === '';
 }
 
+const READABLE = 16;
+
+function keepFromZooming({ pointerType, target }) {
+  if (pointerType !== 'touch' || !(target instanceof Element)) {
+    return;
+  }
+
+  const field = target.closest('label')?.control ?? target;
+
+  if (
+    field.matches('input, select, textarea') &&
+    parseFloat(getComputedStyle(field).fontSize) < READABLE
+  ) {
+    field.style.setProperty('font-size', `${READABLE}px`, 'important');
+  }
+}
+
 function startBridge({ labelLength, messageLength, settledMs }) {
   delete window.RTCPeerConnection;
   delete window.webkitRTCPeerConnection;
@@ -161,6 +178,8 @@ function startBridge({ labelLength, messageLength, settledMs }) {
       settledMs
     );
   });
+
+  addEventListener('pointerdown', keepFromZooming, true);
 
   addEventListener('click', (event) => {
     const url =
