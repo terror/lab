@@ -291,13 +291,13 @@ export function AppView({
             artifactId={artifactId}
             conversationId={conversationId}
             from={Math.min(from ?? showing, showing)}
-            onSelect={(next) =>
-              setView(
-                next === version
-                  ? { changing, kind: 'latest' }
-                  : { kind: 'past', version: next }
-              )
-            }
+            onSelect={(next) => {
+              if (next !== version) {
+                setView({ kind: 'past', version: next });
+              } else if (view.kind === 'past') {
+                setView({ changing, kind: 'latest' });
+              }
+            }}
             shown={showing}
             version={version}
           />
