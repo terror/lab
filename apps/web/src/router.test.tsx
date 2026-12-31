@@ -419,3 +419,30 @@ test('the documentation opens without signing in', async () => {
 
   router.history.push('/');
 });
+
+test('opening the documentation while signed out never shows an error', async () => {
+  stubFetch(() => Response.json(null));
+
+  const screen = await renderApp();
+
+  const seen = new Set<string | null>();
+
+  const observer = new MutationObserver(() => {
+    seen.add(document.querySelector('[role=alert] h1')?.textContent ?? null);
+  });
+
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  await screen
+    .getByRole('link', { name: 'Documentation' })
+    .first()
+    .click();
+
+  await expect.element(screen.getByRole('main')).toBeVisible();
+
+  observer.disconnect();
+
+  expect([...seen]).toEqual([null]);
+
+  router.history.push('/');
+});

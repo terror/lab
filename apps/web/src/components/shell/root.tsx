@@ -15,14 +15,18 @@ import { Badge } from '@/lib/feel/badge';
 import { useFonts } from '@/lib/feel/fonts';
 import { useThemeClass } from '@/lib/feel/theme';
 import { inDesktopApp, inHomeScreenApp } from '@/lib/native';
-import { Outlet, useLocation } from '@tanstack/react-router';
+import { Outlet, useMatches } from '@tanstack/react-router';
 import { useState } from 'react';
 
+const openPages: ReadonlySet<string> = new Set([
+  '/changelog',
+  '/docs/$',
+  '/set-password',
+]);
+
 export function Root() {
-  const open = useLocation({
-    select: ({ pathname }) =>
-      pathname === '/set-password' ||
-      /^\/(changelog|docs)(\/|$)/.test(pathname),
+  const open = useMatches({
+    select: (matches) => openPages.has(matches.at(-1)?.routeId ?? ''),
   });
 
   return open ? <Outlet /> : <Private />;
