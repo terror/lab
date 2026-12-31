@@ -136,10 +136,8 @@ async function renamed(
   return { name, slug };
 }
 
-type Owner = { id: string };
-
-async function checkUrl(owner: Owner, url: string) {
-  if ((await policy(owner.id)).privateNetwork) {
+export async function checkUrl(ownerId: string, url: string) {
+  if ((await policy(ownerId)).privateNetwork) {
     return;
   }
 
@@ -159,16 +157,6 @@ export async function existing(ownerId: string, id: number) {
   return found(connector, 'Connector not found');
 }
 
-function valid<T>(shape: z.ZodType<T>, value: unknown) {
-  const result = shape.safeParse(value);
-
-  if (!result.success) {
-    throw new HTTPException(400, { message: z.prettifyError(result.error) });
-  }
-
-  return result.data;
-}
-
 export const connectorChange = connectorFields
   .pick({ name: true })
   .partial()
@@ -178,25 +166,18 @@ export const connectorChange = connectorFields
     'Nothing to change'
   );
 
-type ConnectorInput = { apiKey?: string; name: string; url: string };
-
-export async function checkConnector(owner: Owner, input: ConnectorInput) {
-  const fields = valid(connectorFields, input);
-
-  await checkUrl(owner, fields.url);
-
-  return fields;
-}
-
-export async function addConnector(owner: Owner, input: ConnectorInput) {
-  const { apiKey, name, url } = await checkConnector(owner, input);
+export async function addConnector(
+  ownerId: string,
+  { apiKey, name, url }: z.output<typeof connectorFields>
+) {
+  await checkUrl(ownerId, url);
 
   const [connector] = await db.transaction(async (tx) => {
-    const { others } = await claimName(tx, owner.id, name);
+    const { others } = await claimName(tx, ownerId, name);
 
     const [created] = await tx
       .insert(table)
-      .values({ name, ownerId: owner.id, url })
+      .values({ name, ownerId, url })
       .returning({ id: table.id });
 
     const { id } = found(created, 'Connector not found');
@@ -220,24 +201,20 @@ export async function addConnector(owner: Owner, input: ConnectorInput) {
 }
 
 export async function updateConnector(
-  owner: Owner,
+  ownerId: string,
   id: number,
-  input: { enabled?: boolean; name?: string }
+  update: z.output<typeof connectorChange>
 ) {
-  const update = valid(connectorChange, input);
-
-  await existing(owner.id, id);
-
   const [connector] = await db.transaction(async (tx) => {
     const rename =
       update.name === undefined
         ? {}
-        : await renamed(tx, owner.id, id, update.name);
+        : await renamed(tx, ownerId, id, update.name);
 
     return tx
       .update(table)
       .set({ ...update, ...rename })
-      .where(and(eq(table.id, id), eq(table.ownerId, owner.id)))
+      .where(and(eq(table.id, id), eq(table.ownerId, ownerId)))
       .returning();
   });
 
@@ -251,11 +228,11 @@ export async function updateConnector(
 }
 
 export async function changeConnectorKey(
-  owner: Owner,
+  ownerId: string,
   id: number,
   apiKey: string
 ) {
-  const connector = await existing(owner.id, id);
+  const connector = await existing(ownerId, id);
 
   await saveKey(id, apiKey);
 
@@ -289,11 +266,11 @@ function savedChoices(id: number, choices: Record<string, ToolChoice>) {
 }
 
 export async function chooseTools(
-  owner: Owner,
+  ownerId: string,
   id: number,
   { choices, trustReadOnly }: z.infer<typeof toolChange>
 ) {
-  await existing(owner.id, id);
+  await existing(ownerId, id);
 
   const saved = JSON.stringify(savedChoices(id, choices));
 
@@ -303,18 +280,19 @@ export async function chooseTools(
       toolChoices: sql`${table.toolChoices} || ${saved}::text::jsonb`,
       trustReadOnly,
     })
-    .where(and(eq(table.id, id), eq(table.ownerId, owner.id)))
+    .where(and(eq(table.id, id), eq(table.ownerId, ownerId)))
     .returning();
 
   await relabelConnector(found(connector, 'Connector not found'));
 }
 
-export async function deleteConnector(owner: Owner, id: number) {
-  await existing(owner.id, id);
-
-  await db
+export async function deleteConnector(ownerId: string, id: number) {
+  const [connector] = await db
     .delete(table)
-    .where(and(eq(table.id, id), eq(table.ownerId, owner.id)));
+    .where(and(eq(table.id, id), eq(table.ownerId, ownerId)))
+    .returning({ id: table.id });
+
+  found(connector, 'Connector not found');
 
   await removeConnector(id);
 }

@@ -221,7 +221,7 @@ const connectors = new Hono()
     async (c) => {
       const user = c.get('user');
 
-      await addConnector(user, c.req.valid('json'));
+      await addConnector(user.id, c.req.valid('json'));
 
       return c.json(await listConnectors(user.id), 201);
     }
@@ -229,7 +229,11 @@ const connectors = new Hono()
   .patch('/:id', connectorChanging, idParam, change, async (c) => {
     const user = c.get('user');
 
-    await updateConnector(user, c.req.valid('param').id, c.req.valid('json'));
+    await updateConnector(
+      user.id,
+      c.req.valid('param').id,
+      c.req.valid('json')
+    );
 
     return c.json(await listConnectors(user.id));
   })
@@ -237,7 +241,7 @@ const connectors = new Hono()
     const user = c.get('user');
 
     await changeConnectorKey(
-      user,
+      user.id,
       c.req.valid('param').id,
       c.req.valid('json').apiKey
     );
@@ -247,7 +251,7 @@ const connectors = new Hono()
   .put('/:id/tools', idParam, tools, async (c) => {
     const user = c.get('user');
 
-    await chooseTools(user, c.req.valid('param').id, c.req.valid('json'));
+    await chooseTools(user.id, c.req.valid('param').id, c.req.valid('json'));
 
     return c.json(await listConnectors(user.id));
   })
@@ -348,7 +352,7 @@ const connectors = new Hono()
   .delete('/:id', connectorDeletion, idParam, async (c) => {
     const user = c.get('user');
 
-    await deleteConnector(user, c.req.valid('param').id);
+    await deleteConnector(user.id, c.req.valid('param').id);
 
     return c.json(await listConnectors(user.id));
   });
