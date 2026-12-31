@@ -1,5 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
+import {
+  fauxAssistantMessage,
+  fauxText,
+  fauxToolCall,
+} from '@earendil-works/pi-ai';
 import { afterEach, expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
@@ -218,6 +222,38 @@ test('long output from many tools at once shares the room a model has', async ()
         `${text.slice(0, 53_333)}\n\n[Showing characters 0–53333 of ${text.length}. Call tool_output_read with call_id "${callId}" and offset 53333 to read more.]`
     ),
     `${text.slice(53_333)}\n\n[End of output at character ${text.length}.]`,
+  ]);
+});
+
+test('long output leaves room for the answer in a chat that is nearly full', async () => {
+  const headers = await signIn();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { onOutput }) => {
+      onOutput('a'.repeat(3_000));
+
+      return { exitCode: 0 };
+    },
+  });
+
+  script(
+    fauxAssistantMessage(
+      [
+        fauxText('b'.repeat(480_000)),
+        fauxToolCall('sandbox_exec', { command: 'foo' }, { id: 'bar' }),
+      ],
+      { stopReason: 'toolUse' }
+    ),
+    fauxAssistantMessage('baz')
+  );
+
+  const id = await chat(headers, { content: 'qux' });
+
+  const text = `Exit code 0\n\n${'a'.repeat(3_000)}`;
+
+  expect(await toolOutputs(headers, id)).toEqual([
+    `${text.slice(0, 1_666)}\n\n[Showing characters 0–1666 of ${text.length}. Call tool_output_read with call_id "bar" and offset 1666 to read more.]`,
   ]);
 });
 

@@ -9,11 +9,15 @@ function limit(contextWindow: number) {
 test('attachment text is limited by the model context window once the model is known', () => {
   expect([
     textLimit(undefined),
+    limit(16_000),
+    limit(32_768),
     limit(272_000),
     limit(1_000_000),
     limit(2_000_000),
   ]).toEqual([
     { chars: 4_000_000, model: 'this model' },
+    { chars: 0, model: 'foo' },
+    { chars: 18_304, model: 'foo' },
     { chars: 544_000, model: 'foo' },
     { chars: 2_000_000, model: 'foo' },
     { chars: 4_000_000, model: 'foo' },

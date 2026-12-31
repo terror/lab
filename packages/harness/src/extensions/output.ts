@@ -1,5 +1,6 @@
 import { type Context, awaitWithContext } from '@earendil-works/chord/context';
 import { contentText } from '@earendil-works/pi-ai';
+import { calculateContextTokens } from '@earendil-works/pi-ai/utils/estimate';
 import {
   type Extension,
   LiveDoc,
@@ -9,7 +10,9 @@ import {
   defineExtension,
 } from '@earendil-works/pi-durable';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
+import { ANSWER_TOKENS } from '@lab/protocol/schemas';
 
+import { pages } from '../pages';
 import { conversationDoc } from './docs';
 import { failure, page } from './results';
 import { readTool } from './tool';
@@ -21,6 +24,10 @@ const OUTPUT_LIMIT = 120_000;
 const SMALL_OUTPUT = 2_000;
 
 const BATCH_CHARS_PER_TOKEN = 2;
+
+const FREE_CHARS_PER_TOKEN = 3;
+
+const PAGE = 50;
 
 const STORED_OUTPUTS = 20;
 
@@ -47,6 +54,29 @@ function newest(outputs: readonly [callId: string, text: string][]) {
     .toReversed();
 }
 
+function usedTokens(api: ToolExecutionApi, context: Context) {
+  return api.commit(async (tx) => {
+    for await (const items of pages((cursor) =>
+      tx.scanEntries({ conversationId: api.conversationId }, PAGE, cursor)
+    )) {
+      const tokens = items
+        .flatMap(({ model }) => model ?? [])
+        .map((message) =>
+          message.role === 'assistant'
+            ? calculateContextTokens(message.usage)
+            : 0
+        )
+        .find((count) => count > 0);
+
+      if (tokens) {
+        return tokens;
+      }
+    }
+
+    return 0;
+  }, context);
+}
+
 async function outputRoom(api: ToolExecutionApi, context: Context) {
   const [{ model }, live] = await Promise.all([
     api.agent(context),
@@ -62,8 +92,13 @@ async function outputRoom(api: ToolExecutionApi, context: Context) {
     return OUTPUT_LIMIT;
   }
 
+  const free = contextWindow - (await usedTokens(api, context)) - ANSWER_TOKENS;
+
   const share = Math.floor(
-    (contextWindow * BATCH_CHARS_PER_TOKEN) / batch.length
+    Math.min(
+      contextWindow * BATCH_CHARS_PER_TOKEN,
+      free * FREE_CHARS_PER_TOKEN
+    ) / batch.length
   );
 
   return Math.max(SMALL_OUTPUT, Math.min(OUTPUT_LIMIT, share));

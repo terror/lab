@@ -10,7 +10,9 @@ other services you connect still go over the internet.
 ## Start your model server
 
 Give the model room for at least 32,000 tokens. Lab doesn’t work with less, and
-many servers start with only 4,096.
+many servers start with only 4,096. Lab’s own instructions and tools take about
+20,000 of them, so with 32,000 it reads long pages in short pieces and can’t
+take long files. More room is better if your memory allows it.
 
 ### Ollama
 
