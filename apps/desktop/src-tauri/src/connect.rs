@@ -20,7 +20,12 @@ pub(crate) fn connect(app: AppHandle, window: WebviewWindow, address: &str) -> C
 
   let dir = computer::config_dir(&app)?;
 
-  if Connection::load(&dir, None)?.server.as_ref() == Some(&server) {
+  let connection = Connection {
+    server: Some(server.clone()),
+  };
+
+  if running_server(app.config()).as_ref() == Some(&server) {
+    connection.save(&dir)?;
     return Ok(window.navigate(server.into())?);
   }
 
@@ -28,10 +33,7 @@ pub(crate) fn connect(app: AppHandle, window: WebviewWindow, address: &str) -> C
 
   Settings::forget(&dir)?;
 
-  Connection {
-    server: Some(server),
-  }
-  .save(&dir)?;
+  connection.save(&dir)?;
 
   Ok(updates::relaunch(&app)?)
 }
@@ -49,6 +51,6 @@ pub(crate) fn respond() -> Response<&'static [u8]> {
 }
 
 #[tauri::command]
-pub(crate) fn server(app: AppHandle) -> ConnectResult<Option<Server>> {
-  Ok(Connection::load(&computer::config_dir(&app)?, None)?.server)
+pub(crate) fn server(app: AppHandle) -> Option<Server> {
+  running_server(app.config())
 }
