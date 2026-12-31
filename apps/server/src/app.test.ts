@@ -116,15 +116,17 @@ test('health fails when the harness is not running', async () => {
   });
 });
 
-test('request logs leave out query strings', () => {
+test('request logs leave out query strings and emails', () => {
   const log = spyOn(console, 'log').mockImplementation(() => undefined);
 
   logRequest('<-- GET /api/search?q=foo');
   logRequest('--> GET /api/search?q=foo 200 1ms');
+  logRequest('<-- PATCH /api/people/foo%40bar%2Etest');
 
   expect(log.mock.calls).toEqual([
     ['<-- GET /api/search'],
     ['--> GET /api/search 200 1ms'],
+    ['<-- PATCH /api/people/…'],
   ]);
 });
 

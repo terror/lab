@@ -4,5 +4,6 @@ use super::*;
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Kind {
   Integer,
+  Number,
   String,
 }

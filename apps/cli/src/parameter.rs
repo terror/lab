@@ -30,6 +30,7 @@ impl Parameter {
 
     match self.kind {
       Kind::Integer => argument.value_parser(clap::value_parser!(Id)),
+      Kind::Number => argument.value_parser(clap::value_parser!(Dollars)),
       Kind::String => argument.value_parser(clap::builder::NonEmptyStringValueParser::new()),
     }
   }
@@ -41,6 +42,9 @@ impl Parameter {
 
     match self.kind {
       Kind::Integer => matches.get_one::<Id>(&self.name).map(|id| json!(id)),
+      Kind::Number => matches
+        .get_one::<Dollars>(&self.name)
+        .map(|amount| json!(amount)),
       Kind::String => matches
         .get_many::<String>(&self.name)
         .map(|words| json!(words.map(String::as_str).collect::<Vec<&str>>().join(" "))),

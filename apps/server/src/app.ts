@@ -61,7 +61,9 @@ const shell = await readPage(web, env.SENTRY_WEB_DSN);
 const app = new Hono();
 
 export function logRequest(line: string) {
-  console.log(line.replace(/\?\S*/, ''));
+  console.log(
+    line.replace(/\?\S*/, '').replace(/\/[^\s/]*(?:@|%40)[^\s/]*/gi, '/…')
+  );
 }
 
 if (process.env.NODE_ENV !== 'test') {
