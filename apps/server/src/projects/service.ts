@@ -29,7 +29,7 @@ export type Project = Pick<Row, keyof typeof fields>;
 
 type ProjectChange = { instructions?: string; name?: string };
 
-function oneLine(name: string) {
+export function oneLine(name: string) {
   return name.replace(/\s+/g, ' ');
 }
 
