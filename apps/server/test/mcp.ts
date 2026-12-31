@@ -14,7 +14,7 @@ async function respond(mcp: McpServer, request: Request) {
   return transport.handleRequest(request);
 }
 
-function serve(fetch: (request: Request) => Promise<Response>) {
+export function serve(fetch: (request: Request) => Promise<Response>) {
   const server = Bun.serve({ fetch, hostname: '127.0.0.1', port: 0 });
 
   return { stop: () => server.stop(true), url: `${server.url.href}mcp` };
