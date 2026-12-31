@@ -1,20 +1,16 @@
 import { Toaster } from '@/components/ui/sonner';
 import { renderWithQuery } from '@/test/helpers';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { AppUpdates } from './app-updates';
-
-afterEach(() => {
-  delete window.labDesktop;
-});
 
 async function openLab(check: () => Promise<unknown>) {
   const invoke = vi.fn((command: string) =>
     command === 'check_for_update' ? check() : Promise.resolve(null)
   );
 
-  window.labDesktop = { invoke };
+  vi.stubGlobal('labDesktop', { invoke });
 
   await renderWithQuery(
     <>

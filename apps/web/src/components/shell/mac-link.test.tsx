@@ -6,7 +6,7 @@ import {
   sent,
   stubFetch,
 } from '@/test/helpers';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { MacLink } from './mac-link';
 
@@ -15,11 +15,6 @@ function ChooseFolder() {
 
   return <Button onClick={() => choose.mutate()}>foo</Button>;
 }
-
-afterEach(() => {
-  delete window.labDesktop;
-  vi.unstubAllGlobals();
-});
 
 async function open(id: string) {
   FakeEventSource.current = undefined;
@@ -39,7 +34,7 @@ async function open(id: string) {
     Promise.resolve({ folder: '/foo', id: 'bar', name: 'qux' })
   );
 
-  window.labDesktop = { invoke };
+  vi.stubGlobal('labDesktop', { invoke });
 
   await renderWithQuery(<MacLink />);
 
@@ -99,7 +94,7 @@ test('a folder the server missed is sent again', async () => {
     return Response.json({ mac: state.mac, network: 'ask' });
   });
 
-  window.labDesktop = {
+  vi.stubGlobal('labDesktop', {
     invoke: vi.fn((command: string) => {
       if (command === 'computer_choose') {
         state.device = { ...state.device, folder: '/qux' };
@@ -107,7 +102,7 @@ test('a folder the server missed is sent again', async () => {
 
       return Promise.resolve(state.device);
     }),
-  };
+  });
 
   FakeEventSource.current = undefined;
 

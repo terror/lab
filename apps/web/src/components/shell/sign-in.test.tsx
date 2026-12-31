@@ -2,13 +2,9 @@ import { Toaster } from '@/components/ui/sonner';
 import { authClient } from '@/lib/data/auth';
 import { queryClient } from '@/lib/data/query-client';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
-import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { SignIn } from './sign-in';
-
-afterEach(() => {
-  delete window.labDesktop;
-});
 
 function App() {
   const session = authClient.useSession();
@@ -73,7 +69,7 @@ test('a browser that can’t sign in says so', async () => {
 });
 
 test('the desktop app signs in with what the browser hands back', async () => {
-  window.labDesktop = { invoke: vi.fn() };
+  vi.stubGlobal('labDesktop', { invoke: vi.fn() });
 
   const open = vi.spyOn(window, 'open').mockReturnValue(null);
 

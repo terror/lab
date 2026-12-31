@@ -7,7 +7,7 @@ import { Notifications } from './notifications';
 test('allowing notifications in System Settings turns the switch back on', async () => {
   const invoke = vi.fn(async () => 'granted').mockResolvedValueOnce('denied');
 
-  window.labDesktop = { invoke };
+  vi.stubGlobal('labDesktop', { invoke });
 
   await installDesktopNotifications(vi.fn());
 

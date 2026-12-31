@@ -25,7 +25,7 @@ test('settings cached before a new one existed still apply while loading', async
 test('the desktop menu hears about changed shortcuts', async () => {
   const invoke = vi.fn(async () => {});
 
-  window.labDesktop = { invoke };
+  vi.stubGlobal('labDesktop', { invoke });
 
   stubFetch(() =>
     Response.json({
@@ -50,8 +50,6 @@ test('the desktop menu hears about changed shortcuts', async () => {
         },
       },
     ]);
-
-  delete window.labDesktop;
 });
 
 function comeBack() {

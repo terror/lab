@@ -1,12 +1,8 @@
 import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { Computer } from './computer';
-
-afterEach(() => {
-  delete window.labDesktop;
-});
 
 function parsed(body: unknown): unknown {
   return typeof body === 'string' ? JSON.parse(body) : undefined;
@@ -33,7 +29,7 @@ test('without a computer the admin is sent to Providers', async () => {
 test('the desktop app adds this Mac beside the cloud computer', async () => {
   const { folder, id, name } = mac;
 
-  window.labDesktop = {
+  vi.stubGlobal('labDesktop', {
     invoke: vi.fn((command: string) =>
       Promise.resolve({
         ask: command !== 'computer_ask',
@@ -42,7 +38,7 @@ test('the desktop app adds this Mac beside the cloud computer', async () => {
         name,
       })
     ),
-  };
+  });
 
   const state = { status: { ...cloud, provider: 'Foo' } as object };
 

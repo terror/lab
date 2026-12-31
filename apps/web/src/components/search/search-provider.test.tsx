@@ -4,14 +4,10 @@ import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { type Shortcuts, defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 import { SearchProvider } from './search-provider';
-
-afterEach(() => {
-  delete window.labDesktop;
-});
 
 async function openLab(shortcuts: Shortcuts = {}, children?: ReactNode) {
   stubFetch(() =>
@@ -66,7 +62,7 @@ test('command-n starts a new chat only in the desktop app', async () => {
 
   expect(router.state.location.pathname).toBe('/foo');
 
-  window.labDesktop = { invoke: vi.fn() };
+  vi.stubGlobal('labDesktop', { invoke: vi.fn() });
 
   await userEvent.keyboard('{Meta>}n{/Meta}');
 
