@@ -15,6 +15,7 @@ import type { InferResponseType } from 'hono/client';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 
+import { artifactApi } from './artifact-api';
 import { call, client } from './client';
 import { pagedList } from './paged-list';
 import { loadOnce, readySoon } from './ready';
@@ -185,10 +186,11 @@ export function libraryTextQueryOptions(id: number) {
 }
 
 function appImageUrl(image: number, chat: number, artifactId: string) {
-  return client.conversations[':id'].artifacts[':artifactId'].images[
-    ':image'
-  ].$url({ param: { artifactId, id: String(chat), image: String(image) } })
-    .href;
+  const { param, route } = artifactApi(chat, artifactId);
+
+  return route.images[':image'].$url({
+    param: { ...param, image: String(image) },
+  }).href;
 }
 
 function libraryImageQueryOptions(

@@ -1,8 +1,9 @@
 import { createAtom, useSelector } from '@tanstack/react-store';
 import { z } from 'zod';
 
+import { artifactApi } from './artifact-api';
 import { appSeed } from './artifact-ids';
-import { call, client } from './client';
+import { call } from './client';
 
 type Method = (args: unknown, active: boolean) => Promise<unknown>;
 
@@ -108,9 +109,7 @@ export function artifactCalls(
   artifactId: string,
   reader = false
 ) {
-  const param = { artifactId, id: String(conversationId) };
-
-  const artifact = client.conversations[':id'].artifacts[':artifactId'];
+  const { param, route } = artifactApi(conversationId, artifactId);
 
   const seed = appSeed(conversationId, artifactId);
 
@@ -152,7 +151,7 @@ export function artifactCalls(
         }));
 
         try {
-          return (await call(artifact.ask.$post({ json: { prompt }, param })))
+          return (await call(route.ask.$post({ json: { prompt }, param })))
             .text;
         } finally {
           report(seed, (activity) => ({
@@ -164,7 +163,7 @@ export function artifactCalls(
     ),
     holidays: method(holidays, ({ country, region, year }) =>
       call(
-        artifact.holidays.$get({
+        route.holidays.$get({
           param,
           query: { country, region, year: String(year) },
         })
@@ -172,27 +171,27 @@ export function artifactCalls(
     ),
     rates: method(rates, ({ base, days, to }) =>
       call(
-        artifact.rates.$get({
+        route.rates.$get({
           param,
           query: { base, days: String(days), to: to.join() },
         })
       )
     ),
     source: method(z.object({ name: z.string() }), ({ name }) =>
-      call(artifact.sources[':name'].$get({ param: { ...param, name } }))
+      call(route.sources[':name'].$get({ param: { ...param, name } }))
     ),
     'store.delete': method(keyed, ({ key }) =>
-      write(() => call(artifact.state.$delete({ param, query: { key } })))
+      write(() => call(route.state.$delete({ param, query: { key } })))
     ),
     'store.get': method(keyed, ({ key }) =>
       inOrder(
         async () =>
-          (await call(artifact.state.$get({ param, query: { key } }))).value
+          (await call(route.state.$get({ param, query: { key } }))).value
       )
     ),
     'store.set': method(written, ({ key, value }) =>
       write(() =>
-        call(artifact.state.$put({ json: { value }, param, query: { key } }))
+        call(route.state.$put({ json: { value }, param, query: { key } }))
       )
     ),
     'store.swap': method(
@@ -200,7 +199,7 @@ export function artifactCalls(
       ({ base, key, value }) =>
         write(() =>
           call(
-            artifact.state.$patch({
+            route.state.$patch({
               json: { base, value },
               param,
               query: { key },
@@ -210,7 +209,7 @@ export function artifactCalls(
     ),
     weather: method(forecast, ({ latitude, longitude, units }) =>
       call(
-        artifact.weather.$get({
+        route.weather.$get({
           param,
           query: {
             latitude: String(latitude),
