@@ -4,6 +4,7 @@ import { documentTypes } from '@lab/protocol/schemas';
 import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 
 import { connect } from '../test/agent';
 import { signIn } from '../test/auth';
@@ -345,6 +346,22 @@ async function seed(headers: Headers): Promise<Fixtures> {
 
   const conversation = `/conversations/${id}`;
 
+  const edit = new FormData();
+
+  edit.set('content', new File([workbook, secret], 'foo'));
+  edit.set('session', randomUUID());
+  edit.set('uploadId', uploaded.id);
+
+  const edited = await app.request(`/api${conversation}/documents`, {
+    body: edit,
+    headers,
+    method: 'POST',
+  });
+
+  const { id: document } = z
+    .object({ id: z.string() })
+    .parse(await edited.json());
+
   const delegated = (await toolDetails(headers, id)).find(
     (details) => (details as { subagents?: unknown })?.subagents
   ) as { subagents: { id: number }[] };
@@ -494,6 +511,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
           version: 1,
         },
       ],
+      documents: [{ id: document }],
       library: [
         {
           id: named<{ id: number; name: string; upload: unknown }>(

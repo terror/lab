@@ -1,0 +1,118 @@
+import { DOCUMENT_BYTES } from '@lab/protocol/lengths';
+import { Hono } from 'hono';
+import { defineMiddleware } from 'hono/handler';
+import { z } from 'zod';
+
+import { type User, requireUser } from '../account/auth';
+import { readableChat } from '../chats/actions';
+import { isZip } from '../files/previews';
+import { found } from '../http/found';
+import { rateLimit } from '../http/limits';
+import {
+  BODY_BYTES,
+  idParam,
+  positiveId,
+  uuidParam,
+  validator,
+} from '../http/validator';
+import {
+  canOpenDocument,
+  chatDocuments,
+  createDocument,
+  readDocument,
+  restoreDocument,
+  saveDocument,
+} from './service';
+
+const edit = {
+  content: z
+    .instanceof(File)
+    .refine(
+      async (file) => file.size <= DOCUMENT_BYTES && (await isZip(file)),
+      'Save a Word, Excel or PowerPoint file up to 20 MB'
+    ),
+  session: z.uuid(),
+};
+
+const creating = validator(
+  'form',
+  z.object({ ...edit, uploadId: z.uuid() }),
+  DOCUMENT_BYTES + BODY_BYTES
+);
+
+const saving = validator(
+  'form',
+  z.object({ ...edit, base: z.uuid() }),
+  DOCUMENT_BYTES + BODY_BYTES
+);
+
+const restoring = validator('json', z.object({ version: positiveId }));
+
+const openable = defineMiddleware<{ Variables: { user: User } }>(
+  async (c, next) => {
+    found(
+      await canOpenDocument(c.get('user').id, c.req.param('id') ?? ''),
+      'Document not found'
+    );
+
+    await next();
+  }
+);
+
+async function edited<T extends { content: File }>({ content, ...rest }: T) {
+  return { ...rest, content: new Uint8Array(await content.arrayBuffer()) };
+}
+
+export const chatDocumentRoutes = new Hono()
+  .use(requireUser)
+  .get('/', idParam, readableChat, async (c) =>
+    c.json({ documents: await chatDocuments(c.var.conversation.id) })
+  )
+  .post(
+    '/',
+    rateLimit('documents'),
+    idParam,
+    readableChat,
+    creating,
+    async (c) =>
+      c.json(
+        await createDocument(
+          c.get('user').id,
+          c.var.conversation.id,
+          await edited(c.req.valid('form'))
+        ),
+        201
+      )
+  );
+
+const documents = new Hono()
+  .use(requireUser)
+  .get('/:id', uuidParam, openable, async (c) =>
+    c.json(await readDocument(c.req.valid('param').id))
+  )
+  .put('/:id', rateLimit('documents'), uuidParam, openable, saving, async (c) =>
+    c.json(
+      await saveDocument(
+        c.get('user').id,
+        c.req.valid('param').id,
+        await edited(c.req.valid('form'))
+      )
+    )
+  )
+  .post(
+    '/:id/restore',
+    rateLimit('documents'),
+    uuidParam,
+    openable,
+    restoring,
+    async (c) =>
+      c.json(
+        await restoreDocument(
+          c.get('user').id,
+          c.req.valid('param').id,
+          c.req.valid('json').version
+        )
+      )
+  );
+
+export default documents;

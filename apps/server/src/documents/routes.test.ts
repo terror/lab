@@ -1,0 +1,288 @@
+import { schema } from '@lab/db';
+import { documentTypes } from '@lab/protocol/schemas';
+import { expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+
+import { signIn } from '../../test/auth';
+import { branch, call, chat, raw, upload } from '../../test/client';
+import { workbook } from '../../test/office';
+import app from '../app';
+import { db } from '../core/db';
+
+async function send(
+  headers: Headers,
+  method: string,
+  path: string,
+  fields: Record<string, string>,
+  text = 'foo'
+) {
+  const form = new FormData();
+
+  form.set('content', new File([workbook, text], 'foo'));
+
+  for (const [name, value] of Object.entries(fields)) {
+    form.set(name, value);
+  }
+
+  const response = await app.request(`/api${path}`, {
+    body: form,
+    headers,
+    method,
+  });
+
+  return {
+    body: JSON.parse(await response.text()),
+    status: response.status,
+  };
+}
+
+async function attach(headers: Headers, body: object = {}) {
+  const file = await upload(
+    headers,
+    new File([workbook], 'foo.xlsx', { type: documentTypes.xlsx })
+  );
+
+  const uploadId: string = file.body.id;
+
+  const id = await chat(headers, {
+    attachments: [{ name: 'foo.xlsx', text: 'foo', type: 'file', uploadId }],
+    content: 'foo',
+    ...body,
+  });
+
+  return { id, path: `/conversations/${id}/documents`, uploadId };
+}
+
+async function versions(headers: Headers, id: string) {
+  const { body } = await call(headers, 'GET', `/documents/${id}`);
+
+  return body.versions.map(
+    ({ uploadId, version }: { uploadId: string; version: number }) => [
+      version,
+      uploadId,
+    ]
+  );
+}
+
+async function status(headers: Headers, path: string) {
+  return (await raw(headers, path)).status;
+}
+
+test('each editing session saves one version, and a stale save is refused', async () => {
+  const headers = await signIn();
+
+  const { path, uploadId } = await attach(headers);
+
+  const session = randomUUID();
+
+  const { body: created } = await send(headers, 'POST', path, {
+    session,
+    uploadId,
+  });
+
+  const document = `/documents/${created.id}`;
+
+  const save = (base: string, during: string) =>
+    send(headers, 'PUT', document, { base, session: during });
+
+  const { body: again } = await save(created.uploadId, session);
+  const { body: later } = await save(again.uploadId, randomUUID());
+
+  const refused = {
+    body: {
+      error:
+        'Someone else changed this file. Open it again to see the latest version.',
+    },
+    status: 409,
+  };
+
+  expect([
+    await save(again.uploadId, session),
+    await send(headers, 'POST', path, { session, uploadId }),
+  ]).toEqual([refused, refused]);
+
+  const { body: restored } = await call(
+    headers,
+    'POST',
+    `${document}/restore`,
+    {
+      version: 1,
+    }
+  );
+
+  expect(restored).toEqual({ uploadId, version: 4 });
+
+  expect(await versions(headers, created.id)).toEqual([
+    [4, uploadId],
+    [3, later.uploadId],
+    [2, again.uploadId],
+    [1, uploadId],
+  ]);
+
+  expect((await call(headers, 'GET', path)).body).toEqual({
+    documents: [{ id: created.id, original: uploadId, uploadId, version: 4 }],
+  });
+
+  expect(await status(headers, `/uploads/${created.uploadId}`)).toBe(404);
+});
+
+test('the original and the newest versions are kept', async () => {
+  const headers = await signIn();
+
+  const { path, uploadId } = await attach(headers);
+
+  const { body: created } = await send(headers, 'POST', path, {
+    session: randomUUID(),
+    uploadId,
+  });
+
+  await db.insert(schema.documentVersion).values(
+    Array.from({ length: 49 }, (_, index) => ({
+      documentId: created.id,
+      number: index + 3,
+      uploadId: created.uploadId,
+    }))
+  );
+
+  await call(headers, 'POST', `/documents/${created.id}/restore`, {
+    version: 1,
+  });
+
+  const kept = (await versions(headers, created.id)).map(
+    ([number]: [number]) => number
+  );
+
+  expect([kept.length, kept.at(0), kept.at(-2), kept.at(-1)]).toEqual([
+    51, 52, 3, 1,
+  ]);
+});
+
+test('everyone in a chat can edit its files, and only its owner keeps them', async () => {
+  const [owner, member, stranger] = [
+    await signIn(),
+    await signIn(),
+    await signIn(),
+  ];
+
+  const { body: session } = await call(member, 'GET', '/auth/get-session');
+
+  const { id, path, uploadId } = await attach(owner, {
+    people: [session.user.id],
+  });
+
+  const { body: created } = await send(member, 'POST', path, {
+    session: randomUUID(),
+    uploadId,
+  });
+
+  const places = [`/documents/${created.id}`, `/uploads/${created.uploadId}`];
+
+  const seen = async (headers: Headers) =>
+    Promise.all(places.map((place) => status(headers, place)));
+
+  expect({
+    member: await seen(member),
+    owner: await seen(owner),
+    stranger: await seen(stranger),
+  }).toEqual({ member: [200, 200], owner: [200, 200], stranger: [404, 404] });
+
+  await call(owner, 'DELETE', `/conversations/${id}`);
+  await call(owner, 'DELETE', `/trash/conversation/${id}`);
+
+  expect({ member: await seen(member), owner: await seen(owner) }).toEqual({
+    member: [404, 404],
+    owner: [200, 200],
+  });
+});
+
+test('a file someone else attached is kept when they are gone', async () => {
+  const [owner, member] = [await signIn(), await signIn()];
+
+  const { body: session } = await call(member, 'GET', '/auth/get-session');
+
+  const id = await chat(owner, { content: 'foo', people: [session.user.id] });
+
+  const { body: file } = await upload(
+    member,
+    new File([workbook], 'foo.xlsx', { type: documentTypes.xlsx })
+  );
+
+  await call(member, 'POST', `/conversations/${id}/messages`, {
+    attachments: [
+      { name: 'foo.xlsx', text: 'foo', type: 'file', uploadId: file.id },
+    ],
+    content: 'foo',
+  });
+
+  const { body: created } = await send(
+    member,
+    'POST',
+    `/conversations/${id}/documents`,
+    { session: randomUUID(), uploadId: file.id }
+  );
+
+  await db.delete(schema.user).where(eq(schema.user.id, session.user.id));
+
+  const { body } = await call(owner, 'GET', `/documents/${created.id}`);
+
+  expect(
+    body.versions.map(
+      ({ author, version }: { author: unknown; version: number }) => [
+        version,
+        author,
+      ]
+    )
+  ).toEqual([
+    [2, null],
+    [1, null],
+  ]);
+});
+
+test('the same file in another chat is edited apart, and a fork shares it', async () => {
+  const headers = await signIn();
+
+  const { id, path, uploadId } = await attach(headers);
+
+  const other = await chat(headers, {
+    attachments: [{ name: 'foo.xlsx', text: 'foo', type: 'file', uploadId }],
+    content: 'foo',
+  });
+
+  const fork = await branch(headers, id, { kind: 'fork' });
+
+  const { body: created } = await send(headers, 'POST', path, {
+    session: randomUUID(),
+    uploadId,
+  });
+
+  const listed = async (chatId: number) =>
+    (
+      await call(headers, 'GET', `/conversations/${chatId}/documents`)
+    ).body.documents.map((document: { id: string }) => document.id);
+
+  expect([await listed(other), await listed(fork)]).toEqual([[], [created.id]]);
+});
+
+test('only Office files can be edited', async () => {
+  const headers = await signIn();
+
+  const { body: file } = await upload(headers);
+
+  const id = await chat(headers, {
+    attachments: [
+      { name: 'foo.pdf', text: 'foo', type: 'file', uploadId: file.id },
+    ],
+    content: 'foo',
+  });
+
+  expect(
+    await send(headers, 'POST', `/conversations/${id}/documents`, {
+      session: randomUUID(),
+      uploadId: file.id,
+    })
+  ).toEqual({
+    body: { error: 'Only Word, Excel and PowerPoint files can be edited.' },
+    status: 400,
+  });
+});

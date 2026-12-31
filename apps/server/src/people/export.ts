@@ -178,6 +178,29 @@ async function ownedRows(ownerId: string) {
         )
       )
       .orderBy(asc(schema.conversationMember.joinedAt)),
+    document: await db
+      .select({
+        createdAt: schema.document.createdAt,
+        id: schema.document.id,
+        name: schema.document.name,
+        versions: sql<
+          { savedAt: string; uploadId: string; version: number }[]
+        >`(
+          select json_agg(
+            json_build_object(
+              'savedAt', saved.saved_at,
+              'uploadId', saved.upload_id,
+              'version', saved.number
+            )
+            order by saved.number
+          )
+          from ${schema.documentVersion} as saved
+          where saved.document_id = ${schema.document.id}
+        )`,
+      })
+      .from(schema.document)
+      .where(eq(schema.document.ownerId, ownerId))
+      .orderBy(asc(schema.document.createdAt)),
     libraryItem: await db
       .select({
         conversationId: schema.libraryItem.conversationId,
@@ -292,6 +315,7 @@ export async function exportAccount(user: {
     connector: connectors,
     conversation: conversations,
     conversationMember: sharedChats,
+    document: documents,
     libraryItem: library,
     messageText: messages,
     project: projects,
@@ -320,6 +344,7 @@ export async function exportAccount(user: {
       name,
       url,
     })),
+    documents,
     exportedAt: new Date(),
     library,
     projectFiles,

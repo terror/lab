@@ -22,6 +22,7 @@ import { db } from './core/db';
 import { harness } from './core/harness';
 import { report } from './core/report';
 import dictation from './dictation/routes';
+import documents, { chatDocumentRoutes } from './documents/routes';
 import { env } from './env';
 import uploads from './files/routes';
 import frame, { framePaths } from './frame';
@@ -158,8 +159,10 @@ const api = new Hono()
   .route('/connectors', connectors)
   .route('/conversations/:id/app-events', appEvents)
   .route('/conversations/:id/artifacts', artifacts)
+  .route('/conversations/:id/documents', chatDocumentRoutes)
   .route('/conversations', conversations)
   .route('/dictation', dictation)
+  .route('/documents', documents)
   .route('/people', people)
   .route('/preferences', preferences)
   .route('/presence', presence)
