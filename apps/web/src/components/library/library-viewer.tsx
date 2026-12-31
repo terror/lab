@@ -1,4 +1,6 @@
 import { MediaPlayer, isMedia } from '@/components/files/media-player';
+import { NoPreview } from '@/components/files/no-preview';
+import { OfficePages } from '@/components/files/office-pages';
 import { PdfPages } from '@/components/files/pdf-pages';
 import { PictureScreen } from '@/components/files/picture-screen';
 import { LoadError } from '@/components/shared/load-error';
@@ -13,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { documentKindFor } from '@/lib/data/documents';
 import {
   type LibraryItem,
   isBinary,
@@ -33,14 +36,6 @@ import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { m } from 'motion/react';
 import { useEffect, useEffectEvent, useState } from 'react';
-
-function NoPreview() {
-  return (
-    <p className='rounded-xl bg-muted px-4 py-16 text-center text-sm text-muted-foreground'>
-      This file has no preview. Download it to open it.
-    </p>
-  );
-}
 
 function TextPreview({ item }: { item: LibraryItem }) {
   const text = useQuery(libraryTextQueryOptions(item.id));
@@ -69,6 +64,17 @@ function FilePreview({ item }: { item: LibraryItem }) {
 
   if (upload?.mimeType === 'application/pdf') {
     return <PdfPages url={libraryOriginalUrl(id)} />;
+  }
+
+  if (upload && documentKindFor(upload.mimeType)) {
+    return (
+      <OfficePages
+        key={id}
+        fallback={<TextPreview item={item} />}
+        name={name}
+        uploadId={upload.id}
+      />
+    );
   }
 
   if (upload?.mimeType && isMedia(upload.mimeType)) {

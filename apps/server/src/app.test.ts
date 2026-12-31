@@ -1,5 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
+import { documentTypes } from '@lab/protocol/schemas';
 import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
@@ -17,6 +18,7 @@ import {
   upload,
 } from '../test/client';
 import { script, toolCall } from '../test/models';
+import { workbook } from '../test/office';
 import app, { logRequest } from './app';
 import { db } from './core/db';
 import { harness } from './core/harness';
@@ -317,7 +319,7 @@ function named<T extends { name?: string; text?: string }>(items: T[]) {
 async function seed(headers: Headers): Promise<Fixtures> {
   const { body: uploaded } = await upload(
     headers,
-    new File([secret], 'foo.pdf', { type: 'application/pdf' }),
+    new File([workbook, secret], 'foo.xlsx', { type: documentTypes.xlsx }),
     new File(['bar'], 'bar.png', { type: 'image/png' })
   );
 
@@ -516,7 +518,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
         { id: trashedChat, kind: 'conversation' },
         { id: trashedProject, kind: 'project' },
       ],
-      uploads: [{ id: uploaded.id }],
+      uploads: [{ id: uploaded.id, page: 1 }],
     },
     references: { entryId, projectId: project },
   };
