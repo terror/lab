@@ -1,3 +1,8 @@
+import {
+  type AttachAction,
+  type AttachOptions,
+  useAttachActions,
+} from '@/components/composer/attach-actions';
 import type { useAttachmentIntake } from '@/components/composer/attachment-intake';
 import {
   type Picks,
@@ -27,27 +32,20 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { useStarters } from '@/lib/data/capabilities';
 import type { LibraryItem } from '@/lib/data/library';
-import { skillsQueryOptions } from '@/lib/data/skills';
 import { lazyPage } from '@/lib/lazy-page';
 import { usePhone } from '@/lib/media';
-import { useQuery } from '@tanstack/react-query';
 import {
-  AtSign,
   Camera,
   File,
   Images,
-  LibraryBig,
   type LucideIcon,
   Paperclip,
   Plus,
-  SendHorizontal,
-  Slash,
 } from 'lucide-react';
 import {
   type ComponentProps,
-  type ReactNode,
+  Fragment,
   Suspense,
   useRef,
   useState,
@@ -58,28 +56,15 @@ const LibraryPicker = lazyPage(
   'LibraryPicker'
 );
 
-const mentionLabel = 'Point at something';
-
-const slashLabel = 'Use a skill or action';
-
-type Action = { icon: LucideIcon; label: string; run: () => void };
-
-type Background = { disabled: boolean; run: () => void };
-
 type Upload = { accept?: string; camera?: boolean };
 
 type MenuProps = {
-  background: Background | undefined;
-  blank: boolean;
-  full: boolean;
+  onChoose: (action: AttachAction) => void;
   onCloseAutoFocus: (event: Event) => void;
-  onLibrary: () => void;
-  onMention: () => void;
   onOpenChange: (open: boolean) => void;
-  onSlash: (() => void) | undefined;
-  onStarter: ((prompt: string) => void) | undefined;
   onUpload: (upload: Upload) => void;
   open: boolean;
+  options: AttachOptions;
   picks: Picks;
 };
 
@@ -101,57 +86,40 @@ function MenuRecents({ picks }: { picks: Picks }) {
   return recents.length > 0 && <RecentMenuItems recents={recents} />;
 }
 
-function WithSkills({
-  blank,
-  children,
-}: {
-  blank: boolean;
-  children: ReactNode;
-}) {
-  const { data } = useQuery({ ...skillsQueryOptions, enabled: !blank });
-
-  if (!blank && !data?.skills.length) {
-    return null;
-  }
-
-  return children;
-}
-
-function MenuStarters({ onStarter }: { onStarter: (prompt: string) => void }) {
-  const starters = useStarters();
-
-  if (starters.length === 0) {
-    return null;
-  }
-
-  return (
-    <>
-      <DropdownMenuSeparator />
-      <DropdownMenuGroup aria-label='Try'>
-        <DropdownMenuLabel>Try</DropdownMenuLabel>
-        {starters.map(({ icon: Icon, label, prompt }) => (
-          <DropdownMenuItem key={label} onSelect={() => onStarter(prompt)}>
-            <Icon aria-hidden='true' />
-            {label}
+function MenuActions({
+  onChoose,
+  options,
+}: Pick<MenuProps, 'onChoose' | 'options'>) {
+  return useAttachActions(options).map(({ actions, id, label }, index) => (
+    <Fragment key={id}>
+      {index > 0 && <DropdownMenuSeparator />}
+      <DropdownMenuGroup aria-label={label}>
+        {label && <DropdownMenuLabel>{label}</DropdownMenuLabel>}
+        {actions.map((action) => (
+          <DropdownMenuItem
+            key={action.label}
+            disabled={action.disabled}
+            onSelect={() => onChoose(action)}
+          >
+            <action.icon aria-hidden='true' />
+            {action.label}
+            {action.shortcut && (
+              <DropdownMenuShortcut>{action.shortcut}</DropdownMenuShortcut>
+            )}
           </DropdownMenuItem>
         ))}
       </DropdownMenuGroup>
-    </>
-  );
+    </Fragment>
+  ));
 }
 
 function AttachDropdown({
-  background,
-  blank,
-  full,
+  onChoose,
   onCloseAutoFocus,
-  onLibrary,
-  onMention,
   onOpenChange,
-  onSlash,
-  onStarter,
   onUpload,
   open,
+  options,
   picks,
 }: MenuProps) {
   return (
@@ -166,66 +134,41 @@ function AttachDropdown({
         side='top'
       >
         <MenuRecents picks={picks} />
-        <DropdownMenuItem disabled={full} onSelect={() => onUpload({})}>
+        <DropdownMenuItem disabled={picks.full} onSelect={() => onUpload({})}>
           <Paperclip aria-hidden='true' />
           Add photos and files
         </DropdownMenuItem>
-        <DropdownMenuItem disabled={full} onSelect={onLibrary}>
-          <LibraryBig aria-hidden='true' />
-          Add from library
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onMention}>
-          <AtSign aria-hidden='true' />
-          {mentionLabel}
-          <DropdownMenuShortcut>@</DropdownMenuShortcut>
-        </DropdownMenuItem>
-        {onSlash && (
-          <WithSkills blank={blank}>
-            <DropdownMenuItem onSelect={onSlash}>
-              <Slash aria-hidden='true' />
-              {slashLabel}
-              <DropdownMenuShortcut>/</DropdownMenuShortcut>
-            </DropdownMenuItem>
-          </WithSkills>
-        )}
-        {onStarter && <MenuStarters onStarter={onStarter} />}
-        {background && !onStarter && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              disabled={background.disabled}
-              onSelect={background.run}
-            >
-              <SendHorizontal aria-hidden='true' />
-              Start in background
-              <DropdownMenuShortcut>⌥↵</DropdownMenuShortcut>
-            </DropdownMenuItem>
-          </>
-        )}
+        <MenuActions onChoose={onChoose} options={options} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
-function SheetAction({
-  disabled = false,
-  icon: Icon,
-  label,
-  run,
-}: Action & { disabled?: boolean }) {
-  return (
-    <ListRow asChild>
-      <button
-        className='disabled:pointer-events-none disabled:opacity-50'
-        disabled={disabled}
-        onClick={run}
-        type='button'
-      >
-        <Icon aria-hidden='true' className='size-4 text-muted-foreground' />
-        {label}
-      </button>
-    </ListRow>
-  );
+function SheetActions({
+  onChoose,
+  options,
+}: Pick<MenuProps, 'onChoose' | 'options'>) {
+  return useAttachActions(options).map(({ actions, id }, index) => (
+    <Fragment key={id}>
+      {index > 0 && <li aria-hidden='true' className='my-1 h-px bg-border' />}
+      {actions.map((action) => (
+        <ListRow key={action.label} asChild>
+          <button
+            className='disabled:pointer-events-none disabled:opacity-50'
+            disabled={action.disabled}
+            onClick={() => onChoose(action)}
+            type='button'
+          >
+            <action.icon
+              aria-hidden='true'
+              className='size-4 text-muted-foreground'
+            />
+            {action.label}
+          </button>
+        </ListRow>
+      ))}
+    </Fragment>
+  ));
 }
 
 const uploads: { icon: LucideIcon; label: string; upload: Upload }[] = [
@@ -238,8 +181,6 @@ const uploads: { icon: LucideIcon; label: string; upload: Upload }[] = [
   { icon: File, label: 'Files', upload: {} },
 ];
 
-const divider = <li aria-hidden='true' className='my-1 h-px bg-border' />;
-
 function SheetRecents({ picks }: { picks: Picks }) {
   const { loading, recents } = useRecents(picks);
 
@@ -250,40 +191,13 @@ function SheetRecents({ picks }: { picks: Picks }) {
   return recents.length > 0 && <RecentButtons recents={recents} />;
 }
 
-function SheetStarters({ onStarter }: { onStarter: (prompt: string) => void }) {
-  const starters = useStarters();
-
-  return (
-    <>
-      {starters.length > 0 && divider}
-      {starters.map(({ prompt, ...starter }) => (
-        <SheetAction
-          key={starter.label}
-          {...starter}
-          run={() => onStarter(prompt)}
-        />
-      ))}
-    </>
-  );
-}
-
 function AttachSheetBody({
-  background,
-  blank,
-  full,
-  onLibrary,
-  onMention,
+  onChoose,
   onOpenChange,
-  onSlash,
-  onStarter,
   onUpload,
+  options,
   picks,
 }: Omit<MenuProps, 'onCloseAutoFocus' | 'open'>) {
-  const choose = (run: () => void) => () => {
-    onOpenChange(false);
-    run();
-  };
-
   return (
     <>
       <SheetHeader className='flex-row items-center justify-between pt-2 pb-2'>
@@ -305,8 +219,11 @@ function AttachSheetBody({
           <Button
             key={label}
             className='h-20 flex-col gap-2 rounded-xl'
-            disabled={full}
-            onClick={choose(() => onUpload(upload))}
+            disabled={picks.full}
+            onClick={() => {
+              onOpenChange(false);
+              onUpload(upload);
+            }}
             type='button'
             variant='secondary'
           >
@@ -317,42 +234,13 @@ function AttachSheetBody({
       </div>
       <SheetRecents picks={picks} />
       <ul className='px-4 pt-1 pb-4'>
-        <SheetAction
-          disabled={full}
-          icon={LibraryBig}
-          label='Add from library'
-          run={choose(onLibrary)}
+        <SheetActions
+          onChoose={(action) => {
+            onOpenChange(false);
+            onChoose(action);
+          }}
+          options={options}
         />
-        <SheetAction
-          icon={AtSign}
-          label={mentionLabel}
-          run={choose(onMention)}
-        />
-        {onSlash && (
-          <WithSkills blank={blank}>
-            <SheetAction
-              icon={Slash}
-              label={slashLabel}
-              run={choose(onSlash)}
-            />
-          </WithSkills>
-        )}
-        {onStarter && (
-          <SheetStarters
-            onStarter={(prompt) => choose(() => onStarter(prompt))()}
-          />
-        )}
-        {background && !onStarter && (
-          <>
-            {divider}
-            <SheetAction
-              disabled={background.disabled}
-              icon={SendHorizontal}
-              label='Start in background'
-              run={choose(background.run)}
-            />
-          </>
-        )}
       </ul>
     </>
   );
@@ -377,26 +265,18 @@ function AttachSheet({ onCloseAutoFocus, open, ...props }: MenuProps) {
 }
 
 export function AttachMenu({
-  background,
-  blank,
   intake,
-  onMention,
-  onSlash,
-  onStarter,
-}: {
-  background?: Background;
-  blank: boolean;
+  ...options
+}: Omit<AttachOptions, 'full' | 'onLibrary'> & {
   intake: ReturnType<typeof useAttachmentIntake>;
-  onMention: () => void;
-  onSlash?: () => void;
-  onStarter?: (prompt: string) => void;
 }) {
   const phone = usePhone();
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [toggled, setToggled] = useState<LibraryItem[]>([]);
-  const [picking, setPicking] = useState(false);
-  const [pickerOpened, setPickerOpened] = useState(false);
+  const [picker, setPicker] = useState<'closed' | 'open' | 'unloaded'>(
+    'unloaded'
+  );
   const afterClose = useRef<() => void>(undefined);
 
   const upload = ({ accept = '', camera = false }: Upload) => {
@@ -417,12 +297,20 @@ export function AttachMenu({
 
   const openPicker = () => {
     afterClose.current = () => undefined;
-    setPickerOpened(true);
-    setPicking(true);
+    setPicker('open');
+  };
+
+  const choose = ({ run, when }: AttachAction) => {
+    if (when === 'closed') {
+      afterClose.current = run;
+      return;
+    }
+
+    run();
   };
 
   const addFromLibrary = (items: LibraryItem[]) => {
-    setPicking(false);
+    setPicker('closed');
     void intake.addItems(items);
   };
 
@@ -467,9 +355,7 @@ export function AttachMenu({
         type='file'
       />
       <Menu
-        background={background}
-        blank={blank}
-        full={full}
+        onChoose={choose}
         onCloseAutoFocus={(event) => {
           const next = afterClose.current;
 
@@ -479,35 +365,20 @@ export function AttachMenu({
             next();
           }
         }}
-        onLibrary={openPicker}
-        onMention={() => {
-          afterClose.current = onMention;
-        }}
         onOpenChange={changeOpen}
-        onSlash={
-          onSlash &&
-          (() => {
-            afterClose.current = onSlash;
-          })
-        }
-        onStarter={
-          onStarter &&
-          ((prompt) => {
-            afterClose.current = () => onStarter(prompt);
-          })
-        }
         onUpload={upload}
         open={open}
+        options={{ ...options, full, onLibrary: openPicker }}
         picks={picks}
       />
-      {pickerOpened && (
+      {picker !== 'unloaded' && (
         <Suspense fallback={null}>
           <LibraryPicker
             attached={intake.attached}
             limit={intake.room}
             onAdd={addFromLibrary}
-            onOpenChange={setPicking}
-            open={picking}
+            onOpenChange={(next) => setPicker(next ? 'open' : 'closed')}
+            open={picker === 'open'}
           />
         </Suspense>
       )}
