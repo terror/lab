@@ -46,6 +46,60 @@ impl Api {
     Ok(AnswerEvents::new(body.into_reader()))
   }
 
+  fn check(&self, response: Result<Response<Body>, ureq::Error>) -> Result<Response<Body>> {
+    match succeed(response) {
+      Err(Error::SignedOut { .. }) if self.session.is_here() => error::SessionLost.fail(),
+      result => result,
+    }
+  }
+
+  pub(crate) fn command(
+    &self,
+    name: &str,
+    method: &str,
+    path: &str,
+    body: &Value,
+  ) -> Result<String> {
+    let reads = method == "GET";
+
+    let request = Request::builder()
+      .header("content-type", "application/json")
+      .header("cookie", &self.session.cookie)
+      .header("lab-command", name)
+      .method(method)
+      .uri(self.url(path));
+
+    let sent = if reads || method == "DELETE" {
+      request
+        .body(())
+        .map_err(Into::into)
+        .and_then(|request| self.agent.run(request))
+    } else {
+      request
+        .body(body.to_string())
+        .map_err(Into::into)
+        .and_then(|request| self.agent.run(request))
+    };
+
+    let response = self.check(sent)?;
+
+    let readable = response
+      .headers()
+      .get("content-type")
+      .is_some_and(|kind| kind.as_bytes().starts_with(b"text/plain"));
+
+    if readable {
+      return response
+        .into_body()
+        .read_to_string()
+        .context(error::Request);
+    }
+
+    ensure! { !reads, error::LabOld }
+
+    Ok("Done".into())
+  }
+
   pub(crate) fn delete(&self, path: &str) -> Result {
     self.read(self.request(self.agent.delete(self.url(path))).call())?;
 
@@ -117,10 +171,7 @@ impl Api {
   }
 
   fn read(&self, response: Result<Response<Body>, ureq::Error>) -> Result<Body> {
-    match succeed(response) {
-      Err(Error::SignedOut { .. }) if self.session.is_here() => error::SessionLost.fail(),
-      result => Ok(result?.into_body()),
-    }
+    Ok(self.check(response)?.into_body())
   }
 
   fn request<B>(&self, request: RequestBuilder<B>) -> RequestBuilder<B> {

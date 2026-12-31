@@ -1,0 +1,113 @@
+[
+  {
+    "about": "Delete a scheduled task",
+    "asks": "This can’t be undone. To stop it for a while, pause it instead.",
+    "command": ["schedules", "delete"],
+    "method": "DELETE",
+    "name": "schedule_delete",
+    "parameters": [
+      {
+        "about": "Number of the task, from `lab schedules`",
+        "field": "id",
+        "kind": "integer",
+        "name": "task",
+        "place": "path"
+      }
+    ],
+    "path": "schedules/{id}",
+    "set": {}
+  },
+  {
+    "about": "See your scheduled tasks",
+    "asks": null,
+    "command": ["schedules"],
+    "method": "GET",
+    "name": "schedule_list",
+    "parameters": [],
+    "path": "schedules",
+    "set": {}
+  },
+  {
+    "about": "Pause a scheduled task",
+    "asks": null,
+    "command": ["schedules", "pause"],
+    "method": "PATCH",
+    "name": "schedule_pause",
+    "parameters": [
+      {
+        "about": "Number of the task, from `lab schedules`",
+        "field": "id",
+        "kind": "integer",
+        "name": "task",
+        "place": "path"
+      }
+    ],
+    "path": "schedules/{id}",
+    "set": {
+      "enabled": false
+    }
+  },
+  {
+    "about": "Rename a scheduled task",
+    "asks": null,
+    "command": ["schedules", "rename"],
+    "method": "PATCH",
+    "name": "schedule_rename",
+    "parameters": [
+      {
+        "about": "Number of the task, from `lab schedules`",
+        "field": "id",
+        "kind": "integer",
+        "name": "task",
+        "place": "path"
+      },
+      {
+        "about": "What to call it",
+        "field": "title",
+        "kind": "string",
+        "name": "title",
+        "place": "body"
+      }
+    ],
+    "path": "schedules/{id}",
+    "set": {}
+  },
+  {
+    "about": "Resume a paused task",
+    "asks": null,
+    "command": ["schedules", "resume"],
+    "method": "PATCH",
+    "name": "schedule_resume",
+    "parameters": [
+      {
+        "about": "Number of the task, from `lab schedules`",
+        "field": "id",
+        "kind": "integer",
+        "name": "task",
+        "place": "path"
+      }
+    ],
+    "path": "schedules/{id}",
+    "set": {
+      "enabled": true
+    }
+  },
+  {
+    "about": "Run a scheduled task now",
+    "asks": null,
+    "command": ["schedules", "run"],
+    "method": "POST",
+    "name": "schedule_run",
+    "parameters": [
+      {
+        "about": "Number of the task, from `lab schedules`",
+        "field": "id",
+        "kind": "integer",
+        "name": "task",
+        "place": "path"
+      }
+    ],
+    "path": "schedules/{id}/run",
+    "set": {}
+  }
+]
