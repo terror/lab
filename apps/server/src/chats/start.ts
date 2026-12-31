@@ -10,16 +10,24 @@ import type { ComputerPlace } from '@lab/protocol/details';
 import { and, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { db } from '../core/db';
+import { type Transaction, db, lockOwner } from '../core/db';
 import { harness } from '../core/harness';
 import { liveChatsOf } from '../core/records';
 import { registry } from '../core/registry';
 import { report } from '../core/report';
 import { inOrder } from '../core/turns';
+import { pruneUploads } from '../files/storage';
 import { moveChat } from '../projects/service';
-import { type Relation, isBranch } from '../transcript/lineage';
+import {
+  type Descendant,
+  type Relation,
+  isBranch,
+  lineage,
+  unshown,
+} from '../transcript/lineage';
 import { submissionOf } from '../transcript/runs';
 import { submitMessage } from './messages';
+import { lockChats, removeChat } from './removal';
 import { addPeople, sharedAgent } from './sharing';
 
 const table = schema.conversation;
@@ -58,6 +66,25 @@ export function startOnce(
   });
 }
 
+async function checkShown(
+  tx: Transaction,
+  { parentEntryId, parentId }: Exclude<Descendant, { kind: 'restart' }>
+) {
+  const deletion = schema.conversationDeletion;
+
+  const lost = await tx.$count(
+    deletion,
+    and(
+      eq(deletion.id, parentId),
+      unshown({ conversationId: deletion.id, entryId: parentEntryId })
+    )
+  );
+
+  if (lost > 0) {
+    throw new HTTPException(404, { message: 'Conversation not found' });
+  }
+}
+
 export async function startChat(
   ownerId: string,
   conversation: Conversation,
@@ -94,6 +121,11 @@ export async function startChat(
 
   try {
     await db.transaction(async (tx) => {
+      if (relation.kind !== 'root' && relation.kind !== 'restart') {
+        await lockOwner(tx, ownerId);
+        await checkShown(tx, relation);
+      }
+
       await tx.insert(schema.conversation).values({
         agent,
         aside,
@@ -128,16 +160,23 @@ export async function startChat(
 
     await start();
   } catch (error) {
-    await db.transaction(async (tx) => {
-      await tx
-        .delete(schema.conversation)
-        .where(eq(schema.conversation.id, conversation.id));
+    const segments = await lineage(conversation.id);
+
+    const released = await db.transaction(async (tx) => {
+      await lockOwner(tx, ownerId);
+      await lockChats(tx, segments);
 
       await tx
         .insert(schema.conversationDeletion)
         .values({ id: conversation.id, workspaceId })
         .onConflictDoNothing();
+
+      return removeChat(tx, conversation.id);
     });
+
+    if (released.length > 0) {
+      await pruneUploads(ownerId, released).catch(report);
+    }
 
     throw error;
   }

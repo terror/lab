@@ -9,7 +9,7 @@ import { schema } from '@lab/db';
 import { AppEntry, type Artifact, ArtifactsDoc } from '@lab/harness';
 import { LIBRARY_IMAGE } from '@lab/protocol/images';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
-import { and, eq, inArray } from 'drizzle-orm';
+import { type SQL, and, eq, inArray } from 'drizzle-orm';
 
 import { copySources } from '../app-data/sources';
 import { readChat } from '../chats/actions';
@@ -52,14 +52,11 @@ function imagesIn(content: string) {
   return Array.from(content.matchAll(LIBRARY_IMAGE), ([, id]) => Number(id));
 }
 
-async function openImages(
-  ownerId: string,
-  chatId: ConversationId,
-  ids: number[]
-) {
+function findImages(ids: number[], where: SQL | undefined) {
   return db
     .select({
       content: table.content,
+      createdAt: table.createdAt,
       id: table.id,
       kind: table.kind,
       mimeType: table.mimeType,
@@ -67,15 +64,53 @@ async function openImages(
       size: table.size,
     })
     .from(table)
-    .where(
-      and(
-        inArray(table.id, ids),
-        eq(table.kind, 'image'),
-        (await isShared(chatId))
-          ? within(await lineage(chatId), table)
-          : eq(table.ownerId, ownerId)
+    .where(and(inArray(table.id, ids), eq(table.kind, 'image'), where));
+}
+
+async function openImages(
+  ownerId: string,
+  chatId: ConversationId,
+  ids: number[]
+) {
+  return findImages(
+    ids,
+    (await isShared(chatId))
+      ? within(await lineage(chatId), table)
+      : eq(table.ownerId, ownerId)
+  );
+}
+
+async function copiesOf(images: Awaited<ReturnType<typeof findImages>>) {
+  return new Map(
+    await Promise.all(
+      images.map(
+        async ({ id, ...image }) =>
+          [id, { ...image, id: await reserveLibraryId() }] as const
       )
-    );
+    )
+  );
+}
+
+export async function copyChatImages(
+  chatId: ConversationId,
+  contents: readonly string[]
+) {
+  const copies = await copiesOf(
+    await findImages(
+      contents.flatMap(imagesIn),
+      within(await lineage(chatId), table)
+    )
+  );
+
+  return {
+    images: Array.from(copies.values()),
+    withCopies: (content: string) =>
+      content.replaceAll(LIBRARY_IMAGE, (image, id: string) => {
+        const copy = copies.get(Number(id));
+
+        return copy ? `lab-image:${copy.id}` : image;
+      }),
+  };
 }
 
 export async function appImage(
@@ -100,39 +135,38 @@ async function copyImages(
 ) {
   const images = await openImages(ownerId, chatId, imagesIn(content));
 
-  const copies = new Map(
-    await Promise.all(
-      images.map(
-        async ({ id, ...image }) =>
-          [id, { ...image, id: await reserveLibraryId() }] as const
-      )
-    )
-  );
+  const copies = await copiesOf(images);
 
   return {
     content: content.replaceAll(
       LIBRARY_IMAGE,
       (_, id: string) => `lab-image:${copies.get(Number(id))?.id ?? 0}`
     ),
-    images: Array.from(copies.values()),
+    images: Array.from(copies.values(), (image) => ({
+      ...image,
+      createdAt: new Date(),
+    })),
   };
 }
 
 function saveImages(
   ownerId: string,
   { conversationId, id: entryId }: EntryRecord,
-  images: Awaited<ReturnType<typeof copyImages>>['images']
+  images: Awaited<ReturnType<typeof copyImages>>['images'],
+  limited: boolean
 ) {
   if (images.length === 0) {
     return undefined;
   }
 
   return db.transaction(async (tx) => {
-    await reserveStorage(
-      tx,
-      ownerId,
-      images.reduce((total, { size }) => total + size, 0)
-    );
+    if (limited) {
+      await reserveStorage(
+        tx,
+        ownerId,
+        images.reduce((total, { size }) => total + size, 0)
+      );
+    }
 
     await tx
       .insert(table)
@@ -141,7 +175,6 @@ function saveImages(
         images.map((image, position) => ({
           ...image,
           conversationId,
-          createdAt: new Date(),
           entryId,
           ownerId,
           position,
@@ -163,6 +196,7 @@ export async function startAppChat(
     chosen,
     earlier = [],
     images = [],
+    limited = true,
     outside,
     reply,
     request,
@@ -174,6 +208,7 @@ export async function startAppChat(
     chosen?: Awaited<ReturnType<typeof chosenChange>>;
     earlier?: readonly Version[];
     images?: Parameters<typeof saveImages>[2];
+    limited?: boolean;
     outside: boolean;
     reply: string;
     request: string;
@@ -206,17 +241,21 @@ export async function startAppChat(
     conversation,
     { agent, aside, title, workspaceId },
     async () => {
-      const entry = await conversation.commit(async (tx) => {
+      const first = await conversation.commit(async (tx) => {
         const shown = { ...(kit === undefined ? {} : { kit }), version };
 
         (await tx.doc(ArtifactsDoc, conversation.id)).artifacts = {
           [id]: { content, kind: 'html', title, ...shown },
         };
 
+        const versions: EntryRecord[] = [];
+
         for (const { kind: _, ...change } of earlier) {
-          await tx.appendEntry(AppEntry, conversation.id, {
-            data: { ...change, id },
-          });
+          versions.push(
+            await tx.appendEntry(AppEntry, conversation.id, {
+              data: { ...change, id },
+            })
+          );
         }
 
         const asked = await tx.appendEntry(conversation.id, {
@@ -272,10 +311,10 @@ export async function startAppChat(
           ],
         });
 
-        return asked;
+        return versions[0] ?? asked;
       }, BACKGROUND_CONTEXT);
 
-      await saveImages(userId, entry, images);
+      await saveImages(userId, first, images, limited);
     }
   );
 }

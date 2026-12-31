@@ -1,14 +1,27 @@
+import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { afterEach, expect, test } from 'bun:test';
 import { eq, inArray, sql } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
-import { branch, call, chat, create, entries, settle } from '../../test/client';
+import {
+  branch,
+  call,
+  chat,
+  create,
+  entries,
+  settle,
+  upload,
+} from '../../test/client';
 import { memoryProvider } from '../../test/computer';
+import { script, toolCall } from '../../test/models';
 import { blocked, person } from '../../test/people';
+import { projectAll } from '../chats/projections';
 import { type Transaction, db, lockOwner } from '../core/db';
 import { toConversationId, toEntryId } from '../core/ids';
 import { FIRST_WORKSPACE } from '../core/workspaces';
+import { historyPipeline } from '../history/pipeline';
+import { libraryPipeline } from '../library/items';
 import { useSandboxProvider } from '../sandbox/active-provider';
 
 afterEach(() => {
@@ -383,6 +396,135 @@ test('a chat can be deleted forever while its messages are saved', async () => {
   });
 
   expect((await purged).status).toBe(200);
+});
+
+test('a chat deleted forever keeps only what its branches show', async () => {
+  const [{ headers, id: ownerId }, member] = [await person(), await person()];
+
+  const attach = async (name: string) => {
+    const { body } = await upload(headers);
+
+    return {
+      attachments: [{ name, text: name, type: 'file', uploadId: body.id }],
+      content: name,
+    };
+  };
+
+  const say = async (to: number, name: string) => {
+    await call(
+      headers,
+      'POST',
+      `/conversations/${to}/messages`,
+      await attach(name)
+    );
+
+    await settle(toConversationId(to));
+
+    return (await entries(headers, to)).at(-1)!.id;
+  };
+
+  const id = await chat(headers, await attach('foo'));
+
+  const entryId = await say(id, 'bar');
+
+  const retried = await branch(headers, id, { entryId, kind: 'retry' });
+  const fork = await branch(headers, id, { entryId, kind: 'fork' });
+
+  script(
+    toolCall('artifact_create', { content: 'foo', id: 'bar', title: 'Bar' }),
+    fauxAssistantMessage('foo')
+  );
+
+  await say(id, 'baz');
+  await say(fork, 'qux');
+
+  await call(headers, 'DELETE', `/conversations/${id}/artifacts/bar`);
+
+  const nested = await branch(headers, fork, { kind: 'fork' });
+
+  await call(headers, 'PUT', `/conversations/${id}/people`, {
+    people: [member.id],
+  });
+
+  const purge = async (purged: number) => {
+    await call(headers, 'DELETE', `/conversations/${purged}`);
+    await call(headers, 'DELETE', `/trash/conversation/${purged}`);
+  };
+
+  const left = async () => {
+    const { app, conversation, conversationMember, libraryItem, messageText } =
+      schema;
+
+    return {
+      apps: (
+        await db
+          .select({ title: app.title })
+          .from(app)
+          .where(eq(app.conversationId, id))
+      ).map(({ title }) => title),
+      files: (
+        await db
+          .select({ name: libraryItem.name })
+          .from(libraryItem)
+          .where(eq(libraryItem.conversationId, id))
+          .orderBy(libraryItem.entryId)
+      ).map(({ name }) => name),
+      messages: (
+        await db
+          .select({ text: messageText.text })
+          .from(messageText)
+          .where(eq(messageText.conversationId, id))
+          .orderBy(messageText.entryId)
+      ).map(({ text }) => text),
+      people: await db.$count(
+        conversationMember,
+        eq(conversationMember.conversationId, id)
+      ),
+      titles: (
+        await db
+          .select({ title: conversation.title })
+          .from(conversation)
+          .where(eq(conversation.id, id))
+      ).map(({ title }) => title),
+      uploads: await db.$count(
+        schema.upload,
+        eq(schema.upload.ownerId, ownerId)
+      ),
+    };
+  };
+
+  const shown = {
+    apps: [''],
+    files: ['foo', 'bar'],
+    messages: ['foo', 'foo', 'bar'],
+    people: 0,
+    titles: [null],
+    uploads: 2,
+  };
+
+  await purge(id);
+
+  const purged = await left();
+
+  await historyPipeline.catchUp(id);
+  await libraryPipeline.catchUp(id);
+  await projectAll();
+
+  const caughtUp = await left();
+
+  await purge(fork);
+  await purge(nested);
+
+  const trimmed = await left();
+
+  await purge(retried);
+
+  expect([purged, caughtUp, trimmed, await left()]).toEqual([
+    { ...shown, messages: [...shown.messages, 'foo'], uploads: 3 },
+    { ...shown, messages: [...shown.messages, 'foo'], uploads: 3 },
+    shown,
+    { apps: [], files: [], messages: [], people: 0, titles: [], uploads: 0 },
+  ]);
 });
 
 test('a project that can’t be deleted forever leaves its open chats alone', async () => {

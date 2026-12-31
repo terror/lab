@@ -4,6 +4,7 @@ import { withoutCards } from '@lab/protocol/cards';
 
 import { db } from '../core/db';
 import { storable } from '../core/text';
+import { dropUnshown } from '../transcript/lineage';
 import { isMessage, messageData } from '../transcript/message-entry';
 import { entryPipeline } from '../transcript/pipeline';
 
@@ -57,7 +58,16 @@ export const historyPipeline = entryPipeline({
           ]
         : [];
     }),
-  store: (rows) => db.insert(table).values(rows).onConflictDoNothing(),
+  store: (rows) =>
+    db.transaction(async (tx) => {
+      const saved = await tx
+        .insert(table)
+        .values(rows)
+        .onConflictDoNothing()
+        .returning({ entryId: table.entryId });
+
+      await dropUnshown(tx, table, saved);
+    }),
 });
 
 export const flushHistory = historyPipeline.flush;

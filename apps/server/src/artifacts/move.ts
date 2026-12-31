@@ -2,8 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { type Artifact, ArtifactsDoc, artifactVersions } from '@lab/harness';
-import { LIBRARY_IMAGE } from '@lab/protocol/images';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { readChat } from '../chats/actions';
 import { currentAgent } from '../chats/model';
@@ -12,13 +11,11 @@ import { harness } from '../core/harness';
 import { requireChat } from '../core/records';
 import { readOutside } from '../transcript/outside';
 import { appPipeline, appTables, usedApps } from './apps';
-import { startAppChat, withChatImages } from './copy';
+import { copyChatImages, startAppChat, withChatImages } from './copy';
 
 const chats = schema.conversation;
 
 const followers = schema.conversationMember;
-
-const images = schema.libraryItem;
 
 async function moveRows(
   tx: Transaction,
@@ -63,22 +60,37 @@ async function keepApp(
       ? { ...version, content: await withChatImages(version.content, id) }
       : version;
 
+  const [kept, ...earlier] = await Promise.all([
+    safe(artifact),
+    ...versions.map(safe),
+  ]);
+
+  const { images, withCopies } = await copyChatImages(
+    id,
+    [kept, ...earlier].map(({ content }) => content)
+  );
+
   return {
-    artifact: await safe(artifact),
+    artifact: { ...kept, content: withCopies(kept.content) },
     artifactId,
-    versions: await Promise.all(versions.map(safe)),
+    images,
+    versions: earlier.map((version) => ({
+      ...version,
+      content: withCopies(version.content),
+    })),
   };
 }
 
 async function moveApp(
   ownerId: string,
   conversation: Conversation,
-  { artifact, artifactId, versions }: Awaited<ReturnType<typeof keepApp>>,
   {
-    agent,
-    branched,
-    shared,
-  }: { agent?: string; branched: boolean; shared: boolean }
+    artifact,
+    artifactId,
+    images,
+    versions,
+  }: Awaited<ReturnType<typeof keepApp>>,
+  { agent, shared }: { agent?: string; shared: boolean }
 ) {
   const { id } = conversation;
 
@@ -88,15 +100,13 @@ async function moveApp(
     at: versions.at(-1)?.at ?? Date.now(),
     chosen: await currentAgent(conversation),
     earlier: versions.slice(0, -1),
+    images,
+    limited: false,
     outside: shared || (await readOutside(id, BACKGROUND_CONTEXT)),
     reply: 'Here it is. What would you like to change?',
     request: `Keep the app “${artifact.title}” from a chat I deleted.`,
     workspaceId: (await requireChat(id)).workspaceId,
   });
-
-  const shown = [artifact, ...versions].flatMap(({ content }) =>
-    Array.from(content.matchAll(LIBRARY_IMAGE), ([, image]) => Number(image))
-  );
 
   await db.transaction(async (tx) => {
     await lockChat(tx, id);
@@ -122,29 +132,12 @@ async function moveApp(
     }
 
     await moveRows(tx, artifactId, id, to);
-
-    if (!branched) {
-      await tx
-        .update(images)
-        .set({ conversationId: to })
-        .where(
-          and(
-            eq(images.conversationId, id),
-            eq(images.kind, 'image'),
-            inArray(images.id, shown)
-          )
-        );
-    }
   });
 
   await readChat(ownerId, to);
 }
 
-export async function moveApps(
-  ownerId: string,
-  conversation: Conversation,
-  { branched }: { branched: boolean }
-) {
+export async function moveApps(ownerId: string, conversation: Conversation) {
   const { id } = conversation;
 
   const doc = await harness().snapshot(ArtifactsDoc, id, BACKGROUND_CONTEXT);
@@ -158,21 +151,16 @@ export async function moveApps(
 
   await appPipeline.flush();
 
-  const kept = await Promise.all(
-    Array.from(await usedApps(db, id)).flatMap((artifactId) => {
-      const artifact = doc?.artifacts[artifactId];
+  for (const artifactId of await usedApps(db, id)) {
+    const artifact = doc?.artifacts[artifactId];
 
-      return artifact
-        ? [keepApp(conversation, artifactId, artifact, shared)]
-        : [];
-    })
-  );
+    if (artifact) {
+      const app = await keepApp(conversation, artifactId, artifact, shared);
 
-  for (const app of kept) {
-    await moveApp(ownerId, conversation, app, {
-      agent: chat?.agent ?? undefined,
-      branched,
-      shared,
-    });
+      await moveApp(ownerId, conversation, app, {
+        agent: chat?.agent ?? undefined,
+        shared,
+      });
+    }
   }
 }

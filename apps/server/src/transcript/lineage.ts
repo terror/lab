@@ -5,15 +5,18 @@ import {
   and,
   eq,
   exists,
+  gte,
+  inArray,
   isNotNull,
   lte,
+  notExists,
   or,
   sql,
 } from 'drizzle-orm';
-import type { AnyPgColumn } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, alias } from 'drizzle-orm/pg-core';
 
-import { db } from '../core/db';
-import { follows, notTrashed, openChats } from '../core/records';
+import { type Transaction, db } from '../core/db';
+import { follows, notTrashed, openChats, purged } from '../core/records';
 
 const table = schema.conversation;
 
@@ -102,6 +105,58 @@ export function within(
       )
     )
   );
+}
+
+const branch = alias(table, 'branch');
+
+export function unshown({
+  conversationId,
+  entryId,
+}: {
+  conversationId: AnyPgColumn;
+  entryId: AnyPgColumn | EntryId;
+}) {
+  return and(
+    purged(conversationId),
+    notExists(
+      db
+        .select({ id: branch.id })
+        .from(branch)
+        .where(
+          and(
+            eq(branch.parentId, conversationId),
+            gte(branch.parentEntryId, entryId)
+          )
+        )
+    )
+  );
+}
+
+export async function dropUnshown(
+  tx: Transaction,
+  saved: typeof schema.libraryItem | typeof schema.messageText,
+  rows: readonly { entryId: EntryId }[]
+) {
+  if (rows.length === 0) {
+    return;
+  }
+
+  await tx.delete(saved).where(
+    and(
+      inArray(
+        saved.entryId,
+        rows.map(({ entryId }) => entryId)
+      ),
+      unshown(saved)
+    )
+  );
+}
+
+export async function clearNames(tx: Transaction, where: SQL) {
+  await tx
+    .update(schema.app)
+    .set({ title: '' })
+    .where(and(where, unshown(schema.app)));
 }
 
 export function ancestors(

@@ -1,8 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
 import { readUserDocs } from '@lab/harness';
-import { and, asc, eq, exists, gte, isNull, not, or, sql } from 'drizzle-orm';
-import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { and, asc, eq, isNull, not, sql } from 'drizzle-orm';
 
 import { listConnectors } from '../connectors/service';
 import { db } from '../core/db';
@@ -11,6 +10,7 @@ import { purged } from '../core/records';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { flushAll } from '../pipelines';
 import { listTasks } from '../schedules/service';
+import { unshown } from '../transcript/lineage';
 
 type Owned = {
   [Name in keyof typeof schema]: (typeof schema)[Name] extends
@@ -34,29 +34,8 @@ type Unexported =
 
 const deletion = schema.conversationDeletion;
 
-const branch = alias(schema.conversation, 'branch');
-
-function kept({
-  conversationId,
-  entryId,
-}: {
-  conversationId: AnyPgColumn;
-  entryId: AnyPgColumn;
-}) {
-  return or(
-    not(purged(conversationId)),
-    exists(
-      db
-        .select({ id: branch.id })
-        .from(branch)
-        .where(
-          and(
-            eq(branch.parentId, conversationId),
-            gte(branch.parentEntryId, entryId)
-          )
-        )
-    )
-  );
+function kept(columns: Parameters<typeof unshown>[0]) {
+  return sql`not (${unshown(columns)})`;
 }
 
 async function ownedRows(ownerId: string) {
