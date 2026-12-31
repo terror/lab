@@ -183,6 +183,11 @@ export const moments = {
     tier: 'run',
     use: 'An image develops from a grey blur into color as it loads.',
   },
+  'landing.film': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'A film on the landing page plays the first time you scroll to it, and the next one follows.',
+  },
   'memory.saved': {
     reduced: 'still',
     tier: 'run',
