@@ -33,3 +33,27 @@ test('a meter reads a share it can measure and any words it is given', async () 
     ['100', 'qux'],
   ]);
 });
+
+test('a flask over its limit pours in before its drop hangs from the neck', async () => {
+  const { screen } = await renderWithQuery(
+    <Meter label='foo' pour tone='over' value={1} variant='flask' />
+  );
+
+  const shown = () => ({
+    drop: screen.container.querySelector('[data-part=drop]') !== null,
+    level: screen.container.querySelector('g g')?.getAttribute('style'),
+  });
+
+  const levels = [shown()];
+
+  await expect.poll(() => shown().level).toBe('transform: translateY(3px);');
+
+  levels.push(shown());
+
+  await expect.poll(() => shown().drop).toBe(true);
+
+  expect(levels).toEqual([
+    { drop: false, level: 'transform: translateY(29px);' },
+    { drop: false, level: 'transform: translateY(3px);' },
+  ]);
+});
