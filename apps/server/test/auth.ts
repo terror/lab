@@ -4,6 +4,8 @@ import { betterAuth } from 'better-auth';
 import { testUtils } from 'better-auth/plugins';
 import { eq } from 'drizzle-orm';
 
+import { access } from '../src/account/access';
+import { enrol } from '../src/account/memberships';
 import { db } from '../src/core/db';
 import { env } from '../src/env';
 
@@ -15,29 +17,40 @@ const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
 });
 
+async function headersOf(user: {
+  email: string;
+  emailVerified: boolean;
+  id: string;
+}) {
+  if ((await access(user)) === 'active') {
+    await enrol(user);
+  }
+
+  const { test } = await auth.$context;
+
+  return test.getAuthHeaders({ userId: user.id });
+}
+
 export async function signIn(
   user: { email?: string; emailVerified: boolean } = { emailVerified: true }
 ) {
   const { test } = await auth.$context;
 
-  const saved = await test.saveUser(test.createUser(user));
-
-  return test.getAuthHeaders({ userId: saved.id });
+  return headersOf(await test.saveUser(test.createUser(user)));
 }
 
 export async function signInAdmin() {
   const { test } = await auth.$context;
 
   const [existing] = await db
-    .select({ id: schema.user.id })
+    .select()
     .from(schema.user)
     .where(eq(schema.user.email, env.LAB_ADMIN_EMAIL));
 
-  const user =
+  return headersOf(
     existing ??
-    (await test.saveUser(
-      test.createUser({ email: env.LAB_ADMIN_EMAIL, emailVerified: true })
-    ));
-
-  return test.getAuthHeaders({ userId: user.id });
+      (await test.saveUser(
+        test.createUser({ email: env.LAB_ADMIN_EMAIL, emailVerified: true })
+      ))
+  );
 }

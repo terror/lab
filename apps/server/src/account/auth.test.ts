@@ -8,7 +8,8 @@ import { call, create, raw } from '../../test/client';
 import app from '../app';
 import { db } from '../core/db';
 import { env } from '../env';
-import { allowed, auth, sealOAuthTokens } from './auth';
+import { access } from './access';
+import { auth, sealOAuthTokens } from './auth';
 
 test('accounts without a verified email are not allowed', async () => {
   expect(
@@ -23,9 +24,9 @@ test('accounts without a verified email are not allowed', async () => {
 
 test('the admin email still needs to be verified', async () => {
   expect([
-    await allowed({ email: env.LAB_ADMIN_EMAIL, emailVerified: true }),
-    await allowed({ email: env.LAB_ADMIN_EMAIL, emailVerified: false }),
-  ]).toEqual([true, false]);
+    await access({ email: env.LAB_ADMIN_EMAIL, emailVerified: true }),
+    await access({ email: env.LAB_ADMIN_EMAIL, emailVerified: false }),
+  ]).toEqual(['active', 'uninvited']);
 });
 
 test('account changes that Lab never makes are turned off', async () => {

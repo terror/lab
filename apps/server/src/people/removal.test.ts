@@ -32,6 +32,18 @@ async function exists(id: string) {
   return (await db.$count(schema.user, eq(schema.user.id, id))) > 0;
 }
 
+async function signedUpAgain(email: string) {
+  const person = { email, emailVerified: true };
+
+  const headers = await signIn(person);
+
+  return async () =>
+    [
+      await access(person),
+      (await call(headers, 'GET', '/conversations')).status,
+    ] as const;
+}
+
 function names(entries: { email: string }[]) {
   return entries.map(({ email }) => email);
 }
@@ -152,16 +164,16 @@ test('only someone removed can be deleted right away', async () => {
 test('someone allowed by the server stays out once removed, until invited again', async () => {
   const admin = await signInAdmin();
 
-  const email = 'baz@removed.com';
+  const email = 'plugh@removed.com';
 
   const { id } = await join(email);
 
   env.LAB_ALLOWED_EMAILS = ['*'];
 
-  const standing = () => access({ email, emailVerified: true });
-
   await call(admin, 'PATCH', `/people/${id}`, { removed: true });
   await call(admin, 'DELETE', `/people/${id}`);
+
+  const standing = await signedUpAgain(email);
 
   const out = await standing();
 
@@ -173,7 +185,11 @@ test('someone allowed by the server stays out once removed, until invited again'
     again: [again.status, await standing()],
     invites: body.invites,
     out,
-  }).toEqual({ again: [201, 'active'], invites: [], out: 'removed' });
+  }).toEqual({
+    again: [201, ['active', 200]],
+    invites: [],
+    out: ['removed', 403],
+  });
 });
 
 test('people can leave, but the admin can’t leave, be removed or be deleted', async () => {
@@ -187,11 +203,10 @@ test('people can leave, but the admin can’t leave, be removed or be deleted', 
 
   const [{ id }] = body.people;
 
-  await db.insert(schema.workspaceMember).values({
-    email: env.LAB_ADMIN_EMAIL,
-    removedAt: new Date(0),
-    workspaceId: FIRST_WORKSPACE,
-  });
+  await db
+    .update(schema.workspaceMember)
+    .set({ removedAt: new Date(0) })
+    .where(eq(schema.workspaceMember.email, env.LAB_ADMIN_EMAIL));
 
   await eraseDue();
 
@@ -235,27 +250,29 @@ test('someone who deletes their account is gone until invited again', async () =
 
     env.LAB_ALLOWED_EMAILS = allowed;
 
-    const standing = () => access({ email, emailVerified: true });
-
     const { status } = await call(headers, 'DELETE', '/profile');
 
-    const after = [status, await standing(), await people()];
+    const standing = await signedUpAgain(email);
+
+    const after = [status, ...(await standing()), await people()];
 
     await call(admin, 'POST', '/people/invites', { email });
 
     const invited = await standing();
 
-    await db.delete(schema.workspaceMember);
+    await db
+      .delete(schema.workspaceMember)
+      .where(eq(schema.workspaceMember.email, email));
 
-    return [...after, invited];
+    return [...after, ...invited];
   };
 
   expect([
     await erase('foo@erased.com', []),
     await erase('bar@erased.com', ['*@erased.com']),
   ]).toEqual([
-    [204, 'uninvited', before, 'active'],
-    [204, 'removed', before, 'active'],
+    [204, 'uninvited', 403, before, 'active', 200],
+    [204, 'removed', 403, before, 'active', 200],
   ]);
 });
 
@@ -299,7 +316,9 @@ test('changes made as an account is deleted don’t bring its person back', asyn
     await Bun.sleep(100);
 
     await db.delete(schema.user).where(eq(schema.user.id, id));
-    await db.delete(schema.workspaceMember);
+    await db
+      .delete(schema.workspaceMember)
+      .where(eq(schema.workspaceMember.email, email));
 
     return { late: pending };
   });

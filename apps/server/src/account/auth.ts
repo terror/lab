@@ -11,14 +11,14 @@ import { db } from '../core/db';
 import { report } from '../core/report';
 import { type Identity, isAdmin } from '../core/standing';
 import { env } from '../env';
-import { access, refusals } from './access';
+import { access, refusals, seat } from './access';
 import { agentSignIn } from './agent-sign-in';
 import { handoff } from './handoff';
 import { enrol } from './memberships';
 import { passwords } from './passwords';
 
-export async function allowed(user: Identity) {
-  return (await access(user)) === 'active';
+export async function allowed(user: Identity & { id: string }) {
+  return (await seat(user)).access === 'active';
 }
 
 const origin = new URL(env.LAB_ORIGIN).origin;
@@ -164,28 +164,46 @@ export async function sealOAuthTokens() {
   }
 }
 
-export const requireAdmin = defineMiddleware<{ Variables: { user: User } }>(
-  async (c, next) => {
-    if (!isAdmin(c.get('user'))) {
-      throw new HTTPException(403, { message: 'Only the admin can do this' });
-    }
+function onlyAdmin() {
+  return new HTTPException(403, { message: 'Only the admin can do this' });
+}
 
-    await next();
+export const requireServerAdmin = defineMiddleware<{
+  Variables: { user: User };
+}>(async (c, next) => {
+  if (!isAdmin(c.get('user'))) {
+    throw onlyAdmin();
   }
-);
 
-export async function requireAccess(user: Identity) {
-  const current = await access(user);
+  await next();
+});
+
+type Role = typeof schema.workspaceMember.$inferSelect.role;
+
+export const requireWorkspaceAdmin = defineMiddleware<{
+  Variables: { role?: Role };
+}>(async (c, next) => {
+  if (c.get('role') !== 'admin') {
+    throw onlyAdmin();
+  }
+
+  await next();
+});
+
+export async function requireAccess(user: Identity & { id: string }) {
+  const { access: current, role } = await seat(user);
 
   if (current !== 'active') {
     throw new HTTPException(403, {
       message: refusals[current].errorDescription,
     });
   }
+
+  return role;
 }
 
 export const requireUser = defineMiddleware<{
-  Variables: { sessionId: string; user: User };
+  Variables: { role?: Role; sessionId: string; user: User };
 }>(async (c, next) => {
   if (fromElsewhere(c.req.raw)) {
     throw new HTTPException(403, {
@@ -199,8 +217,7 @@ export const requireUser = defineMiddleware<{
     throw new HTTPException(401, { message: 'Sign in to use Lab' });
   }
 
-  await requireAccess(session.user);
-
+  c.set('role', await requireAccess(session.user));
   c.set('sessionId', session.session.id);
   c.set('user', session.user);
 

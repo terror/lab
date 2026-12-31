@@ -1,9 +1,9 @@
 import { schema } from '@lab/db';
 import { beforeEach, expect, setSystemTime, spyOn, test } from 'bun:test';
-import { DrizzleQueryError, eq } from 'drizzle-orm';
+import { DrizzleQueryError, eq, ilike } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call } from '../../test/client';
+import { call, create } from '../../test/client';
 import app from '../app';
 import { db } from '../core/db';
 import { take } from '../core/rate';
@@ -167,6 +167,80 @@ test('a new link replaces the last one, and using it ends other sessions', async
     old: old.body,
     sessions: [await status(headers), await status(set.headers)],
   }).toEqual({ late: expired, old: expired, sessions: [401, 200] });
+});
+
+async function spell(email: string, stored: string) {
+  const headers = await signIn({ email, emailVerified: true });
+
+  await db
+    .update(schema.user)
+    .set({ email: stored })
+    .where(eq(schema.user.email, email));
+
+  return headers;
+}
+
+function accounts(email: string) {
+  return db
+    .select({ email: schema.user.email, id: schema.user.id })
+    .from(schema.user)
+    .where(ilike(schema.user.email, email))
+    .orderBy(schema.user.email);
+}
+
+test('a link opens the account stored with capitals instead of adding one', async () => {
+  const email = 'capital@foo.com';
+
+  const chat = await create(await spell(email, 'Capital@foo.com'));
+
+  const [before] = await accounts(email);
+
+  const token = tokenOf(await passwordLink(email));
+
+  await post('/password/set', { name: 'foo', password, token });
+
+  const { headers } = await post('/sign-in/email', { email, password });
+
+  expect({
+    accounts: await accounts(email),
+    chat: (await call(headers, 'GET', `/conversations/${chat}`)).status,
+  }).toEqual({ accounts: [{ email, id: before?.id ?? '' }], chat: 200 });
+});
+
+test('a link opens neither of two accounts that differ only in capitals', async () => {
+  const email = 'twin@foo.com';
+
+  await spell(email, 'Twin@foo.com');
+  await spell(email, 'TWIN@foo.com');
+
+  const before = await accounts(email);
+
+  const token = tokenOf(await passwordLink(email));
+
+  const refused = {
+    message:
+      'More than one account uses this address with different capitals, so Lab can’t tell which is yours. Ask the admin for help.',
+  };
+
+  const set = await post('/password/set', { name: 'foo', password, token });
+  const read = await post('/password/link', { token });
+
+  const after = await accounts(email);
+
+  await signIn({ email, emailVerified: true });
+
+  const exact = await post('/password/set', {
+    name: 'foo',
+    password,
+    token: tokenOf(await passwordLink(email)),
+  });
+
+  expect({
+    after,
+    exact: exact.status,
+    read: read.body,
+    set: set.body,
+  }).toEqual({ after: before, exact: 200, read: refused, set: refused });
 });
 
 test('someone suspended can’t sign in, and guesses are limited', async () => {

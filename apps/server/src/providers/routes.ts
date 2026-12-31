@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireAdmin, requireUser } from '../account/auth';
+import { requireServerAdmin, requireUser } from '../account/auth';
 import { credentials } from '../core/credentials';
 import { type Field, addressField, keyField } from '../core/fields';
 import { NO_KEY } from '../core/own-servers';
@@ -110,7 +110,7 @@ function provider(id: string) {
 
 const providers = new Hono()
   .use(requireUser)
-  .use(requireAdmin)
+  .use(requireServerAdmin)
   .get('/', async (c) => {
     const stored = new Set(
       (await credentials(LEGACY_PATH_WORKSPACE).list()).map(

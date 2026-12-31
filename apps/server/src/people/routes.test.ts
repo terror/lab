@@ -1,11 +1,12 @@
 import { schema } from '@lab/db';
-import { beforeEach, expect, test } from 'bun:test';
+import { beforeEach, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
-import { allowed } from '../account/auth';
+import { access } from '../account/access';
 import { db } from '../core/db';
+import * as standings from '../core/standing';
 import { env } from '../env';
 
 beforeEach(() => {
@@ -17,7 +18,7 @@ test('an invited address can join, and canceling the invite closes the door', as
 
   const person = { email: 'foo@bar.com', emailVerified: true };
 
-  const before = await allowed(person);
+  const before = await access(person);
 
   const invited = await call(admin, 'POST', '/people/invites', {
     email: ' FOO@bar.com ',
@@ -26,8 +27,8 @@ test('an invited address can join, and canceling the invite closes the door', as
   const [pending] = invited.body.invites;
 
   const during = [
-    await allowed(person),
-    await allowed({ ...person, emailVerified: false }),
+    await access(person),
+    await access({ ...person, emailVerified: false }),
   ];
 
   const again = await call(admin, 'POST', '/people/invites', {
@@ -37,18 +38,18 @@ test('an invited address can join, and canceling the invite closes the door', as
   const canceled = await call(admin, 'DELETE', `/people/invites/${pending.id}`);
 
   expect({
-    after: await allowed(person),
+    after: await access(person),
     again,
     before,
     canceled: canceled.body.invites,
     during,
     invited: [invited.status, pending.email],
   }).toEqual({
-    after: false,
+    after: 'uninvited',
     again: { body: { error: 'They’re already invited' }, status: 409 },
-    before: false,
+    before: 'uninvited',
     canceled: [],
-    during: [true, false],
+    during: ['active', 'uninvited'],
     invited: [201, 'foo@bar.com'],
   });
 });
@@ -98,5 +99,112 @@ test('someone who joined is listed as a person, not an invite', async () => {
       [env.LAB_ADMIN_EMAIL, true],
       ['baz@bar.com', false],
     ],
+  });
+});
+
+test('an invite lets in the account with that address, whatever its capitals', async () => {
+  const admin = await signInAdmin();
+
+  const matches = async (
+    email: string,
+    stored: string[],
+    expected: number[],
+    unverified?: string
+  ) => {
+    const people = new Array<Headers>();
+
+    for (const address of stored) {
+      const placeholder = `${crypto.randomUUID()}@bar.com`;
+
+      const emailVerified = address !== unverified;
+
+      people.push(await signIn({ email: placeholder, emailVerified }));
+
+      await db
+        .update(schema.user)
+        .set({ email: address })
+        .where(eq(schema.user.email, placeholder));
+    }
+
+    const statuses = () =>
+      Promise.all(
+        people.map(
+          async (headers) =>
+            (await call(headers, 'GET', '/conversations')).status
+        )
+      );
+
+    const before = await statuses();
+
+    await call(admin, 'POST', '/people/invites', { email });
+
+    expect([before, await statuses()]).toEqual([
+      stored.map(() => 403),
+      expected,
+    ]);
+  };
+
+  await matches('qux@bar.com', ['qux@bar.com'], [200]);
+  await matches('hank@bar.com', ['Hank@bar.com'], [200]);
+  await matches('kate@bar.com', ['\u212Aate@bar.com'], [403]);
+  await matches('info@bar.com', ['İnfo@bar.com'], [403]);
+  await matches('sam@bar.com', ['Sam@bar.com', 'sam@bar.com'], [403, 200]);
+
+  await matches(
+    'pat@bar.com',
+    ['Pat@bar.com', 'pat@bar.com'],
+    [200, 403],
+    'pat@bar.com'
+  );
+});
+
+test('the server’s settings decide who its admin is, whatever is stored', async () => {
+  env.LAB_ALLOWED_EMAILS = ['*'];
+
+  const former = await signIn({ email: 'quux@bar.com', emailVerified: true });
+
+  const admin = await signInAdmin();
+
+  await db
+    .update(schema.workspaceMember)
+    .set({ role: 'admin' })
+    .where(eq(schema.workspaceMember.email, 'quux@bar.com'));
+
+  await db
+    .update(schema.workspaceMember)
+    .set({ role: 'member' })
+    .where(eq(schema.workspaceMember.email, env.LAB_ADMIN_EMAIL));
+
+  expect([
+    (await call(former, 'GET', '/people')).status,
+    (await call(admin, 'GET', '/people')).status,
+  ]).toEqual([403, 200]);
+});
+
+test('an admin of the workspace is not an admin of the server', async () => {
+  env.LAB_ALLOWED_EMAILS = ['*'];
+
+  const headers = await signIn();
+
+  const statuses = async () => {
+    const replies = await Promise.all([
+      call(headers, 'GET', '/people'),
+      call(headers, 'GET', '/workspace/models'),
+      call(headers, 'GET', '/providers'),
+      call(headers, 'PATCH', '/people/foo', { suspended: true }),
+      call(headers, 'DELETE', '/people/foo'),
+      call(headers, 'POST', '/people/links', { email: 'foo@bar.com' }),
+    ]);
+
+    return replies.map(({ status }) => status);
+  };
+
+  const member = await statuses();
+
+  spyOn(standings, 'roleIn').mockReturnValue('admin');
+
+  expect({ admin: await statuses(), member }).toEqual({
+    admin: [200, 200, 403, 403, 403, 403],
+    member: [403, 403, 403, 403, 403, 403],
   });
 });
