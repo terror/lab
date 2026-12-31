@@ -47,7 +47,7 @@ connect() {
     *) echo "To run it as \`lab\`, add that folder to your PATH." ;;
   esac
 
-  if { : < /dev/tty; } 2> /dev/null; then
+  if (: < /dev/tty) 2> /dev/null; then
     exec "$folder/lab" sign-in "$1" < /dev/tty
   fi
 
@@ -106,7 +106,7 @@ main() {
   email=${LAB_ADMIN_EMAIL:-}
 
   if [ -z "$email" ]; then
-    { : < /dev/tty; } 2> /dev/null ||
+    (: < /dev/tty) 2> /dev/null ||
       fail 'Set LAB_ADMIN_EMAIL to your email and run this again.'
 
     printf 'Your email, which you will sign in with: '
