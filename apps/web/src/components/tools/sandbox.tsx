@@ -2,7 +2,9 @@ import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
 import { MediaPlayer, isMedia } from '@/components/files/media-player';
+import { TextCard } from '@/components/files/text-card';
 import { documentKindFor } from '@/lib/data/documents';
+import { MAX_TEXT_BYTES, textFormat } from '@/lib/data/text-files';
 import { uploadUrl } from '@/lib/data/uploads';
 import { formatBytes } from '@/lib/format';
 import type { ToolDetails } from '@lab/protocol/details';
@@ -66,6 +68,10 @@ function SavedFile({ details }: TypedView<'sandbox_save'>) {
         {chip}
       </div>
     );
+  }
+
+  if (textFormat(name) && size > 0 && size <= MAX_TEXT_BYTES) {
+    return <TextCard name={name} uploadId={uploadId} />;
   }
 
   return chip;

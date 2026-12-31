@@ -1,18 +1,11 @@
+import { FileDialog } from '@/components/files/file-dialog';
 import { NoPreview } from '@/components/files/no-preview';
 import { OfficePages } from '@/components/files/office-pages';
 import { PdfPages } from '@/components/files/pdf-pages';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import type { DocumentKind } from '@/lib/data/documents';
 import { uploadThumbnailUrl, uploadUrl } from '@/lib/data/uploads';
 import { cn } from '@/lib/utils';
-import { Download, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { useState } from 'react';
 
 export function DocumentThumbnail({
@@ -84,29 +77,22 @@ export function DocumentCard({
           {name}
         </span>
       </button>
-      <Dialog onOpenChange={setOpen} open={open}>
-        <DialogContent className='sm:max-w-3xl'>
-          <DialogHeader>
-            <DialogTitle className='truncate pr-8'>{name}</DialogTitle>
-          </DialogHeader>
-          {open && kind === 'pdf' && <PdfPages url={uploadUrl(uploadId)} />}
-          {open && kind !== 'pdf' && (
-            <OfficePages
-              fallback={<NoPreview />}
-              name={name}
-              uploadId={uploadId}
-            />
-          )}
-          <DialogFooter>
-            <Button asChild>
-              <a download={name} href={uploadUrl(uploadId)}>
-                <Download aria-hidden='true' />
-                Download
-              </a>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <FileDialog
+        name={name}
+        onOpenChange={setOpen}
+        open={open}
+        uploadId={uploadId}
+      >
+        {kind === 'pdf' ? (
+          <PdfPages url={uploadUrl(uploadId)} />
+        ) : (
+          <OfficePages
+            fallback={<NoPreview />}
+            name={name}
+            uploadId={uploadId}
+          />
+        )}
+      </FileDialog>
     </>
   );
 }

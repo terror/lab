@@ -39,10 +39,12 @@ async function openFile(answer: () => Response) {
   return screen.getByRole('dialog');
 }
 
-test('a saved file that is not a pdf opens as text', async () => {
+test('a saved file that is not a pdf opens as what it holds', async () => {
   const dialog = await openFile(() => new Response('foo,bar'));
 
-  await expect.element(dialog.getByText('foo,bar')).toBeVisible();
+  await expect
+    .element(dialog.getByRole('columnheader', { name: 'bar' }))
+    .toBeVisible();
 });
 
 test('a file saved without its text says it has no preview', async () => {

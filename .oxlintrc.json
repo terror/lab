@@ -286,6 +286,7 @@
         "apps/web/src/components/chats/conversation-item.tsx",
         "apps/web/src/components/files/document-card.tsx",
         "apps/web/src/components/files/library-tile.tsx",
+        "apps/web/src/components/files/text-card.tsx",
         "apps/web/src/components/composer/model-option.tsx",
         "apps/web/src/components/composer/model-sheet.tsx",
         "apps/web/src/components/projects/project-menu.tsx",
