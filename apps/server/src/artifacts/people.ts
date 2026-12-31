@@ -4,7 +4,14 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import { checkPeople, unchosen, workspacePeople } from '../chats/sharing';
 import { db, lockChat } from '../core/db';
-import { contains, follows, keepsApps, notTrashed } from '../core/records';
+import {
+  appKey,
+  contains,
+  follows,
+  keepsApps,
+  notTrashed,
+  ofApp,
+} from '../core/records';
 import { found } from '../http/found';
 import { closeStreams } from '../http/user-streams';
 import { readArtifact } from '../transcript/artifacts';
@@ -18,7 +25,7 @@ const chats = schema.conversation;
 const table = schema.appMember;
 
 function sharing(id: ConversationId, artifactId: string) {
-  return and(eq(table.conversationId, id), eq(table.artifactId, artifactId));
+  return ofApp(table, { artifactId, conversationId: id });
 }
 
 export async function appPeople(id: ConversationId, artifactId: string) {
@@ -202,10 +209,7 @@ export async function openApps(
   ]);
 
   const shared = new Map(
-    [...guest, ...followed].map((shown) => [
-      `${shown.conversationId}/${shown.artifactId}`,
-      shown,
-    ])
+    [...guest, ...followed].map((shown) => [appKey(shown), shown])
   );
 
   return [

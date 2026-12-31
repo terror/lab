@@ -2,12 +2,13 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { type Artifact, ArtifactsDoc, artifactVersions } from '@lab/harness';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { readChat } from '../chats/changes';
 import { currentAgent } from '../chats/model';
 import { type Transaction, db, lockChat } from '../core/db';
 import { harness } from '../core/harness';
+import { ofApp } from '../core/records';
 import { readOutside } from '../transcript/outside';
 import { appPipeline, appTables, usedApps } from './apps';
 import { copyChatImages, startAppChat, withChatImages } from './copy';
@@ -26,19 +27,12 @@ async function moveRows(
     await tx
       .update(table)
       .set({ conversationId: to })
-      .where(
-        and(eq(table.conversationId, from), eq(table.artifactId, artifactId))
-      );
+      .where(ofApp(table, { artifactId, conversationId: from }));
   }
 
   await tx
     .delete(schema.app)
-    .where(
-      and(
-        eq(schema.app.conversationId, from),
-        eq(schema.app.artifactId, artifactId)
-      )
-    );
+    .where(ofApp(schema.app, { artifactId, conversationId: from }));
 }
 
 async function keepApp(

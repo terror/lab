@@ -1,10 +1,9 @@
 import { Button } from '@/components/ui/button';
 import { reportTrial } from '@/lib/data/artifacts';
 import { plural } from '@/lib/format';
+import { APP_ERROR_LIMIT } from '@lab/protocol/lengths';
 import { TriangleAlert } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
-
-const ERROR_LIMIT = 5;
 
 export function useAppErrors(version: number | undefined) {
   const [errors, setErrors] = useState<readonly string[]>([]);
@@ -27,7 +26,7 @@ export function useAppErrors(version: number | undefined) {
     (message: string) => {
       const current = readErrors();
 
-      if (current.includes(message) || current.length >= ERROR_LIMIT) {
+      if (current.includes(message) || current.length >= APP_ERROR_LIMIT) {
         return;
       }
 

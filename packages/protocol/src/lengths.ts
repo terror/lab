@@ -1,5 +1,7 @@
 export const APP_ERROR_LENGTH = 500;
 
+export const APP_ERROR_LIMIT = 5;
+
 export const APP_MESSAGE_LENGTH = 2_000;
 
 export const APP_PART_LABEL_LENGTH = 60;

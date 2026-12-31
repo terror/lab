@@ -5,16 +5,14 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { db, lockOwner } from '../core/db';
+import { ofApp } from '../core/records';
 import { reserveStorage } from '../files/storage';
 import { announceSave } from './saves';
 
 const table = schema.artifactState;
 
 function saved(conversationId: ConversationId, artifactId: string) {
-  return and(
-    eq(table.conversationId, conversationId),
-    eq(table.artifactId, artifactId)
-  );
+  return ofApp(table, { artifactId, conversationId });
 }
 
 function entry(
