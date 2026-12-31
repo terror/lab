@@ -19,7 +19,7 @@ import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { registry } from '../core/registry';
 import { report } from '../core/report';
-import { every } from '../core/turns';
+import { every, inOrder } from '../core/turns';
 import { inScript } from '../transcript/attended';
 import { connectorFetch, connectorKey, renewalAuth } from './auth';
 import {
@@ -72,22 +72,8 @@ const CALL_TIMEOUT = 5 * 60_000;
 
 const entries = new Map<number, Entry>();
 
-const queues = new Map<number, Promise<void>>();
-
-async function locked(id: number, task: () => Promise<void>) {
-  const next = (queues.get(id) ?? Promise.resolve()).then(task);
-
-  const settled = next.catch(() => undefined);
-
-  queues.set(id, settled);
-
-  try {
-    await next;
-  } finally {
-    if (queues.get(id) === settled) {
-      queues.delete(id);
-    }
-  }
+function inTurn<T>(id: number, task: () => Promise<T>) {
+  return inOrder(`connector ${id}`, task);
 }
 
 function usable(connector: Connector) {
@@ -126,12 +112,12 @@ async function disconnect(id: number) {
   return entry?.ownerId;
 }
 
-async function connection(id: number) {
-  await queues.get(id);
+function connection(id: number) {
+  return inTurn(id, async () => {
+    const entry = entries.get(id);
 
-  const entry = entries.get(id);
-
-  return entry?.kind === 'connected' ? entry : undefined;
+    return entry?.kind === 'connected' ? entry : undefined;
+  });
 }
 
 async function callTool(
@@ -293,11 +279,11 @@ async function replace(id: number, ownerId: string) {
 }
 
 export function refreshConnector({ id, ownerId }: Pick<Row, 'id' | 'ownerId'>) {
-  return locked(id, () => replace(id, ownerId));
+  return inTurn(id, () => replace(id, ownerId));
 }
 
 export function relabelConnector({ id, ownerId }: Pick<Row, 'id' | 'ownerId'>) {
-  return locked(id, async () => {
+  return inTurn(id, async () => {
     const row = await stored(id);
 
     const entry = entries.get(id);
@@ -317,7 +303,7 @@ export function relabelConnector({ id, ownerId }: Pick<Row, 'id' | 'ownerId'>) {
 }
 
 function reconnect(id: number, ownerId: string, entry: Entry | undefined) {
-  return locked(id, async () => {
+  return inTurn(id, async () => {
     if (entries.get(id) === entry) {
       await replace(id, ownerId);
     }
@@ -339,7 +325,7 @@ export async function retryConnectors() {
 }
 
 export function removeConnector(id: number) {
-  return locked(id, async () => {
+  return inTurn(id, async () => {
     const ownerId = await disconnect(id);
 
     if (ownerId) {
