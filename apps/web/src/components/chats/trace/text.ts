@@ -1,4 +1,10 @@
 import { type CallStatus, stepTitle } from '@/components/tools';
+import type { TraceStep } from '@/lib/data/trace';
+import { plural } from '@/lib/format';
+import { duration } from '@/lib/time';
+import { assertNever } from '@lab/protocol/assert';
+import { readDetails } from '@lab/protocol/details';
+
 import {
   type TraceAction,
   type TraceAgent,
@@ -7,12 +13,7 @@ import {
   isNudge,
   outcomeOf,
   placeOf,
-} from '@/lib/chat/trace';
-import type { TraceStep } from '@/lib/data/trace';
-import { plural } from '@/lib/format';
-import { duration } from '@/lib/time';
-import { assertNever } from '@lab/protocol/assert';
-import { readDetails } from '@lab/protocol/details';
+} from './turns';
 
 const count = new Intl.NumberFormat('en-US');
 

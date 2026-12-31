@@ -1,10 +1,9 @@
+import { type Part, visible } from '@/lib/chat/parts';
+import type { Reply, Row, Span } from '@/lib/chat/rows';
+import type { Results } from '@/lib/chat/tool-results';
 import type { TranscriptItem } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
-
-import { type Part, visible } from './parts';
-import type { Reply, Row, Span } from './rows';
-import type { Results } from './tool-results';
 
 function joined(first: Span, second: Span): Span {
   return {

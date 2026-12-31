@@ -1,6 +1,10 @@
+import {
+  foundRanges,
+  markRanges,
+  rowElement,
+  textPattern,
+} from '@/lib/chat/found-text';
 import { useEffect } from 'react';
-
-import { foundRanges, markRanges, rowElement, textPattern } from './found-text';
 
 export function useQuoteMark(
   answer: string | undefined,

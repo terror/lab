@@ -1,7 +1,7 @@
+import type { LiveRun } from '@/components/chat/run-phase';
 import type { Part } from '@/lib/chat/parts';
 import { presence } from '@/lib/chat/presence';
 import type { Reply, Span } from '@/lib/chat/rows';
-import type { LiveRun } from '@/lib/chat/run-phase';
 
 type SavedReply = Extract<Reply, { state: 'saved' }>;
 

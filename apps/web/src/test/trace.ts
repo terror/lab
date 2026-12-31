@@ -1,4 +1,4 @@
-import type { ModelStep } from '@/lib/chat/trace';
+import type { ModelStep } from '@/components/chats/trace/turns';
 import type { TraceStep } from '@/lib/data/trace';
 
 type Agent = TraceStep['agent'];

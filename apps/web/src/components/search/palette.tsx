@@ -16,7 +16,6 @@ import {
   previewRows,
   searchScopes,
 } from '@/lib/data/search';
-import { type Row, useResultGroups } from '@/lib/data/search-results';
 import { useStartChat } from '@/lib/data/start-chat';
 import { notify } from '@/lib/feel/notify';
 import { useOnline } from '@/lib/online';
@@ -33,6 +32,7 @@ import {
 import { useIdleGroups } from './idle-groups';
 import { useActions } from './palette-actions';
 import { Group, ResultRow } from './result-group';
+import { type Row, useResultGroups } from './search-results';
 
 function Footer({ ask, scope }: { ask: boolean; scope: boolean }) {
   const hints: [string[], string, boolean][] = [

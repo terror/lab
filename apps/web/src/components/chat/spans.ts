@@ -1,9 +1,8 @@
+import { approvalsOf } from '@/lib/chat/approvals';
+import type { Call, Part } from '@/lib/chat/parts';
+import type { Round, Row, Span } from '@/lib/chat/rows';
+import type { Results } from '@/lib/chat/tool-results';
 import { asksQuestion } from '@lab/protocol/tools';
-
-import { approvalsOf } from './approvals';
-import type { Call, Part } from './parts';
-import type { Round, Row, Span } from './rows';
-import type { Results } from './tool-results';
 
 export type Step =
   | { call: Call; kind: 'tool'; span?: Span }

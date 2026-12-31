@@ -1,6 +1,11 @@
 import { useAttachmentIntake } from '@/components/composer/attachment-intake';
 import { AttachmentPreviews } from '@/components/composer/attachment-previews';
 import { typeInto, useCaret } from '@/components/composer/caret';
+import {
+  type Command,
+  type CommandContext,
+  commandsFor,
+} from '@/components/composer/commands';
 import { useDroppedFiles } from '@/components/composer/composer-drop';
 import { ComposerQuotes } from '@/components/composer/composer-quotes';
 import { ComposerSkill } from '@/components/composer/composer-skill';
@@ -21,11 +26,6 @@ import { NoModels } from '@/components/composer/no-models';
 import { SlashMenu, useSlashMenu } from '@/components/composer/slash-menu';
 import { useDelivery } from '@/components/composer/use-delivery';
 import { AutosizeTextarea } from '@/components/ui/autosize-textarea';
-import {
-  type Command,
-  type CommandContext,
-  commandsFor,
-} from '@/lib/chat/commands';
 import { type Speaker, mentionLabels } from '@/lib/chat/speakers';
 import type { Attachment } from '@/lib/data/attachments';
 import { useComputerSwitch } from '@/lib/data/computer';

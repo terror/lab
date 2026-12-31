@@ -1,3 +1,4 @@
+import { useQuoteMark } from '@/components/chat/quote-mark';
 import { SelectionMenu } from '@/components/chat/selection-menu';
 import { ThreadMessages } from '@/components/chat/thread-messages';
 import { useThread } from '@/components/chat/thread-state';
@@ -7,7 +8,6 @@ import { Composer } from '@/components/composer/composer';
 import { LoadError } from '@/components/shared/load-error';
 import { Unavailable } from '@/components/shared/unavailable';
 import { MessageScrollerProvider } from '@/components/ui/message-scroller';
-import { useQuoteMark } from '@/lib/chat/quote-mark';
 import { splitQuotes } from '@/lib/chat/quotes';
 import { useConversation } from '@/lib/data/conversation-stream';
 import {

@@ -1,3 +1,4 @@
+import { chosenModel } from '@/components/chat/chosen-model';
 import { useCommandContext } from '@/components/chat/command-context';
 import { useConversationComposer } from '@/components/chat/conversation-composer';
 import { useRunDock } from '@/components/chat/run-dock';
@@ -5,10 +6,9 @@ import { useRunEnd } from '@/components/chat/run-end';
 import { questionOf } from '@/components/chat/run-facts';
 import { useRunRetry } from '@/components/chat/run-retry';
 import { useShownPlan } from '@/components/chat/shown-plan';
+import { steps } from '@/components/chat/spans';
 import type { useTranscript } from '@/components/chat/transcript-state';
-import { chosenModel } from '@/lib/chat/chosen-model';
 import { ownsPlan, type Row } from '@/lib/chat/rows';
-import { steps } from '@/lib/chat/spans';
 import { useSpeakers } from '@/lib/chat/speakers';
 import type { useConversation } from '@/lib/data/conversation-stream';
 import { agentState, inboxState } from '@lab/protocol/activity';

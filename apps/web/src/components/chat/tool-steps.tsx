@@ -1,4 +1,5 @@
 import { ApprovalCard } from '@/components/asks/approval-card';
+import { NOTABLE_MS, type Step } from '@/components/chat/spans';
 import { ErrorMessage } from '@/components/shared/error-message';
 import {
   type CallStatus,
@@ -20,7 +21,6 @@ import {
 import { approvalGroups, approvalsOf } from '@/lib/chat/approvals';
 import type { Call } from '@/lib/chat/parts';
 import type { Span } from '@/lib/chat/rows';
-import { NOTABLE_MS, type Step } from '@/lib/chat/spans';
 import {
   ToolHistory,
   type ToolRecord,

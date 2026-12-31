@@ -1,9 +1,13 @@
+import { useKeptWaiting } from '@/components/chat/asking';
 import {
   callsOf,
   countdown,
   currentCall,
   workOf,
 } from '@/components/chat/run-facts';
+import type { LiveRun } from '@/components/chat/run-phase';
+import { type Step, worked } from '@/components/chat/spans';
+import { useSteady } from '@/components/chat/steady';
 import {
   approvalId,
   callStatus,
@@ -31,13 +35,9 @@ import {
   TraceCollapsibleContent,
 } from '@/components/ui/trace';
 import { approvalsOf, undecided } from '@/lib/chat/approvals';
-import { useKeptWaiting } from '@/lib/chat/asking';
 import type { Call } from '@/lib/chat/parts';
 import { presence, usePresence } from '@/lib/chat/presence';
 import type { Span } from '@/lib/chat/rows';
-import type { LiveRun } from '@/lib/chat/run-phase';
-import { type Step, worked } from '@/lib/chat/spans';
-import { useSteady } from '@/lib/chat/steady';
 import { ToolHistory } from '@/lib/chat/tool-history';
 import type { Progress, Results } from '@/lib/chat/tool-results';
 import { useMoment } from '@/lib/feel/moment';

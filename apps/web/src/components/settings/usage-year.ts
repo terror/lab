@@ -1,6 +1,5 @@
+import type { Usage } from '@/lib/data/usage';
 import { plural } from '@/lib/format';
-
-import type { Usage } from './usage';
 
 export type Day = Usage['daily'][number];
 

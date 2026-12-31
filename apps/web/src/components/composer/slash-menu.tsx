@@ -1,7 +1,7 @@
 import { type CaretState, typeInto } from '@/components/composer/caret';
+import type { Command } from '@/components/composer/commands';
 import { OptionMenu, useOptionMenu } from '@/components/composer/option-menu';
-import type { Command } from '@/lib/chat/commands';
-import { matchGroups, typedSlash } from '@/lib/chat/typed-menu';
+import { matchGroups, typedSlash } from '@/components/composer/typed-menu';
 import { useStarters } from '@/lib/data/capabilities';
 import { skillsQueryOptions } from '@/lib/data/skills';
 import { useQuery } from '@tanstack/react-query';

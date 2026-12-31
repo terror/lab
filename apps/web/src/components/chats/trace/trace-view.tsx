@@ -8,12 +8,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  type TraceTurn,
-  everyAction,
-  runTurns,
-  traceTurns,
-} from '@/lib/chat/trace';
 import { copyWith } from '@/lib/clipboard';
 import type { Trace } from '@/lib/data/trace';
 import { plural } from '@/lib/format';
@@ -27,6 +21,7 @@ import { StepView } from './step-view';
 import { openingTurn, statusOf, verdictOf } from './story';
 import { StoryView } from './story-view';
 import { stepText, traceText, turnTitle } from './text';
+import { type TraceTurn, everyAction, runTurns, traceTurns } from './turns';
 
 type Page = { step?: string };
 

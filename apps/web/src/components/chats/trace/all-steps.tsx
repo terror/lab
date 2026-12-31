@@ -5,13 +5,13 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '@/components/ui/input-group';
-import { type TraceTurn, costOf, everyAction, spanOf } from '@/lib/chat/trace';
 import { formatSpend } from '@/lib/format';
 import { Search } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 
 import { rowClass } from './story-view';
 import { actionTitle, mentions, took } from './text';
+import { type TraceTurn, costOf, everyAction, spanOf } from './turns';
 
 export function AllSteps({
   onStep,

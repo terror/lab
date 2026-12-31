@@ -4,14 +4,6 @@ import { ChoiceMenu } from '@/components/ui/choice-menu';
 import { ListRow } from '@/components/ui/list-row';
 import { SearchField } from '@/components/ui/search-field';
 import {
-  commonChoice,
-  countChoices,
-  describeChoices,
-  differentFirst,
-  searchTools,
-  toolChoices,
-} from '@/lib/data/connector-tools';
-import {
   type Connector,
   type ConnectorTool,
   chooseTools,
@@ -23,6 +15,15 @@ import { cn } from '@/lib/utils';
 import type { ToolChoice } from '@lab/protocol/connectors';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+
+import {
+  commonChoice,
+  countChoices,
+  describeChoices,
+  differentFirst,
+  searchTools,
+  toolChoices,
+} from './tool-choices';
 
 const SHORT = 8;
 

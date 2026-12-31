@@ -1,20 +1,20 @@
-import { type Part, visible } from '@/lib/chat/parts';
-import { cachedRows } from '@/lib/chat/rows';
-import { quietEnding } from '@/lib/chat/run-failure';
-import { liveRun, runPhase } from '@/lib/chat/run-phase';
-import { runTiming } from '@/lib/chat/spans';
-import {
-  toolHistory,
-  toolProgress,
-  toolResults,
-} from '@/lib/chat/tool-results';
+import { quietEnding } from '@/components/chat/run-failure';
+import { liveRun, runPhase } from '@/components/chat/run-phase';
 import {
   foldChecks,
   itemsAfter,
   keyRows,
   mergeReplies,
   streamRows,
-} from '@/lib/chat/transcript';
+} from '@/components/chat/shown-rows';
+import { runTiming } from '@/components/chat/spans';
+import { type Part, visible } from '@/lib/chat/parts';
+import { cachedRows } from '@/lib/chat/rows';
+import {
+  toolHistory,
+  toolProgress,
+  toolResults,
+} from '@/lib/chat/tool-results';
 import type { useConversation } from '@/lib/data/conversation-stream';
 import { chatActivity, inboxState, liveState } from '@lab/protocol/activity';
 import { failureEnding } from '@lab/protocol/failure';

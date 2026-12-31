@@ -1,4 +1,4 @@
-import { useSlip } from '@/lib/chat/run-failure';
+import { useSlip } from '@/components/chat/run-failure';
 import { retryChat } from '@/lib/data/chat-requests';
 import { refreshChatLists } from '@/lib/data/conversations';
 import type { ModelChoice } from '@/lib/data/models';

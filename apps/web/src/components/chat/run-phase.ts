@@ -1,7 +1,6 @@
+import type { Clock } from '@/lib/chat/presence';
 import type { LiveState } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
-
-import type { Clock } from './presence';
 
 type Retry = NonNullable<NonNullable<LiveState['generation']>['retry']>;
 

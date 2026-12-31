@@ -1,7 +1,6 @@
+import type { ConnectorTool } from '@/lib/data/connectors';
 import { plural } from '@/lib/format';
 import { TOOL_CHOICES, type ToolChoice } from '@lab/protocol/connectors';
-
-import type { ConnectorTool } from './connectors';
 
 type Tools = { name: string; tools: readonly ConnectorTool[] };
 

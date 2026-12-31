@@ -1,8 +1,7 @@
+import { type SavedMemory, changedAt } from '@/lib/data/memory';
+import { previewRows } from '@/lib/data/search';
 import { period } from '@/lib/time';
 import { conversationTitle } from '@lab/protocol/chats';
-
-import { type SavedMemory, changedAt } from './memory';
-import { previewRows } from './search';
 
 export type MemoryView = 'all' | 'every' | 'projects' | 'tidied';
 

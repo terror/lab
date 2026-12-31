@@ -2,7 +2,6 @@ import { ConnectorLogo } from '@/components/shared/connector-logo';
 import { ListStatus } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { describeAccess } from '@/lib/data/connector-tools';
 import { type Connector, connectorsQueryOptions } from '@/lib/data/connectors';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -19,6 +18,7 @@ import { ConnectorMenu } from './connector-menu';
 import { Remedy } from './connector-remedy';
 import { ConnectorSwitch } from './connector-switch';
 import { ConnectorTools } from './connector-tools';
+import { describeAccess } from './tool-choices';
 
 const list = {
   replace: true,

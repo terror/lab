@@ -1,5 +1,5 @@
+import { useQuoteMark } from '@/components/chat/quote-mark';
 import { Composer } from '@/components/composer/composer';
-import { useQuoteMark } from '@/lib/chat/quote-mark';
 import { withQuotes } from '@/lib/chat/quotes';
 import { withSkill } from '@/lib/chat/skill';
 import { useUnsentAttachments } from '@/lib/data/attachments';
