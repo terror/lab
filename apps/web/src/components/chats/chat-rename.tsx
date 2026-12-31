@@ -60,6 +60,7 @@ export function RenameInput({
         'w-full rounded-lg bg-sidebar-accent px-2 py-1.5 text-sm text-sidebar-accent-foreground outline-none',
         className
       )}
+      data-keeps-escape
       maxLength={CHAT_TITLE_LENGTH}
       onBlur={commit}
       onChange={(event) => setValue(event.target.value)}

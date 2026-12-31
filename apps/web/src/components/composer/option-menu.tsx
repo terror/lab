@@ -109,6 +109,7 @@ export function useOptionMenu<T>({
         'aria-activedescendant': selected && idOf(selected),
         'aria-autocomplete': 'list' as const,
         'aria-controls': id,
+        'data-keeps-escape': true,
       }
     : {};
 

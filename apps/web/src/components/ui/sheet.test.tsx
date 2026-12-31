@@ -3,6 +3,7 @@ import { swipe } from '@/test/helpers';
 import { useState } from 'react';
 import { expect, onTestFinished, test } from 'vitest';
 import { render } from 'vitest-browser-react';
+import { userEvent } from 'vitest/browser';
 
 import { Sheet, SheetContent, SheetTitle } from './sheet';
 
@@ -68,4 +69,30 @@ test('a side sheet ends above the keyboard', async () => {
   const sheet = screen.getByRole('dialog').element() as HTMLElement;
 
   expect(sheet.offsetHeight).toBe(300);
+});
+
+function FieldSheet() {
+  const [open, setOpen] = useState(true);
+
+  return (
+    <Sheet onOpenChange={setOpen} open={open}>
+      <SheetContent aria-describedby={undefined} side='bottom'>
+        <SheetTitle>foo</SheetTitle>
+        <input aria-label='bar' data-keeps-escape />
+        <input aria-label='baz' />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+test('escape closes a sheet only when nothing in it needs the key', async () => {
+  const screen = await render(<FieldSheet />);
+
+  await screen.getByRole('textbox', { name: 'bar' }).click();
+  await userEvent.keyboard('{Escape}');
+
+  await screen.getByRole('textbox', { name: 'baz' }).click();
+  await userEvent.keyboard('{Escape}');
+
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 });
