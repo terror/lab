@@ -67,7 +67,7 @@ test('agents are listed until they are disconnected', async () => {
     left: ['baz'],
     names: ['bar', 'baz'],
     second: { challenge: null, status: 200 },
-    shape: ['changes', 'connectedAt', 'control', 'id', 'name', 'usedAt'],
+    shape: ['connectedAt', 'id', 'name', 'usedAt'],
   });
 });
 

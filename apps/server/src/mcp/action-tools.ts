@@ -40,7 +40,7 @@ import {
   skillUpdate,
 } from '../skills/actions';
 import { trashList, trashPurge, trashRestore } from '../trash/actions';
-import { controllingTool } from './tool';
+import { strictTool } from './tool';
 
 const hints: Record<
   Effect,
@@ -60,7 +60,7 @@ function actionTool<
   { effect, input, limit, name, run, say }: Action<Name, Input, Details>,
   about = descriptions[name]
 ) {
-  return controllingTool({
+  return strictTool({
     annotations: hints[effect],
     description: effect === 'remove' ? `${about} Ask the user first.` : about,
     input,
@@ -77,7 +77,7 @@ function actionTool<
   });
 }
 
-const memoryList = controllingTool({
+const memoryList = strictTool({
   annotations: hints.read,
   description: mcpDescriptions.memoryList,
   input: z.object({}),
@@ -104,7 +104,7 @@ const memoryList = controllingTool({
   },
 });
 
-const projectRead = controllingTool({
+const projectRead = strictTool({
   annotations: hints.read,
   description: mcpDescriptions.projectRead,
   input: projectDelete.input,
@@ -124,7 +124,7 @@ const projectRead = controllingTool({
   },
 });
 
-const skillList = controllingTool({
+const skillList = strictTool({
   annotations: hints.read,
   description: mcpDescriptions.skillList,
   input: z.object({}),

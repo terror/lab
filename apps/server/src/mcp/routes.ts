@@ -3,7 +3,6 @@ import { templates } from '@lab/harness';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { Hono } from 'hono';
-import { z } from 'zod';
 
 import { disconnectAgents } from '../account/agent-sign-in';
 import { requireUser } from '../account/auth';
@@ -11,20 +10,12 @@ import { env } from '../env';
 import { found } from '../http/found';
 import { checkRate } from '../http/limits';
 import type { BunServer } from '../http/live-stream';
-import { BODY_BYTES, keyParam, limitBody, validator } from '../http/validator';
-import { allowAgent, listAgents, requireAgent } from './agents';
+import { BODY_BYTES, keyParam, limitBody } from '../http/validator';
+import { listAgents, requireAgent } from './agents';
 import type { Caller } from './tool';
 import { tools } from './tools';
 
 const ANSWER_SECONDS = 60;
-
-const permission = validator(
-  'json',
-  z.object({
-    changes: z.boolean().optional(),
-    control: z.boolean().optional(),
-  })
-);
 
 async function respond(caller: Caller, request: Request) {
   const server = new McpServer(
@@ -50,15 +41,16 @@ const mcp = new Hono()
   .get('/agents', requireUser, async (c) =>
     c.json({ agents: await listAgents(c.get('user').id) })
   )
-  .put('/agents/:id', requireUser, keyParam, permission, async (c) => {
-    const { id } = c.get('user');
+  // Tabs opened before agents always had full control still ask to change it.
+  .put('/agents/:id', requireUser, keyParam, async (c) => {
+    const agents = await listAgents(c.get('user').id);
 
     found(
-      await allowAgent(id, c.req.valid('param').id, c.req.valid('json')),
+      agents.find(({ id }) => id === c.req.valid('param').id),
       'Agent not found'
     );
 
-    return c.json({ agents: await listAgents(id) });
+    return c.json({ agents });
   })
   .delete('/agents/:id', requireUser, keyParam, async (c) => {
     const { id } = c.get('user');

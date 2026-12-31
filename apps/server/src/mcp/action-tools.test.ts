@@ -1,18 +1,12 @@
 import { schema } from '@lab/db';
 import { Glob } from 'bun';
 import { expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
 import { join } from 'node:path';
 
 import { agent, connect } from '../../test/agent';
 import { signIn, signInAdmin } from '../../test/auth';
 import { call, create } from '../../test/client';
 import { db } from '../core/db';
-
-const refused = {
-  isError: true,
-  text: 'This agent doesn’t have full control of Lab. The user can turn on “Can also make changes”, then “Full control”, for it in Lab, in Settings → Profile.',
-};
 
 async function newTask(headers: Headers) {
   const {
@@ -46,12 +40,12 @@ async function tasksOf(headers: Headers) {
   );
 }
 
-test('an agent with full control does what its person can', async () => {
+test('an agent does what its person can', async () => {
   const headers = await signIn();
 
   const id = await newTask(headers);
 
-  const use = await agent(headers, { control: true });
+  const use = await agent(headers);
 
   const steps = [];
 
@@ -76,31 +70,12 @@ test('an agent with full control does what its person can', async () => {
   ]);
 });
 
-test.each([{}, { changes: true }])(
-  'an agent without full control can’t do any of it: %p',
-  async (allowed) => {
-    const headers = await signIn();
-
-    const id = await newTask(headers);
-
-    const use = await agent(headers, allowed);
-
-    expect([
-      await use('schedule_list'),
-      await use('schedule_update', { id, title: 'bar' }),
-      await use('schedule_delete', { id }),
-      await use('schedule_run', { id }),
-      await tasksOf(headers),
-    ]).toEqual([refused, refused, refused, refused, [['foo', true]]]);
-  }
-);
-
-test('full control reaches only what its person can', async () => {
+test('an agent reaches only what its person can', async () => {
   const other = await signIn();
 
   const id = await newTask(other);
 
-  const use = await agent(await signIn(), { control: true });
+  const use = await agent(await signIn());
 
   const missing = { isError: true, text: 'Scheduled task not found' };
 
@@ -120,7 +95,7 @@ test('full control reaches only what its person can', async () => {
 });
 
 test('an admin’s agent can’t do costly things without end', async () => {
-  const use = await agent(await signInAdmin(), { control: true });
+  const use = await agent(await signInAdmin());
 
   const runs = [];
 
@@ -131,80 +106,6 @@ test('an admin’s agent can’t do costly things without end', async () => {
   expect([runs.at(0)?.text, runs.at(-1)?.text]).toEqual([
     'Scheduled task not found',
     expect.stringMatching(/^You’re doing that too often/),
-  ]);
-});
-
-test('full control ends with permission to make changes', async () => {
-  const headers = await signIn();
-
-  const { saved } = await connect(headers);
-
-  const id = saved.client?.client_id ?? '';
-
-  const allow = async (permission: object) => {
-    const { body } = await call(
-      headers,
-      'PUT',
-      `/mcp/agents/${id}`,
-      permission
-    );
-
-    return body.agents[0].control;
-  };
-
-  expect([
-    await allow({ changes: true }),
-    await allow({ changes: true, control: true }),
-    await allow({ changes: true }),
-    await allow({ changes: false }),
-    await allow({ changes: true }),
-    await allow({ changes: false, control: true }),
-  ]).toEqual([false, true, true, false, false, false]);
-
-  await db
-    .update(schema.oauthConsent)
-    .set({ changes: false, control: true })
-    .where(eq(schema.oauthConsent.clientId, id));
-
-  expect(await allow({ changes: true })).toBe(false);
-
-  expect(
-    await db
-      .select({ control: schema.oauthConsent.control })
-      .from(schema.oauthConsent)
-      .where(eq(schema.oauthConsent.clientId, id))
-  ).toEqual([{ control: false }]);
-});
-
-test('turning full control on or off leaves permission to make changes alone', async () => {
-  const headers = await signIn();
-
-  const { saved } = await connect(headers);
-
-  const allow = async (permission: object) => {
-    const path = `/mcp/agents/${saved.client?.client_id}`;
-
-    const [{ changes, control }] = (
-      await call(headers, 'PUT', path, permission)
-    ).body.agents;
-
-    return [changes, control];
-  };
-
-  expect([
-    await allow({ control: true }),
-    await allow({ changes: true }),
-    await allow({ control: true }),
-    await allow({ control: false }),
-    await allow({ changes: false }),
-    await allow({ control: false }),
-  ]).toEqual([
-    [false, false],
-    [true, false],
-    [true, true],
-    [true, false],
-    [false, false],
-    [false, false],
   ]);
 });
 
@@ -245,12 +146,12 @@ test('an agent is offered everything the app and Lab share', async () => {
   );
 });
 
-test('an agent with full control manages chats, projects, memories, skills and the Trash', async () => {
+test('an agent manages chats, projects, memories, skills and the Trash', async () => {
   const headers = await signIn();
 
   const id = await create(headers);
 
-  const ask = await agent(headers, { control: true });
+  const ask = await agent(headers);
 
   const said = async (name: string, input: Record<string, unknown> = {}) =>
     (await ask(name, input)).text;
@@ -315,12 +216,12 @@ test('an agent with full control manages chats, projects, memories, skills and t
   ]);
 });
 
-test('an agent with full control can’t change what a task does or when', async () => {
+test('an agent can’t change what a task does or when', async () => {
   const headers = await signIn();
 
   const id = await newTask(headers);
 
-  const use = await agent(headers, { control: true });
+  const use = await agent(headers);
 
   const changes = {
     computer: 'mac',
@@ -348,10 +249,7 @@ test('an agent reads a project’s instructions before it replaces them', async 
     await call(headers, 'POST', '/projects', { name: 'foo' })
   ).body;
 
-  const [use, other] = [
-    await agent(headers, { control: true }),
-    await agent(await signIn(), { control: true }),
-  ];
+  const [use, other] = [await agent(headers), await agent(await signIn())];
 
   const { id } = project;
 

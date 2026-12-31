@@ -27,7 +27,7 @@ const schedule = {
 };
 
 test('an agent talks to Lab in a chat of its own', async () => {
-  const run = await agent(await signIn(), { changes: true });
+  const run = await agent(await signIn());
 
   script(fauxAssistantMessage('bar'), fauxAssistantMessage('baz'));
 
@@ -46,25 +46,14 @@ test('an agent talks to Lab in a chat of its own', async () => {
   ]);
 });
 
-test('an agent makes changes only when it is allowed to', async () => {
-  const run = await agent(await signIn());
-
-  expect(await run('chat_start', { message: 'foo' })).toEqual({
-    isError: true,
-    text: 'This agent can only read. The user can turn on “Can also make changes” for it in Lab, in Settings → Profile.',
-  });
-});
-
 test('an agent can’t use chats people started', async () => {
   const headers = await signIn();
 
-  const run = await agent(headers, { changes: true });
+  const run = await agent(headers);
 
   const own = await chat(headers, { content: 'foo' });
 
-  const { id: other } = await start(
-    await agent(await signIn(), { changes: true })
-  );
+  const { id: other } = await start(await agent(await signIn()));
 
   await settle(other);
 
@@ -93,7 +82,7 @@ test('an agent can’t use chats people started', async () => {
 test('an agent loses its chat once people share it', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
 
-  const run = await agent(owner.headers, { changes: true });
+  const run = await agent(owner.headers);
 
   const { id } = await start(run);
 
@@ -112,7 +101,7 @@ test('an agent loses its chat once people share it', async () => {
 test('an agent’s chat can’t touch your memories or other chats, even from a script', async () => {
   const headers = await signIn();
 
-  const run = await agent(headers, { changes: true });
+  const run = await agent(headers);
 
   const own = await chat(headers, { content: 'foo' });
 
@@ -149,7 +138,7 @@ function isTrash({ name }: { name: string }) {
 }
 
 test('waiting for a long answer says how far Lab is', async () => {
-  const run = await agent(await signIn(), { changes: true });
+  const run = await agent(await signIn());
 
   const release = holdTool('trash_list');
 
@@ -196,7 +185,7 @@ test('waiting for a long answer says how far Lab is', async () => {
 test('an agent answers questions but not approvals', async () => {
   const headers = await signIn();
 
-  const run = await agent(headers, { changes: true });
+  const run = await agent(headers);
 
   const release = holdTool('ask_user');
 
@@ -281,7 +270,7 @@ test('an agent answers questions but not approvals', async () => {
 });
 
 test('an agent tries again after an error', async () => {
-  const run = await agent(await signIn(), { changes: true });
+  const run = await agent(await signIn());
 
   script(
     fauxAssistantMessage('', { errorMessage: 'foo', stopReason: 'error' }),
@@ -305,7 +294,7 @@ test('an agent tries again after an error', async () => {
 });
 
 test('an agent can only start so many chats a minute', async () => {
-  const run = await agent(await signIn(), { changes: true });
+  const run = await agent(await signIn());
 
   const started = [];
 

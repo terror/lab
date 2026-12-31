@@ -54,10 +54,8 @@ gh api repos/terror/lab/deployments/ID/statuses --jq '.[].state' 2>/dev/null
 5. Once it is live, run the original request again. For a prompt or tool, use `chat_start`
    and `chat_wait` with a real model.
 
-`chat_start` works only while the user has turned on “Can also make changes” for you
-under Profile in Settings. Make your first real run early, so you can ask in time. It costs
-them money, so show the prompts, the models and how many runs before you start more than
-one or two, and remind them to turn it off at the end.
+`chat_start` costs the user money, so show the prompts, the models and how many runs before
+you start more than one or two.
 
 ## Sentry
 

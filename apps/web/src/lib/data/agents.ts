@@ -19,20 +19,6 @@ export const agentsQueryOptions = queryOptions({
   queryFn: ({ signal }) => call(agents.$get(undefined, { init: { signal } })),
 });
 
-export function allowAgent({
-  changes,
-  control,
-  id,
-}: Partial<Pick<Agent, 'changes' | 'control'>> & Pick<Agent, 'id'>) {
-  return call(
-    agents[':id'].$put({ json: { changes, control }, param: { id } })
-  );
-}
-
-export function useAllowAgent() {
-  return useRefreshMutation(allowAgent, { set: agentsQueryOptions.queryKey });
-}
-
 export function agentName(name: string | null | undefined) {
   return name?.trim() || 'a coding agent';
 }
@@ -70,10 +56,7 @@ export function requesterQueryOptions(request: string) {
 
 const answerSchema = z.object({ url: z.string() });
 
-export async function answerRequest(
-  request: string,
-  { accept, changes }: { accept: boolean; changes: boolean }
-) {
+export async function answerRequest(request: string, accept: boolean) {
   const { data } = await authClient.$fetch('/oauth2/consent', {
     body: { accept, oauth_query: request },
     method: 'POST',
@@ -83,10 +66,6 @@ export async function answerRequest(
 
   if (!answer.success) {
     throw new Error('This sign-in expired. Try again from your coding agent.');
-  }
-
-  if (accept) {
-    await allowAgent({ changes, control: false, id: requesterId(request) });
   }
 
   return answer.data.url;

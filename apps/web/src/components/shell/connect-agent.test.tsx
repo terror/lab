@@ -40,32 +40,17 @@ function answered(accept: boolean) {
   ];
 }
 
-function allowed(changes: boolean) {
-  return [
-    'PUT',
-    '/api/mcp/agents/foo',
-    JSON.stringify({ changes, control: false }),
-  ];
-}
-
 test.each([
-  ['Connect', false, [answered(true), allowed(false)]],
-  ['Connect', true, [answered(true), allowed(true)]],
-  ['Cancel', true, [answered(false)]],
-])('%s sends the answer back to the agent', async (name, changes, requests) => {
+  ['Connect', true],
+  ['Cancel', false],
+])('%s sends the answer back to the agent', async (name, accept) => {
   const { fetch, screen } = await renderRequest(() =>
     Response.json({ redirect: true, url: '#foo' })
   );
-
-  if (changes) {
-    await screen
-      .getByRole('switch', { name: /^Can also make changes/ })
-      .click();
-  }
 
   await screen.getByRole('button', { exact: true, name }).click();
 
   await expect.poll(() => window.location.hash).toBe('#foo');
 
-  expect([...sent(fetch, 'POST'), ...sent(fetch, 'PUT')]).toEqual(requests);
+  expect(sent(fetch, 'POST')).toEqual([answered(accept)]);
 });

@@ -80,7 +80,7 @@ test('the sign-in request reaches the page whole', async () => {
   ]);
 });
 
-test('only an agent’s owner can let it make changes or disconnect it', async () => {
+test('only an agent’s owner can disconnect it', async () => {
   const headers = await signIn();
 
   const other = await signIn();
@@ -95,23 +95,15 @@ test('only an agent’s owner can let it make changes or disconnect it', async (
 
   const missing = { body: { error: 'Agent not found' }, status: 404 };
 
-  expect({
-    changes: connected.changes,
-    replies: [
-      await call(other, 'PUT', path, { changes: true }),
-      await call(headers, 'PUT', path, { changes: true }),
-      await call(other, 'DELETE', path),
-      await call(headers, 'DELETE', path),
-    ],
-  }).toEqual({
-    changes: false,
-    replies: [
-      missing,
-      { body: { agents: [{ ...connected, changes: true }] }, status: 200 },
-      missing,
-      { body: { agents: [] }, status: 200 },
-    ],
-  });
+  expect([
+    await call(headers, 'PUT', path, { changes: false, control: false }),
+    await call(other, 'DELETE', path),
+    await call(headers, 'DELETE', path),
+  ]).toEqual([
+    { body: { agents: [connected] }, status: 200 },
+    missing,
+    { body: { agents: [] }, status: 200 },
+  ]);
 });
 
 test('an agent that asks too often is told to wait', async () => {
