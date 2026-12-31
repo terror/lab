@@ -12,7 +12,6 @@ const {
   oauthAccessToken: access,
   oauthClient: client,
   oauthConsent: consent,
-  oauthRefreshToken: refresh,
 } = schema;
 
 const NAME_LENGTH = 100;
@@ -52,27 +51,6 @@ export async function allowChanges(
     .returning({ id: consent.id });
 
   return rows.length > 0;
-}
-
-export function disconnectAgent(userId: string, id: string) {
-  return db.transaction(async (tx) => {
-    const removed = await tx
-      .delete(consent)
-      .where(and(eq(consent.clientId, id), eq(consent.userId, userId)))
-      .returning({ id: consent.id });
-
-    if (removed.length === 0) {
-      return false;
-    }
-
-    for (const table of [access, refresh]) {
-      await tx
-        .delete(table)
-        .where(and(eq(table.clientId, id), eq(table.userId, userId)));
-    }
-
-    return true;
-  });
 }
 
 async function tokenCaller(token: string): Promise<Caller | undefined> {

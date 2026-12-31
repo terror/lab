@@ -1,8 +1,10 @@
 import { schema } from '@lab/db';
 import { SIGN_IN_REFUSALS, type SignInRefusal } from '@lab/protocol/sign-in';
+import { APIError } from 'better-auth/api';
 import { type SQL, and, eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
+import { report } from '../core/report';
 import { type Identity, roleIn, seated, standing } from '../core/standing';
 import { inOrder } from '../core/turns';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
@@ -16,6 +18,14 @@ export const refusals = {
   suspended: refusal('suspended'),
   uninvited: refusal('not_allowed'),
 };
+
+export function unfinished(error: unknown): never {
+  report(error);
+
+  throw new APIError('INTERNAL_SERVER_ERROR', {
+    message: 'Couldn’t finish that. Try again.',
+  });
+}
 
 export function accessTurn<T>(email: string, task: () => Promise<T>) {
   return inOrder(`access ${email.toLowerCase()}`, task);

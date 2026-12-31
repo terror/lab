@@ -8,7 +8,6 @@ import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
-import { report } from '../core/report';
 import {
   type Access,
   type Identity,
@@ -17,8 +16,8 @@ import {
 } from '../core/standing';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
-import { access, refusals, seat } from './access';
-import { agentSignIn } from './agent-sign-in';
+import { access, refusals, seat, unfinished } from './access';
+import { agentApproval, agentSignIn } from './agent-sign-in';
 import { handoff } from './handoff';
 import { enrol } from './memberships';
 import { passwords } from './passwords';
@@ -73,13 +72,7 @@ export const auth = betterAuth({
     session: {
       create: {
         before: async ({ userId }) => {
-          const current = await admit(userId).catch((error) => {
-            report(error);
-
-            throw new APIError('INTERNAL_SERVER_ERROR', {
-              message: 'Couldn’t finish that. Try again.',
-            });
-          });
+          const current = await admit(userId).catch(unfinished);
 
           if (current !== 'active') {
             throw new APIError('FORBIDDEN', {
@@ -112,7 +105,7 @@ export const auth = betterAuth({
       }
     }),
   },
-  plugins: [agentSignIn(), handoff(), passwords()],
+  plugins: [agentSignIn(), agentApproval(), handoff(), passwords()],
   secret: env.BETTER_AUTH_SECRET,
   socialProviders:
     env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET

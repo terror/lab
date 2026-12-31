@@ -5,18 +5,14 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { disconnectAgents } from '../account/agent-sign-in';
 import { requireUser } from '../account/auth';
 import { env } from '../env';
 import { found } from '../http/found';
 import { checkRate } from '../http/limits';
 import type { BunServer } from '../http/live-stream';
 import { BODY_BYTES, keyParam, limitBody, validator } from '../http/validator';
-import {
-  allowChanges,
-  disconnectAgent,
-  listAgents,
-  requireAgent,
-} from './agents';
+import { allowChanges, listAgents, requireAgent } from './agents';
 import type { Caller } from './tool';
 import { tools } from './tools';
 
@@ -66,7 +62,7 @@ const mcp = new Hono()
     const { id } = c.get('user');
 
     found(
-      await disconnectAgent(id, c.req.valid('param').id),
+      await disconnectAgents(id, c.req.valid('param').id),
       'Agent not found'
     );
 
