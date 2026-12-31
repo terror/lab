@@ -4,7 +4,6 @@ import { conversationTitle } from '@lab/protocol/chats';
 import { computerPlaces } from '@lab/protocol/details';
 import { thinkingLevelSchema } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
@@ -16,10 +15,10 @@ import { rateLimit } from '../http/limits';
 import { table } from '../http/table';
 import { positiveId, validator } from '../http/validator';
 import { chosenModel, modelChange } from '../models/models';
-import { findProject, moveChat } from '../projects/service';
+import { findProject } from '../projects/service';
 import { setChatPlace } from '../sandbox/place';
 import { ownedChat, readableChat } from '../transcript/gates';
-import { chatDelete, chatPin, chatRename } from './actions';
+import { chatDelete, chatMove, chatPin, chatRename } from './actions';
 import { running } from './activity';
 import { keepChat } from './changes';
 import { chatForks } from './forks';
@@ -295,11 +294,11 @@ const conversations = new Hono()
       await keepChat(conversation.id);
     }
 
-    if (
-      projectId !== undefined &&
-      !(await moveChat(c.get('user').id, conversation.id, projectId))
-    ) {
-      throw new HTTPException(404, { message: 'Project not found' });
+    if (projectId !== undefined) {
+      await chatMove.run(by, {
+        chat_id: conversation.id,
+        project_id: projectId ?? undefined,
+      });
     }
 
     if (title !== undefined) {
