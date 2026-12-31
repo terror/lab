@@ -33,8 +33,8 @@ function stubMenu() {
   );
 }
 
-function Drafting() {
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
+function Drafting({ attached }: { attached?: Attachment[] }) {
+  const [attachments, setAttachments] = useState(attached ?? []);
   const [draft, setDraft] = useState('');
   const [skill, setSkill] = useState<string>();
 
@@ -137,6 +137,47 @@ test('recent files you tick attach and detach once the menu closes', async () =>
   await expect.element(recent).not.toBeChecked();
   await userEvent.keyboard('{Escape}');
   await expect.element(attached).not.toBeInTheDocument();
+});
+
+test('a recent file can be swapped for another when there is no room for more', async () => {
+  stubFetch(({ pathname }) => {
+    if (pathname === '/api/library/2') {
+      return new Response('baz');
+    }
+
+    return Response.json(
+      pathname === '/api/library'
+        ? { items: [item, { ...item, id: 2, name: 'qux' }], next: null }
+        : (replies[pathname] ?? {})
+    );
+  });
+
+  const { screen } = await renderWithQuery(
+    <Drafting
+      attached={[
+        ...files,
+        { libraryId: 1, name: 'bar', text: 'bar', type: 'file' },
+      ]}
+    />
+  );
+
+  const other = screen.getByRole('menuitemcheckbox', { name: 'qux' });
+
+  await screen.getByRole('button', { name: 'Add to your message' }).click();
+  await expect.element(other).toBeDisabled();
+
+  await screen.getByRole('menuitemcheckbox', { name: 'foo' }).click();
+  await expect.element(other).toBeEnabled();
+
+  await other.click();
+  await userEvent.keyboard('{Escape}');
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove qux' }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove bar' }))
+    .not.toBeInTheDocument();
 });
 
 test('the arrow keys step over the recent files', async () => {
