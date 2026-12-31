@@ -26,8 +26,8 @@ owns, and everything lists and search need is in Postgres. The pipelines in
 ## Layers
 
 Both apps have an order in which directories may import each other, listed in
-`lint/lab.js`. Lint explains any import it rejects. A new directory in
-`apps/web/src/components` is not checked until you add it to that list.
+`lint/lab.js`. Lint explains any import it rejects, and asks you to add a new
+directory to that list.
 
 - **Server:** one directory per feature. `routes.ts` holds its API, `tools.ts`
   what the agent can do with it and `service.ts` what both use.
@@ -56,7 +56,7 @@ Most missed steps fail to compile. The ones below that don't are marked.
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | A tool                   | its result in `packages/protocol/src/details.ts`, its prompt in `packages/harness/src/prompts/tools`, then the feature's `tools.ts`         |
 | A connector              | `packages/protocol/src/connectors.ts`                                                                                                       |
-| A preference             | `packages/protocol/src/preferences.ts`. **Not checked:** the words that find it in `apps/web/src/lib/data/settings.ts`                      |
+| A preference             | `packages/protocol/src/preferences.ts`                                                                                                      |
 | A page                   | `apps/web/src/router.tsx`                                                                                                                   |
 | A column                 | `packages/db/src/schema`, then `bun run db:generate`. **Not checked:** returning it from the API                                            |
 | A button under an answer | `apps/web/src/lib/chat/answer-actions.ts` and `components/chat/message-actions.tsx`                                                         |

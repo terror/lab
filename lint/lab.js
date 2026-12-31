@@ -5,10 +5,42 @@ const layers = {
   '/apps/server/src/': [
     'env',
     'core',
+    'backups',
+    'docs',
+    'places',
     'account',
     'http',
+    'preferences',
     'transcript',
+    'skills',
     'models',
+    'usage',
+    'files',
+    'app-data',
+    'library',
+    'history',
+    'sandbox',
+    'web',
+    'dictation',
+    'projects',
+    'memory',
+    'images',
+    'connectors',
+    'capabilities',
+    'workspace',
+    'chats',
+    'artifacts',
+    'documents',
+    'trash',
+    'schedules',
+    'push',
+    'pipelines',
+    'services',
+    'extensions',
+    'search',
+    'people',
+    'providers',
+    'mcp',
   ],
   '/apps/web/src/': [
     ['assets', 'components/ui', 'lib', 'scenes'],
@@ -77,17 +109,28 @@ const orderedLayers = {
 
     const [root, path] = context.filename.split(app);
 
+    if (!path.includes('/')) {
+      return {};
+    }
+
     const layer = layerOf(path);
 
     const index = layers[app].findIndex((tier) =>
       [tier].flat().includes(layer)
     );
 
-    const allowed = layers[app].slice(0, index + 1).flat();
-
-    if (allowed.length === 0) {
-      return {};
+    if (index === -1) {
+      return {
+        Program() {
+          context.report({
+            loc: { column: 0, line: 1 },
+            message: `Add ${layer} to the list in lint/lab.js, after every directory it imports.`,
+          });
+        },
+      };
     }
+
+    const allowed = layers[app].slice(0, index + 1).flat();
 
     const targetOf = (specifier) => {
       if (specifier?.startsWith('@/')) {
@@ -104,7 +147,7 @@ const orderedLayers = {
 
       if (target !== undefined && !allowed.includes(layerOf(target))) {
         context.report({
-          message: `${layer} may import only ${allowed.join(', ')}. Move what you need from ${target} into one of those, or move this code to a directory that may import it.`,
+          message: `${layer} can’t import ${target}. A directory may import only the ones before it in lint/lab.js. Move what you need into one of those, or move this code to a directory after ${layerOf(target)}.`,
           node: source,
         });
       }
