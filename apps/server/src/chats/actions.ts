@@ -95,7 +95,7 @@ export async function trashChat(
   await abortChats(
     trashed.map((row) => row.id),
     { except: running }
-  );
+  ).catch(report);
 
   return trashed.length > 0 ? chat : undefined;
 }
