@@ -10,13 +10,17 @@ pub(crate) struct Address {
 }
 
 impl Address {
-  pub(crate) fn run(self, mut installation: Installation) -> Result {
+  pub(crate) fn run(self) -> Result {
     let Some(origin) = self.origin else {
-      return println!("People open Lab at {}", installation.settings.origin()?);
+      return println!(
+        "People open Lab at {}",
+        Installation::load()?.settings.origin()?
+      );
     };
 
-    installation.settings.set("LAB_ORIGIN", origin.as_ref());
-    installation.save_settings()?;
+    let mut installation = Installation::lock()?;
+
+    installation.change(|settings| settings.set("LAB_ORIGIN", origin.as_ref()))?;
     installation.start()
   }
 }

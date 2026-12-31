@@ -54,10 +54,10 @@ fn profile(installation: &Installation, profile: Profile) -> Result<String> {
 }
 
 pub(crate) fn run(installation: Installation) -> Result {
-  if !installation.healthy() {
+  if let Err(err) = installation.check() {
     installation.log_end().guard()?;
 
-    return error::NotRunning.fail();
+    return Err(err);
   }
 
   let api = Api::open(&installation)?;

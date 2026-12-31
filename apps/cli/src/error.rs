@@ -41,6 +41,10 @@ pub(crate) enum Error {
     backup: Backup,
     source: CommandError,
   },
+  #[snafu(display(
+    "Another `lab` command is still running in this folder. Try again when it’s done."
+  ))]
+  Busy { backtrace: Option<Backtrace> },
   #[snafu(transparent)]
   Command {
     backtrace: Option<Backtrace>,

@@ -26,6 +26,7 @@ fn success() {
 
     let commands = format!(
       "\
+docker ps --format {{{{.Names}}}} --filter label=com.docker.compose.project=lab-server --filter label=com.docker.compose.oneoff=True
 {backup}docker compose --profile * config --images
 docker compose --progress quiet --profile * down --volumes
 docker image rm foo

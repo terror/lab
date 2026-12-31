@@ -18,9 +18,10 @@ impl Computer {
     match self.toggle {
       Toggle::Off => {
         installation.remove(Profile::Computer)?;
-        installation.settings.turn(Profile::Computer, Toggle::Off);
-        installation.settings.remove(Self::PROVIDER);
-        installation.save_settings()?;
+        installation.change(|settings| {
+          settings.turn(Profile::Computer, Toggle::Off);
+          settings.remove(Self::PROVIDER);
+        })?;
         installation.start()?;
 
         println!("The computer is off. Its files are kept for next time.")
@@ -34,9 +35,10 @@ impl Computer {
             name: "the computer",
           })?;
 
-        installation.settings.turn(Profile::Computer, Toggle::On);
-        installation.settings.set(Self::PROVIDER, "local");
-        installation.save_settings()?;
+        installation.change(|settings| {
+          settings.turn(Profile::Computer, Toggle::On);
+          settings.set(Self::PROVIDER, "local");
+        })?;
         installation.start_with(Some(Profile::Computer))?;
 
         println!("Lab can now run code and work with files on its own computer here")

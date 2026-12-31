@@ -99,8 +99,7 @@ impl Switch {
       )?;
     }
 
-    installation.settings.set_version(&self.version);
-    installation.save_settings()?;
+    installation.change(|settings| settings.set_version(&self.version))?;
 
     let Err(err) = installation.start() else {
       return Self::finish(&installation, &images);
@@ -128,8 +127,7 @@ impl Switch {
       )?;
     }
 
-    installation.settings.set_version(previous);
-    installation.save_settings()?;
+    installation.change(|settings| settings.set_version(previous))?;
 
     let saved = installation
       .backups()?

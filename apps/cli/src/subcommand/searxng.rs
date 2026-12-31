@@ -22,21 +22,23 @@ impl Searxng {
 
         Provider::find(&api, Self::PROVIDER)?.disconnect(&api)?;
         installation.remove(Profile::Searxng)?;
-        installation.settings.turn(Profile::Searxng, Toggle::Off);
-        installation.save_settings()
+        installation.change(|settings| settings.turn(Profile::Searxng, Toggle::Off))
       }
       Toggle::On => {
         installation
           .pull(Profile::Searxng)
           .context(error::Download { name: "SearXNG" })?;
 
-        installation.settings.turn(Profile::Searxng, Toggle::On);
+        let secret = secret()?;
 
-        if installation.settings.get(Self::SECRET).is_none() {
-          installation.settings.set(Self::SECRET, &secret()?);
-        }
+        installation.change(|settings| {
+          settings.turn(Profile::Searxng, Toggle::On);
 
-        installation.save_settings()?;
+          if settings.get(Self::SECRET).is_none() {
+            settings.set(Self::SECRET, &secret);
+          }
+        })?;
+
         installation.start_with(Some(Profile::Searxng))?;
 
         let api = Api::open(&installation)?;

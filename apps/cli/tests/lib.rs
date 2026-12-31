@@ -1,6 +1,6 @@
 use {
   std::{
-    fs::{self, Permissions},
+    fs::{self, File, Permissions},
     os::unix::fs::PermissionsExt,
     path::PathBuf,
     process::{Command, Stdio},
@@ -14,6 +14,7 @@ use {
 mod address;
 mod computer;
 mod help;
+mod lock;
 mod offline;
 mod restore;
 mod searxng;

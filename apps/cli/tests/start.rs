@@ -36,6 +36,7 @@ COMPOSE_PROFILES=searxng,speech
     .settings(settings)
     .commands(
       "\
+docker ps --format {{.Names}} --filter label=com.docker.compose.project=lab-server --filter label=com.docker.compose.oneoff=True
 docker compose up --detach --quiet-pull --remove-orphans --wait lab
 docker compose ps --quiet lab
 docker inspect --format {{.State.StartedAt}} 
@@ -71,6 +72,31 @@ error: Lab did not start. The end of its log is above.
 }
 
 #[test]
+fn leftover() {
+  Test::new()
+    .answer("docker ps", "echo foo; echo bar")
+    .answer("docker wait", "exit 1")
+    .args(["start"])
+    .commands(
+      "\
+docker ps --format {{.Names}} --filter label=com.docker.compose.project=lab-server --filter label=com.docker.compose.oneoff=True
+docker wait foo bar
+docker compose up --detach --quiet-pull --remove-orphans --wait lab
+docker compose ps --quiet lab
+docker inspect --format {{.State.StartedAt}} 
+docker compose logs --no-log-prefix --since  lab
+",
+    )
+    .stdout(
+      "\
+Waiting for a backup or restore that is still running. If it never ends, stop it with `docker stop foo bar`.
+Lab is running at http://localhost:3000
+",
+    )
+    .success();
+}
+
+#[test]
 fn setup_link() {
   Test::new()
     .answer("docker compose ps", "echo foo")
@@ -82,6 +108,7 @@ fn setup_link() {
     .args(["start"])
     .commands(
       "\
+docker ps --format {{.Names}} --filter label=com.docker.compose.project=lab-server --filter label=com.docker.compose.oneoff=True
 docker compose up --detach --quiet-pull --remove-orphans --wait lab
 docker compose ps --quiet lab
 docker inspect --format {{.State.StartedAt}} foo

@@ -48,7 +48,7 @@ impl Update {
       return Self::replace(&version);
     }
 
-    let installation = Installation::load()?;
+    let installation = Installation::lock()?;
 
     if version == installation.settings.version()? {
       return println!("Lab {version} is the latest version");
