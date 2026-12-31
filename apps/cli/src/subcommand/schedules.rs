@@ -22,13 +22,13 @@ pub(crate) struct Schedules {
 }
 
 impl Schedules {
-  fn list(installation: &Installation) -> Result {
+  fn list(lab: &Lab) -> Result {
     #[derive(Deserialize)]
     struct Listing {
       tasks: Vec<Task>,
     }
 
-    let listing = Api::open(installation)?.get::<Listing>("schedules", &[])?;
+    let listing = lab.api()?.get::<Listing>("schedules", &[])?;
 
     println!(
       "{}",
@@ -51,12 +51,12 @@ impl Schedules {
     )
   }
 
-  pub(crate) fn run(self, installation: Installation) -> Result {
+  pub(crate) fn run(self, lab: Lab) -> Result {
     match self.command {
-      None => Self::list(&installation),
-      Some(Command::Pause(pause)) => pause.run(&installation),
-      Some(Command::Resume(resume)) => resume.run(&installation),
-      Some(Command::Run(run)) => run.run(&installation),
+      None => Self::list(&lab),
+      Some(Command::Pause(pause)) => pause.run(&lab),
+      Some(Command::Resume(resume)) => resume.run(&lab),
+      Some(Command::Run(run)) => run.run(&lab),
     }
   }
 }

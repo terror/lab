@@ -12,9 +12,10 @@ pub(crate) struct UsageCommand {
 }
 
 impl UsageCommand {
-  pub(crate) fn run(self, installation: Installation) -> Result {
-    let Usage { models, summary } =
-      Api::open(&installation)?.get("usage", &[("days", &self.days.to_string())])?;
+  pub(crate) fn run(self, lab: Lab) -> Result {
+    let Usage { models, summary } = lab
+      .api()?
+      .get("usage", &[("days", &self.days.to_string())])?;
 
     let total = summary.filter(|_| !models.is_empty());
 

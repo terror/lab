@@ -9,6 +9,7 @@ import { ErrorPage } from '@/components/shell/error-page';
 import { OpenDesktop } from '@/components/shell/open-desktop';
 import { Root } from '@/components/shell/root';
 import { SetPassword } from '@/components/shell/set-password';
+import { TerminalSignIn } from '@/components/shell/terminal-sign-in';
 import { Workspace } from '@/components/shell/workspace';
 import { pinsQueryOptions } from '@/lib/data/app-pins';
 import { artifactIdParam, artifactIds } from '@/lib/data/artifact-ids';
@@ -222,7 +223,7 @@ const settingsRoute = createRoute({
   path: '/settings',
 });
 
-const desktopSearchSchema = z.object({
+const handoffSearchSchema = z.object({
   challenge: z.string().optional().catch(undefined),
 });
 
@@ -240,7 +241,24 @@ const desktopRoute = createRoute({
   component: DesktopPage,
   getParentRoute: () => rootRoute,
   path: '/desktop',
-  validateSearch: (search) => desktopSearchSchema.parse(search),
+  validateSearch: (search) => handoffSearchSchema.parse(search),
+});
+
+function TerminalPage() {
+  const { challenge } = terminalRoute.useSearch();
+
+  return challenge ? (
+    <TerminalSignIn challenge={challenge} />
+  ) : (
+    <Navigate replace to='/' />
+  );
+}
+
+const terminalRoute = createRoute({
+  component: TerminalPage,
+  getParentRoute: () => rootRoute,
+  path: '/terminal',
+  validateSearch: (search) => handoffSearchSchema.parse(search),
 });
 
 const connectSearchSchema = z.object({
@@ -333,6 +351,7 @@ const routeTree = rootRoute.addChildren([
   docsRoute,
   setPasswordRoute,
   settingsRoute,
+  terminalRoute,
 ]);
 
 export const router = createRouter({

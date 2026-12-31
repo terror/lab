@@ -18,6 +18,8 @@ mod restore;
 mod schedules;
 mod search;
 mod searxng;
+mod sign_in;
+mod sign_out;
 mod start;
 mod status;
 mod stop;
@@ -64,6 +66,10 @@ pub(crate) enum Subcommand {
   Search(search::Search),
   #[command(about = "Search the web with your own SearXNG, update it or turn it off")]
   Searxng(searxng::Searxng),
+  #[command(about = "Sign in to a Lab on another computer")]
+  SignIn(sign_in::SignIn),
+  #[command(about = "Sign out on this computer")]
+  SignOut,
   #[command(about = "Start Lab")]
   Start,
   #[command(about = "See the version, address and default model")]
@@ -81,33 +87,35 @@ pub(crate) enum Subcommand {
 }
 
 impl Subcommand {
-  pub(crate) fn run(self, installation: Installation) -> Result {
+  pub(crate) fn run(self) -> Result {
     match self {
-      Self::Address(address) => address.run(installation),
-      Self::Ask(ask) => ask.run(installation),
-      Self::Backup => backup::run(installation),
-      Self::Backups => backups::run(installation),
-      Self::Chats(chats) => chats.run(installation),
-      Self::Computer(computer) => computer.run(installation),
-      Self::Dictation(dictation) => dictation.run(installation),
-      Self::Doctor => doctor::run(installation),
+      Self::Address(address) => address.run(Installation::load()?),
+      Self::Ask(ask) => ask.run(Lab::find()?),
+      Self::Backup => backup::run(Installation::load()?),
+      Self::Backups => backups::run(Installation::load()?),
+      Self::Chats(chats) => chats.run(Lab::find()?),
+      Self::Computer(computer) => computer.run(Installation::load()?),
+      Self::Dictation(dictation) => dictation.run(Installation::load()?),
+      Self::Doctor => doctor::run(Installation::load()?),
       Self::Help => help::run(),
-      Self::Logs => logs::run(installation),
-      Self::Models(models) => models.run(installation),
-      Self::People(people) => people.run(installation),
-      Self::Providers(providers) => providers.run(installation),
-      Self::Restart => restart::run(installation),
-      Self::Restore(restore) => restore.run(installation),
-      Self::Schedules(schedules) => schedules.run(installation),
-      Self::Search(search) => search.run(installation),
-      Self::Searxng(searxng) => searxng.run(installation),
-      Self::Start => start::run(installation),
-      Self::Status => status::run(installation),
-      Self::Stop => stop::run(installation),
-      Self::Switch(switch) => switch.run(installation),
-      Self::Uninstall(uninstall) => uninstall.run(installation),
-      Self::Update(update) => update.run(installation),
-      Self::Usage(usage) => usage.run(installation),
+      Self::Logs => logs::run(Installation::load()?),
+      Self::Models(models) => models.run(Lab::find()?),
+      Self::People(people) => people.run(Lab::find()?),
+      Self::Providers(providers) => providers.run(Lab::find()?),
+      Self::Restart => restart::run(Installation::load()?),
+      Self::Restore(restore) => restore.run(Installation::load()?),
+      Self::Schedules(schedules) => schedules.run(Lab::find()?),
+      Self::Search(search) => search.run(Lab::find()?),
+      Self::Searxng(searxng) => searxng.run(Installation::load()?),
+      Self::SignIn(sign_in) => sign_in.run(),
+      Self::SignOut => sign_out::run(),
+      Self::Start => start::run(Installation::load()?),
+      Self::Status => status::run(Lab::find()?),
+      Self::Stop => stop::run(Installation::load()?),
+      Self::Switch(switch) => switch.run(Installation::load()?),
+      Self::Uninstall(uninstall) => uninstall.run(Installation::load()?),
+      Self::Update(update) => update.run(),
+      Self::Usage(usage) => usage.run(Lab::find()?),
     }
   }
 }

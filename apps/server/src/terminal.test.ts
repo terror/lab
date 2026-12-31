@@ -35,26 +35,31 @@ let admin = new Headers();
 
 let folder = '';
 
+let server = '';
+
 beforeAll(async () => {
   const build = Bun.spawnSync(['cargo', 'build', '--locked'], { cwd: cli });
 
   expect(build.exitCode, build.stderr.toString()).toBe(0);
 
-  const server = Bun.serve({
+  const listener = Bun.serve({
     fetch: (request) => send(request),
     idleTimeout: 0,
     port: 0,
   });
+
+  server = `http://127.0.0.1:${listener.port}`;
 
   folder = await realpath(await mkdtemp(join(tmpdir(), 'lab-cli-')));
 
   await mkdir(join(folder, 'backups'));
   await mkdir(join(folder, 'bin'));
   await copyFile(join(cli, 'target/debug/lab'), join(folder, 'lab'));
+  await copyFile(join(cli, 'target/debug/lab'), join(folder, 'bin/lab'));
 
   await writeFile(
     join(folder, '.env'),
-    `LAB_ADMIN_EMAIL=foo@example.com\nLAB_ORIGIN=${ORIGIN}\nLAB_PORT=${server.port}\nLAB_VERSION=foo\n`
+    `LAB_ADMIN_EMAIL=foo@example.com\nLAB_ORIGIN=${ORIGIN}\nLAB_PORT=${listener.port}\nLAB_VERSION=foo\n`
   );
 
   await writeFile(
@@ -69,7 +74,7 @@ exec bun '${join(import.meta.dir, 'terminal.ts')}' "$@"
 
   await chmod(join(folder, 'bin/docker'), 0o755);
 
-  return () => server.stop(true);
+  return () => listener.stop(true);
 }, BUILD_MS);
 
 beforeEach(async () => {
@@ -354,4 +359,95 @@ test('sessions end with the command', async () => {
   await output(['chats']);
 
   expect(await sessions()).toBe(before);
+});
+
+async function away(...argv: string[]) {
+  const child = Bun.spawn([join(folder, 'bin/lab'), ...argv], {
+    env: { HOME: folder },
+    stderr: 'pipe',
+    stdin: 'pipe',
+    stdout: 'pipe',
+  });
+
+  let stdout = '';
+
+  for await (const text of child.stdout.pipeThrough(new TextDecoderStream())) {
+    stdout += text;
+
+    const [, challenge] = /\?challenge=(\S+)\n[^]*Code: $/.exec(stdout) ?? [];
+
+    if (challenge) {
+      const offer = await call(admin, 'POST', '/auth/handoff/offer', {
+        challenge,
+      });
+
+      void child.stdin.write(`${offer.body.token}\n`);
+      await child.stdin.end();
+    }
+  }
+
+  return { stderr: await new Response(child.stderr).text(), stdout };
+}
+
+test('another computer can sign in, use Lab and sign out', async () => {
+  const before = await sessions();
+
+  const signedIn = await away('sign-in', server);
+
+  const status = await away('status');
+
+  const again = await away('sign-in');
+
+  const during = await sessions();
+
+  const help = await away();
+
+  const stop = await away('stop');
+
+  const signedOut = await away('sign-out');
+
+  expect({
+    again: again.stdout.split('Code: ')[1],
+    during,
+    help: help.stdout.split('\n').slice(0, 4),
+    left: await away('chats'),
+    sessions: await sessions(),
+    signedIn: {
+      ...signedIn,
+      stdout: signedIn.stdout.replace(/challenge=\S+/, ''),
+    },
+    signedOut,
+    status: cells(status.stdout),
+    stop,
+  }).toEqual({
+    again: `Signed in to ${server} as foo@example.com\n`,
+    during: before + 1,
+    help: [
+      'Usage: lab COMMAND',
+      '',
+      'Run Lab',
+      expect.stringContaining('update'),
+    ],
+    left: {
+      stderr:
+        'error: Lab isn’t in this folder. To use one on another computer, run `lab sign-in https://lab.example.com` with its address.\n',
+      stdout: '',
+    },
+    sessions: before,
+    signedIn: {
+      stderr: '',
+      stdout: `Open this link in your browser, then paste the code it shows you:\n${server}/terminal?\n\nCode: Signed in to ${server} as foo@example.com\n`,
+    },
+    signedOut: { stderr: '', stdout: `Signed out of ${server}\n` },
+    status: [
+      ['Address', server],
+      ['Signed in as', 'foo@example.com'],
+      ['Default model', expect.any(String)],
+    ],
+    stop: {
+      stderr:
+        'error: This works only in the folder Lab is in, on the computer that runs it\n',
+      stdout: '',
+    },
+  });
 });

@@ -4,6 +4,11 @@ set -euxo pipefail
 
 rustup target add "$TARGET"
 
+if [[ $TARGET == *-musl ]] && ! command -v musl-gcc; then
+  sudo apt-get update
+  sudo apt-get install --yes musl-tools
+fi
+
 cargo build \
   --locked \
   --manifest-path apps/cli/Cargo.toml \

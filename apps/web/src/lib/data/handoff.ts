@@ -4,6 +4,10 @@ import { authClient } from './auth';
 
 const SCHEME = 'com.scalzulli.lab.desktop';
 
+export function desktopLink(token: string) {
+  return `${SCHEME}://signed-in?token=${token}`;
+}
+
 function encode(bytes: Uint8Array) {
   return btoa(String.fromCharCode(...bytes))
     .replaceAll('+', '-')
@@ -45,10 +49,10 @@ export async function offerHandoff(challenge: string) {
   const offer = offerSchema.safeParse(data);
 
   if (!offer.success) {
-    throw new Error('Couldn’t open Lab. Try again.');
+    throw new Error('Couldn’t sign in. Try again.');
   }
 
-  return `${SCHEME}://signed-in?token=${offer.data.token}`;
+  return offer.data.token;
 }
 
 export async function acceptHandoff(token: string, verifier: string) {

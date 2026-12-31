@@ -26,13 +26,14 @@ pub(crate) struct Chats {
 }
 
 impl Chats {
-  fn list(&self, installation: &Installation) -> Result {
+  fn list(&self, lab: &Lab) -> Result {
     #[derive(Deserialize)]
     struct Listing {
       conversations: Vec<Chat>,
     }
 
-    let listing = Api::open(installation)?
+    let listing = lab
+      .api()?
       .get::<Listing>("conversations", &[("limit", &self.limit.to_string())])?;
 
     println!(
@@ -55,11 +56,11 @@ impl Chats {
     )
   }
 
-  pub(crate) fn run(self, installation: Installation) -> Result {
+  pub(crate) fn run(self, lab: Lab) -> Result {
     match self.command {
-      None => self.list(&installation),
-      Some(Command::Delete(delete)) => delete.run(&installation),
-      Some(Command::Read(read)) => read.run(&installation),
+      None => self.list(&lab),
+      Some(Command::Delete(delete)) => delete.run(&lab),
+      Some(Command::Read(read)) => read.run(&lab),
     }
   }
 }

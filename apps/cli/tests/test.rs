@@ -8,6 +8,7 @@ pub(crate) struct Test {
   answers: Vec<(String, String)>,
   arguments: Vec<String>,
   commands: Option<String>,
+  elsewhere: bool,
   settings: Option<String>,
   stderr: String,
   stdout: String,
@@ -37,6 +38,12 @@ impl Test {
 
   pub(crate) fn directory(&self) -> PathBuf {
     self.tempdir.path().canonicalize().unwrap()
+  }
+
+  pub(crate) fn elsewhere(mut self) -> Self {
+    fs::remove_file(self.directory().join(".env")).unwrap();
+    self.elsewhere = true;
+    self
   }
 
   #[track_caller]
@@ -89,6 +96,7 @@ impl Test {
       answers: Vec::new(),
       arguments: Vec::new(),
       commands: None,
+      elsewhere: false,
       settings: None,
       stderr: String::new(),
       stdout: String::new(),
@@ -145,10 +153,12 @@ impl Test {
       assert_eq!(&self.read("commands"), commands);
     }
 
-    assert_eq!(
-      self.read(".env"),
-      self.settings.as_deref().unwrap_or(SETTINGS)
-    );
+    if !self.elsewhere {
+      assert_eq!(
+        self.read(".env"),
+        self.settings.as_deref().unwrap_or(SETTINGS)
+      );
+    }
 
     Self {
       answers: Vec::new(),

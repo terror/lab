@@ -10,6 +10,7 @@ type StaticPath = Exclude<
   | '/desktop'
   | '/set-password'
   | '/settings'
+  | '/terminal'
   | `${string}$${string}`
 >;
 

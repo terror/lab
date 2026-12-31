@@ -9,6 +9,7 @@ impl Installation {
   const COMPOSE_VARIABLES: [&str; 3] = ["COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_PROJECT_NAME"];
   const HEALTH_TIMEOUT: Duration = Duration::from_secs(10);
   const PORT: &str = "3000";
+  const SETTINGS: &str = ".env";
   const SETUP_LINK: &str = "Open this link to set up Lab: ";
 
   pub(crate) fn admin_link(&self) -> Result<String> {
@@ -36,10 +37,6 @@ impl Installation {
     )
   }
 
-  pub(crate) fn chat_address(&self, chat: Id) -> Result<String> {
-    Ok(format!("{}/c/{chat}", self.settings.origin()?))
-  }
-
   pub(crate) fn compose(&self) -> Command {
     let mut command = Command::new("docker");
 
@@ -50,6 +47,24 @@ impl Installation {
     command.arg("compose").current_dir(&self.directory);
 
     command
+  }
+
+  pub(crate) fn exists() -> bool {
+    Self::folder().is_ok_and(|folder| folder.join(Self::SETTINGS).exists())
+  }
+
+  pub(crate) fn folder() -> Result<Utf8PathBuf> {
+    let executable = env::current_exe()
+      .and_then(fs::canonicalize)
+      .context(error::Folder)?;
+
+    let mut folder = Utf8PathBuf::from_path_buf(executable)
+      .ok()
+      .context(error::FolderName)?;
+
+    folder.pop();
+
+    Ok(folder)
   }
 
   pub(crate) fn healthy(&self) -> bool {
@@ -71,18 +86,15 @@ impl Installation {
   }
 
   pub(crate) fn load() -> Result<Self> {
-    let executable = env::current_exe()
-      .and_then(fs::canonicalize)
-      .context(error::Folder)?;
+    let directory = Self::folder()?;
 
-    let mut directory = Utf8PathBuf::from_path_buf(executable)
-      .ok()
-      .context(error::FolderName)?;
-
-    directory.pop();
+    ensure! {
+      directory.join(Self::SETTINGS).exists(),
+      error::Elsewhere,
+    }
 
     Ok(Self {
-      settings: Settings::load(directory.join(".env"))?,
+      settings: Settings::load(directory.join(Self::SETTINGS))?,
       directory,
     })
   }

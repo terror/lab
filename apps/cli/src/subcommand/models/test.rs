@@ -2,12 +2,12 @@ use super::*;
 
 #[derive(Parser)]
 pub(crate) struct Test {
-  #[arg(help = "Name of the model, from `./lab models`")]
+  #[arg(help = "Name of the model, from `lab models`")]
   model: ModelKey,
 }
 
 impl Test {
-  pub(crate) fn run(self, installation: &Installation) -> Result {
+  pub(crate) fn run(self, lab: &Lab) -> Result {
     #[derive(Deserialize)]
     struct Trial {
       verdict: String,
@@ -18,7 +18,7 @@ impl Test {
       error::ModelHosted,
     }
 
-    let api = Api::open(installation)?;
+    let api = lab.api()?;
 
     println!("This can take a few minutes…")?;
 

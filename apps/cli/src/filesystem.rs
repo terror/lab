@@ -8,6 +8,10 @@ pub(crate) fn copy(from: &Utf8Path, to: &Utf8Path) -> FilesystemResult {
   Ok(())
 }
 
+pub(crate) fn create_dir_all(path: &Utf8Path) -> FilesystemResult {
+  fs::create_dir_all(path).context(filesystem_error::Io { path })
+}
+
 pub(crate) fn make_executable(path: &Utf8Path) -> FilesystemResult {
   fs::set_permissions(path, Permissions::from_mode(0o755)).context(filesystem_error::Io { path })
 }
@@ -33,6 +37,13 @@ pub(crate) fn names(directory: &Utf8Path) -> FilesystemResult<Vec<String>> {
 
 pub(crate) fn read_to_string(path: &Utf8Path) -> FilesystemResult<String> {
   fs::read_to_string(path).context(filesystem_error::Io { path })
+}
+
+pub(crate) fn read_to_string_opt(path: &Utf8Path) -> FilesystemResult<Option<String>> {
+  match fs::read_to_string(path) {
+    Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
+    result => result.map(Some).context(filesystem_error::Io { path }),
+  }
 }
 
 pub(crate) fn remove_file_opt(path: &Utf8Path) -> FilesystemResult {

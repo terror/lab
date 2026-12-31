@@ -1,5 +1,6 @@
 use {
   self::{
+    account::Account,
     answer_event::AnswerEvent,
     answer_events::AnswerEvents,
     api::{Api, agent},
@@ -20,22 +21,25 @@ use {
     error::Error,
     field::Field,
     filesystem_error::FilesystemError,
-    functions::secret,
+    functions::{random, secret},
     grouped::Grouped,
     help::Help,
     id::Id,
     id_error::IdError,
     installation::Installation,
     invite::Invite,
+    lab::Lab,
     model::Model,
     model_key::ModelKey,
     model_key_error::ModelKeyError,
     origin::Origin,
     origin_error::OriginError,
+    pair::Pair,
     password_link::PasswordLink,
     people::People,
     person::Person,
     profile::Profile,
+    program::Program,
     provider::Provider,
     removed_person::RemovedPerson,
     segment::Segment,
@@ -52,6 +56,7 @@ use {
     version::Version,
     version_error::VersionError,
   },
+  base64::prelude::{BASE64_URL_SAFE_NO_PAD, Engine as _},
   camino::{Utf8Path, Utf8PathBuf},
   clap::{CommandFactory, Parser, ValueEnum, error::ErrorKind},
   jiff::{SignedDuration, Timestamp, ZonedDateTime, tz::TimeZone},
@@ -60,6 +65,8 @@ use {
     de::{DeserializeOwned, IgnoredAny},
   },
   serde_json::{Value, json},
+  serde_with::{DeserializeFromStr, SerializeDisplay},
+  sha2::{Digest, Sha256},
   snafu::{ErrorCompat, IntoError, OptionExt as _, ResultExt, Snafu, ensure},
   std::{
     backtrace::{Backtrace, BacktraceStatus},
@@ -81,12 +88,18 @@ use {
   },
   strum::IntoStaticStr,
   unicode_width::UnicodeWidthStr,
-  ureq::{Agent, Body, BodyReader, RequestBuilder, http::Response, typestate::WithBody},
+  ureq::{
+    Agent, Body, BodyReader, RequestBuilder,
+    http::{Response, StatusCode},
+    tls::{RootCerts, TlsConfig},
+    typestate::WithBody,
+  },
 };
 
 #[macro_use]
 mod macros;
 
+mod account;
 mod answer_event;
 mod answer_events;
 mod api;
@@ -115,15 +128,18 @@ mod id;
 mod id_error;
 mod installation;
 mod invite;
+mod lab;
 mod model;
 mod model_key;
 mod model_key_error;
 mod origin;
 mod origin_error;
+mod pair;
 mod password_link;
 mod people;
 mod person;
 mod profile;
+mod program;
 mod provider;
 mod removed_person;
 mod segment;

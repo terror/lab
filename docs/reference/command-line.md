@@ -12,6 +12,36 @@ Add `--help` to a command to see what it takes. Commands about chats act as the
 admin. If yours doesn’t have a command from this page,
 [update](../running/backups.md) Lab.
 
+## From another computer
+
+The command also works on a computer that doesn’t run Lab. This puts it in
+`~/.local/bin` and signs you in, with the address you open Lab at:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh |
+  sh -s https://lab.example.com
+```
+
+It prints a link. Open it in a browser where you’re signed in to Lab, and paste
+the code it shows you back into the terminal. The browser can be on another
+computer, so this works over SSH too.
+
+```sh
+lab ask "What should we cook tonight?"
+```
+
+There you act as yourself, so commands about people, models and settings need
+the admin. Commands that start, back up or change the computer Lab runs on only
+work there.
+
+| Command           | What it does                                            |
+| ----------------- | ------------------------------------------------------- |
+| `sign-in ADDRESS` | Sign in, or switch to another Lab                       |
+| `sign-out`        | Sign out on this computer                               |
+| `update`          | Update the command on this computer, but not Lab itself |
+
+You stay signed in as long as you use it at least once a week.
+
 ## Run Lab
 
 | Command       | What it does                                     |

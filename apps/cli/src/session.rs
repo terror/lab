@@ -1,7 +1,7 @@
 use super::*;
 
 pub(crate) struct Session {
-  child: Child,
+  child: Option<Child>,
   pub(crate) cookie: String,
 }
 
@@ -32,15 +32,24 @@ impl Session {
     }
 
     Ok(Self {
-      child,
+      child: Some(child),
       cookie: cookie.trim_end().into(),
     })
+  }
+
+  pub(crate) fn saved(cookie: &str) -> Self {
+    Self {
+      child: None,
+      cookie: cookie.into(),
+    }
   }
 }
 
 impl Drop for Session {
   fn drop(&mut self) {
-    drop(self.child.stdin.take());
-    self.child.wait().ok();
+    if let Some(child) = &mut self.child {
+      drop(child.stdin.take());
+      child.wait().ok();
+    }
   }
 }

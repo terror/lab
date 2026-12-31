@@ -3,7 +3,7 @@ use super::*;
 pub(crate) struct Help(clap::Command);
 
 impl Help {
-  const GROUPS: [(&str, &[&str]); 8] = [
+  const GROUPS: [(&str, &[&str]); 9] = [
     (
       "Run Lab",
       &[
@@ -23,6 +23,23 @@ impl Help {
     ("Scheduled tasks", &["schedules"]),
     ("People", &["people"]),
     ("Models", &["models", "providers"]),
+    ("This computer", &["sign-in", "sign-out"]),
+  ];
+  const ONLY_ELSEWHERE: [&str; 2] = ["sign-in", "sign-out"];
+  const ONLY_HERE: [&str; 13] = [
+    "address",
+    "backup",
+    "backups",
+    "computer",
+    "dictation",
+    "doctor",
+    "logs",
+    "restart",
+    "restore",
+    "searxng",
+    "start",
+    "stop",
+    "uninstall",
   ];
 
   fn lines(command: &clap::Command, path: &str) -> Vec<(String, String)> {
@@ -57,9 +74,16 @@ impl Help {
 
 impl Display for Help {
   fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+    let hidden = if Installation::exists() {
+      Self::ONLY_ELSEWHERE.as_slice()
+    } else {
+      Self::ONLY_HERE.as_slice()
+    };
+
     let groups = Self::GROUPS.map(|(title, names)| {
       let lines = names
         .iter()
+        .filter(|name| !hidden.contains(name))
         .filter_map(|name| self.0.find_subcommand(name))
         .flat_map(|command| Self::lines(command, ""))
         .collect::<Vec<(String, String)>>();
@@ -74,9 +98,13 @@ impl Display for Help {
       .max()
       .unwrap_or_default();
 
-    writeln!(f, "Usage: ./lab COMMAND")?;
+    writeln!(f, "Usage: {Program} COMMAND")?;
 
     for (title, lines) in groups {
+      if lines.is_empty() {
+        continue;
+      }
+
       writeln!(f)?;
       writeln!(f, "{title}")?;
 

@@ -2,13 +2,13 @@ use super::*;
 
 #[derive(Parser)]
 pub(crate) struct Connect {
-  #[arg(help = "Name of the provider, from `./lab providers --all`")]
+  #[arg(help = "Name of the provider, from `lab providers --all`")]
   provider: String,
 }
 
 impl Connect {
-  pub(crate) fn run(self, installation: &Installation) -> Result {
-    let api = Api::open(installation)?;
+  pub(crate) fn run(self, lab: &Lab) -> Result {
+    let api = lab.api()?;
 
     let provider = Provider::find(&api, &self.provider)?;
 

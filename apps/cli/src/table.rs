@@ -1,12 +1,12 @@
 use super::*;
 
-pub(crate) struct Table {
-  pub(crate) empty: &'static str,
+pub(crate) struct Table<'a> {
+  pub(crate) empty: &'a str,
   pub(crate) headings: &'static [&'static str],
   pub(crate) rows: Vec<Vec<String>>,
 }
 
-impl Display for Table {
+impl Display for Table<'_> {
   fn fmt(&self, f: &mut Formatter) -> fmt::Result {
     let Self {
       empty,
