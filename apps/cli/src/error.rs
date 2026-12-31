@@ -118,11 +118,6 @@ pub(crate) enum Error {
   },
   #[snafu(display("People sign in to this Lab with Google, not a password"))]
   PasswordsOff { backtrace: Option<Backtrace> },
-  #[snafu(display("{email} isn’t in that list. Run `{Program} people` to see who is."))]
-  PersonMissing {
-    backtrace: Option<Backtrace>,
-    email: String,
-  },
   #[snafu(display("Found {count}"))]
   Problems {
     backtrace: Option<Backtrace>,

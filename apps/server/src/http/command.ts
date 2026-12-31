@@ -9,7 +9,7 @@ export type ListedCommand = {
   asks?: string;
   name: `${string}_${string}`;
   options?: Readonly<Record<string, number>>;
-  set?: Readonly<Record<string, boolean | number | string>>;
+  set?: Readonly<Record<string, boolean | null | number | string>>;
   takes?: Readonly<Record<string, string>>;
 };
 

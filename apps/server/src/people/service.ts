@@ -76,6 +76,42 @@ export async function listPeople() {
   };
 }
 
+export async function personId(
+  person: string,
+  { removed = false }: { removed?: boolean } = {}
+) {
+  if (!person.includes('@')) {
+    return person;
+  }
+
+  const people = await joined();
+
+  return found(
+    people.find(
+      ({ access, email }) =>
+        email.toLowerCase() === person.toLowerCase() &&
+        (removed || access !== 'removed')
+    ),
+    'Person not found'
+  ).id;
+}
+
+export async function cancelInviteFor(email: string) {
+  const { invites } = await listPeople();
+
+  const pendingInvite = invites.find(
+    (candidate) => candidate.email === email.toLowerCase()
+  );
+
+  if (!pendingInvite) {
+    return false;
+  }
+
+  await cancelInvite(pendingInvite.id);
+
+  return true;
+}
+
 export async function invite(invitedBy: string, email: string) {
   const { people, removed } = await listPeople();
 

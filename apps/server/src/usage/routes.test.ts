@@ -8,6 +8,7 @@ import {
   call,
   chat,
   create,
+  saying,
   settle,
   spent,
 } from '../../test/client';
@@ -17,6 +18,7 @@ import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
 import { env } from '../env';
 import { blocked } from '../extensions';
+import { table as tableText } from '../http/table';
 import { usagePipeline } from './events';
 
 test('usage is summarized from assistant responses', async () => {
@@ -354,4 +356,51 @@ test('a run stops once it reaches the monthly limit', async () => {
   await settle(id);
 
   expect(prompts.length - before).toBe(1);
+});
+
+function usageRow({
+  input,
+  name,
+  output,
+  responses,
+}: Record<'input' | 'output' | 'responses', number> & { name: string }) {
+  return [
+    name,
+    ...[responses, input, output].map((count) => count.toLocaleString('en-US')),
+    '$0.00',
+  ];
+}
+
+test('commands say what was used and what the budget is', async () => {
+  const headers = await signIn();
+
+  const said = saying(headers);
+
+  const empty = await said('usage_list', 'GET', '/usage?days=30');
+
+  await create(headers);
+
+  await settle();
+
+  const {
+    body: { models, summary },
+  } = await call(headers, 'GET', '/usage?days=30');
+
+  expect([
+    empty,
+    await said('usage_list', 'GET', '/usage?days=30'),
+    await said('usage_set_budget', 'PUT', '/usage/budget', { limit: 12.5 }),
+    await said('usage_budget', 'GET', '/usage/budget'),
+    await said('usage_remove_budget', 'PUT', '/usage/budget', { limit: null }),
+  ]).toEqual([
+    'Nothing used yet',
+    tableText(
+      ['Model', 'Answers', 'Tokens in', 'Tokens out', 'Cost'],
+      [...models, { ...summary, name: 'Total' }].map(usageRow),
+      ''
+    ),
+    'You spent $0.00 this month. Your budget is $12.50. The admin lets you spend $20.00.',
+    'You spent $0.00 this month. Your budget is $12.50. The admin lets you spend $20.00.',
+    'You spent $0.00 this month. You have no budget. The admin lets you spend $20.00.',
+  ]);
 });

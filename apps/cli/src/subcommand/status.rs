@@ -21,7 +21,7 @@ fn here(installation: &Installation) -> Result<Vec<(&'static str, String)>> {
 
   let catalog = api.get::<Catalog>("models", &[])?;
 
-  let people = People::load(&api)?.members;
+  let people = api.get::<People>("people", &[])?.members;
 
   let spent = people
     .iter()

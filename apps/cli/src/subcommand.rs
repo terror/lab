@@ -24,7 +24,6 @@ mod stop;
 mod switch;
 mod uninstall;
 mod update;
-mod usage;
 
 #[derive(clap::Subcommand)]
 pub(crate) enum Subcommand {
@@ -49,7 +48,6 @@ pub(crate) enum Subcommand {
   Logs,
   #[command(about = "See the models people can use")]
   Models(models::Models),
-  #[command(about = "See who uses Lab")]
   People(people::PeopleCommand),
   #[command(about = "See what’s connected, or everything that can be")]
   Providers(providers::Providers),
@@ -75,8 +73,6 @@ pub(crate) enum Subcommand {
   Uninstall(uninstall::Uninstall),
   #[command(about = "Update Lab to the latest version")]
   Update(update::Update),
-  #[command(about = "See what your chats used lately")]
-  Usage(usage::UsageCommand),
 }
 
 impl Subcommand {
@@ -106,7 +102,6 @@ impl Subcommand {
       Self::Switch(switch) => switch.run(Installation::lock()?),
       Self::Uninstall(uninstall) => uninstall.run(Installation::lock()?),
       Self::Update(update) => update.run(),
-      Self::Usage(usage) => usage.run(Lab::find()?),
     }
   }
 }

@@ -3,7 +3,11 @@ import { generateSpecs } from 'hono-openapi';
 
 import type { ListedCommand } from './command';
 
-type Schema = { description?: string; type?: string };
+type Schema = {
+  anyOf?: { type?: string }[];
+  description?: string;
+  type?: string;
+};
 
 type Operation = {
   parameters?: {
@@ -24,10 +28,12 @@ type Operation = {
 const groups: Readonly<Record<string, string>> = {
   chat: 'chats',
   memory: 'memory',
+  person: 'people',
   project: 'projects',
   schedule: 'schedules',
   skill: 'skills',
   trash: 'trash',
+  usage: 'usage',
 };
 
 const ownWords: Readonly<Record<string, string[]>> = {
@@ -64,6 +70,12 @@ function fieldsOf({ parameters = [], requestBody }: Operation) {
   return fields;
 }
 
+function kindOf(schema: Schema | undefined) {
+  return (
+    schema?.type ?? schema?.anyOf?.find(({ type }) => type !== 'null')?.type
+  );
+}
+
 function parametersOf(command: ListedCommand, operation: Operation) {
   const fields = fieldsOf(operation);
 
@@ -77,7 +89,9 @@ function parametersOf(command: ListedCommand, operation: Operation) {
   return named.map(([field, name]) => {
     const { place, schema } = fields.get(field) ?? {};
 
-    if (!place || !schema?.description || !schema.type) {
+    const kind = kindOf(schema);
+
+    if (!place || !schema?.description || !kind) {
       throw new Error(`${command.name} can’t describe ${field}`);
     }
 
@@ -85,7 +99,7 @@ function parametersOf(command: ListedCommand, operation: Operation) {
       about: schema.description.replace(/\.$/, ''),
       default: options[field] ?? null,
       field,
-      kind: schema.type,
+      kind,
       name,
       place,
     };

@@ -56,11 +56,14 @@ You stay signed in as long as you use it at least once a week.
 
 ## Check on it
 
-| Command  | What it does                                                        |
-| -------- | ------------------------------------------------------------------- |
-| `status` | See the version, address and default model                          |
-| `doctor` | Check that everything works, and how to fix what doesn’t            |
-| `usage`  | See what your chats used in the last 30 days. `--days 7` for a week |
+| Command                   | What it does                                                        |
+| ------------------------- | ------------------------------------------------------------------- |
+| `status`                  | See the version, address and default model                          |
+| `doctor`                  | Check that everything works, and how to fix what doesn’t            |
+| `usage`                   | See what your chats used in the last 30 days. `--days 7` for a week |
+| `usage budget`            | See what you spent this month, and your budget                      |
+| `usage set-budget AMOUNT` | Set how many dollars you want to spend a month                      |
+| `usage remove-budget`     | Remove your budget                                                  |
 
 ## Back up
 
@@ -152,15 +155,15 @@ Lab asks before it deletes something for good. Add `--yes` to not be asked.
 
 ## People
 
-| Command                     | What it does                                         |
-| --------------------------- | ---------------------------------------------------- |
-| `people`                    | See who uses Lab                                     |
-| `people invite EMAIL`       | Invite someone                                       |
-| `people link EMAIL`         | Get a link to set a password, yours without an email |
-| `people limit EMAIL AMOUNT` | Set how many dollars someone can spend a month       |
-| `people suspend EMAIL`      | Pause someone’s access                               |
-| `people remove EMAIL`       | Remove someone, or cancel their invite               |
-| `people restore EMAIL`      | Give someone their access back                       |
+| Command                     | What it does                                                          |
+| --------------------------- | --------------------------------------------------------------------- |
+| `people`                    | See who uses Lab                                                      |
+| `people invite EMAIL`       | Invite someone                                                        |
+| `people link EMAIL`         | Get a link to set a password, yours without an email                  |
+| `people limit EMAIL AMOUNT` | Set how many dollars someone can spend a month                        |
+| `people suspend EMAIL`      | Pause someone’s access                                                |
+| `people remove EMAIL`       | Remove someone, or cancel their invite. `--yes` to not be asked first |
+| `people restore EMAIL`      | Give someone their access back                                        |
 
 ## Models
 
