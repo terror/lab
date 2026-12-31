@@ -22,6 +22,7 @@ import {
   templates,
 } from '@lab/harness';
 import {
+  ATTACHMENT_NAME_LENGTH,
   FILE_READ_LENGTH,
   PROJECT_INSTRUCTIONS_LENGTH,
   PROJECT_NAME_LENGTH,
@@ -41,6 +42,7 @@ import {
   findProject,
   listProjects,
   moveChat,
+  oneLine,
   projectOf,
   trashProject,
   updateProject,
@@ -287,8 +289,6 @@ const projectFileRead = readTool({
 
 const FILE_LENGTH = 100_000;
 
-const FILE_NAME_LENGTH = 200;
-
 const SUMMARY_LENGTH = 500;
 
 type FileSource = { library_id?: number; name?: string; text?: string };
@@ -325,14 +325,14 @@ async function newFile(
 ) {
   if (library_id === undefined) {
     return file && written && !written.includes('\0')
-      ? { name: file.replaceAll(/\s+/g, ' '), text: written }
+      ? { name: oneLine(file), text: written }
       : undefined;
   }
 
   const item = await readLibrary(conversationId, library_id);
 
   return item?.kind === 'file' && item.text
-    ? { name: file ?? item.name, text: item.text }
+    ? { name: oneLine(file ?? item.name), text: item.text }
     : undefined;
 }
 
@@ -350,7 +350,7 @@ const projectFileAdd = waitingTool({
     name: opt(
       str({
         description: 'The file name, like notes.md. Needed with text.',
-        maxLength: FILE_NAME_LENGTH,
+        maxLength: ATTACHMENT_NAME_LENGTH,
         minLength: 1,
       })
     ),

@@ -1,4 +1,5 @@
 import {
+  ATTACHMENT_NAME_LENGTH,
   PROJECT_INSTRUCTIONS_LENGTH,
   PROJECT_NAME_LENGTH,
 } from '@lab/protocol/lengths';
@@ -21,6 +22,7 @@ import { addFile, ownedFiles, removeFile } from './files';
 import { listOverviews } from './overview';
 import {
   createProject,
+  oneLine,
   projectLimitMessage,
   trashProject,
   updateProject,
@@ -49,8 +51,8 @@ const adding = validator(
   'json',
   z.object({
     name: plainText
-      .transform((value) => value.replaceAll(/\s+/g, ' ').trim())
-      .pipe(z.string().min(1).max(200)),
+      .transform((value) => oneLine(value).trim())
+      .pipe(z.string().min(1).max(ATTACHMENT_NAME_LENGTH)),
     text: z
       .string()
       .min(1)
