@@ -66,6 +66,16 @@ test('a sign-in handed to the app works once, in a session of its own', async ()
   });
 });
 
+test('the Mac app can read every code', async () => {
+  const headers = await signIn();
+
+  const tokens = await Promise.all(
+    Array.from({ length: 10 }, () => offer(headers))
+  );
+
+  expect(tokens.filter((token) => !/^[a-z0-9]{32}$/i.test(token))).toEqual([]);
+});
+
 test('only the window that asked can use the sign-in', async () => {
   const token = await offer(await signIn());
 
