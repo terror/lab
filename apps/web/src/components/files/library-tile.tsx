@@ -110,7 +110,7 @@ export function Tile({
   return (
     <div
       className={cn(
-        'group relative aspect-square overflow-hidden rounded-xl bg-muted has-disabled:opacity-40',
+        'group relative aspect-square overflow-hidden rounded-xl bg-muted ring-1 ring-foreground/10 has-disabled:opacity-40',
         selected && 'ring-2 ring-foreground'
       )}
     >
