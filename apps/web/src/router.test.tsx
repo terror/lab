@@ -433,10 +433,7 @@ test('opening the documentation while signed out never shows an error', async ()
 
   observer.observe(document.body, { childList: true, subtree: true });
 
-  await screen
-    .getByRole('link', { name: 'Documentation' })
-    .first()
-    .click();
+  await screen.getByRole('link', { name: 'Documentation' }).first().click();
 
   await expect.element(screen.getByRole('main')).toBeVisible();
 
