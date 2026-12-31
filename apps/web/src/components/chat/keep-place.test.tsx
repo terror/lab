@@ -7,11 +7,12 @@ import {
   MessageScrollerViewport,
 } from '@/components/ui/message-scroller';
 import { useRef } from 'react';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import { useKeepPlace } from './keep-place';
 
+const earlier = Array.from({ length: 40 }, (_, index) => `baz${index}`);
 const paragraphs = Array.from({ length: 40 }, (_, index) => `foo${index}`);
 
 function Messages() {
@@ -23,6 +24,11 @@ function Messages() {
     <MessageScroller>
       <MessageScrollerViewport ref={viewport}>
         <MessageScrollerContent className='py-6'>
+          {earlier.map((name) => (
+            <MessageScrollerItem eager key={name} messageId={name}>
+              {name}
+            </MessageScrollerItem>
+          ))}
           <MessageScrollerItem eager messageId='foo'>
             {paragraphs.map((name) => (
               <p key={name}>{`${name} ${'bar '.repeat(40)}`}</p>
@@ -34,7 +40,7 @@ function Messages() {
   );
 }
 
-test('the text being read stays in place when the chat changes width', async () => {
+async function open() {
   const screen = await render(
     <div style={{ height: 400, width: 300 }}>
       <MessageScrollerProvider autoScroll>
@@ -49,14 +55,6 @@ test('the text being read stays in place when the chat changes width', async () 
   if (!(box instanceof HTMLElement)) {
     throw new Error('foo');
   }
-
-  const reading = () => {
-    const { top } = viewport.getBoundingClientRect();
-
-    return [...viewport.querySelectorAll('p')]
-      .find((paragraph) => paragraph.getBoundingClientRect().bottom > top + 1)
-      ?.textContent?.split(' ')[0];
-  };
 
   await expect
     .poll(() =>
@@ -75,9 +73,38 @@ test('the text being read stays in place when the chat changes width', async () 
 
   await scrolled;
 
+  return { box, viewport };
+}
+
+test('the text being read stays in place when the chat changes width', async () => {
+  const { box, viewport } = await open();
+
+  const reading = () => {
+    const { top } = viewport.getBoundingClientRect();
+
+    return [...viewport.querySelectorAll('p')]
+      .find((paragraph) => paragraph.getBoundingClientRect().bottom > top + 1)
+      ?.textContent?.split(' ')[0];
+  };
+
   for (const width of [1200, 300]) {
     box.style.width = `${width}px`;
 
     await expect.poll(reading).toBe('foo35');
+  }
+});
+
+test('scrolling a long chat does not search everything in it', async () => {
+  const { viewport } = await open();
+
+  const searches = [
+    vi.spyOn(Element.prototype, 'querySelector'),
+    vi.spyOn(Element.prototype, 'querySelectorAll'),
+  ];
+
+  viewport.dispatchEvent(new Event('scroll'));
+
+  for (const search of searches) {
+    expect(search).not.toHaveBeenCalled();
   }
 });

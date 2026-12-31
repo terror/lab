@@ -15,25 +15,50 @@ function spanning(container: Element, line: number): Element {
   return child ? spanning(child, line) : container;
 }
 
+function messageFrom(row: Element | null | undefined) {
+  let message = row;
+
+  while (message && !message.hasAttribute('data-message-id')) {
+    message = message.nextElementSibling;
+  }
+
+  return message;
+}
+
+function messageAt(rows: HTMLCollection, line: number) {
+  let low = 0;
+  let high = rows.length;
+
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    const message = messageFrom(rows[middle]);
+
+    if (!message || message.getBoundingClientRect().bottom > line) {
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
+  }
+
+  return messageFrom(rows[low]);
+}
+
 function placeIn(viewport: HTMLElement): Place | undefined {
   const { clientHeight, scrollHeight, scrollTop } = viewport;
 
-  const spacer = viewport.querySelector<HTMLElement>(
-    '[data-message-scroller-spacer]'
-  );
+  const content = viewport.firstElementChild;
+  const spacer = content?.lastElementChild;
 
   if (
     scrollHeight - scrollTop - clientHeight <= AT_END ||
-    spacer?.offsetHeight
+    (spacer instanceof HTMLElement && spacer.offsetHeight)
   ) {
     return undefined;
   }
 
   const line = viewport.getBoundingClientRect().top;
 
-  const message = [...viewport.querySelectorAll('[data-message-id]')].find(
-    (candidate) => candidate.getBoundingClientRect().bottom > line
-  );
+  const message = content && messageAt(content.children, line);
 
   if (!message) {
     return undefined;
