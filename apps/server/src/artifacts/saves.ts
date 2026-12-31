@@ -2,10 +2,10 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import type { AppEvents } from '@lab/protocol/schemas';
 import type { Context } from 'hono';
 
-import { openStream, watching } from '../chats/event-streams';
 import { canOpenApp } from '../core/records';
 import { report } from '../core/report';
 import { eventSender, liveStream, onAbort } from '../http/live-stream';
+import { openStream, watching } from '../http/user-streams';
 
 type Listener = (saved: AppEvents['saved']) => void;
 

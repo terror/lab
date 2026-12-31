@@ -9,7 +9,8 @@ import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import type { Context } from 'hono';
 
 import { eventSender, liveStream, onAbort } from '../http/live-stream';
-import { countViewer, openStream, watching } from './event-streams';
+import { openStream, watching } from '../http/user-streams';
+import { countViewer } from './event-streams';
 
 type AnswerEvent =
   | { kind: 'asking' }
