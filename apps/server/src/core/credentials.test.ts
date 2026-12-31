@@ -1,7 +1,6 @@
 import { schema } from '@lab/db';
 import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { createCipheriv, randomBytes } from 'node:crypto';
 
 import { env } from '../env';
 import {
@@ -83,20 +82,7 @@ test('a sealed secret opens only for the row it was sealed for', () => {
   ]).toEqual([{ stale: false, value: 'bar' }, undefined, undefined]);
 });
 
-function unbound(value: unknown, key: Buffer) {
-  const iv = randomBytes(12);
-
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-
-  const data = Buffer.concat([
-    cipher.update(JSON.stringify(value)),
-    cipher.final(),
-  ]);
-
-  return Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64');
-}
-
-test('stored secrets sealed with an older key or format are resealed with the current key', async () => {
+test('stored secrets sealed with an older key are resealed with the current key', async () => {
   const older = deriveKey(env.BETTER_AUTH_SECRET);
 
   const newer = deriveKey(env.LAB_CREDENTIALS_KEY!);
@@ -126,7 +112,7 @@ test('stored secrets sealed with an older key or format are resealed with the cu
       providerId: 'foo',
     },
     {
-      credential: unbound(credential, newer),
+      credential: seal(credential, newer, 'provider:bar'),
       providerId: 'bar',
     },
   ]);
@@ -135,9 +121,10 @@ test('stored secrets sealed with an older key or format are resealed with the cu
     await db.delete(schema.providerCredential);
   });
 
-  await db
-    .insert(schema.connectorAuth)
-    .values({ connectorId: connector!.id, state: unbound(credential, older) });
+  await db.insert(schema.connectorAuth).values({
+    connectorId: connector!.id,
+    state: seal(credential, older, `connector:${connector!.id}`),
+  });
 
   await resealSecrets();
 

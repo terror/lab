@@ -3,8 +3,7 @@ import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
-import { symmetricEncrypt } from 'better-auth/crypto';
-import { and, eq, ne } from 'drizzle-orm';
+import { eq, ne } from 'drizzle-orm';
 import { defineMiddleware } from 'hono/handler';
 import { HTTPException } from 'hono/http-exception';
 
@@ -157,42 +156,6 @@ export const auth = betterAuth({
 });
 
 export type User = typeof auth.$Infer.Session.user;
-
-function plaintext(token: string | null): token is string {
-  return token !== null && !/^\$ba\$|^(?:[0-9a-f]{2})+$/i.test(token);
-}
-
-export async function sealOAuthTokens() {
-  const { secretConfig } = await auth.$context;
-
-  const table = schema.account;
-
-  const rows = await db
-    .select({
-      accessToken: table.accessToken,
-      id: table.id,
-      refreshToken: table.refreshToken,
-    })
-    .from(table);
-
-  for (const row of rows) {
-    for (const column of ['accessToken', 'refreshToken'] as const) {
-      const token = row[column];
-
-      if (plaintext(token)) {
-        await db
-          .update(table)
-          .set({
-            [column]: await symmetricEncrypt({
-              data: token,
-              key: secretConfig,
-            }),
-          })
-          .where(and(eq(table.id, row.id), eq(table[column], token)));
-      }
-    }
-  }
-}
 
 export const requireAdmin = defineMiddleware<{ Variables: { user: User } }>(
   async (c, next) => {

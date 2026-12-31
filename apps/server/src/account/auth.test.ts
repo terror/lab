@@ -1,6 +1,5 @@
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
-import { symmetricDecrypt } from 'better-auth/crypto';
 import { expect, mock, spyOn, test } from 'bun:test';
 import { eq, ne } from 'drizzle-orm';
 
@@ -12,7 +11,7 @@ import * as docs from '../core/user-docs';
 import { readUserDoc } from '../core/user-docs';
 import { env } from '../env';
 import { access } from './access';
-import { auth, sealOAuthTokens } from './auth';
+import { auth } from './auth';
 
 test('accounts without a verified email are not allowed', async () => {
   expect(
@@ -103,64 +102,44 @@ test('changes from other sites are rejected', async () => {
   });
 });
 
-test('google tokens are stored encrypted, including ones saved before', async () => {
-  const headers = await signIn();
+test('google tokens are stored encrypted', async () => {
+  const claims = { email: 'bar@foo.test', email_verified: true, sub: 'foo' };
 
-  const session = await auth.api.getSession({ headers });
+  spyOn(globalThis, 'fetch').mockResolvedValue(
+    Response.json({
+      access_token: 'bar',
+      id_token: `e30.${btoa(JSON.stringify(claims))}.`,
+      refresh_token: 'baz',
+    })
+  );
+
+  const started = await app.request('/api/auth/sign-in/social', {
+    body: JSON.stringify({ provider: 'google' }),
+    headers: { 'content-type': 'application/json' },
+    method: 'POST',
+  });
+
+  const { url } = (await started.json()) as { url: string };
+
+  const state = new URL(url).searchParams.get('state');
+
+  await app.request(`/api/auth/callback/google?code=qux&state=${state}`, {
+    headers: { cookie: started.headers.getSetCookie().join('; ') },
+  });
 
   const table = schema.account;
 
-  await db.insert(table).values({
-    accessToken: 'foo',
-    accessTokenExpiresAt: new Date(Date.now() + 3_600_000),
-    accountId: 'bar',
-    createdAt: new Date(),
-    id: 'baz',
-    providerId: 'google',
-    refreshToken: 'qux',
-    updatedAt: new Date(),
-    userId: session?.user.id ?? '',
-  });
-
-  const stored = async () => {
-    const [row] = await db
-      .select({
-        accessToken: table.accessToken,
-        refreshToken: table.refreshToken,
-      })
-      .from(table)
-      .where(eq(table.id, 'baz'));
-
-    return row;
-  };
-
-  await sealOAuthTokens();
-
-  const sealed = await stored();
-
-  await sealOAuthTokens();
-
-  const { accessToken } = await auth.api.getAccessToken({
-    body: { accountId: 'baz' },
-    headers,
-  });
+  const [account] = await db
+    .select({
+      accessToken: table.accessToken,
+      refreshToken: table.refreshToken,
+    })
+    .from(table)
+    .where(eq(table.accountId, 'foo'));
 
   const envelope = expect.stringMatching(/^(?:[0-9a-f]{2})+$/);
 
-  expect({
-    accessToken,
-    again: await stored(),
-    refreshToken: await symmetricDecrypt({
-      data: sealed?.refreshToken ?? '',
-      key: (await auth.$context).secretConfig,
-    }),
-    sealed,
-  }).toEqual({
-    accessToken: 'foo',
-    again: sealed,
-    refreshToken: 'qux',
-    sealed: { accessToken: envelope, refreshToken: envelope },
-  });
+  expect(account).toEqual({ accessToken: envelope, refreshToken: envelope });
 });
 
 async function attempt(address: string) {

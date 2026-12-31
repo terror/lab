@@ -59,19 +59,11 @@ export function seal(value: unknown, key: Buffer, binding: Binding) {
 }
 
 function decrypt(sealed: string, key: Buffer, binding: Binding) {
-  const bound = sealed.startsWith(VERSION);
-
-  const bytes = Buffer.from(
-    bound ? sealed.slice(VERSION.length) : sealed,
-    'base64'
-  );
+  const bytes = Buffer.from(sealed.slice(VERSION.length), 'base64');
 
   const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
 
-  if (bound) {
-    decipher.setAAD(Buffer.from(binding));
-  }
-
+  decipher.setAAD(Buffer.from(binding));
   decipher.setAuthTag(bytes.subarray(12, 28));
 
   return Buffer.concat([
@@ -88,7 +80,7 @@ export function unsealWith(
   for (const [index, key] of candidates.entries()) {
     try {
       return {
-        stale: index > 0 || !sealed.startsWith(VERSION),
+        stale: index > 0,
         value: JSON.parse(decrypt(sealed, key, binding)) as unknown,
       };
     } catch {
