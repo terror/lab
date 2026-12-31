@@ -3,7 +3,7 @@ import { useColors } from '@/lib/colors';
 import { openLink } from '@/lib/open-link';
 import { currentServer } from '@/lib/server';
 import { useMemo } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import {
   EnrichedMarkdownText,
   type MarkdownStyle,
@@ -47,14 +47,16 @@ function markdownStyle(colors: ReturnType<typeof useColors>): MarkdownStyle {
         pill: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
       },
     },
+    inlineMath: { color: colors.foreground },
     list: {
       ...text,
       bulletColor: colors.mutedForeground,
       itemSpacing: 4,
       markerColor: colors.mutedForeground,
     },
-    math: { color: colors.foreground },
+    math: { backgroundColor: 'transparent', color: colors.foreground },
     paragraph: { ...text, marginBottom: 12 },
+    strikethrough: { color: colors.mutedForeground },
     table: {
       borderColor: colors.border,
       borderRadius: 14,
@@ -65,12 +67,33 @@ function markdownStyle(colors: ReturnType<typeof useColors>): MarkdownStyle {
       rowEvenBackgroundColor: colors.panel,
       rowOddBackgroundColor: colors.panel,
     },
+    taskList: {
+      borderColor: colors.mutedForeground,
+      checkedColor: colors.primary,
+      checkedTextColor: colors.foreground,
+      checkmarkColor: colors.primaryForeground,
+    },
     thematicBreak: { color: colors.border },
   };
 }
 
-// A video would load from wherever the answer says as soon as it is shown.
-const renderers = { video: () => <View /> };
+const styles = StyleSheet.create({
+  outside: { fontSize: 17, lineHeight: 25, marginBottom: 12 },
+});
+
+function OutsideImage({ altText, url }: { altText: string; url: string }) {
+  const colors = useColors();
+
+  return (
+    <Text
+      accessibilityRole='link'
+      onPress={() => void openLink(url)}
+      style={[styles.outside, { color: colors.link }]}
+    >
+      {altText || 'Image'}
+    </Text>
+  );
+}
 
 function ownImage({ url }: { url: string }) {
   const server = currentServer();
@@ -79,6 +102,15 @@ function ownImage({ url }: { url: string }) {
 
   return { uri: image?.origin === server ? image.href : '' };
 }
+
+// A video would load from wherever the answer says as soon as it is shown.
+const renderers = {
+  image: ({ altText, url }: { altText: string; url: string }) =>
+    ownImage({ url }).uri === '' ? (
+      <OutsideImage altText={altText} url={url} />
+    ) : undefined,
+  video: () => <View />,
+};
 
 export function Markdown({
   streaming,
