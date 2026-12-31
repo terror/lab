@@ -1,13 +1,9 @@
 import type { EditorProps } from '@/components/documents/editor';
+import { autosave } from '@/components/documents/editor-setup';
 import { usePreference } from '@/lib/data/preferences';
 import { DocxEditor, type DocxEditorRef } from '@betteroffice/docx-react';
 import '@betteroffice/docx-react/styles.css';
-import { configureFontCdn } from '@betteroffice/fonts';
 import { useImperativeHandle, useRef } from 'react';
-
-configureFontCdn({ baseUrl: false, remote: 'off' });
-
-const autosave = { idleMs: 2_000, maxMs: 30_000 };
 
 export default function WordEditor({
   author,

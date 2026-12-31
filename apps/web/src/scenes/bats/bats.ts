@@ -29,7 +29,7 @@ function drawMoon(context: CanvasRenderingContext2D, stage: Stage) {
 }
 
 export function bats(_day: Date, random = Math.random): Performer {
-  const { each, scatter, startle, step } = flock({
+  const { cue, each, step } = flock({
     count: 8,
     perchAt: (box, along) => {
       const { count, left } = topEdge(box);
@@ -44,13 +44,7 @@ export function bats(_day: Date, random = Math.random): Performer {
   });
 
   return {
-    cue: (cue, stage) => {
-      if (cue === 'send') {
-        scatter(stage);
-      } else {
-        startle(stage);
-      }
-    },
+    cue,
     draw: (context, stage) => {
       drawMoon(context, stage);
 

@@ -37,7 +37,7 @@ import { documentKindOf } from '@/lib/data/documents';
 import { uploadUrl } from '@/lib/data/uploads';
 import { notifyError } from '@/lib/feel/notify';
 import { focusAtEnd } from '@/lib/focus';
-import { useMediaQuery, usePhone } from '@/lib/media';
+import { useTouch, usePhone } from '@/lib/media';
 import { canShare, shareText } from '@/lib/share';
 import { dayTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
@@ -74,7 +74,7 @@ function EditMessage({
   onSubmit: ((content: string) => void) | undefined;
   value: string;
 }) {
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouch();
 
   const content = value.trim();
 

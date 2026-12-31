@@ -8,7 +8,7 @@ import { useOutgoingDraft } from '@/lib/data/drafts';
 import type { ModelChoice } from '@/lib/data/models';
 import { useUnsentSkill } from '@/lib/data/skills';
 import { focusAtEnd } from '@/lib/focus';
-import { useMediaQuery } from '@/lib/media';
+import { useTouch } from '@/lib/media';
 import { useEffect, useRef, useState } from 'react';
 
 export function SideStart({
@@ -33,7 +33,7 @@ export function SideStart({
   const [skill, setSkill] = useUnsentSkill(`side:${after}`);
   const [chosen, setChosen] = useState<ModelChoice>();
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouch();
   const start = useStartSide(id);
 
   useQuoteMark(answer, quotes);

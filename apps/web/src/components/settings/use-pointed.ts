@@ -2,7 +2,8 @@ import { type RefObject, useEffect, useState } from 'react';
 
 export function usePointed<Day extends { date: string }>(
   chart: RefObject<HTMLElement | null>,
-  daily: Day[]
+  daily: Day[],
+  steps: Record<string, number>
 ) {
   const [pointed, setPointed] = useState<string>();
   const [focused, setFocused] = useState<string>();
@@ -56,8 +57,30 @@ export function usePointed<Day extends { date: string }>(
     },
   });
 
+  const onKeyDown = (event: React.KeyboardEvent, date: string) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+
+    const index = daily.findIndex((entry) => entry.date === date);
+    const ends: Record<string, number> = { End: daily.length - 1, Home: 0 };
+    const step = steps[event.key];
+    const target = step === undefined ? ends[event.key] : index + step;
+
+    if (target === undefined) {
+      return;
+    }
+
+    event.preventDefault();
+
+    chart.current
+      ?.querySelector<HTMLElement>(`[data-date='${daily[target]?.date}']`)
+      ?.focus();
+  };
+
   const dayProps = (date: string) => ({
     'data-active': date === shown || undefined,
+    'data-date': date,
     onBlur: () =>
       setFocused((current) => (current === date ? undefined : current)),
     onFocus: (event: React.FocusEvent<HTMLElement>) => {
@@ -67,6 +90,7 @@ export function usePointed<Day extends { date: string }>(
         setFocused(date);
       }
     },
+    onKeyDown: (event: React.KeyboardEvent) => onKeyDown(event, date),
     tabIndex: date === reachable ? 0 : -1,
   });
 

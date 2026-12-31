@@ -9,6 +9,8 @@ import { usePointed } from './use-pointed';
 
 type Day = Usage['daily'][number];
 
+const steps = { ArrowLeft: -1, ArrowRight: 1 };
+
 function Caption({ day, daily }: { day: Day | undefined; daily: Day[] }) {
   const max = Math.max(0, ...daily.map(({ cost }) => cost));
   const peak = daily.find(({ cost }) => cost === max);
@@ -47,7 +49,7 @@ export function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
   const label = useId();
   const bars = useRef<HTMLDivElement>(null);
 
-  const { day, dayProps, pointer } = usePointed(bars, daily);
+  const { day, dayProps, pointer } = usePointed(bars, daily, steps);
 
   const max = Math.max(0, ...daily.map(({ cost }) => cost));
 
@@ -62,33 +64,6 @@ export function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
     );
 
     return daily[Math.min(Math.max(index, 0), daily.length - 1)]?.date;
-  };
-
-  const onKeyDown = (event: React.KeyboardEvent, index: number) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) {
-      return;
-    }
-
-    const targets: Record<string, number> = {
-      ArrowLeft: Math.max(index - 1, 0),
-      ArrowRight: Math.min(index + 1, daily.length - 1),
-      End: daily.length - 1,
-      Home: 0,
-    };
-
-    const target = targets[event.key];
-
-    if (target === undefined) {
-      return;
-    }
-
-    event.preventDefault();
-
-    const bar = bars.current?.children[target];
-
-    if (bar instanceof HTMLElement) {
-      bar.focus();
-    }
   };
 
   return (
@@ -108,12 +83,11 @@ export function SpendChart({ daily, rise }: { daily: Day[]; rise: boolean }) {
         className='flex h-40 touch-pan-y items-end gap-0.5 border-b'
         {...pointer(dateAt)}
       >
-        {daily.map((entry, index) => (
+        {daily.map((entry) => (
           <button
             key={entry.date}
             aria-label={`${calendarDate(entry.date)}: ${formatSpend(entry.cost)}, ${formatCompact(entry.tokens)} tokens`}
             className='group flex h-full min-w-0 flex-1 items-end focus-ring-inset'
-            onKeyDown={(event) => onKeyDown(event, index)}
             type='button'
             {...dayProps(entry.date)}
           >

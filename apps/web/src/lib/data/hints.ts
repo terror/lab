@@ -1,3 +1,4 @@
+import { useHidden } from '@/lib/feel/hidden';
 import { useMoment } from '@/lib/feel/moment';
 import {
   type QueryClient,
@@ -5,7 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { createAtom, useSelector } from '@tanstack/react-store';
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { call, client } from './client';
 import { type Preferences, preferencesQueryOptions } from './preferences';
@@ -21,19 +22,6 @@ let session = createAtom<Session>(untaught);
 
 export function resetHints() {
   session = createAtom<Session>(untaught);
-}
-
-function subscribeVisibility(listener: () => void) {
-  document.addEventListener('visibilitychange', listener);
-
-  return () => document.removeEventListener('visibilitychange', listener);
-}
-
-function useVisible() {
-  return useSyncExternalStore(
-    subscribeVisibility,
-    () => document.visibilityState === 'visible'
-  );
 }
 
 export function useLedger() {
@@ -124,12 +112,12 @@ export function useHint(id: string, eligible: boolean) {
   const allowed = useMoment('discovery.hint').on;
   const { loaded, seen } = useLedger();
   const current = useSelector(session);
-  const visible = useVisible();
+  const hidden = useHidden();
 
   const ready =
     eligible &&
     loaded &&
-    visible &&
+    !hidden &&
     allowed &&
     current.kind === 'open' &&
     !seen.includes(id);
