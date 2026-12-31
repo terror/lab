@@ -1,5 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { beforeEach, expect, test } from 'bun:test';
+import { existsSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, readdir, stat, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
@@ -222,8 +223,12 @@ test('a backup clears old unfinished ones, but not one still being made', async 
   await mkdir(join(folder, 'partial-2'));
   await mkdir(join(folder, named(2, 12)));
   await mkdir(join(folder, named(3, 12)));
+
+  await Bun.write(join(folder, 'restore.sql'), 'foo');
   await utimes(join(folder, 'partial-1'), noon(1), noon(1));
   await utimes(join(folder, named(2, 12)), noon(1), noon(1));
+
+  await utimes(join(folder, 'restore.sql'), noon(1), noon(1));
 
   const name = await backUp(folder, noon(1));
 
@@ -234,6 +239,32 @@ test('a backup clears old unfinished ones, but not one still being made', async 
     backups: [name],
     kept: [name, named(3, 12), 'partial-2'],
   });
+});
+
+test('a restore keeps its copy of the database to itself', async () => {
+  const seen = join(folder, '..', 'psql');
+
+  await stub({
+    pg_dump: 'printf foo > "${2#--file=}"',
+    pg_restore: 'cat "$3" > "${2#--file=}"',
+    psql: `ls "${folder}" > "${seen}"; ls -ld "$(dirname "\${4#--file=}")" | cut -c1-10 >> "${seen}"; dirname "\${4#--file=}" >> "${seen}"`,
+  });
+
+  env.LAB_STORAGE_PATH = join(folder, '..', 'lab.sqlite');
+
+  const name = await backUp(folder, new Date(0));
+
+  const kept = await restore(folder, name);
+
+  const [first, second, mode, workspace = ''] = (
+    await Bun.file(seen).text()
+  ).split('\n');
+
+  expect({
+    backups: [first, second],
+    left: existsSync(workspace),
+    mode,
+  }).toEqual({ backups: [name, kept], left: false, mode: 'drwx------' });
 });
 
 test('a restore puts a backup in place and keeps what was there', async () => {
