@@ -206,6 +206,11 @@ pub(crate) enum Error {
   },
   #[snafu(display("Nothing was deleted"))]
   UninstallCanceled { backtrace: Option<Backtrace> },
+  #[snafu(display("Could not back Lab up, so it wasn’t updated. The reason is above."))]
+  UpdateBackup {
+    backtrace: Option<Backtrace>,
+    source: CommandError,
+  },
   #[snafu(display(
     "Lab {version} did not start, so you are back on {previous} with everything as it was. The reason is above."
   ))]

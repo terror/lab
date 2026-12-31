@@ -8,11 +8,55 @@ pub(crate) struct Switch {
 impl Switch {
   const COMPOSE: &str = include_str!("../../../../deploy/compose.yaml");
   const FILES: [&str; 2] = ["compose.yaml", "lab"];
+  const NEW: &str = "compose.yaml.new";
+
+  fn back_up(&self, installation: &Installation) -> Result<Option<Backup>> {
+    println!(
+      "Backing Lab up first. It’s off until the update is done, which can take a few minutes."
+    )?;
+
+    let before = installation.backups()?;
+
+    let saved = installation
+      .compose()
+      .args(["stop", "lab"])
+      .guard()
+      .and_then(|()| installation.start_database())
+      .and_then(|()| {
+        self
+          .compose(installation)
+          .args(["--progress", "quiet", "run", "--rm", "--no-deps", "-T"])
+          .args(["lab", "lab", "backup"])
+          .guard()
+      });
+
+    if saved.is_err() {
+      Self::remove(installation, "new")?;
+      installation.start()?;
+    }
+
+    saved.context(error::UpdateBackup)?;
+
+    Ok(
+      installation
+        .backups()?
+        .into_iter()
+        .rfind(|backup| !before.contains(backup)),
+    )
+  }
+
+  fn compose(&self, installation: &Installation) -> Command {
+    let mut command = installation.compose();
+
+    command
+      .env("LAB_VERSION", self.version.as_ref())
+      .args(["--file", Self::NEW]);
+
+    command
+  }
 
   fn finish(installation: &Installation, images: &[String]) -> Result {
-    for name in Self::FILES {
-      filesystem::remove_file_opt(&installation.path(&format!("{name}.old")))?;
-    }
+    Self::remove(installation, "old")?;
 
     if !images.is_empty() {
       Command::new("docker")
@@ -42,16 +86,12 @@ impl Switch {
   }
 
   fn pull(&self, installation: &Installation) -> Result {
-    const NEW: &str = "compose.yaml.new";
-
-    filesystem::write(&installation.path(NEW), Self::COMPOSE)?;
+    filesystem::write(&installation.path(Self::NEW), Self::COMPOSE)?;
 
     let pull = || {
-      let mut command = installation.compose();
+      let mut command = self.compose(installation);
 
-      command
-        .env("LAB_VERSION", self.version.as_ref())
-        .args(["--file", NEW, "pull", "--quiet"]);
+      command.args(["pull", "--quiet"]);
 
       command
     };
@@ -61,9 +101,7 @@ impl Switch {
       .guard();
 
     if pulled.is_err() {
-      for name in Self::FILES {
-        filesystem::remove_file_opt(&installation.path(&format!("{name}.new")))?;
-      }
+      Self::remove(installation, "new")?;
     }
 
     pulled.context(error::Download {
@@ -71,6 +109,14 @@ impl Switch {
     })?;
 
     pull().arg("--ignore-pull-failures").silent().guard().ok();
+
+    Ok(())
+  }
+
+  fn remove(installation: &Installation, suffix: &str) -> Result {
+    for name in Self::FILES {
+      filesystem::remove_file_opt(&installation.path(&format!("{name}.{suffix}")))?;
+    }
 
     Ok(())
   }
@@ -83,7 +129,7 @@ impl Switch {
     self.pull(&installation)?;
 
     let images = Self::images(&installation, &previous)?;
-    let last = installation.backups()?.pop();
+    let saved = self.back_up(&installation)?;
 
     for name in Self::FILES {
       filesystem::copy(
@@ -108,7 +154,7 @@ impl Switch {
     err.report();
     eprintln!("Going back to Lab {previous}");
 
-    Self::undo(&mut installation, &previous, last.as_ref())?;
+    Self::undo(&mut installation, &previous, saved.as_ref())?;
 
     error::UpdateUndone {
       previous,
@@ -117,7 +163,7 @@ impl Switch {
     .fail()
   }
 
-  fn undo(installation: &mut Installation, previous: &Version, last: Option<&Backup>) -> Result {
+  fn undo(installation: &mut Installation, previous: &Version, saved: Option<&Backup>) -> Result {
     installation.compose().args(["stop", "lab"]).guard().ok();
 
     for name in Self::FILES {
@@ -129,14 +175,9 @@ impl Switch {
 
     installation.change(|settings| settings.set_version(previous))?;
 
-    let saved = installation
-      .backups()?
-      .into_iter()
-      .find(|backup| last.is_none_or(|last| backup > last));
-
     match saved {
       None => installation.start(),
-      Some(saved) => installation.restore(&saved),
+      Some(saved) => installation.restore(saved),
     }
   }
 }
