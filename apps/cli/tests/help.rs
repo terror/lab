@@ -50,7 +50,7 @@ Scheduled tasks
 People
   people                           See who uses Lab
   people invite <EMAIL>            Invite someone
-  people limit <AMOUNT> <EMAIL>    Set how many dollars someone can spend a month
+  people limit <EMAIL> <AMOUNT>    Set how many dollars someone can spend a month
   people link [EMAIL]              Get a link to set a password, yours if you leave out the email
   people remove <EMAIL>            Remove someone, or cancel their invite
   people restore <EMAIL>           Give someone their access back

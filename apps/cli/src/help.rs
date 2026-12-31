@@ -28,8 +28,12 @@ impl Help {
   fn lines(command: &clap::Command, path: &str) -> Vec<(String, String)> {
     let path = format!("{path}{}", command.get_name());
 
+    let mut arguments = command.get_positionals().collect::<Vec<&clap::Arg>>();
+
+    arguments.sort_by_key(|argument| argument.get_index());
+
     let signature = iter::once(path.clone())
-      .chain(command.get_positionals().map(ToString::to_string))
+      .chain(arguments.into_iter().map(ToString::to_string))
       .collect::<Vec<String>>()
       .join(" ");
 
