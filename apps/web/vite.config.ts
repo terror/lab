@@ -78,6 +78,11 @@ export default defineConfig(({ mode }) => {
           codeSplitting: {
             groups: [
               { name: 'vendor', tags: ['$initial'], test: /node_modules/ },
+              {
+                name: 'app',
+                tags: ['$initial'],
+                test: /\/(apps\/web\/src|packages)\//,
+              },
             ],
           },
         },
