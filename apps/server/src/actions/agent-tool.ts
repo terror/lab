@@ -32,6 +32,8 @@ type Options<Name extends ActionName, Input extends z.ZodObject> = {
   ) => Promise<Before<Name>>;
   declined?: string;
   gone?: string;
+  hint?: string;
+  note?: string;
 };
 
 export function toolInput<Input extends z.ZodObject>(input: Input) {
@@ -87,13 +89,14 @@ async function prepared<Name extends ActionName>(
 
 export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
   action: Action<Name, Input>,
-  { before, declined, gone }: Partial<Options<Name, Input>> = {}
+  { before, declined, gone, hint, note }: Partial<Options<Name, Input>> = {}
 ) {
   const { input, name, run, say } = action;
 
   return actionTool<Name>({
     callers: declined ? ['model'] : ['model', 'tools'],
     name,
+    note,
     parameters: toolInput(input),
     prepareArguments: (args) =>
       typeof args === 'object' && args !== null ? trimmed(input, args) : args,
@@ -144,7 +147,12 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
                 )
               );
 
-              return { details, output: text(await say(details, by)) };
+              const said = await say(details, by);
+
+              return {
+                details,
+                output: text(hint ? `${said}\n\n${hint}` : said),
+              };
             } catch (error) {
               return refused(error);
             }

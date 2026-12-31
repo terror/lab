@@ -6,7 +6,10 @@ import chatSend from './tools/chat_send.jinja' with { type: 'text' };
 import chatStart from './tools/chat_start.jinja' with { type: 'text' };
 import chatStop from './tools/chat_stop.jinja' with { type: 'text' };
 import chatWait from './tools/chat_wait.jinja' with { type: 'text' };
+import memoryList from './tools/memory_list.jinja' with { type: 'text' };
 import modelList from './tools/model_list.jinja' with { type: 'text' };
+import projectRead from './tools/project_read.jinja' with { type: 'text' };
+import skillList from './tools/skill_list.jinja' with { type: 'text' };
 import traceFailures from './tools/trace_failures.jinja' with { type: 'text' };
 import traceRead from './tools/trace_read.jinja' with { type: 'text' };
 import traceStep from './tools/trace_step.jinja' with { type: 'text' };
@@ -19,7 +22,10 @@ export const mcpDescriptions = {
   chatStart: fixed(chatStart),
   chatStop: fixed(chatStop),
   chatWait: template<{ seconds: number }>(chatWait),
+  memoryList: fixed(memoryList),
   modelList: fixed(modelList),
+  projectRead: fixed(projectRead),
+  skillList: fixed(skillList),
   traceFailures: template<{ chats: number }>(traceFailures),
   traceRead: template<{ steps: number }>(traceRead),
   traceStep: template<{ length: number }>(traceStep),

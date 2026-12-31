@@ -12,13 +12,19 @@ import { found } from '../http/found';
 import { checkRate } from '../http/limits';
 import type { BunServer } from '../http/live-stream';
 import { BODY_BYTES, keyParam, limitBody, validator } from '../http/validator';
-import { allowChanges, listAgents, requireAgent } from './agents';
+import { allowAgent, listAgents, requireAgent } from './agents';
 import type { Caller } from './tool';
 import { tools } from './tools';
 
 const ANSWER_SECONDS = 60;
 
-const permission = validator('json', z.object({ changes: z.boolean() }));
+const permission = validator(
+  'json',
+  z.object({
+    changes: z.boolean().optional(),
+    control: z.boolean().optional(),
+  })
+);
 
 async function respond(caller: Caller, request: Request) {
   const server = new McpServer(
@@ -48,11 +54,7 @@ const mcp = new Hono()
     const { id } = c.get('user');
 
     found(
-      await allowChanges(
-        id,
-        c.req.valid('param').id,
-        c.req.valid('json').changes
-      ),
+      await allowAgent(id, c.req.valid('param').id, c.req.valid('json')),
       'Agent not found'
     );
 

@@ -16,5 +16,17 @@ Your browser opens to ask whether the agent may connect. At first it can only
 look. To let it start chats too, turn on "Can also make changes" for it in
 Settings.
 
+Once that is on, "Full control" goes further. The agent can then use Lab the way
+you do with the `lab` command, to manage your chats, projects, memories, skills,
+scheduled tasks and Trash. Lab doesn’t ask you before each change, so turn it on
+only for an agent you trust with all of it. It’s off until you do.
+
+Chats you share with other people stay out of the chats an agent can list and
+read. With full control it can still rename, pin, move or delete the ones you
+own.
+
+With full control an agent can pause, rename, run and delete your scheduled
+tasks, but not change what they do or when.
+
 Chats an agent starts stay out of your list of chats and out of Lab’s memory,
 unless you pin one or put it in a project.

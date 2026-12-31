@@ -5,11 +5,12 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { CompactLoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import { SectionHeading } from '@/components/ui/section-heading';
+import { Switch } from '@/components/ui/switch';
 import {
   type Agent,
   agentName,
   agentsQueryOptions,
-  useAllowChanges,
+  useAllowAgent,
   useDisconnectAgent,
 } from '@/lib/data/agents';
 import { shortDate } from '@/lib/format';
@@ -18,7 +19,7 @@ import { useState } from 'react';
 
 function AgentRow({ agent }: { agent: Agent }) {
   const [confirming, setConfirming] = useState(false);
-  const allow = useAllowChanges();
+  const allow = useAllowAgent();
   const disconnect = useDisconnectAgent();
 
   const name = agentName(agent.name);
@@ -46,6 +47,23 @@ function AgentRow({ agent }: { agent: Agent }) {
         id={`changes-${agent.id}`}
         onCheckedChange={(changes) => allow.mutate({ changes, id: agent.id })}
       />
+      {agent.changes && (
+        <SettingRow
+          control={
+            <Switch
+              checked={agent.control}
+              disabled={allow.isPending}
+              id={`control-${agent.id}`}
+              onCheckedChange={(control) =>
+                allow.mutate({ control, id: agent.id })
+              }
+            />
+          }
+          description='Change and delete your chats, projects, memories, skills and scheduled tasks. Lab won’t ask you first.'
+          htmlFor={`control-${agent.id}`}
+          label='Full control'
+        />
+      )}
       <ConfirmDialog
         action='Disconnect'
         description='It will lose access to Lab right away. You can connect it again.'

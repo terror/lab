@@ -41,6 +41,7 @@ export async function requireMemory(ownerId: string, memoryId: string) {
 }
 
 export const memoryRead = action({
+  effect: 'read',
   name: 'memory_read',
   input: z.object({ id }),
   run: async ({ ownerId }, input) => {
@@ -53,6 +54,7 @@ export const memoryRead = action({
 });
 
 export const memoryAdd = action({
+  effect: 'change',
   name: 'remember',
   input: z.object({
     details: factDetails,
@@ -90,11 +92,11 @@ export const memoryAdd = action({
 
     return { id: memoryId, text };
   },
-  say: (memory) =>
-    `Remembered [${memory.id}]: ${memory.text}\n\nThis is a new fact; it now also appears in your fact list.`,
+  say: (memory) => `Remembered [${memory.id}]: ${memory.text}`,
 });
 
 export const memoryUpdate = action({
+  effect: 'replace',
   name: 'memory_update',
   input: z.object({ details: factDetails, id, text: factText.optional() }),
   run: async ({ chatId, ownerId }, change) => {
@@ -112,11 +114,11 @@ export const memoryUpdate = action({
 
     return { id: change.id, text: found(text, MISSING) };
   },
-  say: (memory) =>
-    `Updated [${memory.id}]: ${memory.text}\n\nYour fact list now shows this version.`,
+  say: (memory) => `Updated [${memory.id}]: ${memory.text}`,
 });
 
 export const memoryForget = action({
+  effect: 'remove',
   name: 'forget',
   input: z.object({ id }),
   run: async ({ ownerId }, input) => {
