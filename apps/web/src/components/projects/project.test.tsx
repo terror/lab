@@ -1,6 +1,5 @@
 import '@/index.css';
 import { listedChat, renderWithRouter, sent, stubFetch } from '@/test/helpers';
-import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 
 import { Project } from './project';
@@ -24,9 +23,6 @@ function openProject(replies: Record<string, () => object>) {
   return {
     fetch,
     rendered: renderWithRouter(Project, {
-      client: new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      }),
       path: '/projects/7',
       route: '/projects/$projectId',
     }),

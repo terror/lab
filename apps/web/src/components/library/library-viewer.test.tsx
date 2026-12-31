@@ -1,7 +1,6 @@
 import '@/index.css';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { libraryItem } from '@/test/library';
-import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -27,9 +26,7 @@ async function openFile(answer: () => Response) {
     });
   });
 
-  const { screen } = await renderWithRouter(Library, {
-    client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-  });
+  const { screen } = await renderWithRouter(Library);
 
   await screen.getByRole('button', { name: 'foo.csv' }).click();
 
@@ -55,11 +52,19 @@ test('a file saved without its text says it has no preview', async () => {
 });
 
 test('a file that can’t load can be tried again', async () => {
-  const answers = [new Response('', { status: 500 }), new Response('bar')];
+  const state = { failing: true };
 
-  const dialog = await openFile(() => answers.shift() ?? new Response('baz'));
+  const dialog = await openFile(() =>
+    state.failing ? new Response('', { status: 500 }) : new Response('bar')
+  );
 
-  await dialog.getByRole('button', { name: 'Retry' }).click();
+  const retry = dialog.getByRole('button', { name: 'Retry' });
+
+  await expect.element(retry).toBeVisible();
+
+  state.failing = false;
+
+  await retry.click();
 
   await expect.element(dialog.getByText('bar', { exact: true })).toBeVisible();
 });

@@ -1,6 +1,5 @@
 import { Toaster } from '@/components/ui/sonner';
 import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
-import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 
 import { BudgetPanel } from './budget';
@@ -50,20 +49,21 @@ test('a removed budget comes back with Undo, even after leaving the page', async
 });
 
 test('a budget that fails to load can be retried', async () => {
-  const answers = [new Response(null, { status: 500 })];
+  const state = { failing: true };
 
-  stubFetch(
-    () => answers.shift() ?? Response.json({ cap: null, limit: 25, spent: 0 })
+  stubFetch(() =>
+    state.failing
+      ? new Response(null, { status: 500 })
+      : Response.json({ cap: null, limit: 25, spent: 0 })
   );
 
-  const { screen } = await renderWithQuery(
-    <BudgetPanel />,
-    new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  );
+  const { screen } = await renderWithQuery(<BudgetPanel />);
 
   await expect
     .element(screen.getByRole('alert'))
     .toHaveTextContent('Couldn’t load your budget.');
+
+  state.failing = false;
 
   await screen.getByRole('button', { name: 'Retry' }).click();
 

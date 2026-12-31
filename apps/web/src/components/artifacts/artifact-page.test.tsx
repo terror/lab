@@ -8,7 +8,6 @@ import {
   sentPaths,
   stubFetch,
 } from '@/test/helpers';
-import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -129,9 +128,6 @@ function renderPage(
   return {
     fetch,
     rendered: renderWithRouter(ArtifactPage, {
-      client: new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-      }),
       path: `/apps/1/${artifactId}`,
       route: '/apps/$conversationId/$artifactId',
     }),

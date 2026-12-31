@@ -1,5 +1,4 @@
 import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
-import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
 
 import { Computer } from './computer';
@@ -126,9 +125,7 @@ test('settings stay while the cloud computer can’t be reached', async () => {
       : Response.json({ error: 'foo' }, { status: 500 });
   });
 
-  const { screen } = await renderWithRouter(Computer, {
-    client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-  });
+  const { screen } = await renderWithRouter(Computer);
 
   await expect
     .element(screen.getByText('Couldn’t load Lab’s computer.'))

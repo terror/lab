@@ -1,6 +1,5 @@
 import '@/index.css';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
-import { QueryClient } from '@tanstack/react-query';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
@@ -42,9 +41,7 @@ async function renderUsage(fail = '', name = 'Foo') {
         )
   );
 
-  return renderWithRouter(UsagePanel, {
-    client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-  });
+  return renderWithRouter(UsagePanel);
 }
 
 test('a range that fails to load shows the error instead of the last range', async () => {

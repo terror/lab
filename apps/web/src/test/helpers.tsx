@@ -161,10 +161,16 @@ function wrapper(client: QueryClient) {
   );
 }
 
-export async function renderWithQuery(
-  ui: ReactNode,
-  client = createQueryClient()
-) {
+function quickClient() {
+  const client = createQueryClient();
+  const { queries } = client.getDefaultOptions();
+
+  client.setDefaultOptions({ queries: { ...queries, retryDelay: 0 } });
+
+  return client;
+}
+
+export async function renderWithQuery(ui: ReactNode, client = quickClient()) {
   const screen = await render(ui, { wrapper: wrapper(client) });
 
   return { client, screen };
@@ -220,10 +226,7 @@ export async function renderWithRouter(
   };
 }
 
-export function renderHookWithQuery<T>(
-  hook: () => T,
-  client = createQueryClient()
-) {
+export function renderHookWithQuery<T>(hook: () => T, client = quickClient()) {
   return renderHook(hook, { wrapper: wrapper(client) });
 }
 
