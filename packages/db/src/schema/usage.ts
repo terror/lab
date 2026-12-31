@@ -4,13 +4,11 @@ import {
   index,
   integer,
   pgTable,
-  primaryKey,
   text,
   timestamp,
 } from 'drizzle-orm/pg-core';
 
-import { ownerId } from './auth';
-import { workspaceId } from './workspace';
+import { ownerId, user } from './auth';
 
 export const usageEvent = pgTable(
   'usage_event',
@@ -35,7 +33,6 @@ export const usageEvent = pgTable(
       .notNull(),
     conversationId: integer('conversation_id').$type<ConversationId>(),
     ownerId: ownerId(),
-    workspaceId: workspaceId(),
     provider: text('provider').notNull(),
     model: text('model').notNull(),
     createdAt: timestamp('created_at').notNull(),
@@ -54,16 +51,13 @@ export const usageEvent = pgTable(
   ]
 );
 
-export const spendBudget = pgTable(
-  'spend_budget',
-  {
-    ownerId: ownerId(),
-    workspaceId: workspaceId(),
-    monthlyLimit: doublePrecision('monthly_limit').notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .$onUpdate(() => new Date())
-      .notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.ownerId, table.workspaceId] })]
-);
+export const spendBudget = pgTable('spend_budget', {
+  ownerId: text('owner_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  monthlyLimit: doublePrecision('monthly_limit').notNull(),
+  updatedAt: timestamp('updated_at')
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+});

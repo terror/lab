@@ -99,10 +99,7 @@ export function toTask(row: Row): ScheduledTask {
     quiet: row.quiet,
     timezone: row.timezone,
     title: row.title,
-  } satisfies Record<
-    Exclude<keyof Row, 'createdAt' | 'ownerId' | 'workspaceId'>,
-    unknown
-  >;
+  } satisfies Record<Exclude<keyof Row, 'createdAt' | 'ownerId'>, unknown>;
 }
 
 function selectTasks() {
