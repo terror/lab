@@ -77,7 +77,6 @@ test('deleted conversations are purged from storage', async () => {
   const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
 
   const first = await openHarness({
-    hiddenTools: async () => new Set(),
     models,
     extensions: [],
     path,
@@ -97,7 +96,6 @@ test('deleted conversations are purged from storage', async () => {
   expect(stored(path)).toEqual([[keep], [keep], [keep], [keep]]);
 
   const second = await openHarness({
-    hiddenTools: async () => new Set(),
     models,
     extensions: [],
     path,
@@ -115,7 +113,6 @@ test('subagents are purged with the chat that started them', async () => {
   const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
 
   const opened = await openHarness({
-    hiddenTools: async () => new Set(),
     models,
     extensions: [
       delegate(
@@ -164,7 +161,6 @@ test('fork parents and missing stores are handled by the purge', async () => {
   const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
 
   const opened = await openHarness({
-    hiddenTools: async () => new Set(),
     models,
     extensions: [],
     path,
