@@ -1,20 +1,9 @@
 import {
   type ConversationId,
-  type EntryRecord,
-  type Tx,
-  defineEntry,
   defineExtension,
   section,
 } from '@earendil-works/pi-durable';
-import {
-  arr,
-  compile,
-  int,
-  obj,
-  oneOf,
-  opt,
-  str,
-} from '@earendil-works/pi-schema';
+import { arr, int, obj, oneOf, opt, str } from '@earendil-works/pi-schema';
 import {
   type AppProblems,
   checkAppEdit,
@@ -27,18 +16,13 @@ import {
   ARTIFACT_ID_CHARACTERS,
   ARTIFACT_ID_LENGTH,
   ARTIFACT_TITLE_LENGTH,
-  readDetails,
 } from '@lab/protocol/details';
-import { writesApp } from '@lab/protocol/tools';
 
-import { pages } from '../pages';
-import { templates } from '../prompts';
-import { closestText } from './closest';
-import { conversationDoc } from './docs';
-import { failure, text } from './results';
-import { labTool, readTool } from './tool';
-
-export const ARTIFACT_LENGTH = 300_000;
+import { templates } from '../../prompts';
+import { failure, text } from '../results';
+import { labTool, readTool } from '../tool';
+import { type Artifact, ArtifactsDoc } from './doc';
+import { ARTIFACT_LENGTH, type Edit, applyEdits, artifactEdits } from './edits';
 
 const ARTIFACT_LIMIT = 50;
 
@@ -47,245 +31,6 @@ const slug = {
   minLength: 1,
   pattern: `^${ARTIFACT_ID_CHARACTERS}+$`,
 };
-
-export type Artifact = {
-  content: string;
-  kind: 'html';
-  kit?: number;
-  title: string;
-  version: number;
-};
-
-export const ArtifactsDoc = conversationDoc<{
-  artifacts: Record<string, Artifact>;
-}>('lab.artifacts', () => ({ artifacts: {} }));
-
-type AppChange = {
-  at: number;
-  content: string;
-  id: string;
-  kit?: number;
-  title: string;
-  version: number;
-};
-
-export const AppEntry = defineEntry<AppChange>('lab.app');
-
-export const AppDeletionEntry =
-  defineEntry<Pick<AppChange, 'at' | 'id' | 'title'>>('lab.app-deletion');
-
-const authored = compile(obj({ content: str() }, { open: true }));
-
-type Rewind = {
-  artifacts: Record<string, Artifact>;
-  created: Record<string, string>;
-};
-
-type ToolResultMessage = Extract<
-  NonNullable<EntryRecord['model']>[number],
-  { role: 'toolResult' }
->;
-
-function rewoundResult(
-  { artifacts, created }: Rewind,
-  message: ToolResultMessage
-): Rewind {
-  if (!writesApp(message.toolName)) {
-    return { artifacts, created };
-  }
-
-  const details = readDetails('artifact_update', message.details);
-
-  if (!details) {
-    return { artifacts, created };
-  }
-
-  const {
-    content = created[message.toolCallId] ?? '',
-    id,
-    title,
-    version,
-    ...rest
-  } = details;
-
-  const kit = rest.kit === undefined ? {} : { kit: rest.kit };
-
-  return {
-    artifacts: {
-      ...artifacts,
-      [id]: { content, kind: 'html', title, version, ...kit },
-    },
-    created,
-  };
-}
-
-function rewound({ artifacts, created }: Rewind, entry: EntryRecord): Rewind {
-  if (AppDeletionEntry.is(entry)) {
-    const { [entry.data.id]: _, ...rest } = artifacts;
-
-    return { artifacts: rest, created };
-  }
-
-  if (AppEntry.is(entry)) {
-    const { at: _, id, ...change } = entry.data;
-
-    return {
-      artifacts: { ...artifacts, [id]: { ...change, kind: 'html' } },
-      created,
-    };
-  }
-
-  const message = entry.model?.[0];
-
-  if (!message) {
-    return { artifacts, created };
-  }
-
-  switch (message.role) {
-    case 'assistant': {
-      const calls = message.content.flatMap((part) =>
-        part.type === 'toolCall' &&
-        part.name === 'artifact_create' &&
-        authored.check(part.arguments)
-          ? [[part.id, part.arguments.content] as const]
-          : []
-      );
-
-      return {
-        artifacts,
-        created: { ...created, ...Object.fromEntries(calls) },
-      };
-    }
-    case 'system':
-    case 'user':
-      return { artifacts, created };
-    case 'toolResult':
-      return rewoundResult({ artifacts, created }, message);
-    default:
-      return assertNever(message);
-  }
-}
-
-async function foldEntries<T>(
-  tx: Tx,
-  conversationId: ConversationId,
-  step: (state: T, entry: EntryRecord) => T,
-  state: T
-): Promise<T> {
-  let reduced = state;
-
-  for await (const items of pages((cursor) =>
-    tx.scanEntries({ conversationId, order: 'ascending' }, 100, cursor)
-  )) {
-    reduced = items.reduce(step, reduced);
-  }
-
-  return reduced;
-}
-
-const unwound: Rewind = { artifacts: {}, created: {} };
-
-export async function rewindArtifacts(tx: Tx, conversationId: ConversationId) {
-  const { artifacts } = await foldEntries(tx, conversationId, rewound, unwound);
-
-  (await tx.doc(ArtifactsDoc, conversationId)).artifacts = artifacts;
-}
-
-export async function artifactVersions(
-  tx: Tx,
-  conversationId: ConversationId,
-  id: string
-) {
-  const history = await foldEntries<{
-    rewind: Rewind;
-    versions: (Artifact & { at: number })[];
-  }>(
-    tx,
-    conversationId,
-    ({ rewind, versions }, entry) => {
-      const next = rewound(rewind, entry);
-
-      const artifact = next.artifacts[id];
-
-      if (!artifact) {
-        return { rewind: next, versions: [] };
-      }
-
-      if (artifact === rewind.artifacts[id]) {
-        return { rewind: next, versions };
-      }
-
-      const at = AppEntry.is(entry)
-        ? entry.data.at
-        : (entry.model?.[0]?.timestamp ?? 0);
-
-      return {
-        rewind: next,
-        versions: [
-          ...versions.filter(({ version }) => version !== artifact.version),
-          { ...artifact, at },
-        ],
-      };
-    },
-    { rewind: unwound, versions: [] }
-  );
-
-  return history.versions;
-}
-
-export async function changeArtifact(
-  tx: Tx,
-  conversationId: ConversationId,
-  id: string,
-  change: (current: Artifact) => Omit<Artifact, 'kind' | 'version'>
-) {
-  const { artifacts } = await tx.doc(ArtifactsDoc, conversationId);
-
-  const current = artifacts[id];
-
-  if (!current) {
-    return undefined;
-  }
-
-  const { content, kit, title } = change({ ...current });
-
-  const changed = {
-    content,
-    title,
-    version: current.version + (content === current.content ? 0 : 1),
-    ...(kit === undefined ? {} : { kit }),
-  };
-
-  artifacts[id] = { ...changed, kind: 'html' };
-
-  await tx.appendEntry(AppEntry, conversationId, {
-    data: { ...changed, at: Date.now(), id },
-  });
-
-  return changed;
-}
-
-export async function deleteArtifact(
-  tx: Tx,
-  conversationId: ConversationId,
-  id: string
-) {
-  const { artifacts } = await tx.doc(ArtifactsDoc, conversationId);
-
-  const current = artifacts[id];
-
-  if (!current) {
-    return;
-  }
-
-  const { title } = current;
-
-  delete artifacts[id];
-
-  await tx.appendEntry(AppDeletionEntry, conversationId, {
-    data: { at: Date.now(), id, title },
-  });
-}
 
 export type AppTrial = {
   blank: boolean;
@@ -448,65 +193,38 @@ export const artifactId = str({
   ...slug,
 });
 
-type Edit = { all?: boolean; new: string; old: string };
+type ArtifactChange = {
+  content?: string;
+  edits?: readonly Edit[];
+  title?: string;
+};
 
-export function applyEdits(
-  content: string,
-  edits: readonly Edit[],
-  limit = Number.POSITIVE_INFINITY
-) {
-  return edits.reduce<{ content: string } | { error: string }>(
-    (current, edit, index) => {
-      if ('error' in current) {
-        return current;
-      }
+function nextArtifact(
+  current: Artifact,
+  { content, edits, title }: ArtifactChange
+): { artifact: Artifact } | { error: string } {
+  const next = edits
+    ? applyEdits(current.content, edits)
+    : { content: content ?? current.content };
 
-      const parts = current.content.split(edit.old);
+  if ('error' in next) {
+    return next;
+  }
 
-      const matches = parts.length - 1;
+  if (next.content.length > ARTIFACT_LENGTH) {
+    return { error: 'The updated artifact is too long.' };
+  }
 
-      if (edit.all ? matches === 0 : matches !== 1) {
-        const closest =
-          matches === 0 ? closestText(current.content, edit.old) : undefined;
-
-        return {
-          error: [
-            `Edit ${index + 1} must match ${edit.all ? 'at least' : 'exactly'} once, but its old text matches ${matches} times.`,
-            ...(closest === undefined
-              ? []
-              : [`The closest text is:\n\n${closest}`]),
-          ].join(' '),
-        };
-      }
-
-      const growth = matches * (edit.new.length - edit.old.length);
-
-      if (current.content.length + growth > limit) {
-        return {
-          error: `Edit ${index + 1} makes the text longer than ${limit} characters.`,
-        };
-      }
-
-      return { content: parts.join(edit.new) };
+  return {
+    artifact: {
+      ...current,
+      ...(content === undefined ? {} : { kit: APP_KIT }),
+      content: next.content,
+      title: title ?? current.title,
+      version: current.version + 1,
     },
-    { content }
-  );
+  };
 }
-
-export const artifactEdits = arr(
-  obj({
-    new: str({
-      description: 'The replacement text.',
-      maxLength: ARTIFACT_LENGTH,
-    }),
-    old: str({
-      description: 'Text that appears exactly once in the current version.',
-      maxLength: ARTIFACT_LENGTH,
-      minLength: 1,
-    }),
-  }),
-  { maxItems: 50, minItems: 1 }
-);
 
 const artifactUpdate = (tryApp: TryApp) =>
   labTool({
@@ -549,27 +267,15 @@ const artifactUpdate = (tryApp: TryApp) =>
           return { error: `No artifact has the id "${args.id}".` };
         }
 
-        const next = args.edits
-          ? applyEdits(current.content, args.edits)
-          : { content: args.content ?? current.content };
+        const next = nextArtifact(current, args);
 
-        if ('error' in next || next.content.length > ARTIFACT_LENGTH) {
-          return 'error' in next
-            ? next
-            : { error: 'The updated artifact is too long.' };
+        if ('error' in next) {
+          return next;
         }
 
-        const updated = {
-          ...current,
-          ...(args.content === undefined ? {} : { kit: APP_KIT }),
-          content: next.content,
-          title: args.title ?? current.title,
-          version: current.version + 1,
-        };
+        doc.artifacts[args.id] = next.artifact;
 
-        doc.artifacts[args.id] = updated;
-
-        return { artifact: updated, before: current.content };
+        return { ...next, before: current.content };
       }, context);
 
       if ('error' in result) {
