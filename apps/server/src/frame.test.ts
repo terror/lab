@@ -1,11 +1,12 @@
 import { chartTheme, iconScript } from '@lab/app-kit/scripts';
+import { EXTENSION_ANCESTORS } from '@lab/protocol/extension';
 import { expect, test } from 'bun:test';
 
 import { bridge, runner } from '../test/frame';
 import app from './app';
 import { framePaths } from './frame';
 
-test('the frame runner is sandboxed, offline, and only framed by Lab', async () => {
+test('the frame runner is sandboxed, offline, and only framed by Lab and its extension', async () => {
   const response = await app.request('/frame');
 
   expect({
@@ -22,8 +23,7 @@ test('the frame runner is sandboxed, offline, and only framed by Lab', async () 
     frameOptions: null,
     permissions:
       'camera=(), microphone=(), geolocation=(), payment=(), usb=(), display-capture=(), clipboard-read=(), clipboard-write=()',
-    policy:
-      "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' http://localhost:3000/frame/vendor/; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; webrtc 'block'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-ancestors http://localhost:3000",
+    policy: `sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' http://localhost:3000/frame/vendor/; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; webrtc 'block'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-ancestors http://localhost:3000 ${EXTENSION_ANCESTORS.join(' ')}`,
     referrer: 'no-referrer',
     status: 200,
   });

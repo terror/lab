@@ -10,7 +10,11 @@ export function inlineScriptHashes(html: string) {
   );
 }
 
-export function contentSecurityPolicy(html: string, dsn?: string) {
+export function contentSecurityPolicy(
+  html: string,
+  dsn?: string,
+  frameAncestors: string[] = ["'none'"]
+) {
   return {
     baseUri: ["'self'"],
     connectSrc: [
@@ -23,7 +27,7 @@ export function contentSecurityPolicy(html: string, dsn?: string) {
     defaultSrc: ["'self'"],
     fontSrc: ["'self'", 'data:'],
     formAction: ["'self'"],
-    frameAncestors: ["'none'"],
+    frameAncestors,
     imgSrc: ["'self'", 'data:', 'blob:', 'https://lh3.googleusercontent.com'],
     mediaSrc: [
       "'self'",

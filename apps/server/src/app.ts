@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { ping } from '@lab/db';
+import { EXTENSION_ANCESTORS, opensInPanel } from '@lab/protocol/extension';
 import { Hono } from 'hono';
 import { generateSpecs } from 'hono-openapi';
 import { compress } from 'hono/compress';
@@ -100,10 +101,27 @@ const appHeaders = secureHeaders({
   contentSecurityPolicy: contentSecurityPolicy(shell, env.SENTRY_WEB_DSN),
 });
 
+const panelHeaders = secureHeaders({
+  ...headers,
+  contentSecurityPolicy: contentSecurityPolicy(
+    shell,
+    env.SENTRY_WEB_DSN,
+    EXTENSION_ANCESTORS
+  ),
+});
+
 const docsHeaders = secureHeaders({
   ...headers,
   contentSecurityPolicy: docsSecurityPolicy(docsPage),
 });
+
+function headersFor(path: string) {
+  if (path === '/api/docs') {
+    return docsHeaders;
+  }
+
+  return opensInPanel(path) ? panelHeaders : appHeaders;
+}
 
 app.use(async (c, next) => {
   if (framePaths.has(c.req.path)) {
@@ -111,7 +129,7 @@ app.use(async (c, next) => {
     return;
   }
 
-  const apply = c.req.path === '/api/docs' ? docsHeaders : appHeaders;
+  const apply = headersFor(c.req.path);
 
   let own: string | null = null;
 

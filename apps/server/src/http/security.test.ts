@@ -1,3 +1,4 @@
+import { EXTENSION_ANCESTORS } from '@lab/protocol/extension';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
@@ -58,6 +59,24 @@ test('responses carry security headers', async () => {
     sniff: 'nosniff',
     transport: 'max-age=31536000; includeSubDomains',
   });
+});
+
+test('only Lab’s extension can frame its pages, and none that hand out access', async () => {
+  const paths = ['/', '/c/1', '/connect', '/terminal', '/api/version'];
+
+  const ancestors = await Promise.all(
+    paths.map(async (path) =>
+      (await app.request(path)).headers
+        .get('content-security-policy')
+        ?.split('; ')
+        .find((directive) => directive.startsWith('frame-ancestors'))
+    )
+  );
+
+  const extension = `frame-ancestors ${EXTENSION_ANCESTORS.join(' ')}`;
+  const nobody = "frame-ancestors 'none'";
+
+  expect(ancestors).toEqual([extension, extension, nobody, nobody, nobody]);
 });
 
 test('the API docs load one pinned script', async () => {

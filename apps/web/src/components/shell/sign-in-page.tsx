@@ -19,7 +19,12 @@ function PlainSignInPage({ busy, children, onSignIn }: SignInPageProps) {
   );
 }
 
-export function BrowserPage({ busy, children, onSignIn }: SignInPageProps) {
+export function BrowserPage({
+  action = 'Continue in your browser',
+  busy,
+  children,
+  onSignIn,
+}: SignInPageProps & { action?: string }) {
   return (
     <StandalonePage>
       <h1 className='text-xl font-semibold tracking-tight'>Sign in to Lab</h1>
@@ -29,7 +34,7 @@ export function BrowserPage({ busy, children, onSignIn }: SignInPageProps) {
           disabled={busy}
           onClick={onSignIn}
         >
-          Continue in your browser
+          {action}
         </Button>
         {children}
       </div>

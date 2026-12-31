@@ -40,7 +40,7 @@ export const framePage = fillTemplate(page, {
   runner: scriptElement(runScript),
 });
 
-export function framePolicy(origin: string) {
+export function framePolicy(origin: string, ancestors: readonly string[]) {
   return [
     'sandbox allow-scripts allow-forms',
     "default-src 'none'",
@@ -54,6 +54,6 @@ export function framePolicy(origin: string) {
     "form-action 'none'",
     "base-uri 'none'",
     "object-src 'none'",
-    `frame-ancestors ${origin}`,
+    `frame-ancestors ${[origin, ...ancestors].join(' ')}`,
   ].join('; ');
 }
