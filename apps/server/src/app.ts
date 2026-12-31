@@ -6,7 +6,6 @@ import { compress } from 'hono/compress';
 import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
-import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import { askFirst } from './account/agent-sign-in';
@@ -53,7 +52,7 @@ import push from './push/routes';
 import computer from './sandbox/routes';
 import schedules, { timezone } from './schedules/routes';
 import search from './search/routes';
-import { site } from './site';
+import { readPage, site } from './site';
 import skills from './skills/routes';
 import trash from './trash/routes';
 import usage from './usage/routes';
@@ -64,7 +63,7 @@ const AUTH_BODY_BYTES = 64 * 1024;
 
 const web = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
-const shell = await readFile(`${web}/index.html`, 'utf8').catch(() => '');
+const shell = await readPage(web, env.SENTRY_WEB_DSN);
 
 const app = new Hono();
 
@@ -100,7 +99,7 @@ const headers = {
 
 const appHeaders = secureHeaders({
   ...headers,
-  contentSecurityPolicy: contentSecurityPolicy(shell),
+  contentSecurityPolicy: contentSecurityPolicy(shell, env.SENTRY_WEB_DSN),
 });
 
 const docsHeaders = secureHeaders({
@@ -258,7 +257,7 @@ for (const document of ['authorization-server', 'protected-resource']) {
 
 app.route('/frame', frame);
 
-app.route('/', site(web));
+app.route('/', site(web, shell));
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404));
 

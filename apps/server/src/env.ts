@@ -42,6 +42,7 @@ const schema = z.object({
   NODE_ENV: z.string().min(1).default('production'),
   RAILWAY_GIT_COMMIT_SHA: z.string().min(1).default('development'),
   SENTRY_DSN: z.url().optional(),
+  SENTRY_WEB_DSN: z.url().optional(),
   VERCEL_PROJECT_ID: z.string().min(1).optional(),
   VERCEL_TEAM_ID: z.string().min(1).optional(),
   VERCEL_TOKEN: z.string().min(1).optional(),
