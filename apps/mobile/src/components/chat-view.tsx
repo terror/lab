@@ -166,13 +166,14 @@ export function ChatView({ id }: { id: number }) {
   const renderItem = useCallback(
     ({ item }: { item: Row }) => (
       <TranscriptRow
+        chatId={id}
         loading={loading}
         onEarlier={onEarlier}
         onGap={onGap}
         row={item}
       />
     ),
-    [loading, onEarlier, onGap]
+    [id, loading, onEarlier, onGap]
   );
 
   if (!ready) {
@@ -222,6 +223,7 @@ export function ChatView({ id }: { id: number }) {
         initialScrollAtEnd
         keyboardDismissMode='interactive'
         keyboardLiftBehavior='whenAtEnd'
+        keyboardShouldPersistTaps='handled'
         keyboardOffset={insets.bottom}
         keyExtractor={({ key }) => key}
         ListFooterComponent={
@@ -265,12 +267,15 @@ export function ChatView({ id }: { id: number }) {
               autoFocus={false}
               draftKey={id}
               error={error?.message}
-              onSend={(content) => {
-                const answer = typedAnswer(ask, content, shared);
+              onSend={(draft) => {
+                const answer =
+                  draft.attachments.length === 0
+                    ? typedAnswer(ask, draft.content, shared)
+                    : undefined;
 
                 if (answer) {
                   answers.mutate([answer], {
-                    onError: () => returnToDraft(id, [content]),
+                    onError: () => returnToDraft(id, [draft]),
                   });
 
                   return;
@@ -288,7 +293,7 @@ export function ChatView({ id }: { id: number }) {
                   });
                 }
 
-                send.mutate(content, {
+                send.mutate(draft, {
                   onError: () => {
                     sentAfter.current = undefined;
                   },

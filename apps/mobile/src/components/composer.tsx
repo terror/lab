@@ -1,5 +1,12 @@
 import { useColors } from '@/lib/colors';
-import { type DraftKey, useDraft, writeDraft } from '@/lib/drafts';
+import {
+  type Draft,
+  type DraftKey,
+  clearDraft,
+  useDraft,
+  writeDraft,
+} from '@/lib/drafts';
+import { useAttachPhotos } from '@/lib/photos';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { ImpactFeedbackStyle, impactAsync } from 'expo-haptics';
 import {
@@ -10,6 +17,8 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
+import { AttachButton } from './attach-button';
+import { AttachmentPreviews } from './attachment-previews';
 import { RoundButton } from './round-button';
 
 export const LINE_HEIGHT = 20;
@@ -17,14 +26,7 @@ export const LINE_HEIGHT = 20;
 const glass = isLiquidGlassAvailable();
 
 const styles = StyleSheet.create({
-  box: {
-    alignItems: 'flex-end',
-    borderCurve: 'continuous',
-    borderRadius: 24,
-    flexDirection: 'row',
-    gap: 8,
-    padding: 6,
-  },
+  box: { borderCurve: 'continuous', borderRadius: 24, padding: 6 },
   error: {
     borderCurve: 'continuous',
     borderRadius: 12,
@@ -38,9 +40,10 @@ const styles = StyleSheet.create({
     fontSize: 17,
     maxHeight: 180,
     paddingBottom: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 4,
     paddingTop: 8,
   },
+  line: { alignItems: 'flex-end', flexDirection: 'row', gap: 4 },
   wrap: { gap: 8, paddingHorizontal: 12, paddingTop: 8 },
 });
 
@@ -58,7 +61,7 @@ export function Composer({
   autoFocus: boolean;
   draftKey: DraftKey;
   error?: string;
-  onSend: (content: string) => void;
+  onSend: (draft: Draft) => void;
   onStop: () => void;
   placeholder?: string;
   running: boolean;
@@ -71,12 +74,16 @@ export function Composer({
 
   const draft = useDraft(draftKey);
 
-  const content = draft.trim();
+  const attach = useAttachPhotos(draftKey);
+
+  const content = draft.content.trim();
+
+  const empty = content === '' && draft.attachments.length === 0;
 
   const send = () => {
-    writeDraft(draftKey, '');
+    clearDraft(draftKey);
     void impactAsync(ImpactFeedbackStyle.Light);
-    onSend(content);
+    onSend({ attachments: draft.attachments, content });
   };
 
   return (
@@ -104,37 +111,45 @@ export function Composer({
           },
         ]}
       >
-        <TextInput
-          accessibilityLabel='Message'
-          autoFocus={autoFocus}
-          multiline
-          onChangeText={(text) => writeDraft(draftKey, text)}
-          placeholder={placeholder}
-          placeholderTextColor={colors.mutedForeground}
-          style={[
-            styles.input,
-            {
-              color: colors.foreground,
-              minHeight: LINE_HEIGHT * Math.max(1, fontScale) + 16,
-            },
-          ]}
-          value={draft}
+        <AttachmentPreviews
+          attachments={draft.attachments}
+          loading={attach.isPending}
+          onChange={(attachments) => writeDraft(draftKey, { attachments })}
         />
-        {running && content === '' ? (
-          <RoundButton
-            disabled={stopping}
-            icon='stop.fill'
-            label='Stop'
-            onPress={onStop}
+        <View style={styles.line}>
+          <AttachButton busy={attach.isPending} onAttach={attach.mutate} />
+          <TextInput
+            accessibilityLabel='Message'
+            autoFocus={autoFocus}
+            multiline
+            onChangeText={(text) => writeDraft(draftKey, { content: text })}
+            placeholder={placeholder}
+            placeholderTextColor={colors.mutedForeground}
+            style={[
+              styles.input,
+              {
+                color: colors.foreground,
+                minHeight: LINE_HEIGHT * Math.max(1, fontScale) + 16,
+              },
+            ]}
+            value={draft.content}
           />
-        ) : (
-          <RoundButton
-            disabled={content === '' || sending}
-            icon='arrow.up'
-            label='Send'
-            onPress={send}
-          />
-        )}
+          {running && empty ? (
+            <RoundButton
+              disabled={stopping}
+              icon='stop.fill'
+              label='Stop'
+              onPress={onStop}
+            />
+          ) : (
+            <RoundButton
+              disabled={empty || sending || attach.isPending}
+              icon='arrow.up'
+              label='Send'
+              onPress={send}
+            />
+          )}
+        </View>
       </GlassView>
     </View>
   );
