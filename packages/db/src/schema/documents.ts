@@ -12,14 +12,12 @@ import {
 
 import { ownerId, user } from './auth';
 import { upload } from './uploads';
-import { workspaceId } from './workspace';
 
 export const document = pgTable(
   'document',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     ownerId: ownerId(),
-    workspaceId: workspaceId(),
     entryId: integer('entry_id').$type<EntryId>().notNull(),
     position: integer('position').notNull(),
     name: text('name').notNull(),

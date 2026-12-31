@@ -1,6 +1,5 @@
-import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
+import type { EntryId } from '@earendil-works/pi-durable';
 import {
-  foreignKey,
   index,
   integer,
   jsonb,
@@ -11,17 +10,13 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { ownerId, user } from './auth';
-import { conversation, inConversation } from './conversations';
+import { inConversation } from './conversations';
 import { project } from './projects';
-import { workspaceId } from './workspace';
 
 export const app = pgTable(
   'app',
   {
-    conversationId: integer('conversation_id')
-      .$type<ConversationId>()
-      .notNull(),
-    workspaceId: workspaceId(),
+    conversationId: inConversation(),
     artifactId: text('artifact_id').notNull(),
     ownerId: ownerId(),
     entryId: integer('entry_id').$type<EntryId>().notNull(),
@@ -31,11 +26,6 @@ export const app = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.conversationId, table.artifactId] }),
-    foreignKey({
-      columns: [table.conversationId, table.workspaceId],
-      foreignColumns: [conversation.id, conversation.workspaceId],
-      name: 'app_conversation_workspace_fk',
-    }).onDelete('cascade'),
     index('app_ownerId_updatedAt_idx').on(table.ownerId, table.updatedAt),
   ]
 );
@@ -125,28 +115,17 @@ export const appSource = pgTable(
 export const artifactPin = pgTable(
   'artifact_pin',
   {
-    conversationId: integer('conversation_id')
-      .$type<ConversationId>()
-      .notNull(),
-    workspaceId: workspaceId(),
+    conversationId: inConversation(),
     artifactId: text('artifact_id').notNull(),
     ownerId: ownerId(),
-    projectId: integer('project_id'),
+    projectId: integer('project_id').references(() => project.id, {
+      onDelete: 'cascade',
+    }),
     seenVersion: integer('seen_version'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [
     primaryKey({ columns: [table.conversationId, table.artifactId] }),
-    foreignKey({
-      columns: [table.conversationId, table.workspaceId],
-      foreignColumns: [conversation.id, conversation.workspaceId],
-      name: 'artifact_pin_conversation_workspace_fk',
-    }).onDelete('cascade'),
-    foreignKey({
-      columns: [table.projectId, table.workspaceId],
-      foreignColumns: [project.id, project.workspaceId],
-      name: 'artifact_pin_project_workspace_fk',
-    }).onDelete('cascade'),
     index('artifact_pin_ownerId_idx').on(table.ownerId),
   ]
 );
