@@ -19,6 +19,7 @@ import { db } from '../core/db';
 import { policy } from '../core/policy';
 import { registry } from '../core/registry';
 import { report } from '../core/report';
+import { every } from '../core/turns';
 import { inScript } from '../transcript/attended';
 import { connectorFetch, connectorKey, renewalAuth } from './auth';
 import {
@@ -158,7 +159,7 @@ async function callTool(
       throw error;
     }
 
-    await reconnect(id, entry);
+    await reconnect(id, entry.ownerId, entry);
 
     const next = await connection(id);
 
@@ -315,19 +316,25 @@ export function relabelConnector({ id, ownerId }: Pick<Row, 'id' | 'ownerId'>) {
   });
 }
 
-function reconnect(id: number, entry: Entry) {
+function reconnect(id: number, ownerId: string, entry: Entry | undefined) {
   return locked(id, async () => {
     if (entries.get(id) === entry) {
-      await replace(id, entry.ownerId);
+      await replace(id, ownerId);
     }
   });
 }
 
 export async function retryConnectors() {
+  const rows = await db.select().from(schema.connector);
+
   await Promise.all(
-    [...entries].flatMap(([id, entry]) =>
-      retried.has(entry.kind) ? [reconnect(id, entry)] : []
-    )
+    rows.map(async ({ id, ownerId }) => {
+      const entry = entries.get(id);
+
+      if (!entry || retried.has(entry.kind)) {
+        await reconnect(id, ownerId, entry).catch(report);
+      }
+    })
   );
 }
 
@@ -371,18 +378,20 @@ export function connectorState(id: number): ConnectorState {
   }
 }
 
-function retry() {
-  void retryConnectors().catch(report);
-}
-
 export async function startConnectors(limit: number) {
-  const rows = await db.select().from(schema.connector);
+  const connected = retryConnectors().catch(report);
 
-  setTimeout(retry, FIRST_RETRY_MS);
-  setInterval(retry, RETRY_MS);
+  const stop = every(RETRY_MS, retryConnectors);
 
-  await Promise.race([
-    Promise.all(rows.map((row) => refreshConnector(row).catch(report))),
-    Bun.sleep(limit),
-  ]);
+  const soon = setTimeout(() => {
+    void retryConnectors().catch(report);
+  }, FIRST_RETRY_MS);
+
+  await Promise.race([connected, Bun.sleep(limit)]);
+
+  return () => {
+    clearTimeout(soon);
+
+    return stop();
+  };
 }
