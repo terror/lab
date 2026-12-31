@@ -2,7 +2,12 @@ import { afterEach, expect, spyOn, test } from 'bun:test';
 
 import { signInAdmin } from '../../test/auth';
 import { call, raw } from '../../test/client';
-import { clearConnectors, mcp, track } from '../../test/connectors';
+import {
+  approveConnector,
+  clearConnectors,
+  mcp,
+  track,
+} from '../../test/connectors';
 import { serveProtectedMcp } from '../../test/mcp';
 import { env } from '../env';
 import * as services from './services';
@@ -90,13 +95,13 @@ test('a service signs in with its own client and scope', async () => {
 
   const authorize = await raw(headers, `/connectors/${id}/authorize`);
 
-  const { searchParams } = new URL(authorize.headers.get('location') ?? '');
+  const location = new URL(authorize.headers.get('location') ?? '');
 
-  const finish = (issuer: string) =>
-    raw(
-      headers,
-      `/connectors/callback?code=foo&state=${searchParams.get('state')}&iss=${issuer}`
-    );
+  const { searchParams } = location;
+
+  const callback = await approveConnector(location);
+
+  const finish = (issuer: string) => raw(headers, `${callback}&iss=${issuer}`);
 
   const unexpected = await finish('https://foo.test');
 
