@@ -64,6 +64,24 @@ export function release(
   );
 }
 
+const pulledStyles = [
+  '--tw-exit-translate-x',
+  '--tw-exit-translate-y',
+  'opacity',
+  'transform',
+  'transition',
+];
+
+export function reset({ content, overlay }: Parts) {
+  for (const { current } of [content, overlay]) {
+    delete current?.dataset.pulled;
+
+    for (const property of pulledStyles) {
+      current?.style.removeProperty(property);
+    }
+  }
+}
+
 export function watchSwipeAway(
   parts: Parts,
   side: Side,

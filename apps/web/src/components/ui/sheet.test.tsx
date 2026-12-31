@@ -46,6 +46,37 @@ test('a bottom sheet follows a swipe down and closes once it goes far enough', a
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 });
 
+function view(open: boolean) {
+  return (
+    <Sheet onOpenChange={() => undefined} open={open}>
+      <SheetContent aria-describedby={undefined} side='bottom'>
+        <SheetTitle>foo</SheetTitle>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+test('a sheet opened again while a swipe closes it comes back into view', async () => {
+  const screen = await render(view(true));
+
+  const sheet = screen.getByRole('dialog').element() as HTMLElement;
+
+  await Promise.all(sheet.getAnimations().map(({ finished }) => finished));
+
+  const { height, top } = sheet.getBoundingClientRect();
+
+  swipe(screen.getByText('foo').element(), [
+    [0, 0, 0],
+    [0, height, 1000],
+  ]).finish(2000);
+
+  await screen.rerender(view(false));
+  await screen.rerender(view(true));
+
+  expect(screen.getByRole('dialog').element()).toBe(sheet);
+  await expect.poll(() => sheet.getBoundingClientRect().top).toBe(top);
+});
+
 test('a side sheet ends above the keyboard', async () => {
   const root = document.documentElement;
 
