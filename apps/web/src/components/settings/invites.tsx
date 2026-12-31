@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { ListRow } from '@/components/ui/list-row';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { copyWith } from '@/lib/clipboard';
-import { fieldMessage } from '@/lib/data/client';
 import {
   type Invite,
   invitePerson,
@@ -27,15 +26,13 @@ import { useState } from 'react';
 
 import { SignInLink, SignInLinkDialog } from './sign-in-link';
 
-const emailStatuses = [400, 409];
-
 export function InviteForm({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('');
   const [invited, setInvited] = useState<string>();
 
   const passwords = useQuery(signInQueryOptions).data?.passwords;
 
-  const add = usePeopleUpdate(invitePerson, emailStatuses);
+  const add = usePeopleUpdate(invitePerson, { email: [400, 409] });
 
   const onSubmit = () => {
     add.mutate(email.trim(), {
@@ -86,7 +83,7 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
             ? 'They’ll sign in with it and a password they choose.'
             : 'The Google account they’ll sign in with.'}
         </FieldDescription>
-        <FieldError>{fieldMessage(add.error, emailStatuses)}</FieldError>
+        <FieldError>{add.fieldError('email')}</FieldError>
       </Field>
     </DialogForm>
   );

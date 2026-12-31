@@ -15,7 +15,6 @@ import { Input } from '@/components/ui/input';
 import { ListRow } from '@/components/ui/list-row';
 import { PageHeader } from '@/components/ui/page';
 import { Textarea } from '@/components/ui/textarea';
-import { fieldMessage } from '@/lib/data/client';
 import {
   type Skill,
   type SkillFields,
@@ -45,8 +44,6 @@ const draftSchema = z
   .optional();
 
 const blank: SkillFields = { description: '', instructions: '', name: '' };
-
-const nameStatuses = [409];
 
 type Editing = { kind: 'edit'; skill: Skill } | { kind: 'new' };
 
@@ -108,7 +105,7 @@ function SkillForm({
             name: changed(skill.name, from.name),
           })
         : createSkill(skill),
-    { fieldStatuses: nameStatuses, onSaved: settle }
+    { fields: { name: [409] }, onSaved: settle }
   );
 
   const complete = Object.values(fields).every((value) => value.trim());
@@ -148,7 +145,7 @@ function SkillForm({
             onChange={(event) => edit('name')(event.target.value)}
             value={fields.name}
           />
-          <FieldError>{fieldMessage(save.error, nameStatuses)}</FieldError>
+          <FieldError>{save.fieldError('name')}</FieldError>
         </Field>
         <Field>
           <FieldLabel htmlFor='skill-description'>When to use it</FieldLabel>

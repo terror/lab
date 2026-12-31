@@ -82,7 +82,7 @@ test('changes to the same list are saved in order', async () => {
 function Save() {
   const { mutate } = useRefreshMutation(
     () => call(client.preferences.$patch({ json: {} })),
-    { fieldStatuses: [409] }
+    { fields: { foo: [409] } }
   );
 
   return <Button onClick={() => mutate()}>foo</Button>;

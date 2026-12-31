@@ -7,7 +7,6 @@ import {
   FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { fieldMessage } from '@/lib/data/client';
 import {
   type Connector,
   changeConnectorKey,
@@ -15,8 +14,6 @@ import {
 } from '@/lib/data/connectors';
 import { focusOnMount } from '@/lib/focus';
 import { type ReactNode, useState } from 'react';
-
-const keyStatuses = [400];
 
 export function KeyField({
   children,
@@ -61,7 +58,7 @@ function KeyForm({
   const [apiKey, setApiKey] = useState('');
 
   const change = useConnectorsUpdate(changeConnectorKey, {
-    fieldStatuses: keyStatuses,
+    fields: { key: [400] },
   });
 
   return (
@@ -74,7 +71,7 @@ function KeyForm({
       title='Change API key'
     >
       <KeyField
-        error={fieldMessage(change.error, keyStatuses)}
+        error={change.fieldError('key')}
         onChange={setApiKey}
         placeholder={`Paste your ${name} API key`}
         value={apiKey}

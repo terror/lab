@@ -30,16 +30,22 @@ function useMounted() {
   return mounted;
 }
 
-export function useRefreshMutation<T = void, R = unknown>(
+export type FieldStatuses<F extends string> = Record<F, readonly number[]>;
+
+export function useRefreshMutation<
+  T = void,
+  R = unknown,
+  F extends string = never,
+>(
   mutationFn: (value: T) => Promise<R>,
   {
-    fieldStatuses = [],
+    fields,
     invalidate = [],
     onSuccess,
     scope,
     set,
   }: {
-    fieldStatuses?: readonly number[];
+    fields?: FieldStatuses<F>;
     invalidate?: QueryKey[];
     onSuccess?: (result: R, queryClient: QueryClient, value: T) => unknown;
     scope?: string;
@@ -50,10 +56,13 @@ export function useRefreshMutation<T = void, R = unknown>(
   const mounted = useMounted();
   const serial = scope ?? (set && hashKey(set));
 
-  return useMutation({
+  const mutation = useMutation({
     meta: {
       shown: (error) =>
-        mounted.current && fieldMessage(error, fieldStatuses) !== undefined,
+        mounted.current &&
+        Object.values<readonly number[]>(fields ?? {}).some(
+          (statuses) => fieldMessage(error, statuses) !== undefined
+        ),
     },
     mutationFn,
     onSuccess: async (result, value) => {
@@ -67,6 +76,12 @@ export function useRefreshMutation<T = void, R = unknown>(
     onSettled: () => invalidateAll(queryClient, invalidate),
     scope: serial === undefined ? undefined : { id: serial },
   });
+
+  return {
+    ...mutation,
+    fieldError: (field: F) =>
+      fieldMessage(mutation.error, fields?.[field] ?? []),
+  };
 }
 
 export function useOptimisticMutation<T, Data>({
