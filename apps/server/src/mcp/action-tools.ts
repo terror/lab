@@ -87,14 +87,20 @@ const memoryList = controllingTool({
 
     const memories = await listMemories(user.id, doc?.memories ?? []);
 
-    return (
+    return [
       memories
         .map(
           ({ id, project, text }) =>
             `[${id}] ${text}${project ? ` (only in the project ${project.name})` : ''}`
         )
-        .join('\n') || 'No memories yet.'
-    );
+        .join('\n') || 'No memories yet.',
+      doc?.instructions
+        ? `Instructions for every chat:\n${doc.instructions}`
+        : 'No instructions for every chat.',
+      doc?.referenceChats
+        ? 'Lab can look at the user’s other chats.'
+        : 'Lab doesn’t look at the user’s other chats.',
+    ].join('\n\n');
   },
 });
 

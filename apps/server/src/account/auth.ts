@@ -214,6 +214,16 @@ export async function requireAccess(user: Identity & { id: string }) {
   }
 }
 
+const acting = new WeakMap<Request, User>();
+
+// Lets Lab send itself a request for someone it already knows is signed in.
+// Only a request made here can be in the map, never one from outside.
+export function actAs(user: User, request: Request) {
+  acting.set(request, user);
+
+  return request;
+}
+
 export const requireUser = defineMiddleware<{
   Variables: { sessionId: string; user: User };
 }>(async (c, next) => {
@@ -221,6 +231,18 @@ export const requireUser = defineMiddleware<{
     throw new HTTPException(403, {
       message: 'This request came from another site',
     });
+  }
+
+  const known = acting.get(c.req.raw);
+
+  if (known) {
+    await requireAccess(known);
+
+    c.set('sessionId', '');
+    c.set('user', known);
+
+    await next();
+    return;
   }
 
   const session = await auth.api.getSession({ headers: c.req.raw.headers });

@@ -58,6 +58,8 @@ test('an agent connects by signing in and lists the tools', async () => {
     ['trash_list', looks],
     ['trash_purge', deletes],
     ['trash_restore', changes],
+    ['command_list', looks],
+    ['command_run', deletes],
   ]);
 
   expect(
