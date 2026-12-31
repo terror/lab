@@ -66,15 +66,18 @@ bun run knip
 
 Server tests need the local Postgres from `just services`.
 
+Then verify the change end to end, even if nobody can see it, as the
+`deliver-work` skill describes.
+
 ## Hand it over
 
 1. Commit on your branch. `master` accepts only signed commits, so if signing
    fails, stop and ask for the signing key to be unlocked. Never push an unsigned
    commit.
-2. Open the pull request with the `pull-request` skill, and record anything
+2. Open the pull request with the `deliver-work` skill, and record anything
    people can see with `record-demo`.
 3. If people can notice the change, add its file to `changelog`, as the
-   `pull-request` skill describes.
+   `deliver-work` skill describes.
 4. Once it is merged, clean up from the main checkout:
 
 ```sh

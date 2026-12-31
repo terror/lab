@@ -1,11 +1,12 @@
 ---
-name: pull-request
-description: Open, update or merge a Lab pull request the way this repository likes them, with one focused change, a one-sentence description, before and after videos for anything visible, and an entry on the changelog page. Use when asked to open, write, describe, update or merge a pull request.
+name: deliver-work
+description: Deliver a finished change to Lab by verifying it end to end, then opening, updating or merging its pull request the way this repository likes them, with one focused change, a one-sentence description, before and after videos for anything visible, and an entry on the changelog page. Use when a change is ready to hand over, and when asked to verify it or to open, write, describe, update or merge a pull request.
 ---
 
-# Pull request
+# Deliver work
 
-A reviewer should know what changed from the title and see it from the video.
+Know that the change works before anyone reviews it. A reviewer should then know
+what changed from the title and see it from the video.
 
 ## Scope
 
@@ -16,6 +17,32 @@ A reviewer should know what changed from the title and see it from the video.
 - A bug fix comes with a test that fails without it.
 - Run `bunx oxfmt apps changelog packages`, `bun run lint`, `bun run check`,
   `bun run knip` and the tests of the packages you changed.
+
+## Verify it
+
+Verify every change end to end before you open the pull request, including the
+ones nobody can see. Passing tests show that the parts work, not that Lab does.
+
+- Run the real thing from your branch and reach the change the way a person, the
+  agent or a deploy would. Don't mock what you changed.
+- Check the result where it ends up, such as the API's answer, the row in
+  Postgres or the page after a reload, not only that nothing failed.
+- For a fix, reproduce the bug on `origin/master` first, then run the same steps
+  on the branch. For a refactor, both should give the same result.
+- Try what the change could break too, such as a failed request, a restart or
+  chats saved before it.
+
+| Change | Verify |
+| --- | --- |
+| Server or web | Run a `record-demo` script that throws when a result is wrong, even if you don't need the video |
+| Database schema | Migrate a local database that already has data in it |
+| CLI or desktop app | Build it and use it with a local Lab |
+| Build, CI, script or skill | Run it, or follow it, as its next user will |
+
+Use demo data and a local Lab, never production. If you change anything after
+verifying, verify it again. If part of it can't be verified, such as something
+that needs a real phone or account, say which part and leave the pull request
+open.
 
 ## Title
 
@@ -34,7 +61,8 @@ sentence that anyone using Lab understands: what is different now. For a fix, a
 second sentence may say what went wrong before.
 
 No headings, file names to tour, test plans, check results or AI attribution.
-The diff and CI show the rest.
+The diff and CI show the rest. Say how you verified the change when you report
+back, not here.
 
 Add the `user-facing` label to anything people can notice. Without it the
 change stays out of “What's new”.
@@ -42,7 +70,7 @@ change stays out of “What's new”.
 ## Show it
 
 Anything people can see needs a visual, bug fixes included, and nothing else
-does.
+does. A change without one still has to be verified.
 
 | Change | Attach |
 | --- | --- |
@@ -111,8 +139,9 @@ https://github.com/user-attachments/assets/ID
 - Read the pull request once as a reviewer: the title, the description, the
   video, then the diff. Every removed line should be one you meant to remove.
 - Follow CI with `gh pr checks N --watch` and fix what fails.
-- When the change grows, update the title, description, recordings and changelog
-  entry to match.
+- When the change grows, verify it again and update the title, description,
+  recordings and changelog entry to match.
 - If it is merged on a later day, move the changelog entry to that day first.
-- Squash merge once CI is green. Every merge deploys, so leave it open if it
-  needs a decision, and ask before a change that drops or rewrites data.
+- Squash merge once it is verified and CI is green. Every merge deploys, so leave
+  it open if it needs a decision, and ask before a change that drops or rewrites
+  data.

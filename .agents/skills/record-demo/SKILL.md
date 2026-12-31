@@ -1,6 +1,6 @@
 ---
 name: record-demo
-description: Record a polished demo video of Lab for a pull request description, with a visible cursor and clicks, captions, keycaps, zooms and a fade. Use when a PR changes what Lab shows or fixes a bug people could see, and needs a before and after. Only for PR descriptions and the changelog page, not for the README or release posts.
+description: Record a polished demo video of Lab for a pull request description, with a visible cursor and clicks, captions, keycaps, zooms and a fade. Use when a PR changes what Lab shows or fixes a bug people could see, and needs a before and after, and to verify any server or web change end to end. The videos are only for PR descriptions and the changelog page, not for the README or release posts.
 ---
 
 # Record a demo
@@ -70,6 +70,33 @@ export default {
 | `restart` | restart the server and chat engine, as a deploy does |
 | `page`, `context` | Playwright's, for `context.route` to slow or fail a request |
 
+## Verify a change
+
+A script can check a change nobody can see. Throw when a result is wrong and the
+command prints the error and exits with 1:
+
+```ts
+export default {
+  run: async ({ api, restart }) => {
+    const { id } = await api('POST', '/conversations', { content: 'Plan a trip' });
+
+    await api('PATCH', `/conversations/${id}`, { title: 'Portugal' });
+    await restart();
+
+    const { title } = await api('GET', `/conversations/${id}`);
+
+    if (title !== 'Portugal') {
+      throw new Error(`the title is ${title} after a restart`);
+    }
+  },
+};
+```
+
+Go by the exit code, because the server can log lost database connections while it
+shuts down. `process.env.DATABASE_URL` is the demo's own database, for checking
+rows. Run the script on `origin/master` with `--repo` too, to see it fail without a
+fix.
+
 ## Make it good
 
 - Show one change in 5 to 10 seconds, starting just before it.
@@ -83,5 +110,5 @@ export default {
   is wrong before attaching it.
 
 The after video also plays on the changelog page, next to its title and
-description, so it has to make sense without the before. The `pull-request` skill
+description, so it has to make sense without the before. The `deliver-work` skill
 says how to attach it and add it there.
