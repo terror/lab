@@ -309,12 +309,13 @@ export const hooks: Rules = {
   'lab.compaction pi.compaction.beforeCompact': rule('spend'),
   'lab.memory pi.generation.afterRun': rule('item', 'spend'),
   'lab.schedule pi.generation.beforeRequest': rule('item'),
-  'lab.spend pi.tool.afterTool': rule('spend'),
+  'lab.spend pi.generation.afterTools': rule('spend'),
   'lab.title pi.generation.afterRun': rule('spend'),
 };
 
 export const tasks: Rules = {
   'lab.memory.tidy': rule('item', 'spend'),
+  'lab.spend.stop': rule('system'),
   'lab.title.generate': rule('spend'),
 };
 
