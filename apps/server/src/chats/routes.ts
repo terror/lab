@@ -16,14 +16,7 @@ import { chosenModel, modelChange } from '../models/models';
 import { moveChat, newChatWorkspace } from '../projects/service';
 import { setChatPlace } from '../sandbox/place';
 import { ownedChat, readableChat } from '../transcript/gates';
-import {
-  createChat,
-  keepChat,
-  pinChat,
-  renameChat,
-  startOnce,
-  trashChat,
-} from './actions';
+import { keepChat, pinChat, renameChat, trashChat } from './actions';
 import { running } from './activity';
 import { chatForks } from './forks';
 import {
@@ -51,6 +44,7 @@ import {
   workspacePeople,
 } from './sharing';
 import { chatSides } from './sides';
+import { createChat, startOnce } from './start';
 import transcript from './transcript-routes';
 import turns from './turn-routes';
 import { listUnread } from './unread';

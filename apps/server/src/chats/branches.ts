@@ -32,7 +32,7 @@ import {
 } from '../transcript/lineage';
 import { latestMessage } from '../transcript/message-entry';
 import { checkSpend } from '../usage/spend';
-import { keepChat, markStarted, requestTitle, startChat } from './actions';
+import { keepChat } from './actions';
 import { running } from './activity';
 import {
   checkAttachments,
@@ -41,6 +41,7 @@ import {
   submitMessage,
 } from './messages';
 import { answeringModel, currentAgent, settleModel } from './model';
+import { markStarted, requestTitle, startChat } from './start';
 
 export async function newestEntry(
   conversation: Conversation,

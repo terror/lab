@@ -15,7 +15,7 @@ import { chosenChange } from '../models/models';
 import { ownedChat, readableChat } from '../transcript/gates';
 import { requirePayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
-import { readChat, requestTitle, startOnce } from './actions';
+import { readChat } from './actions';
 import { answerAsks } from './asks';
 import { branchChat, branchSchema } from './branches';
 import {
@@ -31,6 +31,7 @@ import {
 import { answeringModel } from './model';
 import { changePlan } from './plan';
 import { retryAnswer } from './retry';
+import { requestTitle, startOnce } from './start';
 
 const ANSWERS = 1_000;
 

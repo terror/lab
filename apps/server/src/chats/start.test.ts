@@ -32,7 +32,7 @@ import { harness } from '../core/harness';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 import { modelChange, models, requireDefaultModel } from '../models/models';
 import { createTask } from '../schedules/service';
-import { createChat, startChat } from './actions';
+import { createChat, startChat } from './start';
 
 test('titles are written by the helper model from a short transcript', async () => {
   const complete = spyOn(models, 'completeSimple');
