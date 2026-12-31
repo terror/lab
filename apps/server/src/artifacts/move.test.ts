@@ -3,7 +3,7 @@ import { expect, spyOn, test } from 'bun:test';
 
 import { artifactChat, branch, call, chat, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import { type Person, person, say, status } from '../../test/people';
+import { type Person, news, person, say, status } from '../../test/people';
 import { models } from '../models/models';
 
 async function library({ headers }: Person) {
@@ -213,6 +213,20 @@ test('an app moves out of its chat when the chat is deleted forever', async () =
     },
     versions: [2, 1],
   });
+});
+
+test('an app moved out of a chat you read has nothing new', async () => {
+  const owner = await person();
+
+  const from = await artifactChat(owner.headers);
+
+  await call(owner.headers, 'POST', `/conversations/${from}/read`);
+  await call(owner.headers, 'DELETE', `/conversations/${from}`);
+  await call(owner.headers, 'DELETE', `/trash/conversation/${from}`);
+
+  await settle();
+
+  expect(await news(owner)).toEqual({ chats: [], messages: [] });
 });
 
 test('a chat with an app can be deleted forever with no provider', async () => {
