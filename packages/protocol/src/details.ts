@@ -511,7 +511,8 @@ export type FailureDetails = { approval?: Approval; error: ToolError };
 export type StoredDetails<Name extends ToolName> =
   | ApprovalDetails
   | FailureDetails
-  | (ToolDetails<Name> & { approval?: Approval });
+  | ToolDetails<Name>
+  | (ToolDetails<Name> & { approval: Approval });
 
 export function isToolName(name: string): name is ToolName {
   return Object.hasOwn(validators, name);

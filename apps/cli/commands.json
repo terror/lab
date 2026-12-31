@@ -448,7 +448,7 @@
         "place": "path"
       },
       {
-        "about": "What to call it",
+        "about": "A short name for the task",
         "default": null,
         "field": "title",
         "kind": "string",

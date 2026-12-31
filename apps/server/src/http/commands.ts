@@ -82,7 +82,7 @@ function parametersOf(command: ListedCommand, operation: Operation) {
     }
 
     return {
-      about: schema.description,
+      about: schema.description.replace(/\.$/, ''),
       default: options[field] ?? null,
       field,
       kind: schema.type,

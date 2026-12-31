@@ -1,0 +1,129 @@
+import type { Context } from '@earendil-works/chord/context';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import {
+  actionTool,
+  failure,
+  once,
+  requestApproval,
+  text,
+  unsafe,
+  whenApproved,
+} from '@lab/harness';
+import type { ApprovalRequest, ToolDetails } from '@lab/protocol/details';
+import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
+
+import { requireOwner } from '../core/records';
+import { refused } from '../http/refused';
+import { approve } from '../transcript/outside';
+import type { Action, ActionName } from './action';
+
+const approvals = { always: requestApproval, outside: approve };
+
+type Before<Name extends ActionName> = {
+  approval?: { request: ApprovalRequest; when: keyof typeof approvals };
+  done?: ToolDetails<Name>;
+};
+
+type Options<Name extends ActionName, Input extends z.ZodObject> = {
+  before: (ownerId: string, input: z.output<Input>) => Promise<Before<Name>>;
+  declined?: string;
+};
+
+export function toolInput<Input extends z.ZodObject>(input: Input) {
+  const { $schema: _, ...schema } = z.toJSONSchema(input, {
+    io: 'input',
+    override: ({ jsonSchema }) => {
+      if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) {
+        delete jsonSchema.maximum;
+      }
+    },
+  });
+
+  return unsafe<z.input<Input>>({ ...schema, additionalProperties: false });
+}
+
+function missing(error: unknown) {
+  return error instanceof HTTPException && error.status === 404;
+}
+
+async function prepared<Name extends ActionName>(
+  api: ToolExecutionApi,
+  context: Context,
+  before: () => Promise<Before<Name>>
+) {
+  const saved = await api.memo<Before<Name>>('before', context);
+
+  if (saved) {
+    return saved;
+  }
+
+  const fresh = await before();
+
+  return fresh.done ? api.memo('before', fresh, context) : fresh;
+}
+
+export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
+  action: Action<Name, Input>,
+  { before, declined }: Partial<Options<Name, Input>> = {}
+) {
+  const { input, name, run, say } = action;
+
+  return actionTool<Name>({
+    callers: declined ? ['model'] : ['model', 'tools'],
+    name,
+    parameters: toolInput(input),
+    execute: async (args, api, context) => {
+      const parsed = input.safeParse(args);
+
+      if (!parsed.success) {
+        return failure(
+          parsed.error.issues.map(({ message }) => message).join('\n')
+        );
+      }
+
+      try {
+        const ownerId = await requireOwner(api.conversationId);
+
+        const { approval, done } = before
+          ? await prepared(api, context, () => before(ownerId, parsed.data))
+          : {};
+
+        return await whenApproved(
+          approval
+            ? approvals[approval.when](api, context, approval.request)
+            : Promise.resolve(undefined),
+          declined ?? '',
+          async () => {
+            const key = await once(api, 'key', context, async () =>
+              crypto.randomUUID()
+            );
+
+            const by = { chatId: api.conversationId, key, ownerId };
+
+            try {
+              const { details } = await once(api, 'result', context, () =>
+                run(by, parsed.data).then(
+                  (result) => ({ details: result }),
+                  (error: unknown) => {
+                    if (done && missing(error)) {
+                      return { details: done };
+                    }
+
+                    throw error;
+                  }
+                )
+              );
+
+              return { details, output: text(say(details)) };
+            } catch (error) {
+              return refused(error);
+            }
+          }
+        );
+      } catch (error) {
+        return refused(error);
+      }
+    },
+  });
+}

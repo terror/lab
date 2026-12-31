@@ -53,6 +53,19 @@ export function labTool<Name extends Described, TParameters extends object>({
   });
 }
 
+export function actionTool<Name extends Described>(
+  definition: Omit<
+    ToolRegistration<object, StoredDetails<Name>>,
+    'description' | 'replay'
+  > & { name: Name }
+) {
+  return defineTool<object, StoredDetails<Name>>({
+    ...definition,
+    description: descriptions[definition.name],
+    replay: 'safe',
+  });
+}
+
 export function readTool<Name extends Described, TParameters extends object>(
   definition: Definition<Name, TParameters>
 ) {

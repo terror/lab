@@ -1,17 +1,10 @@
 import { userDocs } from '@lab/harness';
-import { assertNever } from '@lab/protocol/assert';
-import { computerPlaces } from '@lab/protocol/details';
-import {
-  SCHEDULE_CRON_LENGTH,
-  SCHEDULE_PROMPT_LENGTH,
-  SCHEDULE_TITLE_LENGTH,
-  TIMEZONE_LENGTH,
-} from '@lab/protocol/lengths';
+import { TIMEZONE_LENGTH } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
-import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { byPerson } from '../actions/action';
 import { running } from '../chats/activity';
 import { flushProjections } from '../chats/projections';
 import { toConversationId } from '../core/ids';
@@ -21,36 +14,25 @@ import { commands } from '../http/command';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { table } from '../http/table';
-import { plainText, positiveId, validator } from '../http/validator';
+import { positiveId, validator } from '../http/validator';
 import { latestReports, listRuns } from '../transcript/runs';
-import { runNow } from './scheduler';
 import {
-  type ScheduleChange,
-  deleteTask,
+  MISSING,
+  scheduleDelete,
+  scheduleRun,
+  scheduleUpdate,
+} from './actions';
+import {
   findTask,
   knownTimezone,
   listTasks,
   taskChats,
   taskFailure,
-  updateTask,
 } from './service';
 
 const change = validator(
   'json',
-  z.object({
-    computer: z.enum(computerPlaces).optional(),
-    cron: z.string().max(SCHEDULE_CRON_LENGTH).optional(),
-    enabled: z.boolean().optional(),
-    prompt: plainText.trim().min(1).max(SCHEDULE_PROMPT_LENGTH).optional(),
-    quiet: z.boolean().optional(),
-    timezone: z.string().min(1).max(TIMEZONE_LENGTH).optional(),
-    title: plainText
-      .trim()
-      .min(1)
-      .max(SCHEDULE_TITLE_LENGTH)
-      .optional()
-      .describe('What to call it'),
-  } satisfies Record<Exclude<keyof ScheduleChange, 'description'>, z.ZodType>)
+  scheduleUpdate.input.omit({ description: true, id: true })
 );
 
 const page = validator(
@@ -68,8 +50,6 @@ const timezone = validator(
       .refine(knownTimezone, 'Unknown timezone'),
   })
 );
-
-const MISSING = 'Scheduled task not found';
 
 const idParam = validator(
   'param',
@@ -204,24 +184,14 @@ const schedules = new Hono()
 
     return c.body(null, 204);
   })
-  .patch('/:id', taskChange, idParam, change, async (c) => {
-    const result = await updateTask(
-      c.get('user').id,
-      c.req.valid('param').id,
-      c.req.valid('json')
-    );
-
-    switch (result.kind) {
-      case 'invalid':
-        throw new HTTPException(400, { message: result.message });
-      case 'missing':
-        throw new HTTPException(404, { message: MISSING });
-      case 'updated':
-        return c.json({ task: result.task });
-      default:
-        return assertNever(result);
-    }
-  })
+  .patch('/:id', taskChange, idParam, change, async (c) =>
+    c.json(
+      await scheduleUpdate.run(byPerson(c.get('user').id), {
+        ...c.req.valid('json'),
+        ...c.req.valid('param'),
+      })
+    )
+  )
   .get('/:id/runs', idParam, page, async (c) => {
     const { id } = c.req.valid('param');
 
@@ -233,17 +203,13 @@ const schedules = new Hono()
       await listRuns(found(task, MISSING).id, c.req.valid('query').before)
     );
   })
-  .post('/:id/run', taskRun, rateLimit('messages'), idParam, async (c) => {
-    const task = await runNow(
-      c.get('user').id,
-      c.req.valid('param').id,
-      crypto.randomUUID()
-    );
-
-    return c.json({ task: found(task, MISSING) });
-  })
+  .post('/:id/run', taskRun, rateLimit('messages'), idParam, async (c) =>
+    c.json(
+      await scheduleRun.run(byPerson(c.get('user').id), c.req.valid('param'))
+    )
+  )
   .delete('/:id', taskDeletion, idParam, async (c) => {
-    found(await deleteTask(c.get('user').id, c.req.valid('param').id), MISSING);
+    await scheduleDelete.run(byPerson(c.get('user').id), c.req.valid('param'));
 
     return c.body(null, 204);
   });
