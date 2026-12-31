@@ -14,8 +14,6 @@ test('copy folds into a check and retry spins once', async () => {
     .spyOn(navigator.clipboard, 'writeText')
     .mockResolvedValue();
 
-  writeText.mockClear();
-
   const { screen } = await renderWithQuery(
     <MessageActions
       failed={false}
