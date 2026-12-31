@@ -1,11 +1,5 @@
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { ChoiceMenu } from '@/components/ui/choice-menu';
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group';
 import { clockTime } from '@lab/protocol/schedules';
 import { ChevronDown } from 'lucide-react';
@@ -50,40 +44,24 @@ export function TimeInput({
         type='time'
         value={value}
       />
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            aria-label='Common times'
-            className='mr-0.5 pointer-coarse:hidden'
-            size='icon-sm'
-            type='button'
-            variant='quiet'
-          >
-            <ChevronDown aria-hidden='true' />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          ref={(content) => showNearest(content, value)}
-          align='end'
-          className='max-h-64'
+      <ChoiceMenu
+        ref={(content) => showNearest(content, value)}
+        className='max-h-64 tabular-nums'
+        label='Common times'
+        onChange={onChange}
+        options={options}
+        value={value}
+      >
+        <Button
+          aria-label='Common times'
+          className='mr-0.5 pointer-coarse:hidden'
+          size='icon-sm'
+          type='button'
+          variant='quiet'
         >
-          <DropdownMenuRadioGroup
-            aria-label='Common times'
-            onValueChange={onChange}
-            value={value}
-          >
-            {options.map((option) => (
-              <DropdownMenuRadioItem
-                key={option.value}
-                className='tabular-nums'
-                value={option.value}
-              >
-                {option.label}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <ChevronDown aria-hidden='true' />
+        </Button>
+      </ChoiceMenu>
     </InputGroup>
   );
 }

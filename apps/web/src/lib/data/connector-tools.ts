@@ -1,15 +1,20 @@
 import { plural } from '@/lib/format';
-import type { ToolChoice } from '@lab/protocol/connectors';
+import { TOOL_CHOICES, type ToolChoice } from '@lab/protocol/connectors';
 
 import type { ConnectorTool } from './connectors';
 
 type Tools = { name: string; tools: readonly ConnectorTool[] };
 
-export const choiceLabels: Record<ToolChoice, string> = {
+const choiceLabels: Record<ToolChoice, string> = {
   allow: 'Without asking',
   ask: 'Ask first',
   off: 'Off',
 };
+
+export const toolChoices = TOOL_CHOICES.map((value) => ({
+  label: choiceLabels[value],
+  value,
+}));
 
 const fillers = new Set(
   'a an the it its can could does do to my i lab is there you me for of in on with'.split(
