@@ -3,6 +3,7 @@ import { expect, onTestFinished, test } from 'bun:test';
 
 import { signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
+import { startServer, streamed } from '../../test/serve';
 import { tryLocal } from './try-local';
 
 const calls = {
@@ -22,17 +23,11 @@ const calls = {
 const says = { delta: { content: 'foo' }, index: 0 };
 
 function answer(choice: object, input: number) {
-  return new Response(
-    [
-      { choices: [choice] },
-      { choices: [{ delta: {}, finish_reason: 'stop', index: 0 }] },
-      { choices: [], usage: { completion_tokens: 1, prompt_tokens: input } },
-    ]
-      .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
-      .concat('data: [DONE]\n\n')
-      .join(''),
-    { headers: { 'content-type': 'text/event-stream' } }
-  );
+  return streamed([
+    { choices: [choice] },
+    { choices: [{ delta: {}, finish_reason: 'stop', index: 0 }] },
+    { choices: [], usage: { completion_tokens: 1, prompt_tokens: input } },
+  ]);
 }
 
 test('trying a local model says whether it works with Lab', async () => {
@@ -42,23 +37,17 @@ test('trying a local model says whether it works with Lab', async () => {
     respond: (tools: boolean) => Promise<Response> | Response,
     window = 100_000
   ) {
-    const server = Bun.serve({
-      fetch: async (request) => {
-        if (request.method === 'GET') {
-          return Response.json({
-            data: [{ id: 'foo', max_model_len: window }],
-          });
-        }
+    const server = startServer(async (request) => {
+      if (request.method === 'GET') {
+        return Response.json({
+          data: [{ id: 'foo', max_model_len: window }],
+        });
+      }
 
-        const body = (await request.json()) as { tools?: unknown[] };
+      const body = (await request.json()) as { tools?: unknown[] };
 
-        return respond((body.tools ?? []).length > 0);
-      },
-      hostname: '127.0.0.1',
-      port: 0,
+      return respond((body.tools ?? []).length > 0);
     });
-
-    onTestFinished(() => server.stop(true));
 
     await call(headers, 'PUT', '/providers/local', {
       method: 'api_key',

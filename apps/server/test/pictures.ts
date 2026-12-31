@@ -1,16 +1,14 @@
-import { onTestFinished, spyOn } from 'bun:test';
+import { spyOn } from 'bun:test';
 import http from 'node:http';
+
+import { startServer } from './serve';
 
 export const pictureSite = 'http://192.0.2.1';
 
 export function servePictures(respond: (path: string) => Response) {
-  const server = Bun.serve({
-    fetch: (request) => respond(new URL(request.url).pathname),
-    hostname: '127.0.0.1',
-    port: 0,
-  });
-
-  onTestFinished(() => server.stop(true));
+  const server = startServer((request) =>
+    respond(new URL(request.url).pathname)
+  );
 
   const { request } = http;
 

@@ -2,6 +2,7 @@ import { expect, mock, onTestFinished, test } from 'bun:test';
 import * as dns from 'node:dns/promises';
 import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
 
+import { startServer } from '../../test/serve';
 import {
   guardedFetch,
   isLinkLocal,
@@ -74,38 +75,32 @@ function refused(url: string) {
 }
 
 test('guarded requests reach only addresses the check allows', async () => {
-  const server = Bun.serve({
-    fetch: async (request) =>
+  const server = startServer(
+    async (request) =>
       new Response(`${request.method} ${await request.text()}`, {
         headers: { 'x-foo': 'bar' },
-      }),
-    hostname: '127.0.0.1',
-    port: 0,
+      })
+  );
+
+  const allowed = await guardedFetch(
+    `http://localhost:${server.port}`,
+    { body: 'baz', method: 'POST' },
+    () => false
+  );
+
+  expect({
+    allowed: [
+      allowed.status,
+      allowed.headers.get('x-foo'),
+      await allowed.text(),
+    ],
+    hostname: await refused(`http://localhost:${server.port}`),
+    literal: await refused(`http://127.0.0.1:${server.port}`),
+  }).toEqual({
+    allowed: [200, 'bar', 'POST baz'],
+    hostname: 'Lab can only reach public internet addresses',
+    literal: 'Lab can only reach public internet addresses',
   });
-
-  try {
-    const allowed = await guardedFetch(
-      `http://localhost:${server.port}`,
-      { body: 'baz', method: 'POST' },
-      () => false
-    );
-
-    expect({
-      allowed: [
-        allowed.status,
-        allowed.headers.get('x-foo'),
-        await allowed.text(),
-      ],
-      hostname: await refused(`http://localhost:${server.port}`),
-      literal: await refused(`http://127.0.0.1:${server.port}`),
-    }).toEqual({
-      allowed: [200, 'bar', 'POST baz'],
-      hostname: 'Lab can only reach public internet addresses',
-      literal: 'Lab can only reach public internet addresses',
-    });
-  } finally {
-    await server.stop(true);
-  }
 });
 
 async function useLookup(lookup: unknown) {
@@ -143,20 +138,20 @@ test('answers with an invalid status are refused', async () => {
     },
   });
 
-  try {
-    const result = await guardedFetch(
-      `http://127.0.0.1:${server.port}`,
-      undefined,
-      () => false
-    ).then(
-      () => 'fetched',
-      (error: Error) => error.message
-    );
-
-    expect(result).toEqual('The server answered with an invalid status, 999');
-  } finally {
+  onTestFinished(() => {
     server.stop(true);
-  }
+  });
+
+  const result = await guardedFetch(
+    `http://127.0.0.1:${server.port}`,
+    undefined,
+    () => false
+  ).then(
+    () => 'fetched',
+    (error: Error) => error.message
+  );
+
+  expect(result).toEqual('The server answered with an invalid status, 999');
 });
 
 test('an answer can be abandoned partway', async () => {
@@ -170,20 +165,20 @@ test('an answer can be abandoned partway', async () => {
     },
   });
 
-  try {
-    const { body } = await guardedFetch(
-      `http://127.0.0.1:${server.port}`,
-      undefined,
-      () => false
-    );
-
-    await body?.cancel();
-    await Bun.sleep(10);
-
-    expect(body?.locked).toBe(false);
-  } finally {
+  onTestFinished(() => {
     server.stop(true);
-  }
+  });
+
+  const { body } = await guardedFetch(
+    `http://127.0.0.1:${server.port}`,
+    undefined,
+    () => false
+  );
+
+  await body?.cancel();
+  await Bun.sleep(10);
+
+  expect(body?.locked).toBe(false);
 });
 
 test('compressed answers are read and measured as what they hold', async () => {
@@ -195,23 +190,17 @@ test('compressed answers are read and measured as what they hold', async () => {
 
   const asked: (string | null)[] = [];
 
-  const server = Bun.serve({
-    fetch: async (request) => {
-      const encoding = new URL(request.url).pathname.slice(
-        1
-      ) as keyof typeof encoders;
+  const server = startServer(async (request) => {
+    const encoding = new URL(request.url).pathname.slice(
+      1
+    ) as keyof typeof encoders;
 
-      asked.push(request.headers.get('accept-encoding'));
+    asked.push(request.headers.get('accept-encoding'));
 
-      return new Response(encoders[encoding](await request.text()), {
-        headers: { 'content-encoding': encoding },
-      });
-    },
-    hostname: '127.0.0.1',
-    port: 0,
+    return new Response(encoders[encoding](await request.text()), {
+      headers: { 'content-encoding': encoding },
+    });
   });
-
-  onTestFinished(() => server.stop(true));
 
   const fetchAny = limitResponses((url, init) =>
     guardedFetch(url, init, () => false)
@@ -241,16 +230,14 @@ test('compressed answers are read and measured as what they hold', async () => {
 });
 
 test('responses past the size limit fail', async () => {
-  const server = Bun.serve({
-    fetch: (request) =>
+  const server = startServer(
+    (request) =>
       new Response(
         'a'.repeat(
           new URL(request.url).pathname === '/foo' ? 10_000_000 : 10_000_001
         )
-      ),
-    hostname: '127.0.0.1',
-    port: 0,
-  });
+      )
+  );
 
   const read = (path: string) =>
     limitResponses(fetch)(new URL(path, server.url))
@@ -260,12 +247,8 @@ test('responses past the size limit fail', async () => {
         (error: Error) => error.message
       );
 
-  try {
-    expect([await read('/foo'), await read('/bar')]).toEqual([
-      10_000_000,
-      'The server sent more than 10000000 bytes.',
-    ]);
-  } finally {
-    await server.stop(true);
-  }
+  expect([await read('/foo'), await read('/bar')]).toEqual([
+    10_000_000,
+    'The server sent more than 10000000 bytes.',
+  ]);
 });

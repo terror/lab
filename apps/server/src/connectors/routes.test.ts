@@ -26,6 +26,7 @@ import {
 } from '../../test/connectors';
 import { serveKeyedMcp, serveMcp, serveProtectedMcp } from '../../test/mcp';
 import { prompts, script, toolCall } from '../../test/models';
+import { startServer } from '../../test/serve';
 import { chatState } from '../chats/activity';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
@@ -1214,13 +1215,7 @@ test('signing in to a server that doesn’t answer fails', async () => {
 
   const { id } = body.connectors[0];
 
-  const silent = Bun.serve({
-    fetch: () => new Promise<Response>(() => {}),
-    hostname: '127.0.0.1',
-    port: 0,
-  });
-
-  track({ stop: () => silent.stop(true) });
+  const silent = startServer(() => new Promise<Response>(() => {}));
 
   await db
     .update(schema.connector)

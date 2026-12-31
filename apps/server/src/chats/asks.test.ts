@@ -35,6 +35,7 @@ import {
   until,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { startServer } from '../../test/serve';
 import { env } from '../env';
 import { models } from '../models/models';
 import { chatState } from './activity';
@@ -341,16 +342,12 @@ test('a chat stops waiting once its approval is answered', async () => {
 
   const released = Promise.withResolvers<void>();
 
-  const server = Bun.serve({
-    fetch: async () => {
-      reached.resolve();
+  const server = startServer(async () => {
+    reached.resolve();
 
-      await released.promise;
+    await released.promise;
 
-      return new Response(null, { status: 500 });
-    },
-    hostname: '127.0.0.1',
-    port: 0,
+    return new Response(null, { status: 500 });
   });
 
   script(
@@ -380,8 +377,6 @@ test('a chat stops waiting once its approval is answered', async () => {
   released.resolve();
 
   await settle(body.id);
-
-  await server.stop(true);
 
   for (const { id } of (await call(headers, 'GET', '/connectors')).body
     .connectors) {

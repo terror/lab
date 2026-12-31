@@ -1,6 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { expect, onTestFinished, spyOn, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import http from 'node:http';
 import https from 'node:https';
@@ -16,6 +16,7 @@ import {
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
+import { startServer } from '../../test/serve';
 import { db } from '../core/db';
 
 const site = 'https://192.0.2.1';
@@ -23,19 +24,13 @@ const site = 'https://192.0.2.1';
 function serve(respond: (path: string) => Response) {
   const asked: string[] = [];
 
-  const server = Bun.serve({
-    fetch: (request) => {
-      const { pathname, search } = new URL(request.url);
+  const server = startServer((request) => {
+    const { pathname, search } = new URL(request.url);
 
-      asked.push(pathname + search);
+    asked.push(pathname + search);
 
-      return respond(pathname);
-    },
-    hostname: '127.0.0.1',
-    port: 0,
+    return respond(pathname);
   });
-
-  onTestFinished(() => server.stop(true));
 
   spyOn(https, 'request').mockImplementation(((
     options: https.RequestOptions,

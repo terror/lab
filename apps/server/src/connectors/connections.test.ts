@@ -16,6 +16,7 @@ import {
 import { clearConnectors, mcp, track } from '../../test/connectors';
 import { serveBrokenMcp, serveExpiringMcp, serveMcp } from '../../test/mcp';
 import { script, toolCall } from '../../test/models';
+import { startServer } from '../../test/serve';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
 import * as reports from '../core/report';
@@ -388,11 +389,7 @@ test('refreshing a deleted connector does not bring it back', async () => {
 test('a connector that doesn’t answer holds up starting only for a while', async () => {
   const headers = await signInAdmin();
 
-  const server = Bun.serve({
-    fetch: () => new Promise<Response>(() => {}),
-    hostname: '127.0.0.1',
-    port: 0,
-  });
+  const server = startServer(() => new Promise<Response>(() => {}));
 
   const [row] = await db
     .insert(schema.connector)
