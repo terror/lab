@@ -9,7 +9,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { fade, spring } from '@/lib/feel/motion';
-import { useMediaQuery } from '@/lib/media';
+import { useTouch } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { ArrowUp, Mic, Square } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
@@ -92,7 +92,7 @@ export function DraftAction({
   hint,
   ...props
 }: ComponentProps<typeof Button> & { hint: string }) {
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouch();
 
   return (
     <Tooltip>

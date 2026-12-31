@@ -5,7 +5,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { useToolConversation } from '@/lib/chat/tool-history';
 import { editPlan } from '@/lib/data/chat-requests';
 import { useMoment } from '@/lib/feel/moment';
-import { useMediaQuery } from '@/lib/media';
+import { useTouch } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { PLAN_LIMIT, type PlanStep, STEP_LENGTH } from '@lab/protocol/plan';
 import { useMutation } from '@tanstack/react-query';
@@ -130,7 +130,7 @@ function StepActions({
   onRemove: () => void;
   text: string;
 }) {
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouch();
 
   if (touch) {
     return (

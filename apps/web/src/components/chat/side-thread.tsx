@@ -15,7 +15,7 @@ import {
   useConversationSummary,
 } from '@/lib/data/conversations';
 import { focusAtEnd } from '@/lib/focus';
-import { useMediaQuery } from '@/lib/media';
+import { useTouch } from '@/lib/media';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 
@@ -48,7 +48,7 @@ function SideMessages({
 
   const answerActions = useMemo(() => ({ onQuote }), [onQuote]);
 
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouch();
 
   const { inputRef } = thread.composer;
 
