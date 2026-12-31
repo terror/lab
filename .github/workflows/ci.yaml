@@ -76,6 +76,14 @@ jobs:
       - name: Build
         run: bun run build
 
+      - name: Check the startup size
+        working-directory: apps/web/dist
+        shell: bash
+        run: |
+          size=$(grep -oE 'assets/[^"]+\.js' index.html | xargs cat | gzip | wc -c)
+          echo "$size bytes of compressed JavaScript"
+          test "$size" -le 600000
+
   test-server:
     runs-on: ubuntu-latest
 
