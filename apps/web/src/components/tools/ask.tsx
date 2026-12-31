@@ -32,8 +32,7 @@ export const askRenderers = {
   ask_user: {
     icon: MessageCircleQuestion,
     inline: (view) => <AskUser {...view} />,
-    title: ({ active }) =>
-      active ? 'Asking you a question' : 'Asked you a question',
+    title: { done: 'Asked you a question', running: 'Asking you a question' },
     work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

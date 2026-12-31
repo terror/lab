@@ -49,8 +49,7 @@ export const preferencesRenderers = {
         })
       );
     },
-    title: ({ active }) =>
-      active ? 'Changing your settings' : 'Changed your settings',
+    title: { done: 'Changed your settings', running: 'Changing your settings' },
     work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

@@ -55,8 +55,7 @@ export const connectorRenderers = {
           ))}
         </div>
       ) : undefined,
-    title: ({ active }) =>
-      active ? 'Listing connectors' : 'Listed connectors',
+    title: { done: 'Listed connectors', running: 'Listing connectors' },
     work: 'thinking',
   },
   connector_remove: {

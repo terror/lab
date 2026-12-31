@@ -28,10 +28,11 @@ import {
   readRange,
   seconds,
   text,
+  worded,
 } from './format';
 import { PreviewCode, listPreview, passagePreview } from './previews';
 import { Terminal } from './terminal';
-import type { ToolRenderers, TypedView } from './types';
+import type { Title, ToolRenderers, TypedView } from './types';
 
 function SavedFile({ details }: TypedView<'sandbox_save'>) {
   if (!details) {
@@ -119,25 +120,27 @@ function changedText(value: unknown) {
 }
 
 type PlacedView = {
-  active: boolean;
   args: { computer: unknown };
   details:
     | Pick<ToolDetails<'computer_move'>, 'asking' | 'computer'>
     | undefined;
 };
 
-function placed<View extends PlacedView>(
-  title: (view: NoInfer<View>) => string,
-  where = 'on'
-) {
-  return (view: View) => {
-    if (view.active && view.details?.asking) {
-      return 'Waiting for you to answer on your Mac';
-    }
+const WAITING = 'Waiting for you to answer on your Mac';
 
-    return [view.args.computer, view.details?.computer].includes('mac')
-      ? `${title(view)} ${where} your Mac`
-      : title(view);
+function placed<View extends PlacedView>(
+  { done, running }: Title<NoInfer<View>>,
+  where = 'on'
+): Title<View> {
+  const place = ({ args, details }: View) =>
+    [args.computer, details?.computer].includes('mac')
+      ? ` ${where} your Mac`
+      : '';
+
+  return {
+    done: (view) => `${worded(done, view)}${place(view)}`,
+    running: (view) =>
+      view.details?.asking ? WAITING : `${worded(running, view)}${place(view)}`,
   };
 }
 
@@ -146,18 +149,12 @@ const savedTitle = namedTitle(
   { named: (name) => `${name} to your library`, unnamed: 'a file' }
 );
 
-function moveTitle({ active, args, details }: TypedView<'computer_move'>) {
-  const place = args.to === 'mac' ? 'your Mac' : 'Lab’s computer';
+function destination({ args }: TypedView<'computer_move'>) {
+  return args.to === 'mac' ? 'your Mac' : 'Lab’s computer';
+}
 
-  if (active) {
-    return details?.asking
-      ? 'Waiting for you to answer on your Mac'
-      : `Moving to ${place}`;
-  }
-
-  return details?.moved === false
-    ? `Copied files to ${place}`
-    : `Moved to ${place}`;
+function command({ args }: TypedView<'sandbox_exec'>) {
+  return text(args.command)?.split('\n')[0] ?? 'a command';
 }
 
 export const sandboxRenderers = {
@@ -166,7 +163,12 @@ export const sandboxRenderers = {
     icon: ArrowLeftRight,
     preview: ({ details }) =>
       listPreview(details?.files?.map((name) => ({ key: name, label: name }))),
-    title: moveTitle,
+    title: {
+      done: (view) =>
+        `${view.details?.moved === false ? 'Copied files' : 'Moved'} to ${destination(view)}`,
+      running: (view) =>
+        view.details?.asking ? WAITING : `Moving to ${destination(view)}`,
+    },
     work: 'thinking',
   },
   sandbox_edit: {
@@ -197,10 +199,9 @@ export const sandboxRenderers = {
 
       return `exit ${details.exitCode}${time ? ` · ${time}` : ''}`;
     },
-    title: placed(({ active, args }) => {
-      const command = text(args.command)?.split('\n')[0] ?? 'a command';
-
-      return `${active ? 'Running' : 'Ran'} ${command}`;
+    title: placed({
+      done: (view) => `Ran ${command(view)}`,
+      running: (view) => `Running ${command(view)}`,
     }),
     work: 'running',
   },
@@ -208,10 +209,10 @@ export const sandboxRenderers = {
     icon: FolderTree,
     preview: ({ output }) =>
       output ? <PreviewCode>{output}</PreviewCode> : undefined,
-    title: placed(
-      ({ active, args }) =>
-        `${active ? 'Listing' : 'Listed'} ${text(args.path) ?? 'files'}`
-    ),
+    title: placed({
+      done: ({ args }) => `Listed ${text(args.path) ?? 'files'}`,
+      running: ({ args }) => `Listing ${text(args.path) ?? 'files'}`,
+    }),
     work: 'searching',
   },
   sandbox_read: {
@@ -232,10 +233,11 @@ export const sandboxRenderers = {
     preview: ({ output }) =>
       output ? <PreviewCode>{output}</PreviewCode> : undefined,
     summary: ({ details }) => counted(details?.count, 'result'),
-    title: placed(
-      ({ active, args }) =>
-        `${active ? 'Searching' : 'Searched'} files${quoted(args.pattern ?? args.glob)}`
-    ),
+    title: placed({
+      done: ({ args }) => `Searched files${quoted(args.pattern ?? args.glob)}`,
+      running: ({ args }) =>
+        `Searching files${quoted(args.pattern ?? args.glob)}`,
+    }),
     work: 'searching',
   },
   sandbox_upload: {

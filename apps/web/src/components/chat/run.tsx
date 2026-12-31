@@ -9,7 +9,6 @@ import {
 } from '@/components/chat/run-facts';
 import type { LiveRun } from '@/components/chat/run-phase';
 import { type Step, worked } from '@/components/chat/spans';
-import { useSteady } from '@/components/chat/steady';
 import {
   approvalId,
   Pause,
@@ -42,6 +41,7 @@ import { ToolHistory } from '@/lib/chat/tool-history';
 import type { Progress, Results } from '@/lib/chat/tool-results';
 import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
+import { useSteady } from '@/lib/steady';
 import { duration } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { approvalsOf } from '@lab/protocol/approvals';

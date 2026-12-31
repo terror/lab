@@ -62,12 +62,7 @@ export default function PowerPointEditor({
             editor.current = null;
           };
         }}
-        onSave={(saved) =>
-          onSave(new Blob([new Uint8Array(saved)]), {
-            dropped: false,
-            unformatted: false,
-          })
-        }
+        onSave={(saved) => onSave(new Blob([new Uint8Array(saved)]))}
         readOnly={readOnly}
         showNotes={window.innerHeight > NOTES_HEIGHT}
         style={{ height: '100%' }}
