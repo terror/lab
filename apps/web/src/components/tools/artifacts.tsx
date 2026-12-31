@@ -19,7 +19,7 @@ import {
 
 import { Building, Live, Superseded } from './artifact-card';
 import { counted, namedTitle, quoted, text } from './format';
-import { PreviewList } from './previews';
+import { listPreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 function shown({
@@ -128,22 +128,18 @@ const names = new Intl.ListFormat('en-US');
 function appPreview(name: string, meta: string) {
   const title = text(name);
 
-  return title ? (
-    <PreviewList items={[{ key: title, label: title, meta }]} />
-  ) : undefined;
+  return listPreview(title ? [{ key: title, label: title, meta }] : []);
 }
 
 export const artifactRenderers = {
   artifact_arrange: {
     icon: LayoutGrid,
     preview: ({ details }) =>
-      details && (
-        <PreviewList
-          items={details.apps.map(({ title }, index) => ({
-            key: String(index),
-            label: title,
-          }))}
-        />
+      listPreview(
+        details?.apps.map(({ title }, index) => ({
+          key: String(index),
+          label: title,
+        }))
       ),
     title: ({ active }) =>
       active ? 'Arranging the home page' : 'Arranged the home page',
@@ -152,12 +148,10 @@ export const artifactRenderers = {
   artifact_copy: {
     icon: Copy,
     preview: ({ details }) =>
-      details && (
-        <PreviewList
-          items={[
-            { chatId: details.chat, key: details.id, label: details.title },
-          ]}
-        />
+      listPreview(
+        details && [
+          { chatId: details.chat, key: details.id, label: details.title },
+        ]
       ),
     title: ({ active }) => (active ? 'Copying an app' : 'Copied an app'),
     work: 'writing',
@@ -199,14 +193,12 @@ export const artifactRenderers = {
   artifact_list: {
     icon: Search,
     preview: ({ details }) =>
-      details && details.apps.length > 0 ? (
-        <PreviewList
-          items={details.apps.map(({ chat, id, title }) => ({
-            key: `${chat}/${id}`,
-            label: title,
-          }))}
-        />
-      ) : undefined,
+      listPreview(
+        details?.apps.map(({ chat, id, title }) => ({
+          key: `${chat}/${id}`,
+          label: title,
+        }))
+      ),
     summary: ({ details }) => counted(details?.count, 'app'),
     title: ({ active, args }) =>
       `${active ? 'Searching' : 'Searched'} your apps${quoted(args.query)}`,

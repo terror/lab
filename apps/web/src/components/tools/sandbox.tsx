@@ -29,7 +29,7 @@ import {
   seconds,
   text,
 } from './format';
-import { PreviewCode, PreviewList, passagePreview } from './previews';
+import { PreviewCode, listPreview, passagePreview } from './previews';
 import { Terminal } from './terminal';
 import type { ToolRenderers, TypedView } from './types';
 
@@ -88,17 +88,13 @@ function filePreview({
     return undefined;
   }
 
-  return (
-    <PreviewList
-      items={[
-        {
-          key: details.path,
-          label: details.path,
-          meta: writtenSize({ details }),
-        },
-      ]}
-    />
-  );
+  return listPreview([
+    {
+      key: details.path,
+      label: details.path,
+      meta: writtenSize({ details }),
+    },
+  ]);
 }
 
 function marked(value: unknown, sign: string) {
@@ -169,11 +165,7 @@ export const sandboxRenderers = {
     declined: 'Didn’t move this chat',
     icon: ArrowLeftRight,
     preview: ({ details }) =>
-      details?.files?.length ? (
-        <PreviewList
-          items={details.files.map((name) => ({ key: name, label: name }))}
-        />
-      ) : undefined,
+      listPreview(details?.files?.map((name) => ({ key: name, label: name }))),
     title: moveTitle,
     work: 'thinking',
   },

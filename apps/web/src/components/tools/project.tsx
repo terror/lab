@@ -4,7 +4,7 @@ import type { ToolDetails } from '@lab/protocol/details';
 import { FileText, Folder } from 'lucide-react';
 
 import { counted, namedTitle, readRange, text } from './format';
-import { PreviewList, listPreview, passagePreview } from './previews';
+import { listPreview, passagePreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 type Project = ToolDetails<'project_create'>['project'];
@@ -27,7 +27,7 @@ function projectItem({ id, name }: Project) {
 }
 
 function projectPreview({ details }: FileView | View) {
-  return details && <PreviewList items={[projectItem(details.project)]} />;
+  return listPreview(details && [projectItem(details.project)]);
 }
 
 const projectTitle = namedTitle(({ details }: View) => details?.project.name, {
@@ -48,18 +48,14 @@ export const projectRenderers = {
 
       const { chat, project } = details;
 
-      return (
-        <PreviewList
-          items={[
-            {
-              chatId: chat.id,
-              key: String(chat.id),
-              label: conversationTitle(text(chat.title)),
-              meta: text(project?.name) ?? 'No project',
-            },
-          ]}
-        />
-      );
+      return listPreview([
+        {
+          chatId: chat.id,
+          key: String(chat.id),
+          label: conversationTitle(text(chat.title)),
+          meta: text(project?.name) ?? 'No project',
+        },
+      ]);
     },
     title: ({ active, details }) => {
       if (active) {
@@ -85,20 +81,16 @@ export const projectRenderers = {
         return undefined;
       }
 
-      return (
-        <PreviewList
-          items={[
-            {
-              ...projectItem(details.project),
-              meta:
-                details.chats === undefined
-                  ? 'In Trash'
-                  : `${plural(details.chats, 'chat')} in Trash`,
-              projectId: undefined,
-            },
-          ]}
-        />
-      );
+      return listPreview([
+        {
+          ...projectItem(details.project),
+          meta:
+            details.chats === undefined
+              ? 'In Trash'
+              : `${plural(details.chats, 'chat')} in Trash`,
+          projectId: undefined,
+        },
+      ]);
     },
     title: ({ active }) =>
       active ? 'Deleting a project' : 'Moved a project to Trash',

@@ -1,7 +1,7 @@
 import { Globe } from 'lucide-react';
 
 import { counted, namedTitle, quoted, text } from './format';
-import { PreviewList, passagePreview } from './previews';
+import { listPreview, passagePreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 const pageTitle = namedTitle(
@@ -20,24 +20,15 @@ export const webRenderers = {
   },
   web_search: {
     icon: Globe,
-    preview: ({ details }) => {
-      const results = details?.results ?? [];
-
-      if (results.length === 0) {
-        return undefined;
-      }
-
-      return (
-        <PreviewList
-          items={results.map(({ domain, title, url }) => ({
-            href: url,
-            key: url,
-            label: title,
-            meta: domain,
-          }))}
-        />
-      );
-    },
+    preview: ({ details }) =>
+      listPreview(
+        details?.results.map(({ domain, title, url }) => ({
+          href: url,
+          key: url,
+          label: title,
+          meta: domain,
+        }))
+      ),
     summary: ({ details }) => counted(details?.count, 'result'),
     title: ({ active, args }) =>
       `${active ? 'Searching' : 'Searched'} the web${quoted(args.query)}`,

@@ -2,7 +2,7 @@ import { formatBytes, shortDate } from '@/lib/format';
 import { FileText, Search } from 'lucide-react';
 
 import { counted, namedTitle, quoted, readRange } from './format';
-import { PreviewList, passagePreview } from './previews';
+import { listPreview, passagePreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 const fileTitle = namedTitle(
@@ -19,23 +19,14 @@ export const libraryRenderers = {
     work: 'searching',
   },
   library_search: {
-    preview: ({ details }) => {
-      const entries = details?.entries ?? [];
-
-      if (entries.length === 0) {
-        return undefined;
-      }
-
-      return (
-        <PreviewList
-          items={entries.map(({ createdAt, id, name, size }) => ({
-            key: String(id),
-            label: name,
-            meta: `${formatBytes(size)} · ${shortDate(createdAt)}`,
-          }))}
-        />
-      );
-    },
+    preview: ({ details }) =>
+      listPreview(
+        details?.entries?.map(({ createdAt, id, name, size }) => ({
+          key: String(id),
+          label: name,
+          meta: `${formatBytes(size)} · ${shortDate(createdAt)}`,
+        }))
+      ),
     icon: Search,
     summary: ({ details }) => counted(details?.count, 'file'),
     title: ({ active, args }) =>
