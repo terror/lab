@@ -6,23 +6,13 @@ import { APP_KIT, appClasses, appColors, appVariables } from '@lab/app-kit/kit';
 import kit from '@lab/app-kit/kit.css?raw';
 import { expect, onTestFinished, test } from 'vitest';
 
-import { frameTheme, framed } from './frame-theme';
+import { type FrameView, frameTheme, framed } from './frame-theme';
 
 test('controls match Lab until an app styles them itself', async () => {
-  const frame = document.createElement('iframe');
-
-  frame.srcdoc = framed(
+  const frame = await loadFrame(
     '<style>.foo{border-radius:0;background:rgb(1,2,3)}</style><button>bar</button><button class="foo">baz</button><i style="color:var(--spark-blue)"></i>',
-    { dark: false, fill: false }
+    { fill: false, kit: undefined }
   );
-
-  const loaded = new Promise((resolve) => {
-    frame.addEventListener('load', resolve);
-  });
-
-  document.body.append(frame);
-
-  await loaded;
 
   const styles = [
     ...(frame.contentDocument?.querySelectorAll('button, i') ?? []),
@@ -49,8 +39,6 @@ test('controls match Lab until an app styles them itself', async () => {
       color: 'rgb(77, 154, 191)',
     },
   ]);
-
-  frame.remove();
 });
 
 test('viewport heights become fixed only where the frame grows with its app', () => {
@@ -148,14 +136,19 @@ test('only an app made with the kit gets its styles and icons', () => {
   ]);
 });
 
-async function loadFrame(html: string) {
+async function loadFrame(html: string, view: Partial<FrameView> = {}) {
   const frame = document.createElement('iframe');
 
   const loaded = new Promise((resolve) => {
     frame.addEventListener('load', resolve);
   });
 
-  frame.srcdoc = framed(html, { dark: false, fill: true, kit: APP_KIT });
+  frame.srcdoc = framed(html, {
+    dark: false,
+    fill: true,
+    kit: APP_KIT,
+    ...view,
+  });
 
   frame.style.pointerEvents = 'none';
 

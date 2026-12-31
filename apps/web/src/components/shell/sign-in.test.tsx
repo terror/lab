@@ -19,6 +19,8 @@ function App() {
 test('a refused account is told why where it signs in', async () => {
   onTestFinished(() => window.history.replaceState(null, '', '/'));
 
+  stubFetch(() => Response.json({ passwords: false }));
+
   const cases = {
     foo: 'Couldn’t sign in. Try again.',
     not_allowed:
