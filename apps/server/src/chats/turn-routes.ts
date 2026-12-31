@@ -132,17 +132,21 @@ const turns = new Hono()
         });
       }
 
-      const { requestId, ...request } = c.req.valid('json');
+      const request = c.req.valid('json');
 
       const { id: ownerId } = c.get('user');
 
-      const id = await startOnce(ownerId, requestId, () =>
-        branchChat(
-          ownerId,
-          c.var.conversation,
-          c.var.projectId ?? undefined,
-          request
-        )
+      const id = await startOnce(
+        ownerId,
+        request.requestId,
+        () =>
+          branchChat(
+            ownerId,
+            c.var.conversation,
+            c.var.projectId ?? undefined,
+            request
+          ),
+        { sends: request.kind !== 'fork' }
       );
 
       return c.json({ id }, 201);

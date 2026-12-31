@@ -1,3 +1,4 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
   type AssistantMessage,
   contentText,
@@ -27,10 +28,11 @@ import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
 import { appPipeline } from '../artifacts/apps';
 import { db } from '../core/db';
+import { harness } from '../core/harness';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 import { modelChange, models, requireDefaultModel } from '../models/models';
 import { createTask } from '../schedules/service';
-import { createChat } from './actions';
+import { createChat, startChat } from './actions';
 
 test('titles are written by the helper model from a short transcript', async () => {
   const complete = spyOn(models, 'completeSimple');
@@ -270,6 +272,50 @@ async function agentChat(
     workspaceId,
   });
 }
+
+test('a chat cut off while it starts is made again only without its message', async () => {
+  const { headers, id: ownerId } = await person();
+
+  const { model } = await requireDefaultModel(FIRST_WORKSPACE);
+
+  const again = async (requestId: string) =>
+    (
+      await call(headers, 'POST', '/conversations', {
+        content: 'foo',
+        requestId,
+      })
+    ).body.id;
+
+  const [sent, unsent] = [crypto.randomUUID(), crypto.randomUUID()];
+
+  const started = await createChat(ownerId, {
+    change: modelChange(model),
+    draft: {
+      attachments: [],
+      content: 'foo',
+      requestId: sent,
+      writer: { kind: 'owner' },
+    },
+    workspaceId: FIRST_WORKSPACE,
+  });
+
+  const empty = await startChat(
+    ownerId,
+    await harness().createConversation(
+      { ownership: { kind: 'ownerless' } },
+      BACKGROUND_CONTEXT
+    ),
+    { requestId: unsent, workspaceId: FIRST_WORKSPACE },
+    async () => undefined
+  );
+
+  const restarted = await again(unsent);
+
+  expect({
+    restarted: [restarted === empty, (await again(unsent)) === restarted],
+    started: await again(sent),
+  }).toEqual({ restarted: [false, true], started });
+});
 
 test('everything made from a chat stays in its workspace', async () => {
   const { headers, id: ownerId } = await person();

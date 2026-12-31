@@ -18,6 +18,7 @@ import { report } from '../core/report';
 import { inOrder } from '../core/turns';
 import { moveChat } from '../projects/service';
 import { type Relation, isBranch } from '../transcript/lineage';
+import { submissionOf } from '../transcript/runs';
 import { submitMessage } from './messages';
 import { flushProjections } from './projections';
 import { addPeople, sharedAgent } from './sharing';
@@ -99,6 +100,10 @@ export async function trashChat(
   return trashed.length > 0 ? chat : undefined;
 }
 
+export async function markStarted(id: ConversationId, requestId: string) {
+  await db.update(table).set({ requestId }).where(eq(table.id, id));
+}
+
 export async function keepChat(id: ConversationId) {
   await db.update(table).set({ aside: false }).where(eq(table.id, id));
 }
@@ -139,27 +144,26 @@ export function requestTitle(conversation: Conversation) {
 export function startOnce(
   ownerId: string,
   requestId: string | undefined,
-  start: () => Promise<ConversationId>
+  start: () => Promise<ConversationId>,
+  { sends = true }: { sends?: boolean } = {}
 ) {
   if (requestId === undefined) {
     return start();
   }
 
   return inOrder(`start ${ownerId} ${requestId}`, async () => {
-    const [started] = await db
+    const chats = await db
       .select({ id: table.id })
       .from(table)
       .where(and(liveChatsOf(ownerId), eq(table.requestId, requestId)));
 
-    if (started) {
-      return started.id;
+    for (const { id } of chats) {
+      if (!sends || (await submissionOf(id, requestId))) {
+        return id;
+      }
     }
 
-    const id = await start();
-
-    await db.update(table).set({ requestId }).where(eq(table.id, id));
-
-    return id;
+    return start();
   });
 }
 
@@ -174,6 +178,7 @@ export async function startChat(
     people,
     projectId,
     relation = { kind: 'root' },
+    requestId,
     title,
     workspaceId,
   }: {
@@ -184,6 +189,7 @@ export async function startChat(
     people?: readonly string[];
     projectId?: number;
     relation?: Relation;
+    requestId?: string;
     title?: string;
     workspaceId: number;
   },
@@ -206,6 +212,7 @@ export async function startChat(
         openedInId,
         ownerId,
         ...parent,
+        requestId,
         sharedAt: people && now,
         title,
         workspaceId,
@@ -285,6 +292,7 @@ export async function createChat(
       computer,
       people,
       projectId,
+      requestId: draft.requestId,
       title,
       workspaceId,
     },
