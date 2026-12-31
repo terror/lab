@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, Ellipsis } from 'lucide-react';
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 
 function ProjectCrumb({ id }: { id: number }) {
   const project = useProject(id);
@@ -193,7 +193,7 @@ export function MobileChatHeader({ id }: { id: number }) {
   );
 }
 
-export function ChatHeader({ id }: { id: number }) {
+export const ChatHeader = memo(function ChatHeader({ id }: { id: number }) {
   const header = useChatHeader(id);
 
   const { known, options, people, projectId, title } = header;
@@ -224,4 +224,4 @@ export function ChatHeader({ id }: { id: number }) {
       {options.dialogs}
     </header>
   );
-}
+});

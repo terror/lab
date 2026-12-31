@@ -1,4 +1,4 @@
-import { emitChat, openChat, said } from '@/test/chat';
+import { TestChat, emitChat, openChat, said } from '@/test/chat';
 import { renderHookWithQuery, stubFetch } from '@/test/helpers';
 import type {
   ConversationRecord,
@@ -7,7 +7,6 @@ import type {
 import { expect, test, vi } from 'vitest';
 import '@/index.css';
 
-import { Conversation } from './conversation';
 import { useTranscript } from './transcript-state';
 
 function messages(from: number, count: number) {
@@ -25,7 +24,7 @@ test('loading earlier messages leaves the ones on screen where they are', async 
 
   const { screen } = await openChat(
     <div className='flex h-100 flex-col'>
-      <Conversation id={1} />
+      <TestChat />
     </div>
   );
 

@@ -2,6 +2,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { queryClient } from '@/lib/data/query-client';
 import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import type { QueryClient } from '@tanstack/react-query';
+import type { ComponentType } from 'react';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -10,7 +11,7 @@ import { ChatHeader, MobileChatHeader } from './chat-header';
 async function renderHeader(
   title: string | null,
   client?: QueryClient,
-  Header = ChatHeader
+  Header: ComponentType<{ id: number }> = ChatHeader
 ) {
   const fetch = stubFetch(({ pathname }) => {
     if (pathname === '/api/trash/conversation/1/restore') {

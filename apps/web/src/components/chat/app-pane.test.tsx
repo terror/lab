@@ -1,11 +1,16 @@
-import { called, emitChat, openChat, replied, returned } from '@/test/chat';
+import {
+  TestChat,
+  called,
+  emitChat,
+  openChat,
+  replied,
+  returned,
+} from '@/test/chat';
 import { drag, stubFetch } from '@/test/helpers';
 import { useState } from 'react';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import '@/index.css';
-
-import { Conversation } from './conversation';
 
 function wrote(id: number, name: string, version: number) {
   const call = called(name, name, { content: 'foo', id: 'bar', title: 'baz' });
@@ -34,29 +39,13 @@ function moves() {
 function Beside() {
   const [app, setApp] = useState<string>();
 
-  return <Conversation app={app} id={1} onApp={setApp} />;
+  return <TestChat app={app} onApp={setApp} />;
 }
 
 function Covered() {
   const [agent, setAgent] = useState<number | undefined>(2);
 
-  return (
-    <Conversation
-      agent={agent}
-      app='bar'
-      id={1}
-      onAgent={setAgent}
-      onApp={() => undefined}
-    />
-  );
-}
-
-function SideChat() {
-  const [app, setApp] = useState<string>();
-
-  return (
-    <Conversation app={app} id={1} onApp={setApp} onSide={() => undefined} />
-  );
+  return <TestChat agent={agent} app='bar' onAgent={setAgent} />;
 }
 
 async function open(width: number, Chat = Beside) {
@@ -185,7 +174,7 @@ test('a subagent covers the open app, which is still there when it closes', asyn
 });
 
 test('an app opens over a side chat that hasn’t started', async () => {
-  const screen = await open(1500, SideChat);
+  const screen = await open(1500);
 
   emitChat([...created, replied(3, 'quux')]);
 

@@ -1,4 +1,4 @@
-import { called, replied, returned, said } from '@/test/chat';
+import { TestChat, called, replied, returned, said } from '@/test/chat';
 import {
   FakeEventSource,
   renderWithRouter,
@@ -8,8 +8,6 @@ import {
 import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '@/index.css';
-
-import { Conversation } from './conversation';
 
 const sources = new Map<string, FakeEventSource>();
 
@@ -59,7 +57,7 @@ async function open(width: number, entries = chat, words = 400) {
   const onAgent = vi.fn();
 
   const { screen } = await renderWithRouter(() => (
-    <Conversation agent={2} id={1} onAgent={onAgent} />
+    <TestChat agent={2} onAgent={onAgent} />
   ));
 
   await expect

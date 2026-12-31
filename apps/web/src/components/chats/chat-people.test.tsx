@@ -1,6 +1,5 @@
 import '@/index.css';
-import { Conversation } from '@/components/chat/conversation';
-import { emitChat, openChat, replied, said } from '@/test/chat';
+import { TestChat, emitChat, openChat, replied, said } from '@/test/chat';
 import { drag, requestUrl, stubFetch, stubRequestId } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
@@ -36,7 +35,7 @@ async function open(
       : new Response(null, { status: 204 })
   );
 
-  const { router, screen } = await openChat(<Conversation id={1} />, {
+  const { router, screen } = await openChat(<TestChat />, {
     path: '/c/1',
   });
 

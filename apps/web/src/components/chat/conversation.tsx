@@ -34,35 +34,21 @@ import { useArrivals } from '@/lib/feel/glide';
 import { useTouch } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { wantsAnswer } from '@lab/protocol/messages';
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-export function Conversation({
-  agent,
-  app,
-  arrival,
-  id,
-  onAgent,
-  onApp,
-  onSide,
-  side,
-}: {
+type ConversationProps = {
   agent?: number;
   app?: string;
   arrival?: Arrival;
   id: number;
-  onAgent?: (agent: number | undefined) => void;
-  onApp?: (app: string | undefined) => void;
-  onSide?: (side: number | undefined) => void;
+  onAgent: (agent: number | undefined) => void;
+  onApp: (app: string | undefined) => void;
+  onSide: (side: number | undefined) => void;
   side?: number;
-}) {
-  const summary = useConversationSummary(id);
+};
+
+export function Conversation(props: ConversationProps) {
+  const summary = useConversationSummary(props.id);
 
   const running = summary.data?.running === true;
 
@@ -86,17 +72,7 @@ export function Conversation({
 
   return (
     <MessageScrollerProvider autoScroll={!ran}>
-      <ConversationView
-        app={app}
-        arrival={arrival}
-        header={<ChatHeader id={id} />}
-        id={id}
-        onApp={onApp}
-        onSide={onSide}
-        onSubagent={onAgent}
-        side={side}
-        subagent={agent}
-      />
+      <ConversationView {...props} />
     </MessageScrollerProvider>
   );
 }
@@ -104,26 +80,15 @@ export function Conversation({
 const noVoices: ReadonlyMap<Row, Voice> = new Map();
 
 function ConversationView({
+  agent,
   app,
   arrival,
-  header,
   id,
+  onAgent,
   onApp,
   onSide,
-  onSubagent,
   side,
-  subagent,
-}: {
-  app: string | undefined;
-  arrival: Arrival | undefined;
-  header: ReactNode;
-  id: number;
-  onApp: ((app: string | undefined) => void) | undefined;
-  onSide: ((side: number | undefined) => void) | undefined;
-  onSubagent: ((agent: number | undefined) => void) | undefined;
-  side: number | undefined;
-  subagent: number | undefined;
-}) {
+}: ConversationProps) {
   const summary = useConversationSummary(id);
 
   const followed = useConversation(id);
@@ -246,8 +211,8 @@ function ConversationView({
   );
 
   const opener = useMemo(
-    () => onSubagent && { open: onSubagent, shown: subagent },
-    [onSubagent, subagent]
+    () => ({ open: onAgent, shown: agent }),
+    [agent, onAgent]
   );
 
   const { inputRef } = thread.composer;
@@ -268,8 +233,7 @@ function ConversationView({
   });
 
   const pane =
-    subagentPane({ agent: subagent, id, onAgent: onSubagent, transcript }) ??
-    sidePane.pane;
+    subagentPane({ agent, id, onAgent, transcript }) ?? sidePane.pane;
 
   return (
     <ReadOnly value={reader}>
@@ -278,7 +242,7 @@ function ConversationView({
           <ChatSplit app={appPane} pane={pane} room={room}>
             <OpenSide value={sidePane.opener}>
               <OpenApp value={appOpener}>
-                {header}
+                <ChatHeader id={id} />
                 <SelectionMenu onQuote={quote} sideOf={sidePane.sideOf} />
                 <div className='relative flex min-h-0 flex-1 flex-col'>
                   {find.open && (

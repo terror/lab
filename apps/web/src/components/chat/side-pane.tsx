@@ -158,7 +158,7 @@ export function useSidePane({
   id: number;
   model: ModelChoice | undefined;
   onQuote: (text: string) => void;
-  onSide: ((side: number | undefined) => void) | undefined;
+  onSide: (side: number | undefined) => void;
   side: number | undefined;
   transcript: ReturnType<typeof useTranscript>;
 }) {
@@ -186,20 +186,14 @@ export function useSidePane({
   const open = useCallback(
     (next: number | undefined) => {
       setFresh(undefined);
-      onSide?.(next);
+      onSide(next);
     },
     [onSide]
   );
 
-  const opener = useMemo(
-    () => onSide && { open, shown: side },
-    [onSide, open, side]
-  );
+  const opener = useMemo(() => ({ open, shown: side }), [open, side]);
 
-  const startable =
-    onSide !== undefined &&
-    summary.data?.owned !== false &&
-    !summary.data?.shared;
+  const startable = summary.data?.owned !== false && !summary.data?.shared;
 
   const start = useCallback(
     (after: number, text?: string) => {
@@ -213,7 +207,7 @@ export function useSidePane({
             : added,
       }));
 
-      onSide?.(undefined);
+      onSide(undefined);
     },
     [onSide]
   );
@@ -239,10 +233,6 @@ export function useSidePane({
   const close = () => open(undefined);
 
   const content = () => {
-    if (!onSide) {
-      return undefined;
-    }
-
     if (fresh) {
       return (
         <SidePane onClose={close} title={newTitle}>

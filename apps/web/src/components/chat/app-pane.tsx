@@ -17,30 +17,28 @@ export function useAppPane({
   app: string | undefined;
   focusComposer: () => void;
   id: number;
-  onApp: ((app: string | undefined) => void) | undefined;
+  onApp: (app: string | undefined) => void;
   steps: readonly Step[];
   transcript: ReturnType<typeof useTranscript>;
 }) {
   const wide = useMediaQuery('(min-width: 1024px)');
 
-  const roomy = wide && onApp !== undefined;
-
   const show = useCallback(
     (next: string | undefined) => {
-      onApp?.(next);
+      onApp(next);
       focusComposer();
     },
     [focusComposer, onApp]
   );
 
   const opener = useMemo(
-    () => (roomy ? { open: show, shown: app } : undefined),
-    [app, roomy, show]
+    () => (wide ? { open: show, shown: app } : undefined),
+    [app, show, wide]
   );
 
   return {
     opener,
-    pane: app !== undefined && roomy && (
+    pane: app !== undefined && wide && (
       <section
         aria-label='App'
         className='flex h-full min-h-0 flex-col bg-background'
