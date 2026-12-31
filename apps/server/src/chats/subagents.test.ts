@@ -152,8 +152,10 @@ test('delegated tasks run in parallel with narrow tools and report back', async 
   const { body } = await call(headers, 'GET', '/conversations');
 
   const offered = {
-    sections: ['identity', 'formatting', 'date', 'web', 'instructions'],
+    sections: ['identity', 'formatting', 'date', 'docs', 'web', 'instructions'],
     tools: [
+      'changelog_search',
+      'docs_read',
       'chat_read',
       'chat_search',
       'library_read',

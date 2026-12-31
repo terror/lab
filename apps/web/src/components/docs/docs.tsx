@@ -1,9 +1,10 @@
 import { usePageTitle } from '@/lib/page-title';
+import type { Page } from '@lab/protocol/docs';
 import { Link, Navigate } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 
 import { Frame } from './frame';
-import { type Page, docs } from './pages';
+import { docs } from './pages';
 import { Prose } from './prose';
 
 const all = docs.sections.flatMap(({ pages }) => pages);

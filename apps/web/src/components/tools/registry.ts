@@ -13,6 +13,7 @@ import { chatRenderers } from './chats';
 import { codemodeRenderers } from './codemode';
 import { connectorRenderers } from './connectors';
 import { delegateRenderers } from './delegate';
+import { docsRenderers } from './docs';
 import { declinedTitle, failedTitle } from './format';
 import { connectorImages, imageRenderers } from './images';
 import { libraryRenderers } from './library';
@@ -41,6 +42,7 @@ const renderers: ToolRenderers = {
   ...codemodeRenderers(stepTitle),
   ...connectorRenderers,
   ...delegateRenderers,
+  ...docsRenderers,
   ...imageRenderers,
   ...libraryRenderers,
   ...manageRenderers,

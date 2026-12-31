@@ -24,12 +24,11 @@ import {
   SEARCH_LENGTH,
 } from '@lab/protocol/lengths';
 import { and, asc, isNull } from 'drizzle-orm';
-import { z } from 'zod';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { privateChat, requireChat, requireOwner } from '../core/records';
-import { dayFormat, userTimezone } from '../core/timezone';
+import { dayFormat, isDate, userTimezone } from '../core/timezone';
 import { lineage, within } from '../transcript/lineage';
 import { type Period, findChats } from './message-search';
 
@@ -95,8 +94,6 @@ export async function referencesChats(api: ToolExecutionApi, context: Context) {
     )?.referenceChats === true
   );
 }
-
-const isDate = (value: string) => z.iso.date().safeParse(value).success;
 
 const search = readTool({
   name: 'chat_search',

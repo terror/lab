@@ -30,6 +30,7 @@ export const sharedExtensions = [
   'lab.cards',
   'lab.compaction',
   'lab.delegate',
+  'lab.docs',
   'lab.errors',
   'lab.images',
   'lab.output',
