@@ -64,7 +64,7 @@ pub(crate) enum Subcommand {
   Schedules(schedules::Schedules),
   #[command(about = "Search your chats")]
   Search(search::Search),
-  #[command(about = "Search the web with your own SearXNG, update it or turn it off")]
+  #[command(about = "Search the web with your own SearXNG, or turn it off")]
   Searxng(searxng::Searxng),
   #[command(about = "Sign in to a Lab on another computer")]
   SignIn(sign_in::SignIn),

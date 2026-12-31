@@ -76,7 +76,7 @@ You stay signed in as long as you use it at least once a week.
 | ----------- | ------------------------------------------------------------------ |
 | `computer`  | [Give Lab a computer](../start/computer.md). `off` to stop         |
 | `dictation` | [Write down what people say](../start/dictation.md). `off` to stop |
-| `searxng`   | Search the web with your own SearXNG, or update it. `off` to stop  |
+| `searxng`   | Search the web with your own SearXNG. `off` to stop                |
 
 ## Ask
 

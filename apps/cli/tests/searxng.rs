@@ -8,7 +8,7 @@ fn download_failure() {
     .stderr(
       "\
 error: Could not download SearXNG. Try again later.
-  `docker compose --profile searxng pull --policy always --quiet searxng` failed: exit status: 1
+  `docker compose --profile searxng pull --policy missing --quiet searxng` failed: exit status: 1
 ",
     )
     .failure();

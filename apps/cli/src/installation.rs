@@ -125,7 +125,7 @@ impl Installation {
     self
       .compose()
       .args(["--profile", profile.name()])
-      .args(["pull", "--policy", profile.pull_policy()])
+      .args(["pull", "--policy", "missing"])
       .args(["--quiet", profile.name()])
       .guard()
   }
