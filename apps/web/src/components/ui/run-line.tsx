@@ -72,10 +72,7 @@ function RunLineVerb({
       data-slot='run-line-verb'
       data-live={live || undefined}
       data-tick={tick || undefined}
-      className={cn(
-        'min-w-12 truncate data-live:shimmer data-live:shimmer-color-foreground motion-reduce:shimmer-none',
-        className
-      )}
+      className={cn('min-w-12 truncate data-live:shimmer', className)}
       {...props}
     />
   );

@@ -2,6 +2,14 @@
   outline-offset: -2px;
 }
 
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility focus-ring-within {
   & :where(input, textarea):focus-visible {
     outline-style: none;
