@@ -5,7 +5,8 @@ import { eq, inArray } from 'drizzle-orm';
 import { signIn } from '../../test/auth';
 import { call, chat, create, settle } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
-import { db } from '../core/db';
+import { person } from '../../test/people';
+import { db, lockOwner } from '../core/db';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 import { useSandboxProvider } from '../sandbox/active-provider';
 
@@ -180,6 +181,34 @@ test('a chat can’t move into a project that is being deleted', async () => {
       .from(schema.conversation)
       .where(eq(schema.conversation.id, id)),
   ]).toEqual([404, [{ projectId: null }]]);
+});
+
+test('a project can be restored while its owner is locked', async () => {
+  const { headers, id: ownerId } = await person();
+
+  const { body } = await call(headers, 'POST', '/projects', { name: 'foo' });
+
+  const { id } = body.project;
+
+  await call(headers, 'DELETE', `/projects/${id}`);
+
+  const { restored } = await db.transaction(async (tx) => {
+    await lockOwner(tx, ownerId);
+
+    const pending = call(headers, 'POST', `/trash/project/${id}/restore`);
+
+    await Bun.sleep(100);
+
+    await tx
+      .select({ id: schema.project.id })
+      .from(schema.project)
+      .where(eq(schema.project.id, id))
+      .for('update');
+
+    return { restored: pending };
+  });
+
+  expect((await restored).status).toBe(204);
 });
 
 test('a project that can’t be deleted forever leaves its open chats alone', async () => {
