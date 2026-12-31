@@ -6,6 +6,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { InputGroup, InputGroupAddon } from '@/components/ui/input-group';
+import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { Command as CommandPrimitive } from 'cmdk';
 import { SearchIcon, CheckIcon } from 'lucide-react';
@@ -15,9 +16,12 @@ function Command({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive>) {
+  const touch = useMediaQuery('(pointer: coarse)');
+
   return (
     <CommandPrimitive
       data-slot='command'
+      disablePointerSelection={touch}
       className={cn(
         'flex size-full flex-col overflow-hidden rounded-dialog! bg-popover p-1 text-popover-foreground',
         className

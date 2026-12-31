@@ -1,7 +1,14 @@
 import '@/index.css';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { watchModality } from '@/lib/modality';
 import { emulateTouch } from '@/test/helpers';
@@ -241,4 +248,38 @@ test('the page behind a menu keeps its styles but can’t be pressed', async () 
     behind: { pointerEvents: 'auto', pressed: screen.container },
     open: { pointerEvents: 'auto', pressed: button },
   });
+});
+
+function blurs() {
+  return [...document.querySelectorAll('[data-slot$=-overlay]')].map(
+    (overlay) => getComputedStyle(overlay).backdropFilter
+  );
+}
+
+test('the page behind a dialog or sheet is blurred, but only dimmed on a touch screen', async () => {
+  await render(
+    <>
+      <Dialog open>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>foo</DialogTitle>
+        </DialogContent>
+      </Dialog>
+      <AlertDialog open>
+        <AlertDialogContent aria-describedby={undefined}>
+          <AlertDialogTitle>bar</AlertDialogTitle>
+        </AlertDialogContent>
+      </AlertDialog>
+      <Sheet open>
+        <SheetContent aria-describedby={undefined}>
+          <SheetTitle>baz</SheetTitle>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+
+  expect(blurs()).toEqual(['blur(4px)', 'blur(4px)', 'blur(4px)']);
+
+  await emulateTouch();
+
+  await expect.poll(blurs).toEqual(['none', 'none', 'none']);
 });
