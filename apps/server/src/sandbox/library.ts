@@ -5,8 +5,8 @@ import { and, eq } from 'drizzle-orm';
 import { posix } from 'node:path';
 
 import { db } from '../core/db';
+import { extractedName } from '../files/previews';
 import { storeUpload } from '../files/storage';
-import { extractedName } from '../library/service';
 import {
   type Where,
   computerFor,

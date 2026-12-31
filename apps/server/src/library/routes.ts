@@ -13,13 +13,12 @@ import { toConversationId } from '../core/ids';
 import { contains, isShared, notTrashed } from '../core/records';
 import { words } from '../core/text';
 import { fileHeaders } from '../files/headers';
-import { officeTypes, uploadThumbnail } from '../files/previews';
+import { previewPicture } from '../files/pictures';
+import { extractedName, officeTypes, uploadThumbnail } from '../files/previews';
 import { found } from '../http/found';
 import { idParam, searchText, validator } from '../http/validator';
-import { previewPicture } from '../sandbox/pictures';
 import { lineage, openItem, shownIn, within } from '../transcript/lineage';
 import { flushLibrary } from './items';
-import { extractedName } from './service';
 
 const table = schema.libraryItem;
 

@@ -1,5 +1,5 @@
 import { openPublic } from '../core/open-public';
-import { readPicture } from '../sandbox/pictures';
+import { readPicture } from '../files/pictures';
 
 const ACCEPT = 'image/webp,image/png,image/jpeg,image/gif';
 

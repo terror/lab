@@ -8,8 +8,8 @@ import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { report } from '../core/report';
+import { preparePicture, readPicture } from '../files/pictures';
 import { saveImage } from '../images/service';
-import { preparePicture, readPicture } from '../sandbox/pictures';
 
 const PICTURE_LIMIT = 4;
 

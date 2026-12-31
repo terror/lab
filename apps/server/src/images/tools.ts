@@ -18,9 +18,9 @@ import {
 
 import { isShared, requireChat, requireOwner } from '../core/records';
 import { workspaceOf } from '../core/workspaces';
+import { preparePicture } from '../files/pictures';
 import { flushLibrary } from '../library/items';
 import { chatImages } from '../library/service';
-import { preparePicture } from '../sandbox/pictures';
 import { domain, mayOpen } from '../web/addresses';
 import { downloadPicture } from './download';
 import { generateImage, imagesAvailable, saveImage } from './service';
