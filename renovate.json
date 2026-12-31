@@ -20,6 +20,10 @@
     },
     {
       "automerge": false,
+      "matchManagers": ["github-actions"]
+    },
+    {
+      "automerge": false,
       "groupName": "earendil-works",
       "matchPackageNames": ["@earendil-works/**"]
     },
