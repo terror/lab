@@ -15,12 +15,13 @@ test('tampered cursors are rejected', async () => {
       `/conversations?cursor=${cursor(['foo'])}`,
       `/conversations?sort=title&cursor=${cursor(['foo', 'bar'])}`,
       `/conversations?sort=title&cursor=${cursor(['true', '\0'])}`,
-      '/library?cursor=99999999999999999.1.0',
+      '/library?cursor=foo',
+      '/library?cursor=253402300800000.1.0',
     ].map((path) => call(headers, 'GET', path))
   );
 
   expect(statuses).toEqual(
-    Array.from({ length: 4 }, () => ({
+    Array.from({ length: 5 }, () => ({
       body: { error: 'Invalid cursor' },
       status: 400,
     }))

@@ -3,7 +3,6 @@ import { schema } from '@lab/db';
 import { assertNever } from '@lab/protocol/assert';
 import type { LibraryEntry } from '@lab/protocol/details';
 import { and, asc, desc, eq, getTableName, inArray, sql } from 'drizzle-orm';
-import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
@@ -143,13 +142,7 @@ export async function searchLibrary(
 function after(cursor: string) {
   const [time = 0, entryId = 0, position = 0] = cursor.split('.').map(Number);
 
-  const date = new Date(time);
-
-  if (Number.isNaN(date.getTime())) {
-    throw new HTTPException(400, { message: 'Invalid cursor' });
-  }
-
-  const createdAt = date.toISOString();
+  const createdAt = new Date(time).toISOString();
 
   return sql`(${table.createdAt}, ${table.entryId}, -${table.position}) < (${createdAt}::timestamp, ${entryId}, ${-position})`;
 }
