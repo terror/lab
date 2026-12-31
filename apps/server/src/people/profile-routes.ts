@@ -1,20 +1,17 @@
-import { schema } from '@lab/db';
 import { PERSON_NAME_LENGTH } from '@lab/protocol/lengths';
 import { imageTypes } from '@lab/protocol/schemas';
-import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { clearSiteData, requireUser } from '../account/auth';
-import { db } from '../core/db';
-import { report } from '../core/report';
 import { isAdmin } from '../core/standing';
-import { pruneUploads, storeUpload } from '../files/storage';
+import { storeUpload } from '../files/storage';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, plainText, validator } from '../http/validator';
 import { leave } from './access';
 import { exportAccount } from './export';
+import { rename, setPicture } from './profile';
 import { eraseSelf } from './removal';
 
 const PICTURE_BYTES = 5 * 1024 * 1024;
@@ -43,22 +40,13 @@ const picture = validator(
   PICTURE_BYTES + BODY_BYTES
 );
 
-async function setImage(userId: string, image: string | null) {
-  await db.update(schema.user).set({ image }).where(eq(schema.user.id, userId));
-
-  void pruneUploads(userId).catch(report);
-}
-
 const profile = new Hono()
   .use(requireUser)
   .get('/', (c) => c.json({ admin: isAdmin(c.get('user')) }))
   .patch('/', naming, async (c) => {
     const { name } = c.req.valid('json');
 
-    await db
-      .update(schema.user)
-      .set({ name })
-      .where(eq(schema.user.id, c.get('user').id));
+    await rename(c.get('user').id, name);
 
     return c.json({ name });
   })
@@ -99,12 +87,12 @@ const profile = new Hono()
 
     const image = `/api/uploads/${upload}`;
 
-    await setImage(user.id, image);
+    await setPicture(user.id, image);
 
     return c.json({ image });
   })
   .delete('/picture', async (c) => {
-    await setImage(c.get('user').id, null);
+    await setPicture(c.get('user').id, null);
 
     return c.body(null, 204);
   });

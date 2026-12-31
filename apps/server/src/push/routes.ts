@@ -1,14 +1,10 @@
-import { schema } from '@lab/db';
-import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { db } from '../core/db';
 import { validator } from '../http/validator';
 import { publicKey } from './send';
-
-const table = schema.pushSubscription;
+import { subscribe } from './service';
 
 const services =
   /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|(.+\.)?push\.apple\.com|.+\.notify\.windows\.com)$/;
@@ -28,20 +24,7 @@ const push = new Hono()
   .use(requireUser)
   .get('/', (c) => c.json({ key: publicKey }))
   .put('/', subscription, async (c) => {
-    const { endpoint, keys } = c.req.valid('json');
-
-    const values = { ...keys, sessionId: c.get('sessionId') };
-
-    await db
-      .insert(table)
-      .values({ ...values, endpoint })
-      .onConflictDoUpdate({
-        set: {
-          ...values,
-          told: sql`case when ${table.sessionId} = excluded.session_id then ${table.told} end`,
-        },
-        target: table.endpoint,
-      });
+    await subscribe(c.get('sessionId'), c.req.valid('json'));
 
     return c.body(null, 204);
   });

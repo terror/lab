@@ -1,4 +1,3 @@
-import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import { computerPlaces } from '@lab/protocol/details';
@@ -8,7 +7,6 @@ import {
   SCHEDULE_TITLE_LENGTH,
   TIMEZONE_LENGTH,
 } from '@lab/protocol/lengths';
-import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -16,7 +14,6 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import { running } from '../chats/activity';
 import { flushProjections } from '../chats/projections';
-import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { changeUserDoc } from '../core/user-docs';
 import { flushHistory } from '../history/pipeline';
@@ -28,14 +25,13 @@ import { runNow } from './scheduler';
 import {
   type ScheduleChange,
   deleteTask,
+  findTask,
   knownTimezone,
   listTasks,
   taskChats,
   taskFailure,
   updateTask,
 } from './service';
-
-const table = schema.scheduledTask;
 
 const change = validator(
   'json',
@@ -133,10 +129,7 @@ const schedules = new Hono()
 
     await Promise.all([flushProjections(), flushHistory()]);
 
-    const [task] = await db
-      .select({ id: table.id })
-      .from(table)
-      .where(and(eq(table.id, id), eq(table.ownerId, c.get('user').id)));
+    const task = await findTask(c.get('user').id, id);
 
     return c.json(
       await listRuns(found(task, MISSING).id, c.req.valid('query').before)
