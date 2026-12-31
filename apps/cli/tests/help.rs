@@ -82,8 +82,12 @@ Apps and files
 What Lab knows
   memory                                             See what Lab remembers about you
   memory add <TEXT>                                  Have Lab remember something
+  memory clear-instructions                          Clear what Lab knows in every chat
   memory edit <MEMORY> <TEXT>                        Change what a memory says
   memory forget <MEMORY>                             Have Lab forget something
+  memory ignore-chats                                Stop Lab from looking at your other chats
+  memory instruct <INSTRUCTIONS>                     Set what Lab should know in every chat
+  memory use-chats                                   Let Lab look at your other chats
   skills                                             See your skills
   skills create <NAME> <DESCRIPTION> <INSTRUCTIONS>  Teach Lab a skill
   skills delete <SKILL>                              Delete a skill
@@ -125,6 +129,22 @@ Models
   providers                                          See what’s connected, or everything that can be
   providers connect <PROVIDER>                       Connect a provider, such as `local` for your own models
   providers disconnect <PROVIDER>                    Disconnect a provider and forget its key
+
+Settings
+  settings                                           See your settings
+  settings code-font <FONT>                          Set the font for code
+  settings computer                                  See Lab’s computer and what it may reach
+  settings follow-up <CHOICE>                        Set what a message does while Lab answers
+  settings font <FONT>                               Set the font
+  settings font-size <SIZE>                          Set the size of text
+  settings hide-line-numbers                         Hide line numbers in code
+  settings name <NAME>                               Change your name
+  settings network <CHOICE>                          Set which websites Lab’s computer can reach
+  settings reset-computer                            Start over with a fresh computer
+  settings show-line-numbers                         Show line numbers in code
+  settings sort-chats <ORDER>                        Set how your chats are sorted
+  settings stop-computer                             Stop Lab’s computer until it needs it again
+  settings theme <THEME>                             Set the colors
 ",
       )
       .success();

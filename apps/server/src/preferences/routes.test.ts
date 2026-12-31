@@ -4,9 +4,10 @@ import { userDocs } from '@lab/harness';
 import { expect, test } from 'bun:test';
 
 import { idOf, signIn } from '../../test/auth';
-import { call, chat, toolOutputs } from '../../test/client';
+import { call, chat, saying, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { harness } from '../core/harness';
+import { table } from '../http/table';
 
 test('preferences are shared by the settings and the agent', async () => {
   const headers = await signIn();
@@ -151,4 +152,57 @@ test('saved preferences gain new settings and lose removed ones', async () => {
       welcome: 'none',
     },
   });
+});
+
+test('commands show and change settings', async () => {
+  const headers = await signIn();
+
+  const say = saying(headers);
+
+  const change = async (name: string, body: Record<string, unknown>) =>
+    say(name, 'PATCH', '/preferences', body);
+
+  const saved = {
+    theme: 'system',
+    font: 'inter',
+    'code-font': 'system',
+    'font-size': '16',
+    'line-numbers': 'off',
+    'sort-chats': 'activity',
+    'follow-up': 'steer',
+  };
+
+  const shown = (now: Partial<typeof saved>) =>
+    table(['Setting', 'Now'], Object.entries({ ...saved, ...now }), '');
+
+  expect([
+    await say('setting_list', 'GET', '/preferences'),
+    await change('setting_theme', { theme: 'dark' }),
+    await change('setting_font_size', { fontSize: 18 }),
+    await change('setting_show_line_numbers', { lineNumbers: true }),
+    await change('setting_theme', { theme: 'foo' }),
+    await say('setting_name', 'PATCH', '/profile', { name: 'Foo' }),
+    await say('setting_network', 'PATCH', '/computer', { network: 'none' }),
+    await say('setting_computer', 'GET', '/computer'),
+    await say('setting_stop_computer', 'POST', '/computer/stop'),
+    await say('setting_reset_computer', 'DELETE', '/computer'),
+  ]).toEqual([
+    shown({}),
+    shown({ theme: 'dark' }),
+    shown({ 'font-size': '18', theme: 'dark' }),
+    shown({ 'font-size': '18', 'line-numbers': 'on', theme: 'dark' }),
+    '{"error":"Invalid option: expected one of \\"system\\"|\\"light\\"|\\"dark\\""}',
+    'Your name is now Foo',
+    'Lab’s computer may reach: No websites',
+    table(
+      ['Setting', 'Now'],
+      [
+        ['Computer', 'None yet'],
+        ['May reach', 'No websites'],
+      ],
+      ''
+    ),
+    '{"error":"Lab has no computer yet"}',
+    '{"error":"Lab has no computer yet"}',
+  ]);
 });

@@ -648,15 +648,27 @@ test('commands say what happened to memories', async () => {
 
   expect([
     added,
+    await say('memory_instruct', 'PATCH', '/memory', { instructions: 'baz' }),
+    await say('memory_use_chats', 'PATCH', '/memory', { referenceChats: true }),
+    await say('memory_ignore_chats', 'PATCH', '/memory', {
+      referenceChats: false,
+    }),
     await say('memory_edit', 'PATCH', path, { text: 'bar' }),
     await say('memory_list', 'GET', '/memory'),
+    await say('memory_clear_instructions', 'PATCH', '/memory', {
+      instructions: '',
+    }),
     await say('memory_forget', 'DELETE', path),
     await say('memory_list', 'GET', '/memory'),
   ]).toEqual([
     'Remembered it',
+    'Changed your instructions',
+    'Lab can look at your other chats',
+    'Lab doesn’t look at your other chats',
     'Changed the memory',
-    table(['Memory', 'Project', 'What it says'], [[id, '', 'bar']], ''),
+    `${table(['Memory', 'Project', 'What it says'], [[id, '', 'bar']], '')}\n\nLab doesn’t look at your other chats\n\nYour instructions:\nbaz`,
+    'Cleared your instructions',
     'Forgot it',
-    'Lab doesn’t remember anything yet',
+    'Lab doesn’t remember anything yet\n\nLab doesn’t look at your other chats',
   ]);
 });

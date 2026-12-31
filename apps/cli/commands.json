@@ -669,6 +669,18 @@
     "set": {}
   },
   {
+    "about": "Clear what Lab knows in every chat",
+    "asks": "Your instructions will be deleted. This can’t be undone.",
+    "command": ["memory", "clear-instructions"],
+    "method": "PATCH",
+    "name": "memory_clear_instructions",
+    "parameters": [],
+    "path": "memory",
+    "set": {
+      "instructions": ""
+    }
+  },
+  {
     "about": "Change what a memory says",
     "asks": null,
     "command": ["memory", "edit"],
@@ -715,6 +727,37 @@
     "set": {}
   },
   {
+    "about": "Stop Lab from looking at your other chats",
+    "asks": null,
+    "command": ["memory", "ignore-chats"],
+    "method": "PATCH",
+    "name": "memory_ignore_chats",
+    "parameters": [],
+    "path": "memory",
+    "set": {
+      "referenceChats": false
+    }
+  },
+  {
+    "about": "Set what Lab should know in every chat",
+    "asks": null,
+    "command": ["memory", "instruct"],
+    "method": "PATCH",
+    "name": "memory_instruct",
+    "parameters": [
+      {
+        "about": "What Lab should know in every chat",
+        "default": null,
+        "field": "instructions",
+        "kind": "string",
+        "name": "instructions",
+        "place": "body"
+      }
+    ],
+    "path": "memory",
+    "set": {}
+  },
+  {
     "about": "See what Lab remembers about you",
     "asks": null,
     "command": ["memory"],
@@ -723,6 +766,18 @@
     "parameters": [],
     "path": "memory",
     "set": {}
+  },
+  {
+    "about": "Let Lab look at your other chats",
+    "asks": null,
+    "command": ["memory", "use-chats"],
+    "method": "PATCH",
+    "name": "memory_use_chats",
+    "parameters": [],
+    "path": "memory",
+    "set": {
+      "referenceChats": true
+    }
   },
   {
     "about": "Set how many dollars someone can spend a month",
@@ -1199,6 +1254,222 @@
       }
     ],
     "path": "schedules/{id}/runs",
+    "set": {}
+  },
+  {
+    "about": "Set the font for code",
+    "asks": null,
+    "command": ["settings", "code-font"],
+    "method": "PATCH",
+    "name": "setting_code_font",
+    "parameters": [
+      {
+        "about": "Font for code: system, or one on your device",
+        "default": null,
+        "field": "codeFont",
+        "kind": "string",
+        "name": "font",
+        "place": "body"
+      }
+    ],
+    "path": "preferences",
+    "set": {}
+  },
+  {
+    "about": "See Lab’s computer and what it may reach",
+    "asks": null,
+    "command": ["settings", "computer"],
+    "method": "GET",
+    "name": "setting_computer",
+    "parameters": [],
+    "path": "computer",
+    "set": {}
+  },
+  {
+    "about": "Set what a message does while Lab answers",
+    "asks": null,
+    "command": ["settings", "follow-up"],
+    "method": "PATCH",
+    "name": "setting_follow_up",
+    "parameters": [
+      {
+        "about": "steer changes the current answer, queue sends after it",
+        "default": null,
+        "field": "followUp",
+        "kind": "string",
+        "name": "choice",
+        "place": "body"
+      }
+    ],
+    "path": "preferences",
+    "set": {}
+  },
+  {
+    "about": "Set the font",
+    "asks": null,
+    "command": ["settings", "font"],
+    "method": "PATCH",
+    "name": "setting_font",
+    "parameters": [
+      {
+        "about": "Font for everything else: inter, system, serif, rounded, mono, or one on your device",
+        "default": null,
+        "field": "font",
+        "kind": "string",
+        "name": "font",
+        "place": "body"
+      }
+    ],
+    "path": "preferences",
+    "set": {}
+  },
+  {
+    "about": "Set the size of text",
+    "asks": null,
+    "command": ["settings", "font-size"],
+    "method": "PATCH",
+    "name": "setting_font_size",
+    "parameters": [
+      {
+        "about": "Size of text in pixels, from 12 to 24",
+        "default": null,
+        "field": "fontSize",
+        "kind": "integer",
+        "name": "size",
+        "place": "body"
+      }
+    ],
+    "path": "preferences",
+    "set": {}
+  },
+  {
+    "about": "Hide line numbers in code",
+    "asks": null,
+    "command": ["settings", "hide-line-numbers"],
+    "method": "PATCH",
+    "name": "setting_hide_line_numbers",
+    "parameters": [],
+    "path": "preferences",
+    "set": {
+      "lineNumbers": false
+    }
+  },
+  {
+    "about": "See your settings",
+    "asks": null,
+    "command": ["settings"],
+    "method": "GET",
+    "name": "setting_list",
+    "parameters": [],
+    "path": "preferences",
+    "set": {}
+  },
+  {
+    "about": "Change your name",
+    "asks": null,
+    "command": ["settings", "name"],
+    "method": "PATCH",
+    "name": "setting_name",
+    "parameters": [
+      {
+        "about": "Your name",
+        "default": null,
+        "field": "name",
+        "kind": "string",
+        "name": "name",
+        "place": "body"
+      }
+    ],
+    "path": "profile",
+    "set": {}
+  },
+  {
+    "about": "Set which websites Lab’s computer can reach",
+    "asks": null,
+    "command": ["settings", "network"],
+    "method": "PATCH",
+    "name": "setting_network",
+    "parameters": [
+      {
+        "about": "ask, any or none",
+        "default": null,
+        "field": "network",
+        "kind": "string",
+        "name": "choice",
+        "place": "body"
+      }
+    ],
+    "path": "computer",
+    "set": {}
+  },
+  {
+    "about": "Start over with a fresh computer",
+    "asks": "Every file and installed package on Lab’s computer will be deleted. This can’t be undone.",
+    "command": ["settings", "reset-computer"],
+    "method": "DELETE",
+    "name": "setting_reset_computer",
+    "parameters": [],
+    "path": "computer",
+    "set": {}
+  },
+  {
+    "about": "Show line numbers in code",
+    "asks": null,
+    "command": ["settings", "show-line-numbers"],
+    "method": "PATCH",
+    "name": "setting_show_line_numbers",
+    "parameters": [],
+    "path": "preferences",
+    "set": {
+      "lineNumbers": true
+    }
+  },
+  {
+    "about": "Set how your chats are sorted",
+    "asks": null,
+    "command": ["settings", "sort-chats"],
+    "method": "PATCH",
+    "name": "setting_sort_chats",
+    "parameters": [
+      {
+        "about": "What to sort by: activity, created or title",
+        "default": null,
+        "field": "chatSort",
+        "kind": "string",
+        "name": "order",
+        "place": "body"
+      }
+    ],
+    "path": "preferences",
+    "set": {}
+  },
+  {
+    "about": "Stop Lab’s computer until it needs it again",
+    "asks": null,
+    "command": ["settings", "stop-computer"],
+    "method": "POST",
+    "name": "setting_stop_computer",
+    "parameters": [],
+    "path": "computer/stop",
+    "set": {}
+  },
+  {
+    "about": "Set the colors",
+    "asks": null,
+    "command": ["settings", "theme"],
+    "method": "PATCH",
+    "name": "setting_theme",
+    "parameters": [
+      {
+        "about": "system, light or dark",
+        "default": null,
+        "field": "theme",
+        "kind": "string",
+        "name": "theme",
+        "place": "body"
+      }
+    ],
+    "path": "preferences",
     "set": {}
   },
   {

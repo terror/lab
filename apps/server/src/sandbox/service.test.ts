@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, chat } from '../../test/client';
+import { call, chat, saying } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { mac, share } from '../../test/mac';
 import { script, toolCall } from '../../test/models';
@@ -67,6 +67,37 @@ test('the computer can be stopped, reset, and cleaned up from the trash', async 
     running: { createdAt: '2026-01-01T00:00:00.000Z', state: 'running' },
     stopped: { createdAt: '2026-01-01T00:00:00.000Z', state: 'stopped' },
   });
+});
+
+test('commands stop and reset the computer once there is one', async () => {
+  const headers = await signIn();
+
+  useSandboxProvider(memoryProvider());
+
+  const say = saying(headers);
+
+  const stop = async () =>
+    say('setting_stop_computer', 'POST', '/computer/stop');
+
+  const reset = async () =>
+    say('setting_reset_computer', 'DELETE', '/computer');
+
+  const early = [await stop(), await reset()];
+
+  script(
+    toolCall('sandbox_write', { content: 'foo', path: 'bar.txt' }),
+    fauxAssistantMessage('baz')
+  );
+
+  await chat(headers, { content: 'foo' });
+
+  expect([...early, await stop(), await reset(), await reset()]).toEqual([
+    '{"error":"Lab has no computer yet"}',
+    '{"error":"Lab has no computer yet"}',
+    'Stopped the computer',
+    'Reset the computer',
+    '{"error":"Lab has no computer yet"}',
+  ]);
 });
 
 test('suspending someone stops their computer', async () => {

@@ -34,6 +34,7 @@ const groups: Readonly<Record<string, string>> = {
   person: 'people',
   project: 'projects',
   schedule: 'schedules',
+  setting: 'settings',
   skill: 'skills',
   trash: 'trash',
   usage: 'usage',

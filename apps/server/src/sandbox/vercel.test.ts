@@ -594,8 +594,10 @@ test('a computer outlives a long command, keeps one saved copy, and leaves none 
   });
 
   Object.defineProperties(sandbox, {
+    createdAt: { value: new Date() },
     expiresAt: { get: () => new Date(Date.now() + 300_000) },
     keepLastSnapshots: { value: undefined },
+    status: { value: 'running' },
   });
 
   spyOn(Sandbox, 'get').mockResolvedValue(sandbox);

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { clearSiteData, requireUser } from '../account/auth';
 import { isAdmin } from '../core/standing';
 import { storeUpload } from '../files/storage';
+import { commands } from '../http/command';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, plainText, validator } from '../http/validator';
 import { leave } from './access';
@@ -21,7 +22,8 @@ const naming = validator(
   z.object({
     name: plainText
       .transform((value) => value.replaceAll(/\s+/g, ' ').trim())
-      .pipe(z.string().min(1).max(PERSON_NAME_LENGTH)),
+      .pipe(z.string().min(1).max(PERSON_NAME_LENGTH))
+      .describe('Your name'),
   })
 );
 
@@ -40,10 +42,17 @@ const picture = validator(
   PICTURE_BYTES + BODY_BYTES
 );
 
+const renaming = commands('Change your name', z.object({ name: z.string() }), {
+  about: 'Change your name',
+  name: 'setting_name',
+  show: ({ name }) => `Your name is now ${name}`,
+  takes: { name: 'name' },
+});
+
 const profile = new Hono()
   .use(requireUser)
   .get('/', (c) => c.json({ admin: isAdmin(c.get('user')) }))
-  .patch('/', naming, async (c) => {
+  .patch('/', renaming, naming, async (c) => {
     const { name } = c.req.valid('json');
 
     await rename(c.get('user').id, name);
