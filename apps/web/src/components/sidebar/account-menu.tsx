@@ -8,7 +8,7 @@ import {
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { type User, useSignOut } from '@/lib/data/auth';
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronsUpDown, LogOut, Settings } from 'lucide-react';
+import { ChevronsUpDown, History, LogOut, Settings } from 'lucide-react';
 import type { ComponentProps } from 'react';
 
 function Identity({ user }: { user: User }) {
@@ -76,6 +76,10 @@ export function AccountMenu({
         className='w-(--radix-dropdown-menu-trigger-width) min-w-56'
         side={compact ? 'right' : 'top'}
       >
+        <DropdownMenuItem onSelect={() => void navigate({ to: '/changelog' })}>
+          <History aria-hidden='true' />
+          Changelog
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void navigate({ to: '/settings' })}>
           <Settings aria-hidden='true' />
           Settings
