@@ -4,6 +4,7 @@ import {
   contentText,
   fauxAssistantMessage,
 } from '@earendil-works/pi-ai';
+import { LiveDoc } from '@earendil-works/pi-durable';
 import { plainTitle } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 
@@ -13,6 +14,7 @@ import {
   branch,
   call,
   chat,
+  entries,
   idle,
   listed,
   pendingToolCall,
@@ -21,8 +23,11 @@ import {
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
+import { credentials } from '../core/credentials';
 import { harness } from '../core/harness';
 import { modelChange, models, requireDefaultModel } from '../models/models';
+import { startPipelines } from '../pipelines';
+import { openLabHarness } from '../runtime';
 import { createChat, startChat } from './start';
 
 test('titles are written by the helper model from a short transcript', async () => {
@@ -413,4 +418,84 @@ test('an agent’s chat reaches you only for what you have to approve', async ()
       },
     ],
   });
+});
+
+async function lastAnswer(headers: Headers, id: number) {
+  const last = (await entries(headers, id)).at(-1)?.model?.at(-1);
+
+  return contentText(last?.content as AssistantMessage['content'], '');
+}
+
+test('an answer cut off by a restart carries on', async () => {
+  const headers = await signIn();
+
+  const arrived = Promise.withResolvers<void>();
+
+  script(async (_context, options) => {
+    arrived.resolve();
+
+    await new Promise((resolve) => {
+      options?.signal?.addEventListener('abort', resolve);
+    });
+
+    return fauxAssistantMessage('foo');
+  }, fauxAssistantMessage('bar'));
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'baz',
+  });
+
+  await arrived.promise;
+
+  await harness().close(BACKGROUND_CONTEXT);
+  await openLabHarness();
+
+  startPipelines();
+  harness().resume();
+
+  await settle(body.id);
+
+  expect(await lastAnswer(headers, body.id)).toBe('bar');
+});
+
+test('an answer is tried again when Lab’s keys can’t be read', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
+
+  script(fauxAssistantMessage('bar'));
+
+  const read = spyOn(credentials, 'read').mockRejectedValue(
+    new Error('Database connection lost while looking up Lab’s keys.')
+  );
+
+  await conversation?.submit(
+    { content: 'qux', type: 'input' },
+    BACKGROUND_CONTEXT
+  );
+
+  const failure = async (): Promise<string> => {
+    const live = await harness().snapshot(LiveDoc, id, BACKGROUND_CONTEXT);
+
+    if (live?.generation?.retry) {
+      return live.generation.retry.error;
+    }
+
+    await Bun.sleep(5);
+
+    return failure();
+  };
+
+  const failed = await failure();
+
+  read.mockRestore();
+
+  await settle(id);
+
+  expect([failed, await lastAnswer(headers, id)]).toEqual([
+    expect.stringContaining('Database connection lost'),
+    'bar',
+  ]);
 });
