@@ -68,7 +68,7 @@ impl Help {
   }
 
   pub(crate) fn new() -> Self {
-    Self(Arguments::command())
+    Self(Operations::load().extend(Arguments::command()))
   }
 }
 
@@ -131,13 +131,16 @@ mod tests {
 
     grouped.sort_unstable();
 
-    assert_eq!(
-      Arguments::command()
-        .get_subcommands()
-        .filter(|command| !command.is_hide_set())
-        .map(clap::Command::get_name)
-        .collect::<Vec<&str>>(),
-      grouped,
-    );
+    let command = Operations::load().extend(Arguments::command());
+
+    let mut names = command
+      .get_subcommands()
+      .filter(|command| !command.is_hide_set())
+      .map(clap::Command::get_name)
+      .collect::<Vec<&str>>();
+
+    names.sort_unstable();
+
+    assert_eq!(names, grouped);
   }
 }

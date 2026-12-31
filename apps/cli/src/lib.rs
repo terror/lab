@@ -24,23 +24,28 @@ use {
     error::Error,
     field::Field,
     filesystem_error::FilesystemError,
-    functions::{random, secret},
+    functions::{confirm, random, secret},
     grouped::Grouped,
     help::Help,
     id::Id,
     id_error::IdError,
     installation::Installation,
     invite::Invite,
+    kind::Kind,
     lab::Lab,
     model::Model,
     model_key::ModelKey,
     model_key_error::ModelKeyError,
+    operation::Operation,
+    operations::Operations,
     origin::Origin,
     origin_error::OriginError,
     pair::Pair,
+    parameter::Parameter,
     password_link::PasswordLink,
     people::People,
     person::Person,
+    place::Place,
     profile::Profile,
     program::Program,
     provider::Provider,
@@ -50,8 +55,6 @@ use {
     settings::Settings,
     subcommand::Subcommand,
     table::Table,
-    task::Task,
-    task_response::TaskResponse,
     time::Time,
     toggle::Toggle,
     unfinished_update::UnfinishedUpdate,
@@ -63,13 +66,13 @@ use {
   },
   base64::prelude::{BASE64_URL_SAFE_NO_PAD, Engine as _},
   camino::{Utf8Path, Utf8PathBuf},
-  clap::{CommandFactory, Parser, ValueEnum, error::ErrorKind},
+  clap::{ArgMatches, CommandFactory, FromArgMatches, Parser, ValueEnum, error::ErrorKind},
   jiff::{SignedDuration, Timestamp, ZonedDateTime, tz::TimeZone},
   serde::{
     Deserialize, Serialize,
     de::{DeserializeOwned, IgnoredAny},
   },
-  serde_json::{Value, json},
+  serde_json::{Map, Value, json},
   serde_with::{DeserializeFromStr, SerializeDisplay},
   sha2::{Digest, Sha256},
   snafu::{ErrorCompat, IntoError, OptionExt as _, ResultExt, Snafu, ensure},
@@ -96,7 +99,7 @@ use {
   unicode_width::UnicodeWidthStr,
   ureq::{
     Agent, Body, BodyReader, RequestBuilder,
-    http::{Response, StatusCode},
+    http::{Request, Response, StatusCode},
     tls::{RootCerts, TlsConfig},
     typestate::WithBody,
   },
@@ -137,16 +140,21 @@ mod id;
 mod id_error;
 mod installation;
 mod invite;
+mod kind;
 mod lab;
 mod model;
 mod model_key;
 mod model_key_error;
+mod operation;
+mod operations;
 mod origin;
 mod origin_error;
 mod pair;
+mod parameter;
 mod password_link;
 mod people;
 mod person;
+mod place;
 mod profile;
 mod program;
 mod provider;
@@ -156,8 +164,6 @@ mod session;
 mod settings;
 mod subcommand;
 mod table;
-mod task;
-mod task_response;
 mod time;
 mod toggle;
 mod unfinished_update;
@@ -170,7 +176,7 @@ mod visible;
 type Result<T = (), E = Error> = std::result::Result<T, E>;
 
 pub fn run() -> ExitCode {
-  match Arguments::read().run() {
+  match Arguments::run() {
     Err(err) => {
       err.explain().report();
       ExitCode::FAILURE

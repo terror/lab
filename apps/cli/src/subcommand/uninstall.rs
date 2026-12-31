@@ -9,6 +9,16 @@ pub(crate) struct Uninstall {
 }
 
 impl Uninstall {
+  fn ask(installation: &Installation) -> Result {
+    println!("This deletes Lab with every chat and file, and the files on its computer.")?;
+    println!(
+      "Your backups and settings stay in {}.",
+      installation.directory
+    )?;
+
+    confirm()
+  }
+
   fn back_up(installation: &Installation) -> Result {
     let mut command = if installation.running()? {
       installation.inside()
@@ -26,31 +36,9 @@ impl Uninstall {
       .context(error::UninstallBackup)
   }
 
-  fn confirm(installation: &Installation) -> Result {
-    println!("This deletes Lab with every chat and file, and the files on its computer.")?;
-    println!(
-      "Your backups and settings stay in {}.",
-      installation.directory
-    )?;
-    print!("Type DELETE to go on: ")?;
-
-    let mut answer = String::new();
-
-    File::open("/dev/tty")
-      .and_then(|terminal| BufReader::new(terminal).read_line(&mut answer))
-      .context(error::UninstallAsk)?;
-
-    ensure! {
-      answer.trim_end() == "DELETE",
-      error::UninstallCanceled,
-    }
-
-    Ok(())
-  }
-
   pub(crate) fn run(self, mut installation: Installation) -> Result {
     if !self.yes {
-      Self::confirm(&installation)?;
+      Self::ask(&installation)?;
     }
 
     if !self.no_backup {
