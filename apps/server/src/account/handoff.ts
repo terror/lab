@@ -81,7 +81,7 @@ export function handoff() {
           use: [sessionMiddleware],
         },
         async (ctx) => {
-          const token = generateRandomString(32);
+          const token = generateRandomString(32, 'a-z', 'A-Z', '0-9');
 
           const { user } = ctx.context.session;
 
