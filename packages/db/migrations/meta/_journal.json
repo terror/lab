@@ -610,6 +610,13 @@
       "when": 1798752426828,
       "tag": "0086_checkpoint_conversation_index",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798753158067,
+      "tag": "0087_keep_moved_side_chats",
+      "breakpoints": true
     }
   ]
 }
