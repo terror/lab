@@ -65,6 +65,8 @@ impl Prompt {
       return Ok(());
     };
 
+    window.state::<Closing>().cancel();
+
     window.show()?;
     window.unminimize()?;
     window.request_user_attention(Some(UserAttentionType::Critical))?;
