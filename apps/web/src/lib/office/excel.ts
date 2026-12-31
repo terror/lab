@@ -154,7 +154,9 @@ function cellText(cell: Element, { date1904, kinds, strings }: Book) {
   const value = child(cell, 'v')?.textContent ?? '';
 
   if (!value) {
-    return '';
+    const formula = child(cell, 'f')?.textContent;
+
+    return formula && type !== 'str' ? `=${formula}` : '';
   }
 
   if (type === 's') {
