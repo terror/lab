@@ -19,6 +19,7 @@ import {
   spent,
   type Item,
   forks,
+  upload,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
@@ -26,8 +27,10 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { conversationOwner } from '../core/records';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { branchChat, branchSchema } from './branches';
+import { startChat } from './start';
 
 function messages(items: readonly Item[]) {
   return items.flatMap(({ conversationId, data, kind, model }) =>
@@ -550,6 +553,73 @@ test('a branch asked for twice with the same request is made once', async () => 
   const first = await branch(headers, id, request);
 
   expect(await branch(headers, id, request)).toBe(first);
+});
+
+test('a branch can’t start from messages that are deleted forever', async () => {
+  const { headers, id: ownerId } = await person();
+
+  const id = await create(headers);
+
+  const source = await harness().conversation(
+    toConversationId(id),
+    BACKGROUND_CONTEXT
+  );
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+  await call(headers, 'DELETE', `/trash/conversation/${id}`);
+
+  expect(
+    await branchChat(ownerId, source!, undefined, { kind: 'fork' }).catch(
+      String
+    )
+  ).toBe('Error: Conversation not found');
+});
+
+test('a branch that fails leaves nothing of a chat deleted forever meanwhile', async () => {
+  const { headers, id: ownerId } = await person();
+
+  const { body } = await upload(headers);
+
+  const id = await chat(headers, {
+    attachments: [
+      { name: 'foo', text: 'foo', type: 'file', uploadId: body.id },
+    ],
+    content: 'foo',
+  });
+
+  const source = await harness().conversation(id, BACKGROUND_CONTEXT);
+
+  const entryId = (await entries(headers, id)).at(-1)!.id;
+
+  const conversation = await source!.fork(
+    entryId,
+    { ownership: { kind: 'ownerless' } },
+    BACKGROUND_CONTEXT
+  );
+
+  const failed = await startChat(
+    ownerId,
+    conversation,
+    {
+      relation: { kind: 'fork', parentEntryId: entryId, parentId: id },
+      workspaceId: FIRST_WORKSPACE,
+    },
+    async () => {
+      await call(headers, 'DELETE', `/conversations/${id}`);
+      await call(headers, 'DELETE', `/trash/conversation/${id}`);
+
+      throw new Error('foo');
+    }
+  ).catch(String);
+
+  expect({
+    chats: await db
+      .select({ id: schema.conversation.id })
+      .from(schema.conversation)
+      .where(eq(schema.conversation.ownerId, ownerId)),
+    failed,
+    uploads: await db.$count(schema.upload, eq(schema.upload.ownerId, ownerId)),
+  }).toEqual({ chats: [], failed: 'Error: foo', uploads: 0 });
 });
 
 test('a branch cut off once its message is sent isn’t made again', async () => {

@@ -8,7 +8,7 @@ import { schema } from '@lab/db';
 import { AppDeletionEntry, AppEntry, deleteArtifact } from '@lab/harness';
 import { readDetails } from '@lab/protocol/details';
 import { writesApp } from '@lab/protocol/tools';
-import { and, desc, eq, isNull, notExists, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { type Reader, db } from '../core/db';
@@ -16,7 +16,7 @@ import { harness } from '../core/harness';
 import { contains, keepsApps, notTrashed, purged } from '../core/records';
 import { storable } from '../core/text';
 import { entryPages } from '../transcript/entries';
-import { ancestors } from '../transcript/lineage';
+import { ancestors, clearNames } from '../transcript/lineage';
 import { entryPipeline } from '../transcript/pipeline';
 
 const table = schema.app;
@@ -93,19 +93,30 @@ export const appPipeline = entryPipeline({
     return [...latest.values()];
   },
   store: (rows) =>
-    db
-      .insert(table)
-      .values(rows)
-      .onConflictDoUpdate({
-        set: {
-          deletedAt: sql`excluded.deleted_at`,
-          entryId: sql`excluded.entry_id`,
-          title: sql`excluded.title`,
-          updatedAt: sql`excluded.updated_at`,
-        },
-        setWhere: sql`excluded.entry_id > ${table.entryId}`,
-        target: [table.conversationId, table.artifactId],
-      }),
+    db.transaction(async (tx) => {
+      const saved = await tx
+        .insert(table)
+        .values(rows)
+        .onConflictDoUpdate({
+          set: {
+            deletedAt: sql`excluded.deleted_at`,
+            entryId: sql`excluded.entry_id`,
+            title: sql`excluded.title`,
+            updatedAt: sql`excluded.updated_at`,
+          },
+          setWhere: sql`excluded.entry_id > ${table.entryId}`,
+          target: [table.conversationId, table.artifactId],
+        })
+        .returning({ entryId: table.entryId });
+
+      await clearNames(
+        tx,
+        inArray(
+          table.entryId,
+          saved.map(({ entryId }) => entryId)
+        )
+      );
+    }),
 });
 
 async function lastChange(id: ConversationId, artifactId: string) {

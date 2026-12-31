@@ -9,11 +9,11 @@ import type {
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { TitleDoc } from '@lab/harness';
-import { eq } from 'drizzle-orm';
+import { and, eq, not } from 'drizzle-orm';
 
-import { db } from '../core/db';
+import { db, lockChat } from '../core/db';
 import { harness } from '../core/harness';
-import { sharedSince } from '../core/records';
+import { purged, sharedSince } from '../core/records';
 import { report } from '../core/report';
 import { storable } from '../core/text';
 import { inOrder } from '../core/turns';
@@ -115,10 +115,19 @@ export function project(id: ConversationId) {
       return;
     }
 
-    await db
-      .update(schema.conversation)
-      .set(values)
-      .where(eq(schema.conversation.id, id));
+    await db.transaction(async (tx) => {
+      await lockChat(tx, id);
+
+      await tx
+        .update(schema.conversation)
+        .set(values)
+        .where(
+          and(
+            eq(schema.conversation.id, id),
+            not(purged(schema.conversation.id))
+          )
+        );
+    });
   });
 }
 

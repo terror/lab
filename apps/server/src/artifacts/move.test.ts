@@ -1,12 +1,24 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
+import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { artifactChat, branch, call, chat, settle } from '../../test/client';
+import {
+  artifactChat,
+  branch,
+  call,
+  chat,
+  entries,
+  raw,
+  settle,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { type Person, blocked, person, say, status } from '../../test/people';
+import { db } from '../core/db';
+import { env } from '../env';
 import { models } from '../models/models';
+import { appPipeline } from './apps';
 
 async function library({ headers }: Person) {
   const { body } = await call(headers, 'GET', '/library/apps');
@@ -18,6 +30,32 @@ async function library({ headers }: Person) {
       guest,
     ]
   );
+}
+
+async function pictures(
+  { headers }: Person,
+  id: number,
+  artifactId = 'bar'
+): Promise<string[]> {
+  const app = `/conversations/${id}/artifacts/${artifactId}`;
+
+  const { body } = await call(headers, 'GET', app);
+
+  return Promise.all(
+    body.content
+      .split(' ')
+      .map(async (image: string) =>
+        (
+          await raw(headers, `${app}/images/${image.replace('lab-image:', '')}`)
+        ).text()
+      )
+  );
+}
+
+async function purge({ headers }: Person, id: number) {
+  await call(headers, 'DELETE', `/conversations/${id}`);
+
+  return status(headers, 'DELETE', `/trash/conversation/${id}`);
 }
 
 test('an app keeps its pictures when its project is deleted forever', async () => {
@@ -60,11 +98,118 @@ test('an app keeps its pictures when its project is deleted forever', async () =
 
   const [[to]] = await library(owner);
 
-  const app = `/conversations/${to}/artifacts/bar`;
+  expect(await pictures(owner, to)).toEqual(['foo']);
+});
 
-  expect(await status(owner.headers, 'GET', `${app}/images/${image}`)).toBe(
-    200
+test('an app keeps its pictures once the last fork of its chat is deleted forever', async () => {
+  const owner = await person();
+
+  const model = {
+    id: 'anthropic/claude-haiku-5.5',
+    provider: 'vercel-ai-gateway',
+  };
+
+  const picture = (name: string) => ({
+    attachments: [
+      { data: btoa(name), mimeType: 'image/png', name, type: 'image' },
+    ],
+    content: 'foo',
+    model,
+  });
+
+  const from = await chat(owner.headers, picture('foo'));
+
+  const fork = await branch(owner.headers, from, { kind: 'fork' });
+
+  const { content, ...second } = picture('bar');
+
+  await say(owner, from, content, second);
+  await settle(from);
+
+  const { body } = await call(owner.headers, 'GET', '/library');
+
+  script(
+    toolCall('artifact_create', {
+      content: body.items
+        .map(({ id }: { id: number }) => `lab-image:${id}`)
+        .join(' '),
+      id: 'bar',
+      title: 'Bar',
+    }),
+    fauxAssistantMessage('qux')
   );
+
+  await say(owner, from, 'foo');
+  await settle(from);
+
+  env.LAB_STORAGE_LIMIT = 0.000_001;
+
+  const purged = await purge(owner, from);
+
+  await appPipeline.catchUp(from);
+
+  const names = await db
+    .select({ title: schema.app.title })
+    .from(schema.app)
+    .where(eq(schema.app.conversationId, from));
+
+  await purge(owner, fork);
+  await settle();
+
+  const [[to]] = await library(owner);
+
+  expect({ names, purged, shown: await pictures(owner, to) }).toEqual({
+    names: [{ title: '' }],
+    purged: 200,
+    shown: ['bar', 'foo'],
+  });
+});
+
+test('a branch of a moved app’s chat keeps its pictures', async () => {
+  const owner = await person();
+
+  const from = await chat(owner.headers, {
+    attachments: [
+      { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
+    ],
+    content: 'foo',
+    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
+  });
+
+  const [{ id: image }] = (await call(owner.headers, 'GET', '/library')).body
+    .items;
+
+  const content = `lab-image:${image}`;
+
+  script(
+    toolCall('artifact_create', { content, id: 'bar', title: 'Bar' }),
+    toolCall('artifact_update', { content: 'foo', id: 'bar' }),
+    fauxAssistantMessage('qux')
+  );
+
+  await say(owner, from, 'foo');
+  await settle(from);
+
+  await purge(owner, from);
+
+  const [[to]] = await library(owner);
+
+  const asked = (await entries(owner.headers, to)).find(
+    ({ kind }) => kind === MESSAGE_KIND
+  );
+
+  const edited = await branch(owner.headers, to, {
+    content: 'foo',
+    entryId: asked!.id,
+    kind: 'edit',
+  });
+
+  await settle();
+
+  await call(owner.headers, 'DELETE', `/conversations/${to}/artifacts/bar`);
+  await purge(owner, to);
+
+  expect(await pictures(owner, edited)).toEqual(['foo']);
 });
 
 test('every app of a shared chat keeps its picture when the chat is deleted forever', async () => {
@@ -81,8 +226,9 @@ test('every app of a shared chat keeps its picture when the chat is deleted fore
 
   await settle();
 
-  const [{ id: image }] = (await call(owner.headers, 'GET', '/library')).body
-    .items;
+  const [{ createdAt, id: image }] = (
+    await call(owner.headers, 'GET', '/library')
+  ).body.items;
 
   const content = `lab-image:${image}`;
 
@@ -95,30 +241,41 @@ test('every app of a shared chat keeps its picture when the chat is deleted fore
   await say(owner, from, '@Lab foo');
   await settle(from);
 
-  await call(owner.headers, 'DELETE', `/conversations/${from}`);
-  await call(owner.headers, 'DELETE', `/trash/conversation/${from}`);
-
+  await purge(owner, from);
   await settle();
 
   const { body } = await call(owner.headers, 'GET', '/library/apps');
 
-  const contents = await Promise.all(
+  const moved = new Map<string, number>(
     body.apps.map(
-      async ({
+      ({
         artifactId,
         conversationId,
       }: {
         artifactId: string;
         conversationId: number;
-      }) => {
-        const app = `/conversations/${conversationId}/artifacts/${artifactId}`;
-
-        return (await call(owner.headers, 'GET', app)).body.content;
-      }
+      }) => [artifactId, conversationId]
     )
   );
 
-  expect(contents).toEqual([content, content]);
+  const [bar, baz] = [moved.get('bar')!, moved.get('baz')!];
+
+  const { items } = (await call(owner.headers, 'GET', '/library')).body;
+
+  const shown = [await pictures(owner, bar), await pictures(owner, baz, 'baz')];
+
+  await call(owner.headers, 'DELETE', `/conversations/${bar}/artifacts/bar`);
+  await purge(owner, bar);
+
+  expect({
+    dates: items.map((item: { createdAt: string }) => item.createdAt),
+    left: await pictures(owner, baz, 'baz'),
+    shown,
+  }).toEqual({
+    dates: [createdAt, createdAt],
+    left: ['foo'],
+    shown: [['foo'], ['foo']],
+  });
 });
 
 test('an app moves out of its chat when the chat is deleted forever', async () => {

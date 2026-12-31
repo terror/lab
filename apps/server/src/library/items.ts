@@ -7,6 +7,7 @@ import { type InferInsertModel, and, eq, inArray } from 'drizzle-orm';
 import { db } from '../core/db';
 import type { Place } from '../core/records';
 import { decodeText, storable } from '../core/text';
+import { dropUnshown } from '../transcript/lineage';
 import { messageData, messagePerson } from '../transcript/message-entry';
 import { entryPipeline } from '../transcript/pipeline';
 
@@ -237,7 +238,16 @@ export const libraryPipeline = entryPipeline({
   name: 'library',
   rows: libraryRows,
   store: (rows) =>
-    db.insert(table).overridingSystemValue().values(rows).onConflictDoNothing(),
+    db.transaction(async (tx) => {
+      const saved = await tx
+        .insert(table)
+        .overridingSystemValue()
+        .values(rows)
+        .onConflictDoNothing()
+        .returning({ entryId: table.entryId });
+
+      await dropUnshown(tx, table, saved);
+    }),
 });
 
 export const flushLibrary = libraryPipeline.flush;

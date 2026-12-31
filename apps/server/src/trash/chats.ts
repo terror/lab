@@ -5,13 +5,16 @@ import { and, desc, eq, isNotNull, not, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { moveApps } from '../artifacts/move';
-import { type Reader, type Transaction, db, lockOwner } from '../core/db';
+import { lockChats, removeChat } from '../chats/removal';
+import { db, lockOwner } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { purged, withAsides } from '../core/records';
 import { report } from '../core/report';
 import { pruneUploads } from '../files/storage';
+import { flushLibrary } from '../library/items';
 import { removeChatFolder } from '../sandbox/service';
+import { lineage } from '../transcript/lineage';
 import type { Purge, Trashable } from './trashable';
 
 const table = schema.conversation;
@@ -21,16 +24,6 @@ const projectTable = schema.project;
 const deletion = schema.conversationDeletion;
 
 const outsideTrashedProject = sql`not exists (select 1 from ${projectTable} where ${projectTable.id} = ${table.projectId} and ${projectTable.deletedAt} is not null)`;
-
-async function branched(reader: Reader, id: ConversationId) {
-  const [branch] = await reader
-    .select({ id: table.id })
-    .from(table)
-    .where(and(eq(table.parentId, id), isNotNull(table.parentEntryId)))
-    .limit(1);
-
-  return branch !== undefined;
-}
 
 const original = alias(table, 'original');
 
@@ -57,52 +50,6 @@ function trashedWith(ownerId: string, id: ConversationId, deletedAt: Date) {
   );
 }
 
-type ChatTable = {
-  [Name in keyof typeof schema]: (typeof schema)[Name] extends {
-    conversationId: unknown;
-  }
-    ? Name
-    : never;
-}[keyof typeof schema];
-
-type Kept =
-  | 'app'
-  | 'appHome'
-  | 'appMember'
-  | 'artifactPin'
-  | 'backfillCheckpoint'
-  | 'conversationMember'
-  | 'libraryItem'
-  | 'messageText'
-  | 'usageEvent';
-
-const detached = { scheduledTask: schema.scheduledTask };
-
-const cleared = {
-  appSource: schema.appSource,
-  artifactState: schema.artifactState,
-  scheduledRun: schema.scheduledRun,
-} satisfies {
-  [
-    Name in Exclude<ChatTable, Kept | keyof typeof detached>
-  ]: (typeof schema)[Name];
-};
-
-async function clearBranched(tx: Transaction, id: ConversationId) {
-  await tx.update(table).set({ projectId: null }).where(eq(table.id, id));
-
-  for (const held of Object.values(detached)) {
-    await tx
-      .update(held)
-      .set({ conversationId: null })
-      .where(eq(held.conversationId, id));
-  }
-
-  for (const held of Object.values(cleared)) {
-    await tx.delete(held).where(eq(held.conversationId, id));
-  }
-}
-
 export async function purgeChat(ownerId: string, id: ConversationId) {
   const deleted = and(eq(table.id, id), isNotNull(table.deletedAt));
 
@@ -113,68 +60,42 @@ export async function purgeChat(ownerId: string, id: ConversationId) {
   const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
 
   await conversation?.abort(BACKGROUND_CONTEXT);
+  await flushLibrary();
 
   if (conversation && (await db.$count(deletion, eq(deletion.id, id))) === 0) {
-    await moveApps(ownerId, conversation, { branched: await branched(db, id) });
+    await moveApps(ownerId, conversation);
   }
 
   await removeChatFolder(ownerId, id);
 
-  const purge = await db.transaction(async (tx) => {
-    await lockOwner(tx, ownerId);
+  const segments = await lineage(id);
 
-    const [locked] = await tx
+  const attached = await db.transaction(async (tx) => {
+    await lockOwner(tx, ownerId);
+    await lockChats(tx, segments);
+
+    const [chat] = await tx
       .select({ workspaceId: table.workspaceId })
       .from(table)
-      .where(deleted)
-      .for('update');
+      .where(deleted);
 
-    if (!locked) {
+    if (!chat) {
       return undefined;
     }
 
     await tx
       .insert(deletion)
-      .values({ id, ownerId, workspaceId: locked.workspaceId })
+      .values({ id, ownerId, workspaceId: chat.workspaceId })
       .onConflictDoNothing();
 
-    if (await branched(tx, id)) {
-      await clearBranched(tx, id);
-
-      return { parent: undefined, released: [] };
-    }
-
-    const attached = await tx
-      .select({ id: schema.libraryItem.uploadId })
-      .from(schema.libraryItem)
-      .where(eq(schema.libraryItem.conversationId, id));
-
-    const [row] = await tx
-      .delete(table)
-      .where(eq(table.id, id))
-      .returning({ entryId: table.parentEntryId, parentId: table.parentId });
-
-    return {
-      parent: row?.entryId === null ? undefined : row?.parentId,
-      released: attached.flatMap((upload) => upload.id ?? []),
-    };
+    return removeChat(tx, id);
   });
 
-  if (!purge) {
+  if (!attached) {
     return false;
   }
 
-  const { parent, released } = purge;
-
-  await pruneUploads(ownerId, released).catch(report);
-
-  if (
-    typeof parent === 'number' &&
-    (await db.$count(deletion, eq(deletion.id, parent))) > 0 &&
-    !(await branched(db, parent))
-  ) {
-    await purgeChat(ownerId, parent);
-  }
+  await pruneUploads(ownerId, attached).catch(report);
 
   return true;
 }
