@@ -3,6 +3,7 @@ import { playwright } from '@vitest/browser-playwright';
 import { fileURLToPath } from 'node:url';
 import { defaultBrowserPort, defineConfig, mergeConfig } from 'vitest/config';
 
+import { failUnstubbed } from './src/test/unstubbed';
 import viteConfig from './vite.config';
 
 const port = Number(process.env.VITEST_BROWSER_PORT ?? defaultBrowserPort);
@@ -22,6 +23,7 @@ export default mergeConfig(
     optimizeDeps: {
       entries: ['src/**/*.{ts,tsx}', '.storybook/*.{ts,tsx}'],
     },
+    plugins: [failUnstubbed()],
     test: {
       onUnhandledError: ({ message, name }) =>
         name !== 'AbortError' || !message.startsWith('Transition was skipped'),
