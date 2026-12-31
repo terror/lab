@@ -37,7 +37,7 @@ impl Computer {
         installation.settings.turn(Profile::Computer, Toggle::On);
         installation.settings.set(Self::PROVIDER, "local");
         installation.save_settings()?;
-        installation.start()?;
+        installation.start_with(Some(Profile::Computer))?;
 
         println!("Lab can now run code and work with files on its own computer here")
       }

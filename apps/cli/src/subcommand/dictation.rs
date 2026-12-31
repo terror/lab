@@ -35,7 +35,7 @@ impl Dictation {
 
         installation.settings.turn(Profile::Speech, Toggle::On);
         installation.save_settings()?;
-        installation.start()?;
+        installation.start_with(Some(Profile::Speech))?;
 
         let api = Api::open(&installation)?;
 

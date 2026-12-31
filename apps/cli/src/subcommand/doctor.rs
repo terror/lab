@@ -44,6 +44,15 @@ fn model(api: &Api) -> Result<String> {
   Ok(format!("New chats use {model}"))
 }
 
+fn profile(installation: &Installation, profile: Profile) -> Result<String> {
+  ensure! {
+    installation.works(profile)?,
+    error::ProfileDown { profile },
+  }
+
+  Ok(format!("{profile} is running"))
+}
+
 pub(crate) fn run(installation: Installation) -> Result {
   if !installation.healthy() {
     installation.log_end().guard()?;
@@ -61,7 +70,17 @@ pub(crate) fn run(installation: Installation) -> Result {
     backups(&installation),
     space(&installation),
   ]
-  .map(Check);
+  .into_iter()
+  .chain(
+    installation
+      .settings
+      .profiles()
+      .into_iter()
+      .filter(|on| *on != Profile::Computer)
+      .map(|on| profile(&installation, on)),
+  )
+  .map(Check)
+  .collect::<Vec<Check>>();
 
   for check in &checks {
     println!("{check}")?;

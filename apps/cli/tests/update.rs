@@ -32,7 +32,7 @@ fn failure_goes_back() {
     .stderr(
       "
 error: Lab did not start. The end of its log is above.
-  `docker compose up --detach --quiet-pull --remove-orphans --wait` failed: exit status: 1
+  `docker compose up --detach --quiet-pull --remove-orphans --wait lab` failed: exit status: 1
 Going back to Lab foo
 error: Lab bar did not start, so you are back on foo with everything as it was. The reason is above.
 ",
@@ -69,7 +69,7 @@ fn pull_failure() {
     .stderr(
       "\
 error: Could not download Lab bar. Try again later.
-  `docker compose --file compose.yaml.new pull --quiet --policy missing` failed: exit status: 1
+  `docker compose --file compose.yaml.new pull --quiet --policy missing lab postgres` failed: exit status: 1
 ",
     )
     .stdout("Updating Lab from foo to bar\n")

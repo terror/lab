@@ -56,7 +56,9 @@ impl Switch {
       command
     };
 
-    let pulled = pull().args(["--policy", "missing"]).guard();
+    let pulled = pull()
+      .args(["--policy", "missing", "lab", "postgres"])
+      .guard();
 
     if pulled.is_err() {
       for name in Self::FILES {

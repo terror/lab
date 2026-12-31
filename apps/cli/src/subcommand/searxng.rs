@@ -37,7 +37,7 @@ impl Searxng {
         }
 
         installation.save_settings()?;
-        installation.start()?;
+        installation.start_with(Some(Profile::Searxng))?;
 
         let api = Api::open(&installation)?;
 

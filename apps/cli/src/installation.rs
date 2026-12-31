@@ -200,15 +200,21 @@ impl Installation {
   }
 
   pub(crate) fn start(&self) -> Result {
+    self.start_with(None)
+  }
+
+  pub(crate) fn start_database(&self) -> Result<(), CommandError> {
+    self
+      .compose()
+      .args(["up", "--detach", "--quiet-pull", "--wait", "postgres"])
+      .guard()
+  }
+
+  fn start_lab(&self) -> Result {
     let started = self
       .compose()
-      .args([
-        "up",
-        "--detach",
-        "--quiet-pull",
-        "--remove-orphans",
-        "--wait",
-      ])
+      .args(["up", "--detach", "--quiet-pull", "--remove-orphans"])
+      .args(["--wait", "lab"])
       .guard();
 
     if started.is_err() {
@@ -228,10 +234,35 @@ impl Installation {
     Ok(())
   }
 
-  pub(crate) fn start_database(&self) -> Result<(), CommandError> {
+  fn start_profile(&self, profile: Profile) -> Result {
     self
       .compose()
-      .args(["up", "--detach", "--quiet-pull", "--wait", "postgres"])
+      .args(["--profile", profile.name(), "up", "--detach"])
+      .args(["--no-deps", "--quiet-pull", "--wait", profile.name()])
       .guard()
+      .context(error::ProfileStart { profile })
+  }
+
+  pub(crate) fn start_with(&self, added: Option<Profile>) -> Result {
+    self.start_lab()?;
+
+    for profile in self.settings.profiles() {
+      match self.start_profile(profile) {
+        Err(err) if added == Some(profile) => return Err(err),
+        Err(err) => err.warn(),
+        Ok(()) => {}
+      }
+    }
+
+    Ok(())
+  }
+
+  pub(crate) fn works(&self, profile: Profile) -> Result<bool> {
+    let health = self
+      .compose()
+      .args(["ps", "--format", "{{.Health}}", profile.name()])
+      .read()?;
+
+    Ok(health == "healthy")
   }
 }

@@ -330,6 +330,24 @@ test('scheduled tasks can be paused, resumed and run', async () => {
   });
 });
 
+test('doctor checks what is turned on beside Lab', async () => {
+  const settings = await readFile(join(folder, '.env'), 'utf8');
+
+  await writeFile(
+    join(folder, '.env'),
+    `${settings}COMPOSE_PROFILES=searxng\n`
+  );
+
+  const { code, stdout } = await lab(['doctor']);
+
+  await writeFile(join(folder, '.env'), settings);
+
+  expect({ code, last: stdout.trimEnd().split('\n').at(-1) }).toEqual({
+    code: 1,
+    last: 'problem  SearXNG isn’t running. Run `./lab start` to start it, or `./lab searxng off` to do without it.',
+  });
+});
+
 test('status, usage and doctor read what the server sends', async () => {
   await chat(admin, { content: 'foo' });
 

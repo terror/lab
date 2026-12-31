@@ -18,6 +18,43 @@ Open this link to set up Lab: foo\\u{1b}]0;bar\\u{7}
 }
 
 #[test]
+fn extra_failure() {
+  let test = Test::new();
+
+  let settings = "\
+LAB_ORIGIN=http://localhost:3000
+LAB_PORT=1
+LAB_VERSION=foo
+COMPOSE_PROFILES=searxng,speech
+";
+
+  fs::write(test.directory().join(".env"), settings).unwrap();
+
+  test
+    .answer("docker compose --profile searxng up", "exit 1")
+    .args(["start"])
+    .settings(settings)
+    .commands(
+      "\
+docker compose up --detach --quiet-pull --remove-orphans --wait lab
+docker compose ps --quiet lab
+docker inspect --format {{.State.StartedAt}} 
+docker compose logs --no-log-prefix --since  lab
+docker compose --profile searxng up --detach --no-deps --quiet-pull --wait searxng
+docker compose --profile speech up --detach --no-deps --quiet-pull --wait speech
+",
+    )
+    .stderr(
+      "\
+warning: SearXNG did not start. Run `./lab start` to try again, or `./lab searxng off` to do without it.
+  `docker compose --profile searxng up --detach --no-deps --quiet-pull --wait searxng` failed: exit status: 1
+",
+    )
+    .stdout("Lab is running at http://localhost:3000\n")
+    .success();
+}
+
+#[test]
 fn failure() {
   Test::new()
     .answer("docker compose up", "exit 1")
@@ -27,7 +64,7 @@ fn failure() {
       "
 foo
 error: Lab did not start. The end of its log is above.
-  `docker compose up --detach --quiet-pull --remove-orphans --wait` failed: exit status: 1
+  `docker compose up --detach --quiet-pull --remove-orphans --wait lab` failed: exit status: 1
 ",
     )
     .failure();
@@ -45,7 +82,7 @@ fn setup_link() {
     .args(["start"])
     .commands(
       "\
-docker compose up --detach --quiet-pull --remove-orphans --wait
+docker compose up --detach --quiet-pull --remove-orphans --wait lab
 docker compose ps --quiet lab
 docker inspect --format {{.State.StartedAt}} foo
 docker compose logs --no-log-prefix --since bar lab
