@@ -120,6 +120,8 @@ test('the limit comes from the person’s membership', async () => {
   await check({ suspendedAt: new Date() }, lockedOut);
   await check({ removedAt: new Date() }, lockedOut);
   await check({ userId: null }, lockedOut);
+
+  await db.delete(table);
 });
 
 test('a run stops at the limit when its tools fail', async () => {
