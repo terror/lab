@@ -15,8 +15,8 @@ import { modelSchema } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { copySources } from '../artifacts/sources';
-import { copyValues } from '../artifacts/state';
+import { copySources } from '../app-data/sources';
+import { copyValues } from '../app-data/state';
 import { harness } from '../core/harness';
 import { toEntryId } from '../core/ids';
 import { requireChat } from '../core/records';

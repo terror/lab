@@ -10,7 +10,7 @@ import { flushHistory } from '../history/pipeline';
 import { traceChat } from '../history/trace';
 import { found } from '../http/found';
 import { idParam, positiveId, searchText, validator } from '../http/validator';
-import { ownedChat, readableChat } from './actions';
+import { ownedChat, readableChat } from '../transcript/gates';
 import { running } from './activity';
 import { streamAnswer } from './answer-stream';
 import { newestEntry } from './branches';

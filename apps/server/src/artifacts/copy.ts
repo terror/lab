@@ -11,6 +11,7 @@ import { LIBRARY_IMAGE } from '@lab/protocol/images';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { and, eq, inArray } from 'drizzle-orm';
 
+import { copySources } from '../app-data/sources';
 import { readChat, startChat } from '../chats/actions';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -21,7 +22,6 @@ import { chosenChange, models } from '../models/models';
 import { lineage, within } from '../transcript/lineage';
 import type { MessageData } from '../transcript/message-entry';
 import { OUTSIDE_CALL_ID, readOutside } from '../transcript/outside';
-import { copySources } from './sources';
 
 const table = schema.libraryItem;
 

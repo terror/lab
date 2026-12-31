@@ -17,13 +17,12 @@ import { idParam, positiveId, validator } from '../http/validator';
 import { chosenModel, modelChange } from '../models/models';
 import { moveChat, newChatWorkspace } from '../projects/service';
 import { setChatPlace } from '../sandbox/place';
+import { ownedChat, readableChat } from '../transcript/gates';
 import { moveToTrash } from '../trash/service';
 import {
   createChat,
   keepChat,
-  ownedChat,
   pinChat,
-  readableChat,
   renameChat,
   startOnce,
 } from './actions';

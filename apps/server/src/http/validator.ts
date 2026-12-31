@@ -1,3 +1,7 @@
+import {
+  ARTIFACT_ID_CHARACTERS,
+  ARTIFACT_ID_LENGTH,
+} from '@lab/protocol/details';
 import { SEARCH_LENGTH } from '@lab/protocol/lengths';
 import type { ValidationTargets } from 'hono';
 import { validator as describedValidator } from 'hono-openapi';
@@ -51,5 +55,14 @@ export const positiveId = z.coerce.number().int().positive();
 export const idParam = validator('param', z.object({ id: positiveId }));
 
 export const keyParam = validator('param', z.object({ id: z.string().min(1) }));
+
+export const appId = z
+  .string()
+  .regex(new RegExp(`^${ARTIFACT_ID_CHARACTERS}{1,${ARTIFACT_ID_LENGTH}}$`));
+
+export const appParams = validator(
+  'param',
+  z.object({ artifactId: appId, id: positiveId })
+);
 
 export const uuidParam = validator('param', z.object({ id: z.uuid() }));

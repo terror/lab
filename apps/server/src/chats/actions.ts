@@ -7,21 +7,12 @@ import type {
 import { schema } from '@lab/db';
 import { TitleDoc, titleChat } from '@lab/harness';
 import type { ChatSummary, ComputerPlace } from '@lab/protocol/details';
-import { type SQL, and, eq, sql } from 'drizzle-orm';
-import { defineMiddleware } from 'hono/handler';
+import { and, eq, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { toConversationId } from '../core/ids';
-import {
-  liveChat,
-  liveChatsOf,
-  openApp,
-  openChat,
-  ownedApp,
-} from '../core/records';
+import { liveChat, liveChatsOf } from '../core/records';
 import { registry } from '../core/registry';
 import { report } from '../core/report';
 import { inOrder } from '../core/turns';
@@ -32,68 +23,6 @@ import { flushProjections } from './projections';
 import { addPeople, sharedAgent } from './sharing';
 
 const table = schema.conversation;
-
-function chatGate(
-  reach: (
-    userId: string,
-    id: ConversationId,
-    artifactId?: string
-  ) => SQL | undefined
-) {
-  return defineMiddleware<{
-    Variables: {
-      computer: ComputerPlace | null;
-      conversation: Conversation;
-      ownerId: string;
-      pinned: boolean;
-      projectId: number | null;
-      shared: boolean;
-      user: User;
-    };
-  }>(async (c, next) => {
-    const [record] = await db
-      .select({
-        computer: table.computer,
-        id: table.id,
-        ownerId: table.ownerId,
-        pinnedAt: table.pinnedAt,
-        projectId: table.projectId,
-        sharedAt: table.sharedAt,
-      })
-      .from(table)
-      .where(
-        reach(
-          c.get('user').id,
-          toConversationId(Number(c.req.param('id'))),
-          c.req.param('artifactId')
-        )
-      );
-
-    const conversation =
-      record && (await harness().conversation(record.id, BACKGROUND_CONTEXT));
-
-    if (!conversation) {
-      throw new HTTPException(404, { message: 'Conversation not found' });
-    }
-
-    c.set('computer', record.computer);
-    c.set('conversation', conversation);
-    c.set('ownerId', record.ownerId);
-    c.set('pinned', record.pinnedAt !== null);
-    c.set('projectId', record.projectId);
-    c.set('shared', record.sharedAt !== null);
-
-    await next();
-  });
-}
-
-export const ownedChat = chatGate(liveChat);
-
-export const readableChat = chatGate(openChat);
-
-export const changeableApp = chatGate(ownedApp);
-
-export const readableApp = chatGate(openApp);
 
 export async function chatSummary(
   ownerId: string,

@@ -4,7 +4,6 @@ import { defineMiddleware } from 'hono/handler';
 import { z } from 'zod';
 
 import { type User, requireUser } from '../account/auth';
-import { readableChat } from '../chats/actions';
 import { isZip } from '../files/previews';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
@@ -15,6 +14,7 @@ import {
   uuidParam,
   validator,
 } from '../http/validator';
+import { readableChat } from '../transcript/gates';
 import {
   canOpenDocument,
   chatDocuments,

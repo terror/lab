@@ -16,8 +16,8 @@ import {
   SOURCE_NAME_LENGTH,
 } from '@lab/protocol/lengths';
 
+import { addSource, removeSource, sourceHost } from '../app-data/sources';
 import { chatParameter, withOwnArtifact } from './find-app';
-import { addSource, removeSource, sourceHost } from './sources';
 
 const SAMPLE_LENGTH = 3000;
 
