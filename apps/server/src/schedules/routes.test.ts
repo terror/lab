@@ -33,6 +33,7 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { conversationOwner } from '../core/records';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { models } from '../models/models';
 import { useSandboxProvider } from '../sandbox/active-provider';
@@ -388,6 +389,7 @@ test('a task with no runs left can be paused but not resumed', async () => {
       ...task,
       cron: '0 0 31 2 *',
       ownerId: (await conversationOwner(id)) ?? '',
+      workspaceId: FIRST_WORKSPACE,
     })
     .returning({ id: schema.scheduledTask.id });
 
@@ -671,6 +673,7 @@ test('a task that can’t be scheduled does not hold up the others', async () =>
     cron: 'foo',
     nextRunAt: new Date('2025-12-31T00:00:00Z'),
     ownerId: (await conversationOwner(id)) ?? '',
+    workspaceId: FIRST_WORKSPACE,
   });
 
   onTestFinished(async () => {

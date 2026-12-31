@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import {
+  anotherWorkspace,
   artifactChat,
   call,
   chat,
@@ -12,9 +13,11 @@ import {
   spent,
 } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
+import { withoutOldKeys } from '../../test/old-keys';
 import { person, say } from '../../test/people';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { blocked } from '../extensions';
 import { usagePipeline } from './events';
@@ -100,6 +103,7 @@ test('cached tokens count as input', async () => {
     output: 8,
     ownerId: (await conversationOwner(id)) ?? '',
     provider: 'bar',
+    workspaceId: FIRST_WORKSPACE,
   });
 
   const { body } = await call(headers, 'GET', '/usage?days=1');
@@ -152,6 +156,7 @@ test('models outside the catalog get a readable name', async () => {
     output: 0,
     ownerId: (await conversationOwner(id)) ?? '',
     provider: 'vercel-ai-gateway',
+    workspaceId: FIRST_WORKSPACE,
   });
 
   const { body } = await call(headers, 'GET', '/usage?days=7');
@@ -169,6 +174,8 @@ test('models outside the catalog get a readable name', async () => {
 });
 
 test('a monthly budget tracks spend this month', async () => {
+  await withoutOldKeys();
+
   const headers = await signIn();
 
   const id = await create(headers);
@@ -185,6 +192,14 @@ test('a monthly budget tracks spend this month', async () => {
       )
     );
 
+  const elsewhere = {
+    monthlyLimit: 7,
+    ownerId: (await conversationOwner(id)) ?? '',
+    workspaceId: await anotherWorkspace(),
+  };
+
+  await db.insert(schema.spendBudget).values(elsewhere);
+
   expect([
     await call(headers, 'GET', '/usage/budget'),
     await call(headers, 'PUT', '/usage/budget', { limit: 2 }),
@@ -194,6 +209,50 @@ test('a monthly budget tracks spend this month', async () => {
     { body: { cap: 20, limit: 2, spent: 1.5 }, status: 200 },
     { body: { cap: 20, limit: null, spent: 1.5 }, status: 200 },
   ]);
+
+  expect(
+    await db
+      .select({
+        monthlyLimit: schema.spendBudget.monthlyLimit,
+        ownerId: schema.spendBudget.ownerId,
+        workspaceId: schema.spendBudget.workspaceId,
+      })
+      .from(schema.spendBudget)
+      .where(eq(schema.spendBudget.ownerId, elsewhere.ownerId))
+  ).toEqual([elsewhere]);
+});
+
+test('a budget set twice at once is saved once', async () => {
+  const headers = await signIn();
+
+  const table = schema.spendBudget;
+
+  const statuses = new Set<number>();
+
+  for (let round = 0; round < 8; round += 1) {
+    await db.delete(table);
+
+    const { runs } = await db.transaction(async (tx) => {
+      await tx.execute('lock table spend_budget in exclusive mode');
+
+      const started = Array.from({ length: 8 }, () =>
+        call(headers, 'PUT', '/usage/budget', { limit: 2 })
+      );
+
+      await Bun.sleep(50);
+
+      return { runs: started };
+    });
+
+    for (const { status } of await Promise.all(runs)) {
+      statuses.add(status);
+    }
+  }
+
+  expect({
+    limits: await db.select({ limit: table.monthlyLimit }).from(table),
+    statuses,
+  }).toEqual({ limits: [{ limit: 2 }], statuses: new Set([200]) });
 });
 
 test('usage days follow the person’s timezone', async () => {

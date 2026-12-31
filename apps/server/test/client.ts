@@ -14,6 +14,7 @@ import { db } from '../src/core/db';
 import { harness } from '../src/core/harness';
 import { toConversationId } from '../src/core/ids';
 import { conversationOwner } from '../src/core/records';
+import { FIRST_WORKSPACE } from '../src/core/workspaces';
 import { extensions } from '../src/extensions';
 import { flushAll } from '../src/pipelines';
 import { script, toolCall } from './models';
@@ -213,7 +214,25 @@ export async function spent(id: ConversationId, cost = 2) {
     output: 0,
     ownerId: (await conversationOwner(id)) ?? '',
     provider: 'foo',
+    workspaceId: FIRST_WORKSPACE,
   });
+}
+
+export async function anotherWorkspace() {
+  const id = FIRST_WORKSPACE + 1;
+
+  await db
+    .insert(schema.workspace)
+    .values({ id, name: 'foo' })
+    .onConflictDoNothing();
+
+  return id;
+}
+
+export async function resetWorkspace() {
+  await db
+    .update(schema.workspace)
+    .set({ allowedModels: null, defaultModel: null, imageModel: null });
 }
 
 export async function dictate(headers: Headers, type: string) {

@@ -8,6 +8,7 @@ import { call, chat, create, entries, settle } from '../../test/client';
 import { db } from '../core/db';
 import { toConversationId, toEntryId } from '../core/ids';
 import { conversationOwner } from '../core/records';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 
 test('workspace search finds chats, projects, and scheduled tasks', async () => {
   const headers = await signIn();
@@ -40,6 +41,7 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
     prompt: 'foo',
     timezone: 'UTC',
     title: 'Lisbon weather',
+    workspaceId: FIRST_WORKSPACE,
   });
 
   await settle();
@@ -327,6 +329,7 @@ test('searching for a symbol finds only what has it', async () => {
     prompt: 'foo',
     timezone: 'UTC',
     title: 'foo',
+    workspaceId: FIRST_WORKSPACE,
   });
 
   const id = await chat(headers, { content: 'foo' });

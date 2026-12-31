@@ -18,6 +18,7 @@ import { serveBrokenMcp, serveExpiringMcp, serveMcp } from '../../test/mcp';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import {
   type ConnectorState,
@@ -35,7 +36,12 @@ test('connectors keep being tried again when one breaks at startup', async () =>
   const { id: ownerId } = (await call(headers, 'GET', '/auth/get-session')).body
     .user;
 
-  const connector = { name: 'Foo', ownerId, url: mcp() };
+  const connector = {
+    name: 'Foo',
+    ownerId,
+    url: mcp(),
+    workspaceId: FIRST_WORKSPACE,
+  };
 
   await db.insert(schema.connector).values([connector, connector]);
 
@@ -346,7 +352,12 @@ test('a connector that doesn’t answer holds up starting only for a while', asy
 
   const [row] = await db
     .insert(schema.connector)
-    .values({ name: 'Foo', ownerId: owner!.id, url: server.url.href })
+    .values({
+      name: 'Foo',
+      ownerId: owner!.id,
+      url: server.url.href,
+      workspaceId: FIRST_WORKSPACE,
+    })
     .returning();
 
   await startConnectors(10);

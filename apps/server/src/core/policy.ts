@@ -1,10 +1,11 @@
 import { schema } from '@lab/db';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import { env } from '../env';
 import { limitResponses, publicFetch } from './addresses';
 import { type Reader, db } from './db';
 import { isAdmin, standing } from './standing';
+import { FIRST_WORKSPACE } from './workspaces';
 
 const DEFAULT_MONTHLY_LIMIT = 20;
 
@@ -24,7 +25,10 @@ export async function policy(ownerId: string, reader: Reader = db) {
     .from(schema.user)
     .leftJoin(
       schema.workspaceMember,
-      eq(schema.workspaceMember.email, sql`lower(${schema.user.email})`)
+      and(
+        eq(schema.workspaceMember.workspaceId, FIRST_WORKSPACE),
+        eq(schema.workspaceMember.email, sql`lower(${schema.user.email})`)
+      )
     )
     .where(eq(schema.user.id, ownerId));
 

@@ -10,6 +10,7 @@ import { access } from '../account/auth';
 import { connectorState } from '../connectors/connections';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { checkSpend } from '../usage/spend';
 
 const person = { email: 'foo@quux.com', emailVerified: true };
@@ -46,7 +47,12 @@ test('suspending someone locks them out and stops their work until restored', as
 
   const [connector] = await db
     .insert(schema.connector)
-    .values({ name: 'foo', ownerId, url: 'http://127.0.0.1:1' })
+    .values({
+      name: 'foo',
+      ownerId,
+      url: 'http://127.0.0.1:1',
+      workspaceId: FIRST_WORKSPACE,
+    })
     .returning({ id: schema.connector.id });
 
   await db.insert(schema.scheduledTask).values({
@@ -57,6 +63,7 @@ test('suspending someone locks them out and stops their work until restored', as
     prompt: 'bar',
     timezone: 'UTC',
     title: 'baz',
+    workspaceId: FIRST_WORKSPACE,
   });
 
   const stream = await raw(headers, `/conversations/${created.body.id}/events`);

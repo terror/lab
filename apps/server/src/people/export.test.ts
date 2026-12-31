@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import {
+  anotherWorkspace,
   artifactChat,
   branch,
   call,
@@ -15,6 +16,7 @@ import {
   settle,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { withoutOldKeys } from '../../test/old-keys';
 import { person } from '../../test/people';
 import app from '../app';
 import { db } from '../core/db';
@@ -147,6 +149,8 @@ test('exports keep trashed projects and apps, and leave out chats deleted foreve
 });
 
 test('users can export their artifacts, files and usage', async () => {
+  await withoutOldKeys();
+
   const headers = await signIn();
 
   const id = await artifactChat(headers);
@@ -156,6 +160,13 @@ test('users can export their artifacts, files and usage', async () => {
   await call(headers, 'PUT', `${artifact}/state?key=foo`, { value: 'baz' });
   await call(headers, 'PUT', `${artifact}/pin`, { projectId: null });
   await call(headers, 'PUT', `${artifact}/home`);
+
+  await db.insert(schema.spendBudget).values({
+    monthlyLimit: 7,
+    ownerId: (await conversationOwner(id)) ?? '',
+    workspaceId: await anotherWorkspace(),
+  });
+
   await call(headers, 'PUT', '/usage/budget', { limit: 2 });
 
   const spot = { height: 200, width: 300, x: 0, y: 0 };

@@ -23,7 +23,7 @@ import {
 import { assertNever } from '@lab/protocol/assert';
 import { CONNECTOR_NAME_LENGTH } from '@lab/protocol/lengths';
 
-import { requireOwner } from '../core/records';
+import { requireChat, requireOwner } from '../core/records';
 import { found } from '../http/found';
 import type { ConnectorState } from './connections';
 import {
@@ -103,9 +103,15 @@ async function add(
   conversationId: ConversationId,
   fields: { name: string; url: string }
 ) {
-  const ownerId = await requireOwner(conversationId);
+  const { ownerId, workspaceId } = await requireChat(conversationId);
 
-  return summary(ownerId, (await addConnector({ id: ownerId }, fields)).id);
+  const { id: added } = await addConnector(
+    { id: ownerId },
+    workspaceId,
+    fields
+  );
+
+  return summary(ownerId, added);
 }
 
 async function change(

@@ -8,6 +8,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
 import {
   BODY_BYTES,
@@ -67,8 +68,10 @@ const projects = new Hono()
     c.json({ projects: await listOverviews(c.get('user').id) })
   )
   .post('/', naming, async (c) => {
+    const ownerId = c.get('user').id;
+
     const project = await createProject(
-      c.get('user').id,
+      { ownerId, workspaceId: FIRST_WORKSPACE },
       c.req.valid('json').name
     );
 

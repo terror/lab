@@ -3,16 +3,25 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { afterEach, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { branch, call, chat, create, entries, settle } from '../../test/client';
+import {
+  anotherWorkspace,
+  branch,
+  call,
+  chat,
+  create,
+  entries,
+  resetWorkspace,
+  settle,
+} from '../../test/client';
 import { script } from '../../test/models';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { saveWorkspace, workspaceSettings } from '../models/models';
 
-afterEach(async () => {
-  await db.delete(schema.workspace);
-});
+afterEach(resetWorkspace);
 
 test('new chats start with the default model the admin chose', async () => {
   const admin = await signInAdmin();
@@ -165,8 +174,8 @@ test('an allowed list with nothing connected never opens every model again', asy
   const headers = await signIn();
 
   await db
-    .insert(schema.workspace)
-    .values({ allowedModels: [{ id: 'foo', provider: 'bar' }] });
+    .update(schema.workspace)
+    .set({ allowedModels: [{ id: 'foo', provider: 'bar' }] });
 
   const { body } = await call(headers, 'GET', '/models');
 
@@ -183,4 +192,33 @@ test('an allowed list with nothing connected never opens every model again', asy
       status: 400,
     },
   ]);
+});
+
+test('settings stay in their workspace', async () => {
+  const id = await anotherWorkspace();
+
+  await db
+    .update(schema.workspace)
+    .set({ imageModel: 'foo' })
+    .where(eq(schema.workspace.id, id));
+
+  const before = await workspaceSettings();
+
+  await saveWorkspace({ imageModel: 'bar' });
+
+  const saved = await db
+    .select({
+      id: schema.workspace.id,
+      imageModel: schema.workspace.imageModel,
+    })
+    .from(schema.workspace)
+    .orderBy(schema.workspace.id);
+
+  expect({ before: before?.imageModel, saved }).toEqual({
+    before: null,
+    saved: [
+      { id: 1, imageModel: 'bar' },
+      { id, imageModel: 'foo' },
+    ],
+  });
 });

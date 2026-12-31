@@ -9,12 +9,14 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { ownerId } from './auth';
+import { workspaceId } from './workspace';
 
 export const connector = pgTable(
   'connector',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
     ownerId: ownerId(),
+    workspaceId: workspaceId(),
     name: text('name').notNull(),
     slug: text('slug'),
     url: text('url').notNull(),

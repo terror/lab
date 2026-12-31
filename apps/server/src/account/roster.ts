@@ -1,9 +1,10 @@
 import { schema } from '@lab/db';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { db } from '../core/db';
 import { standing } from '../core/standing';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 
 export async function roster(...order: AnyPgColumn[]) {
   const users = await db
@@ -18,7 +19,10 @@ export async function roster(...order: AnyPgColumn[]) {
     .from(schema.user)
     .leftJoin(
       schema.workspaceMember,
-      eq(schema.workspaceMember.email, sql`lower(${schema.user.email})`)
+      and(
+        eq(schema.workspaceMember.workspaceId, FIRST_WORKSPACE),
+        eq(schema.workspaceMember.email, sql`lower(${schema.user.email})`)
+      )
     )
     .orderBy(...order);
 

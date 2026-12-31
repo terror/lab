@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { requireUser } from '../account/auth';
 import type { Fetch } from '../core/addresses';
 import { report } from '../core/report';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
@@ -85,7 +86,7 @@ const connectors = new Hono()
   .post('/', rateLimit('connectors'), creation, async (c) => {
     const user = c.get('user');
 
-    await addConnector(user, c.req.valid('json'));
+    await addConnector(user, FIRST_WORKSPACE, c.req.valid('json'));
 
     return c.json(await listConnectors(user.id), 201);
   })

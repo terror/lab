@@ -9,6 +9,7 @@ import { policy } from '../core/policy';
 import { openChats } from '../core/records';
 import { queryRows } from '../core/rows';
 import { ownerTimezone } from '../core/timezone';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { validator } from '../http/validator';
 import { models as catalog } from '../models/models';
 import { flushUsage } from './events';
@@ -45,11 +46,18 @@ const budgetBody = validator(
   z.object({ limit: spendSchema.nullable() })
 );
 
+function ownBudget(ownerId: string) {
+  return and(
+    eq(schema.spendBudget.ownerId, ownerId),
+    eq(schema.spendBudget.workspaceId, FIRST_WORKSPACE)
+  );
+}
+
 async function budget(ownerId: string) {
   const [row] = await db
     .select({ limit: schema.spendBudget.monthlyLimit })
     .from(schema.spendBudget)
-    .where(eq(schema.spendBudget.ownerId, ownerId));
+    .where(ownBudget(ownerId));
 
   const { spendLimit } = await policy(ownerId);
 
@@ -73,17 +81,21 @@ const usage = new Hono()
     const { limit } = c.req.valid('json');
 
     if (limit === null) {
-      await db
-        .delete(schema.spendBudget)
-        .where(eq(schema.spendBudget.ownerId, user.id));
+      await db.delete(schema.spendBudget).where(ownBudget(user.id));
     } else {
       await db
         .insert(schema.spendBudget)
-        .values({ monthlyLimit: limit, ownerId: user.id })
-        .onConflictDoUpdate({
-          set: { monthlyLimit: limit },
-          target: schema.spendBudget.ownerId,
-        });
+        .values({
+          monthlyLimit: limit,
+          ownerId: user.id,
+          workspaceId: FIRST_WORKSPACE,
+        })
+        .onConflictDoNothing();
+
+      await db
+        .update(schema.spendBudget)
+        .set({ monthlyLimit: limit })
+        .where(ownBudget(user.id));
     }
 
     return c.json(await budget(user.id));

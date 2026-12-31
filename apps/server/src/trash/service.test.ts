@@ -6,6 +6,7 @@ import { signIn } from '../../test/auth';
 import { call, chat, create, settle } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { db } from '../core/db';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { useSandboxProvider } from '../sandbox/active-provider';
 
 afterEach(() => {
@@ -243,7 +244,9 @@ test('restoring waits for a delete that is finishing', async () => {
 
     await Bun.sleep(100);
 
-    await tx.insert(conversationDeletion).values({ id });
+    await tx
+      .insert(conversationDeletion)
+      .values({ id, workspaceId: FIRST_WORKSPACE });
 
     return { pending };
   });

@@ -19,6 +19,7 @@ import { copySources } from '../artifacts/sources';
 import { copyValues } from '../artifacts/state';
 import { harness } from '../core/harness';
 import { toEntryId } from '../core/ids';
+import { requireChat } from '../core/records';
 import { found } from '../http/found';
 import { chosenChange, findModel, modelChange } from '../models/models';
 import { chatPlace } from '../sandbox/place';
@@ -206,6 +207,8 @@ async function startBranch(
     BACKGROUND_CONTEXT
   );
 
+  const { workspaceId } = await requireChat(source.id);
+
   const conversation = await openBranch(relation, agent);
 
   return startChat(
@@ -218,6 +221,7 @@ async function startBranch(
       projectId,
       relation,
       title: aside ? undefined : (title?.title ?? undefined),
+      workspaceId,
     },
     async () => {
       const artifacts = await harness().snapshot(

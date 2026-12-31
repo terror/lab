@@ -74,15 +74,15 @@ export const appPipeline = entryPipeline({
   rows: (entries, owned) => {
     const rows = entries.flatMap((entry) => {
       const app = made(entry);
-      const ownerId = owned.get(entry.conversationId);
+      const place = owned.get(entry.conversationId);
 
-      return app && ownerId
+      return app && place
         ? [
             {
               ...app,
               conversationId: entry.conversationId,
               entryId: entry.id,
-              ownerId,
+              ...place,
             },
           ]
         : [];

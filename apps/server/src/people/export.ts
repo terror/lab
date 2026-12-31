@@ -8,6 +8,7 @@ import { listConnectors } from '../connectors/service';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { purged } from '../core/records';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { flushAll } from '../pipelines';
 import { listTasks } from '../schedules/service';
 
@@ -28,7 +29,8 @@ type Unexported =
   | 'oauthConsent'
   | 'oauthRefreshToken'
   | 'session'
-  | 'toolUse';
+  | 'toolUse'
+  | 'workspaceMember';
 
 const deletion = schema.conversationDeletion;
 
@@ -239,7 +241,12 @@ async function ownedRows(ownerId: string) {
     spendBudget: await db
       .select({ limit: schema.spendBudget.monthlyLimit })
       .from(schema.spendBudget)
-      .where(eq(schema.spendBudget.ownerId, ownerId)),
+      .where(
+        and(
+          eq(schema.spendBudget.ownerId, ownerId),
+          eq(schema.spendBudget.workspaceId, FIRST_WORKSPACE)
+        )
+      ),
     upload: await db
       .select({
         createdAt: schema.upload.createdAt,

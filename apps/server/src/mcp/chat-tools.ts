@@ -21,6 +21,7 @@ import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { privateChat } from '../core/records';
 import { toolPolicy } from '../core/tool-policy';
+import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { extensions } from '../extensions';
 import { found } from '../http/found';
@@ -227,6 +228,7 @@ const chatStart = changingTool({
         content,
         writer: { kind: 'agent', name: agent },
       },
+      workspaceId: FIRST_WORKSPACE,
     });
 
     return `Started chat ${id} at ${address(id)}\nCall chat_wait for the answer.`;

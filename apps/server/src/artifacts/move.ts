@@ -8,6 +8,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { currentAgent } from '../chats/model';
 import { type Transaction, db } from '../core/db';
 import { harness } from '../core/harness';
+import { requireChat } from '../core/records';
 import { readOutside } from '../transcript/outside';
 import { appPipeline, appTables } from './apps';
 import { startAppChat, withChatImages } from './copy';
@@ -94,6 +95,7 @@ async function moveApp(
     outside: shared || (await readOutside(id, BACKGROUND_CONTEXT)),
     reply: 'Here it is. What would you like to change?',
     request: `Keep the app “${artifact.title}” from a chat I deleted.`,
+    workspaceId: (await requireChat(id)).workspaceId,
   });
 
   const shown = [artifact, ...versions].flatMap(({ content }) =>
