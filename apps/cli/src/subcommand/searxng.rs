@@ -26,6 +26,10 @@ impl Searxng {
         installation.save_settings()
       }
       Toggle::On => {
+        installation
+          .pull(Profile::Searxng)
+          .context(error::Download { name: "SearXNG" })?;
+
         installation.settings.turn(Profile::Searxng, Toggle::On);
 
         if installation.settings.get(Self::SECRET).is_none() {
@@ -33,13 +37,6 @@ impl Searxng {
         }
 
         installation.save_settings()?;
-
-        installation
-          .compose()
-          .args(["pull", "--quiet", Profile::Searxng.name()])
-          .guard()
-          .context(error::Download { name: "SearXNG" })?;
-
         installation.start()?;
 
         let api = Api::open(&installation)?;

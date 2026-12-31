@@ -1,6 +1,20 @@
 use super::*;
 
 #[test]
+fn download_failure() {
+  Test::new()
+    .answer("docker compose --profile searxng pull", "exit 1")
+    .args(["searxng"])
+    .stderr(
+      "\
+error: Could not download SearXNG. Try again later.
+  `docker compose --profile searxng pull --policy always --quiet searxng` failed: exit status: 1
+",
+    )
+    .failure();
+}
+
+#[test]
 fn keeps_its_secret() {
   let test = Test::new();
 

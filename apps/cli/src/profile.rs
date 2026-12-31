@@ -12,4 +12,11 @@ impl Profile {
   pub(crate) fn name(self) -> &'static str {
     self.into()
   }
+
+  pub(crate) fn pull_policy(self) -> &'static str {
+    match self {
+      Self::Computer | Self::Speech => "missing",
+      Self::Searxng => "always",
+    }
+  }
 }
