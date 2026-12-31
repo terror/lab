@@ -8,7 +8,6 @@ import {
 } from '@vercel/sandbox';
 import { Writable } from 'node:stream';
 
-import { harnessClosed } from '../core/harness';
 import { report } from '../core/report';
 import {
   type RunningCommand,
@@ -16,6 +15,7 @@ import {
   type SandboxProvider,
   quoted,
 } from './provider';
+import { stoppable } from './stoppable';
 
 const IDLE_TIMEOUT_MS = 10 * 60_000;
 
@@ -335,7 +335,13 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
 
   return {
     destroy: async (computer) => {
-      await (await find(computer))?.delete({ deleteOrphanSnapshots: true });
+      const state = stateOf({ name: computer });
+
+      await state.enqueue(async () => {
+        cancelStop(state);
+
+        await (await find(computer))?.delete({ deleteOrphanSnapshots: true });
+      });
     },
     inspect: async (computer) => {
       const sandbox = await find(computer);
@@ -405,63 +411,12 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
 
       signal?.throwIfAborted();
 
-      const connection = new AbortController();
-
       const group = running?.group ?? `/tmp/lab-${crypto.randomUUID()}`;
 
-      const stop = async () => {
-        if (await harnessClosed()) {
-          connection.abort(signal?.reason);
-
-          return;
-        }
-
-        await sandbox
-          .runCommand({
-            args: [
-              '-c',
-              `until [ -s ${group} ]; do sleep 0.1; done; kill -KILL -- -$(cat ${group}); rm -f ${group}`,
-            ],
-            cmd: 'bash',
-            signal: AbortSignal.timeout(STOP_MS),
-            sudo: true,
-            timeoutMs: STOP_MS,
-          })
-          .catch(report);
-
-        connection.abort(signal?.reason);
-      };
-
-      signal?.addEventListener('abort', () => void stop(), {
-        once: true,
-        signal: connection.signal,
-      });
-
-      await state.enqueue(async () => {
-        state.running += 1;
-      });
-
-      try {
-        if (sites.length > 0) {
-          state.approved.add(sites);
-
-          await applyNetwork();
-        }
-
-        if (running) {
-          const { exitCode } = await follow(
-            sandbox,
-            running,
-            onOutput,
-            connection.signal
-          );
-
-          return { exitCode };
-        }
-
+      const begin = async (connection: AbortSignal) => {
         const startedAt = Date.now();
 
-        const finished = await sandbox.runCommand({
+        return sandbox.runCommand({
           args: [
             '-s',
             'KILL',
@@ -474,30 +429,58 @@ export function vercel(auth: VercelCredentials): SandboxProvider {
           onStart: async ({ cmdId: id }) => {
             await onStart?.({ group, id, startedAt }).catch(report);
           },
-          signal: connection.signal,
+          signal: connection,
           stderr: sink,
           stdout: sink,
           timeoutMs: timeoutMs + STOP_MS,
         });
+      };
 
-        return { exitCode: finished.exitCode };
-      } finally {
-        connection.abort();
+      return stoppable(signal, {
+        follow: async (connection) => {
+          await state.enqueue(async () => {
+            state.running += 1;
+          });
 
-        state.running -= 1;
+          try {
+            if (sites.length > 0) {
+              state.approved.add(sites);
 
-        const left = signal?.aborted === true && (await harnessClosed());
+              await applyNetwork();
+            }
 
-        if (state.approved.delete(sites) && !left) {
-          state.lingering = true;
+            const { exitCode } = await (running
+              ? follow(sandbox, running, onOutput, connection)
+              : begin(connection));
 
-          await applyNetwork().catch(report);
-        }
+            return { exitCode };
+          } finally {
+            state.running -= 1;
+          }
+        },
+        kill: () =>
+          sandbox.runCommand({
+            args: [
+              '-c',
+              `until [ -s ${group} ]; do sleep 0.1; done; kill -KILL -- -$(cat ${group}); rm -f ${group}`,
+            ],
+            cmd: 'bash',
+            signal: AbortSignal.timeout(STOP_MS),
+            sudo: true,
+            timeoutMs: STOP_MS,
+          }),
+        release: async () => {
+          if (state.approved.delete(sites)) {
+            state.lingering = true;
 
-        if (state.lingering && !left) {
-          await state.enqueue(() => hangUp(state, sandbox)).catch(report);
-        }
-      }
+            await applyNetwork().catch(report);
+          }
+
+          if (state.lingering) {
+            await state.enqueue(() => hangUp(state, sandbox)).catch(report);
+          }
+        },
+      });
     },
     remove: async (computer, path) => {
       const state = stateOf({ name: computer });

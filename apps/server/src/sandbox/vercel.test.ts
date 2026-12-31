@@ -32,6 +32,44 @@ test('reading a file stops at the limit', async () => {
   });
 });
 
+const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
+
+function fakeSandbox(methods: object, properties: PropertyDescriptorMap = {}) {
+  const sandbox: Sandbox = Object.assign(Object.create(Sandbox.prototype), {
+    update: async () => undefined,
+    ...methods,
+  });
+
+  Object.defineProperties(sandbox, {
+    expiresAt: { value: new Date(Date.now() + 600_000) },
+    keepLastSnapshots: { value: { count: 1 } },
+    ...properties,
+  });
+
+  spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
+  spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
+
+  return sandbox;
+}
+
+function run(
+  name: string,
+  command: string,
+  options: { signal?: AbortSignal; sites?: string[] } = {}
+) {
+  return provider.run(
+    { name, networkMode: async () => 'ask' },
+    {
+      command,
+      cwd: 'bar',
+      onOutput: () => {},
+      signal: undefined,
+      timeoutMs: 1_000,
+      ...options,
+    }
+  );
+}
+
 async function useVercel() {
   await credentials.modify('vercel-sandbox', async () => ({
     env: { projectId: 'foo', teamId: 'bar' },
@@ -126,8 +164,6 @@ test('a computer is opened and updated with the internet access saved at that mo
 
   const saved: { mode: NetworkMode } = { mode: 'none' };
 
-  const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
-
   const computer = { name: 'qux', networkMode: async () => saved.mode };
 
   spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
@@ -178,8 +214,6 @@ test('a computer only downloads, and reaches an approved site while its command 
   });
 
   spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
-
-  const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
 
   await provider.run(
     { name: 'grault', networkMode: async () => 'ask' },
@@ -260,26 +294,11 @@ test('connections to an approved site are cut only once no command is running', 
 
   spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
 
-  const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
-
-  const run = (command: string, sites: string[]) =>
-    provider.run(
-      { name: 'garply', networkMode: async () => 'ask' },
-      {
-        command,
-        cwd: 'bar',
-        onOutput: () => {},
-        signal: undefined,
-        sites,
-        timeoutMs: 1_000,
-      }
-    );
-
-  const downloading = run('foo', []);
+  const downloading = run('garply', 'foo');
 
   await started.promise;
 
-  await run('bar', ['foo.com']);
+  await run('garply', 'bar', { sites: ['foo.com'] });
 
   finished.resolve();
 
@@ -324,8 +343,6 @@ test('a stopped computer started to delete files stops again once, unless someth
   spyOn(Sandbox, 'get').mockResolvedValue(sandbox);
   spyOn(Sandbox, 'getOrCreate').mockResolvedValue(sandbox);
 
-  const provider = vercel({ projectId: 'foo', teamId: 'bar', token: 'baz' });
-
   const computer = { name: 'corge', networkMode: async () => 'any' as const };
 
   await provider.remove('corge', 'foo');
@@ -344,6 +361,60 @@ test('a stopped computer started to delete files stops again once, unless someth
     'write',
     'rm -rf qux',
   ]);
+});
+
+test('a computer reset right after its files were deleted is not stopped again', async () => {
+  settling.ms = 0;
+
+  const calls: string[] = [];
+
+  fakeSandbox(
+    {
+      delete: async () => calls.push('delete'),
+      runCommand: async () => calls.push('rm'),
+      stop: async () => calls.push('stop'),
+    },
+    { status: { value: 'stopped' } }
+  );
+
+  await provider.remove('fred', 'foo');
+  await provider.destroy('fred');
+  await Bun.sleep(20);
+
+  expect(calls).toEqual(['rm', 'delete']);
+});
+
+test('a command that ends because it was stopped counts as stopped', async () => {
+  const [started, killed] = [
+    Promise.withResolvers<void>(),
+    Promise.withResolvers<void>(),
+  ];
+
+  fakeSandbox({
+    runCommand: async ({ cmd }: { cmd: string }) => {
+      if (cmd === 'timeout') {
+        started.resolve();
+
+        await killed.promise;
+
+        return { exitCode: 137 };
+      }
+
+      killed.resolve();
+
+      return new Promise(() => {});
+    },
+  });
+
+  const stopping = new AbortController();
+
+  const running = run('waldo', 'foo', { signal: stopping.signal });
+
+  await started.promise;
+
+  stopping.abort(new Error('bar'));
+
+  expect(await running.catch(String)).toBe('Error: bar');
 });
 
 test.skipIf(!Bun.which('timeout'))(
