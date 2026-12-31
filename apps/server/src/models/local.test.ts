@@ -652,7 +652,7 @@ test('a model without a chosen level gets its own, not the one before it', async
           {
             capabilities: ['thinking', 'tools'],
             details: {},
-            digest: 'foo',
+            digest: 'corge',
             name: 'foo',
           },
         ],

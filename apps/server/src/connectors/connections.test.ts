@@ -45,6 +45,8 @@ test('connectors keep being tried again when one breaks at startup', async () =>
 
   await db.insert(schema.connector).values([connector, connector]);
 
+  const reported = spyOn(reports, 'report').mockReturnValue(undefined);
+
   const timers = [
     spyOn(globalThis, 'setTimeout'),
     spyOn(globalThis, 'setInterval'),
@@ -58,10 +60,19 @@ test('connectors keep being tried again when one breaks at startup', async () =>
     timer.mockRestore();
   }
 
-  expect(delays).toEqual([
-    expect.arrayContaining([20_000]),
-    expect.arrayContaining([300_000]),
-  ]);
+  expect({ delays, reported: reported.mock.calls }).toEqual({
+    delays: [
+      expect.arrayContaining([20_000]),
+      expect.arrayContaining([300_000]),
+    ],
+    reported: [
+      [
+        expect.objectContaining({
+          message: expect.stringContaining('two tools named mcp__foo__read'),
+        }),
+      ],
+    ],
+  });
 });
 
 test('connectors connect later when the database fails as Lab starts', async () => {
