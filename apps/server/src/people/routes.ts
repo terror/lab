@@ -3,11 +3,20 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireAdmin, requireUser } from '../account/auth';
+import { commands } from '../http/command';
+import { table } from '../http/table';
 import { idParam, keyParam, validator } from '../http/validator';
-import { spendSchema } from '../usage/spend';
+import { dollars, spendSchema } from '../usage/spend';
 import { remove, restore, setLimit, suspend } from './access';
 import { eraseNow } from './removal';
-import { cancelInvite, invite, listPeople, signInLink } from './service';
+import {
+  cancelInvite,
+  cancelInviteFor,
+  invite,
+  listPeople,
+  personId,
+  signInLink,
+} from './service';
 
 const invitation = validator(
   'json',
@@ -21,23 +30,135 @@ const invitation = validator(
   })
 );
 
+const personParam = validator(
+  'param',
+  z.object({ id: z.string().min(1).describe('Their email, from `lab people`') })
+);
+
 const change = validator(
   'json',
   z.object({
-    limit: spendSchema.optional(),
+    limit: spendSchema.optional().describe('Dollars they can spend a month'),
     removed: z.boolean().optional(),
     suspended: z.boolean().optional(),
   })
 );
 
+const listed = z.object({
+  invites: z.array(z.object({ email: z.string() })),
+  people: z.array(
+    z.object({
+      admin: z.boolean(),
+      email: z.string(),
+      limit: z.number().nullable(),
+      name: z.string(),
+      spent: z.number(),
+      suspended: z.boolean(),
+    })
+  ),
+  removed: z.array(
+    z.object({ deletesAt: z.string(), email: z.string(), name: z.string() })
+  ),
+});
+
+function access({ admin, suspended }: { admin: boolean; suspended: boolean }) {
+  if (suspended) {
+    return 'Suspended';
+  }
+
+  return admin ? 'Admin' : 'Active';
+}
+
+function isPerson({ email }: { email: string }, id: string | undefined) {
+  return email.toLowerCase() === id?.toLowerCase();
+}
+
+const day = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
+
+const peopleList = commands('See who uses Lab', listed, {
+  about: 'See who uses Lab',
+  name: 'person_list',
+  show: ({ invites, people: members, removed }) =>
+    table(
+      ['Email', 'Name', 'Access', 'This month', 'Limit'],
+      [
+        ...members.map((person) => [
+          person.email,
+          person.name,
+          access(person),
+          dollars(person.spent),
+          person.limit === null ? 'None' : dollars(person.limit),
+        ]),
+        ...invites.map(({ email }) => [email, '', 'Invited']),
+        ...removed.map(({ deletesAt, email, name }) => [
+          email,
+          name,
+          `Removed, deleted on ${day.format(new Date(deletesAt))}`,
+        ]),
+      ],
+      'Nobody uses Lab yet'
+    ),
+});
+
+const takes = { id: 'email' };
+
+const personChange = commands(
+  'Change what someone can do',
+  listed,
+  {
+    about: 'Set how many dollars someone can spend a month',
+    name: 'person_limit',
+    show: ({ people: members }, { id }) => {
+      const limit = members.find((person) => isPerson(person, id))?.limit;
+
+      return `${id} can spend ${dollars(limit ?? 0)} a month`;
+    },
+    takes: { ...takes, limit: 'amount' },
+  },
+  {
+    about: 'Remove someone, or cancel their invite',
+    asks: 'They lose access now. Their chats are deleted later, unless you restore them.',
+    name: 'person_remove',
+    set: { removed: true },
+    show: ({ removed }, { id }) => {
+      const person = removed.find((candidate) => isPerson(candidate, id));
+
+      return person
+        ? `Removed ${id}. Their chats are deleted on ${day.format(new Date(person.deletesAt))}.`
+        : `Canceled the invite for ${id}`;
+    },
+    takes,
+  },
+  {
+    about: 'Give someone their access back',
+    name: 'person_restore',
+    set: { removed: false, suspended: false },
+    show: (_, { id }) => `${id} can use Lab again`,
+    takes,
+  },
+  {
+    about: 'Pause someone’s access',
+    name: 'person_suspend',
+    set: { suspended: true },
+    show: (_, { id }) => `Suspended ${id}`,
+    takes,
+  }
+);
+
 const people = new Hono()
   .use(requireUser)
   .use(requireAdmin)
-  .get('/', async (c) => c.json(await listPeople()))
-  .patch('/:id', keyParam, change, async (c) => {
-    const { id } = c.req.valid('param');
+  .get('/', peopleList, async (c) => c.json(await listPeople()))
+  .patch('/:id', personChange, personParam, change, async (c) => {
+    const { id: person } = c.req.valid('param');
 
     const { limit, removed, suspended } = c.req.valid('json');
+
+    if (removed === true && (await cancelInviteFor(person))) {
+      return c.json(await listPeople());
+    }
+
+    const id = await personId(person, { removed: removed === false });
 
     if (limit !== undefined) {
       await setLimit(id, limit);

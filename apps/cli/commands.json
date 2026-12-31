@@ -197,6 +197,107 @@
     "set": {}
   },
   {
+    "about": "Set how many dollars someone can spend a month",
+    "asks": null,
+    "command": ["people", "limit"],
+    "method": "PATCH",
+    "name": "person_limit",
+    "parameters": [
+      {
+        "about": "Their email, from `lab people`",
+        "default": null,
+        "field": "id",
+        "kind": "string",
+        "name": "email",
+        "place": "path"
+      },
+      {
+        "about": "Dollars they can spend a month",
+        "default": null,
+        "field": "limit",
+        "kind": "number",
+        "name": "amount",
+        "place": "body"
+      }
+    ],
+    "path": "people/{id}",
+    "set": {}
+  },
+  {
+    "about": "See who uses Lab",
+    "asks": null,
+    "command": ["people"],
+    "method": "GET",
+    "name": "person_list",
+    "parameters": [],
+    "path": "people",
+    "set": {}
+  },
+  {
+    "about": "Remove someone, or cancel their invite",
+    "asks": "They lose access now. Their chats are deleted later, unless you restore them.",
+    "command": ["people", "remove"],
+    "method": "PATCH",
+    "name": "person_remove",
+    "parameters": [
+      {
+        "about": "Their email, from `lab people`",
+        "default": null,
+        "field": "id",
+        "kind": "string",
+        "name": "email",
+        "place": "path"
+      }
+    ],
+    "path": "people/{id}",
+    "set": {
+      "removed": true
+    }
+  },
+  {
+    "about": "Give someone their access back",
+    "asks": null,
+    "command": ["people", "restore"],
+    "method": "PATCH",
+    "name": "person_restore",
+    "parameters": [
+      {
+        "about": "Their email, from `lab people`",
+        "default": null,
+        "field": "id",
+        "kind": "string",
+        "name": "email",
+        "place": "path"
+      }
+    ],
+    "path": "people/{id}",
+    "set": {
+      "removed": false,
+      "suspended": false
+    }
+  },
+  {
+    "about": "Pause someone’s access",
+    "asks": null,
+    "command": ["people", "suspend"],
+    "method": "PATCH",
+    "name": "person_suspend",
+    "parameters": [
+      {
+        "about": "Their email, from `lab people`",
+        "default": null,
+        "field": "id",
+        "kind": "string",
+        "name": "email",
+        "place": "path"
+      }
+    ],
+    "path": "people/{id}",
+    "set": {
+      "suspended": true
+    }
+  },
+  {
     "about": "Create a project",
     "asks": null,
     "command": ["projects", "create"],
@@ -616,6 +717,66 @@
     "name": "trash_list",
     "parameters": [],
     "path": "trash",
+    "set": {}
+  },
+  {
+    "about": "See what you spent this month, and your budget",
+    "asks": null,
+    "command": ["usage", "budget"],
+    "method": "GET",
+    "name": "usage_budget",
+    "parameters": [],
+    "path": "usage/budget",
+    "set": {}
+  },
+  {
+    "about": "See what your chats used lately",
+    "asks": null,
+    "command": ["usage"],
+    "method": "GET",
+    "name": "usage_list",
+    "parameters": [
+      {
+        "about": "How many days to look back",
+        "default": 30,
+        "field": "days",
+        "kind": "integer",
+        "name": "days",
+        "place": "query"
+      }
+    ],
+    "path": "usage",
+    "set": {}
+  },
+  {
+    "about": "Remove your monthly budget",
+    "asks": null,
+    "command": ["usage", "remove-budget"],
+    "method": "PUT",
+    "name": "usage_remove_budget",
+    "parameters": [],
+    "path": "usage/budget",
+    "set": {
+      "limit": null
+    }
+  },
+  {
+    "about": "Set how many dollars you want to spend a month",
+    "asks": null,
+    "command": ["usage", "set-budget"],
+    "method": "PUT",
+    "name": "usage_set_budget",
+    "parameters": [
+      {
+        "about": "Dollars you can spend a month",
+        "default": null,
+        "field": "limit",
+        "kind": "number",
+        "name": "amount",
+        "place": "body"
+      }
+    ],
+    "path": "usage/budget",
     "set": {}
   }
 ]

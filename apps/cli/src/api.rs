@@ -56,12 +56,12 @@ impl Api {
   pub(crate) fn command(
     &self,
     name: &str,
-    method: &str,
+    method: Method,
     path: &str,
     query: &[(String, String)],
     body: &Value,
   ) -> Result<String> {
-    let reads = method == "GET";
+    let reads = method == Method::Get;
 
     let url = self.url(path);
 
@@ -74,11 +74,11 @@ impl Api {
     };
 
     let sent = match method {
-      "DELETE" => self
+      Method::Delete => self
         .request(self.agent.delete(url))
         .header("lab-command", name)
         .call(),
-      "GET" => self
+      Method::Get => self
         .request(self.agent.get(url))
         .header("lab-command", name)
         .query_pairs(
@@ -87,8 +87,9 @@ impl Api {
             .map(|(field, value)| (field.as_str(), value.as_str())),
         )
         .call(),
-      "PATCH" => request(self.agent.patch(url)),
-      _ => request(self.agent.post(url)),
+      Method::Patch => request(self.agent.patch(url)),
+      Method::Post => request(self.agent.post(url)),
+      Method::Put => request(self.agent.put(url)),
     };
 
     let response = self.check(sent)?;
@@ -164,10 +165,6 @@ impl Api {
       base: installation.server(),
       session: Session::open(installation)?,
     })
-  }
-
-  pub(crate) fn patch<T: DeserializeOwned>(&self, path: &str, body: &Value) -> Result<T> {
-    json(self.send(self.agent.patch(self.url(path)), body)?)
   }
 
   pub(crate) fn post<T: DeserializeOwned>(&self, path: &str, body: &Value) -> Result<T> {

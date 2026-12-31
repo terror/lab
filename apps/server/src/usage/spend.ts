@@ -47,15 +47,19 @@ export async function monthSpend(ownerId: string) {
   return month?.spent ?? 0;
 }
 
-const dollars = new Intl.NumberFormat('en-US', {
+const dollarFormat = new Intl.NumberFormat('en-US', {
   currency: 'USD',
   style: 'currency',
 });
 
+export function dollars(amount: number) {
+  return dollarFormat.format(amount);
+}
+
 async function checkLimit(ownerId: string, limit: number | undefined) {
   if (limit !== undefined && (await monthSpend(ownerId)) >= limit) {
     throw new HTTPException(402, {
-      message: `You’ve used this month’s ${dollars.format(limit)} limit. Ask the admin to raise it.`,
+      message: `You’ve used this month’s ${dollars(limit)} limit. Ask the admin to raise it.`,
     });
   }
 }

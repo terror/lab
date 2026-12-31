@@ -23,6 +23,9 @@ Check on it
   status                                             See the version, address and default model
   doctor                                             Check that everything works, and how to fix what doesn’t
   usage                                              See what your chats used lately
+  usage budget                                       See what you spent this month, and your budget
+  usage remove-budget                                Remove your monthly budget
+  usage set-budget <AMOUNT>                          Set how many dollars you want to spend a month
 
 Back up
   backup                                             Back up Lab now

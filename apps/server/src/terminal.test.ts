@@ -234,7 +234,7 @@ test('people can be invited, given a link, limited and removed', async () => {
     limited: await output(['people', 'limit', member, '1234.5']),
     list: cells(list).find(([email]) => email === 'bar@example.com'),
     own: own.replace(/#.+\n$/, '#'),
-    removed: await output(['people', 'remove', 'bar@example.com']),
+    removed: await output(['people', 'remove', 'bar@example.com', '--yes']),
     restored: await output(['people', 'restore', member]),
     unknown: await problem('people', 'suspend', 'bar@example.com'),
   }).toEqual({
@@ -244,8 +244,7 @@ test('people can be invited, given a link, limited and removed', async () => {
     own: `Open this link to choose a password. It works for 7 days:\n${ORIGIN}/set-password#`,
     removed: 'Canceled the invite for bar@example.com\n',
     restored: `${member} can use Lab again\n`,
-    unknown:
-      'error: bar@example.com isn’t in that list. Run `./lab people` to see who is.\n',
+    unknown: 'error: Person not found\n',
   });
 });
 

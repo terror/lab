@@ -5,7 +5,7 @@ pub(crate) struct Operation {
   about: String,
   asks: Option<String>,
   pub(crate) command: Vec<String>,
-  method: String,
+  method: Method,
   name: String,
   parameters: Vec<Parameter>,
   path: String,
@@ -71,13 +71,9 @@ impl Operation {
 
     println!(
       "{}",
-      lab.api()?.command(
-        &self.name,
-        &self.method,
-        &path,
-        &query,
-        &Value::Object(body)
-      )?
+      lab
+        .api()?
+        .command(&self.name, self.method, &path, &query, &Value::Object(body))?
     )
   }
 }
@@ -169,6 +165,13 @@ mod tests {
       "memory/a%2F%C3%A9",
       &[],
       json!({}),
+    );
+    case(
+      &["people", "limit", "foo@bar.test", "20.5"],
+      "person_limit",
+      "people/foo%40bar%2Etest",
+      &[],
+      json!({ "limit": 20.5 }),
     );
     case(
       &["projects", "restore", "3"],

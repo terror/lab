@@ -3,7 +3,7 @@ import { beforeEach, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call } from '../../test/client';
+import { call, saying } from '../../test/client';
 import { access } from '../account/access';
 import { db } from '../core/db';
 import { env } from '../env';
@@ -210,4 +210,75 @@ test('inviting someone back skips the scheduled runs they missed', async () => {
     .where(eq(schema.scheduledTask.ownerId, ownerId));
 
   expect([status, Number(task?.nextRunAt) > Date.now()]).toEqual([201, true]);
+});
+
+test('commands find people by email', async () => {
+  const admin = await signInAdmin();
+
+  const headers = await signIn();
+
+  const {
+    body: {
+      user: { email },
+    },
+  } = await call(headers, 'GET', '/auth/get-session');
+
+  const say = saying(admin);
+
+  const invited = `qux-${email}`;
+
+  for (const address of [email, invited]) {
+    await call(admin, 'POST', '/people/invites', { email: address });
+  }
+
+  const path = `/people/${encodeURIComponent(email.toUpperCase())}`;
+
+  const row = async (address: string) => {
+    const text = await say('person_list', 'GET', '/people');
+
+    return text
+      .split('\n')
+      .find((line) => line.startsWith(`${address} `))
+      ?.split(/ {2,}/)
+      .slice(1);
+  };
+
+  const shown = email.toUpperCase();
+
+  const removed = { removed: true };
+
+  expect([
+    await say('person_limit', 'PATCH', path, { limit: 20.5 }),
+    await say('person_suspend', 'PATCH', path, { suspended: true }),
+    (await row(email))?.slice(-3),
+    await say('person_remove', 'PATCH', path, removed),
+    (await row(email))?.at(-1),
+    await say('person_remove', 'PATCH', path, removed),
+    await say('person_suspend', 'PATCH', path, { suspended: true }),
+    await say('person_restore', 'PATCH', path, {
+      removed: false,
+      suspended: false,
+    }),
+    (await row(email))?.slice(-3),
+    await row(invited),
+    await say('person_remove', 'PATCH', `/people/${invited}`, removed),
+    await row(invited),
+    await say('person_remove', 'PATCH', `/people/${invited}`, removed),
+  ]).toEqual([
+    `${shown} can spend $20.50 a month`,
+    `Suspended ${shown}`,
+    ['Suspended', '$0.00', '$20.50'],
+    expect.stringMatching(
+      /^Removed \S+\. Their chats are deleted on \w+ \d+, \d+\.$/
+    ),
+    expect.stringMatching(/^Removed, deleted on /),
+    '{"error":"Person not found"}',
+    '{"error":"Person not found"}',
+    `${shown} can use Lab again`,
+    ['Active', '$0.00', '$20.50'],
+    ['Invited'],
+    `Canceled the invite for ${invited}`,
+    undefined,
+    '{"error":"Person not found"}',
+  ]);
 });

@@ -12,7 +12,6 @@ use {
     command_error::CommandError,
     command_ext::CommandExt,
     count::Count,
-    date::Date,
     disk::Disk,
     docker::Docker,
     dollars::Dollars,
@@ -28,9 +27,9 @@ use {
     id::Id,
     id_error::IdError,
     installation::Installation,
-    invite::Invite,
     kind::Kind,
     lab::Lab,
+    method::Method,
     model::Model,
     model_key::ModelKey,
     model_key_error::ModelKeyError,
@@ -47,7 +46,6 @@ use {
     profile::Profile,
     program::Program,
     provider::Provider,
-    removed_person::RemovedPerson,
     session::Session,
     settings::Settings,
     subcommand::Subcommand,
@@ -55,8 +53,6 @@ use {
     time::Time,
     toggle::Toggle,
     unfinished_update::UnfinishedUpdate,
-    usage::Usage,
-    usage_row::UsageRow,
     version::Version,
     version_error::VersionError,
     visible::Visible,
@@ -117,7 +113,6 @@ mod check;
 mod command_error;
 mod command_ext;
 mod count;
-mod date;
 mod disk;
 mod docker;
 mod dollars;
@@ -134,9 +129,9 @@ mod help;
 mod id;
 mod id_error;
 mod installation;
-mod invite;
 mod kind;
 mod lab;
+mod method;
 mod model;
 mod model_key;
 mod model_key_error;
@@ -153,7 +148,6 @@ mod place;
 mod profile;
 mod program;
 mod provider;
-mod removed_person;
 mod session;
 mod settings;
 mod subcommand;
@@ -161,8 +155,6 @@ mod table;
 mod time;
 mod toggle;
 mod unfinished_update;
-mod usage;
-mod usage_row;
 mod version;
 mod version_error;
 mod visible;
