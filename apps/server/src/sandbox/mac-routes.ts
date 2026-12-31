@@ -6,8 +6,8 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { streamUser } from '../chats/event-streams';
 import { eventSender, liveStream, onAbort } from '../http/live-stream';
+import { streamUser } from '../http/user-streams';
 import { uuidParam, validator } from '../http/validator';
 import { MAX_SAVE_BYTES } from './files';
 import { answerMac, answerMacFile, macOf, openMacLink } from './mac';

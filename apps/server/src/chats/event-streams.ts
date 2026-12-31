@@ -7,16 +7,11 @@ import type {
 import type { ChatEvents } from '@lab/protocol/schemas';
 import type { Context } from 'hono';
 
-import { allowed, auth } from '../account/auth';
-import { canOpen } from '../core/records';
 import { eventSender, liveStream, onAbort } from '../http/live-stream';
+import { openStream, watching } from '../http/user-streams';
 import { readPlan, watchPlan } from './plan';
 import { subscribeStatus } from './status';
 import { stripOps, stripView } from './strip';
-
-const LIMIT = 20;
-
-const open = new Map<string, Set<AbortController>>();
 
 const viewers = new Map<ConversationId, number>();
 
@@ -32,57 +27,6 @@ export function countViewer(id: ConversationId, change: -1 | 1) {
   } else {
     viewers.delete(id);
   }
-}
-
-export function openStream(userId: string) {
-  const streams = open.get(userId) ?? new Set<AbortController>();
-
-  const stream = new AbortController();
-
-  open.set(userId, streams.add(stream));
-
-  stream.signal.addEventListener(
-    'abort',
-    () => {
-      streams.delete(stream);
-
-      if (streams.size === 0) {
-        open.delete(userId);
-      }
-    },
-    { once: true }
-  );
-
-  for (const oldest of [...streams].slice(0, -LIMIT)) {
-    oldest.abort();
-  }
-
-  return stream;
-}
-
-export function closeStreams(userId: string) {
-  for (const stream of open.get(userId) ?? []) {
-    stream.abort();
-  }
-}
-
-export async function streamUser(headers: Headers) {
-  const session = await auth.api.getSession({
-    headers,
-    query: { disableRefresh: true },
-  });
-
-  return session && (await allowed(session.user)) ? session.user : undefined;
-}
-
-export async function watching(
-  headers: Headers,
-  id: ConversationId,
-  allows = canOpen
-) {
-  const user = await streamUser(headers);
-
-  return user !== undefined && (await allows(user.id, id));
 }
 
 export async function openingView(conversation: Conversation) {

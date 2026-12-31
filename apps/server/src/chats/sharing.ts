@@ -7,8 +7,8 @@ import { z } from 'zod';
 
 import { roster } from '../account/roster';
 import { type Transaction, db } from '../core/db';
+import { closeStreams } from '../http/user-streams';
 import { validator } from '../http/validator';
-import { closeStreams } from './event-streams';
 
 const PEOPLE_LIMIT = 50;
 

@@ -2,10 +2,10 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
-import { closeStreams } from '../chats/event-streams';
 import { checkPeople, unchosen, workspacePeople } from '../chats/sharing';
 import { db } from '../core/db';
 import { contains, follows, keepsApps, notTrashed } from '../core/records';
+import { closeStreams } from '../http/user-streams';
 import { appPipeline, kept, listApps, readArtifact } from './apps';
 import { addToHome } from './home';
 

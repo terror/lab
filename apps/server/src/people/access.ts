@@ -4,7 +4,6 @@ import { and, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { saveMember } from '../account/memberships';
-import { closeStreams } from '../chats/event-streams';
 import { refreshConnector } from '../connectors/connections';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -13,6 +12,7 @@ import { report } from '../core/report';
 import { isAdmin } from '../core/standing';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
+import { closeStreams } from '../http/user-streams';
 import { disconnectMac } from '../sandbox/mac';
 import { inspectComputer, stopComputer } from '../sandbox/service';
 import { skipMissedRuns } from '../schedules/service';
