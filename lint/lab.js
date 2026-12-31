@@ -73,6 +73,16 @@ function layerOf(path) {
   return path.split('/', path.startsWith('components/') ? 2 : 1).join('/');
 }
 
+function onImports(check) {
+  return {
+    ExportAllDeclaration: check,
+    ExportNamedDeclaration: check,
+    ImportDeclaration: check,
+    ImportExpression: check,
+    TSImportType: check,
+  };
+}
+
 const pairedTests = {
   create(context) {
     const tested = context.filename.replace(/\.test\.tsx?$/, '');
@@ -153,12 +163,7 @@ const orderedLayers = {
       }
     };
 
-    return {
-      ExportAllDeclaration: check,
-      ExportNamedDeclaration: check,
-      ImportDeclaration: check,
-      ImportExpression: check,
-    };
+    return onImports(check);
   },
 };
 
@@ -174,12 +179,7 @@ const routesWithoutQueries = {
       }
     };
 
-    return {
-      ExportAllDeclaration: check,
-      ExportNamedDeclaration: check,
-      ImportDeclaration: check,
-      ImportExpression: check,
-    };
+    return onImports(check);
   },
 };
 
