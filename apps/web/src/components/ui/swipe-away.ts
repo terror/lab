@@ -1,7 +1,7 @@
 import { type Direction, translation, watchSwipe } from '@/lib/feel/swipe';
 import type { RefObject } from 'react';
 
-export type Side = 'top' | 'right' | 'bottom' | 'left';
+export type Side = 'right' | 'bottom' | 'left';
 
 export type Parts = {
   content: RefObject<HTMLElement | null>;
@@ -12,7 +12,6 @@ const exits: Record<Side, Direction> = {
   bottom: 'down',
   left: 'left',
   right: 'right',
-  top: 'up',
 };
 
 export function sizeOf({ content }: Parts, side: Side) {
