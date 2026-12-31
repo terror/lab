@@ -7,7 +7,6 @@ import {
 import type { InferResponseType } from 'hono/client';
 
 import { call, client } from './client';
-import { OPENING_FRESH_MS } from './conversations';
 import { useRefreshMutation } from './mutations';
 
 export type ListedProject = InferResponseType<
@@ -21,7 +20,6 @@ export const projectsQueryOptions = queryOptions({
   queryKey: ['projects'],
   queryFn: ({ signal }) =>
     call(client.projects.$get(undefined, { init: { signal } })),
-  staleTime: OPENING_FRESH_MS,
 });
 
 export function useProjects() {

@@ -491,6 +491,18 @@ test('home loads what a chat needs before one is opened', async () => {
   expect(router.state.location.pathname).toBe('/');
 });
 
+test('a page asks once for the list it opens with', async () => {
+  const { fetch, screen } = await openApp();
+
+  await screen.getByRole('link', { exact: true, name: 'Scheduled' }).click();
+
+  await expect.element(screen.getByText('Nothing on the clock')).toBeVisible();
+
+  expect(
+    fetchedPaths(fetch).filter((path) => path === '/api/schedules')
+  ).toHaveLength(1);
+});
+
 test('the changelog opens without signing in', async () => {
   stubFetch(() => Response.json(null));
 

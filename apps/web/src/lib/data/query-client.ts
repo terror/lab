@@ -11,6 +11,8 @@ declare module '@tanstack/react-query' {
   }
 }
 
+const FRESH_MS = 5_000;
+
 const RETRIES = 3;
 
 function permanent({ cause }: Error) {
@@ -29,6 +31,7 @@ export function createQueryClient() {
       queries: {
         networkMode: 'offlineFirst',
         retry: (failures, error) => failures < RETRIES && !permanent(error),
+        staleTime: FRESH_MS,
       },
     },
     mutationCache: new MutationCache({

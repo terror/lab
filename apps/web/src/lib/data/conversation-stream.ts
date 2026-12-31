@@ -19,10 +19,7 @@ import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
 import { call, client } from './client';
-import {
-  conversationSummaryQueryOptions,
-  OPENING_FRESH_MS,
-} from './conversations';
+import { conversationSummaryQueryOptions } from './conversations';
 import { LONGEST_AWAY_MS, followEvents } from './event-source';
 import { readySoon } from './ready';
 
@@ -238,7 +235,6 @@ export async function openConversation(
       queryFn: ({ signal }) => loadView(id, kept, signal),
       queryKey: ['opening', id],
       retry: false,
-      staleTime: OPENING_FRESH_MS,
     });
 
     if (entryId !== undefined) {
