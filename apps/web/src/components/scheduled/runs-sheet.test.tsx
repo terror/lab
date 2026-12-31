@@ -1,7 +1,9 @@
+import { useDraft } from '@/lib/data/drafts';
 import type { ScheduledTask, TaskRun } from '@/lib/data/schedules';
 import { dayTime } from '@/lib/time';
 import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
+import { renderHook } from 'vitest-browser-react';
 
 import { RunsSheet } from './runs-sheet';
 
@@ -116,6 +118,10 @@ test('changing a task starts a message in its chat', async () => {
   await screen.getByRole('button', { name: 'Change in chat' }).click();
 
   await expect.poll(() => router.state.location.pathname).toBe('/c/7');
+
+  const { result } = await renderHook(() => useDraft(7));
+
+  expect(result.current[0]).toBe('Change the “foo” task: ');
 });
 
 test('a task whose chat is in the Trash offers to restore it', async () => {
