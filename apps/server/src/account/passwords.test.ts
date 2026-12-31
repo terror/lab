@@ -536,6 +536,10 @@ test('guesses from one address don’t stop sign-ins from another', async () => 
     token: tokenOf(await passwordLink(email)),
   });
 
+  const start = Date.now();
+
+  setSystemTime(start);
+
   for (let guess = 0; guess < 10; guess += 1) {
     await post('/sign-in/email', { email, password: 'bar' });
   }
@@ -546,8 +550,6 @@ test('guesses from one address don’t stop sign-ins from another', async () => 
   const before = await from('192.0.2.2');
 
   while (take('signIns', email) === undefined) {}
-
-  const start = Date.now();
 
   setSystemTime(start + 59_000);
 
