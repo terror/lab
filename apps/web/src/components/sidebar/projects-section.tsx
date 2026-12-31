@@ -21,7 +21,7 @@ import {
   useConversations,
 } from '@/lib/data/conversations';
 import { type ListedProject, useProjects } from '@/lib/data/projects';
-import { usePath, usePathId } from '@/lib/location';
+import { useCloseOnLeave, usePath, usePathId } from '@/lib/location';
 import { cn } from '@/lib/utils';
 import { Link } from '@tanstack/react-router';
 import { LayoutGrid, Plus } from 'lucide-react';
@@ -155,6 +155,8 @@ export function ProjectsSection({
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState<ProjectEditing>();
   const [closed, setClosed] = useState<number>();
+
+  useCloseOnLeave(editing !== undefined, () => setEditing(undefined));
 
   const projectId = usePathId('projects');
 

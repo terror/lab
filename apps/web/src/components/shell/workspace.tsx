@@ -24,7 +24,12 @@ import { useChatTitle } from '@/lib/data/chat-title';
 import { useProjects } from '@/lib/data/projects';
 import { useTimezoneReport } from '@/lib/data/schedules';
 import { useDocumentTitle } from '@/lib/feel/title';
-import { useCurrentPath, usePathId, useShownPath } from '@/lib/location';
+import {
+  useCloseOnLeave,
+  useCurrentPath,
+  usePathId,
+  useShownPath,
+} from '@/lib/location';
 import { useMediaQuery } from '@/lib/media';
 import { pages } from '@/lib/pages';
 import { usePersistentState } from '@/lib/storage';
@@ -110,6 +115,8 @@ function WorkspaceLayout({
   );
 
   const [open, setOpen] = useState(false);
+
+  useCloseOnLeave(open, () => setOpen(false));
 
   const keep = (next: Layout) => {
     if (next.sidebar === undefined) {

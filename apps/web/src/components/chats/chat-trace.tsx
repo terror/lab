@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/sheet';
 import { usePreference } from '@/lib/data/preferences';
 import { traceQueryOptions } from '@/lib/data/trace';
+import { useCloseOnLeave } from '@/lib/location';
 import { usePhone } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
@@ -78,6 +79,10 @@ export function useTrace({ id, owned }: { id: number; owned: boolean }) {
   const [view, setView] = useState<{ open: boolean; run?: number }>({
     open: false,
   });
+
+  useCloseOnLeave(view.open, () =>
+    setView((current) => ({ ...current, open: false }))
+  );
 
   const onView = useCallback(
     (run?: number) => setView({ open: true, run }),

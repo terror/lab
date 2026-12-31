@@ -245,3 +245,18 @@ test('the phone header keeps its title until the next chat is ready', async () =
 
   expect(title()).toBe('Scheduled');
 });
+
+test('the menu closes when you go back', async () => {
+  const screen = await renderWorkspace();
+
+  await router.navigate({ to: '/projects' });
+  await screen.getByRole('button', { name: 'Open menu' }).click();
+
+  const menu = screen.getByRole('dialog', { name: 'Menu' });
+
+  await expect.element(menu).toBeVisible();
+
+  router.history.back();
+
+  await expect.element(menu).not.toBeInTheDocument();
+});

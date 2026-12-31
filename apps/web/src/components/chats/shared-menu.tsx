@@ -4,6 +4,7 @@ import {
   ShareChat,
 } from '@/components/chats/chat-people';
 import { useWorkspacePeople } from '@/lib/data/sharing';
+import { useCloseOnLeave } from '@/lib/location';
 import { useState } from 'react';
 
 export function useSharedMenu({
@@ -20,6 +21,8 @@ export function useSharedMenu({
   const [open, setOpen] = useState<'leave' | 'people' | 'share'>();
 
   const onClose = () => setOpen(undefined);
+
+  useCloseOnLeave(open !== undefined, onClose);
 
   const onPeople = shared ? () => setOpen('people') : undefined;
 
