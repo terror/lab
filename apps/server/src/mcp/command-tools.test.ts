@@ -95,6 +95,7 @@ test('every command is one an agent may run, has a tool, or says why not', async
       'memory_keep_merged',
       'memory_undo_merged',
       'project_add_file',
+      'sdk_get',
       'setting_code_font',
       'setting_computer',
       'setting_follow_up',

@@ -40,5 +40,6 @@ curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh | sh
   terminal, on any computer.
 - [Coding agents](reference/coding-agents.md): Let Claude Code, Codex and others
   work with Lab.
+- [Scripts](reference/scripts.md): Use Lab from your own TypeScript.
 - [Settings file](reference/settings-file.md): Every setting Lab reads when it
   starts.

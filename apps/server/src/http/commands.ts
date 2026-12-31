@@ -3,10 +3,17 @@ import { generateSpecs } from 'hono-openapi';
 
 import type { ListedCommand } from './command';
 
-type Schema = {
-  anyOf?: { type?: string }[];
+export type Schema = {
+  additionalProperties?: Schema | boolean;
+  anyOf?: Schema[];
+  const?: unknown;
   description?: string;
-  type?: string;
+  enum?: unknown[];
+  items?: Schema;
+  oneOf?: Schema[];
+  properties?: Record<string, Schema>;
+  required?: string[];
+  type?: string | string[];
 };
 
 type Operation = {
@@ -17,15 +24,13 @@ type Operation = {
     schema: Schema;
   }[];
   requestBody?: {
-    content: Record<
-      string,
-      { schema: { properties?: Record<string, Schema> } }
-    >;
+    content: Record<string, { schema: Schema }>;
   };
+  responses?: Record<string, { content?: Record<string, { schema: Schema }> }>;
   'x-commands'?: ListedCommand[];
 };
 
-const groups: Readonly<Record<string, string>> = {
+export const groups: Readonly<Record<string, string>> = {
   app: 'apps',
   chat: 'chats',
   connector: 'connectors',
@@ -36,6 +41,7 @@ const groups: Readonly<Record<string, string>> = {
   person: 'people',
   project: 'projects',
   schedule: 'schedules',
+  sdk: 'sdk',
   setting: 'settings',
   skill: 'skills',
   trash: 'trash',
@@ -44,6 +50,7 @@ const groups: Readonly<Record<string, string>> = {
 
 const ownWords: Readonly<Record<string, string[]>> = {
   chat_search: ['search'],
+  sdk_get: ['sdk'],
 };
 
 function words(name: string) {
@@ -77,9 +84,10 @@ function fieldsOf({ parameters = [], requestBody }: Operation) {
 }
 
 function kindOf(schema: Schema | undefined) {
-  return (
-    schema?.type ?? schema?.anyOf?.find(({ type }) => type !== 'null')?.type
-  );
+  const type =
+    schema?.type ?? schema?.anyOf?.find((one) => one.type !== 'null')?.type;
+
+  return typeof type === 'string' ? type : undefined;
 }
 
 function parametersOf(command: ListedCommand, operation: Operation) {
@@ -134,6 +142,8 @@ export async function routedCommands(app: Hono) {
       Object.entries(item as Record<string, Operation>).flatMap(
         ([method, operation]) =>
           (operation['x-commands'] ?? []).map((command) => ({
+            answer:
+              operation.responses?.[200]?.content?.['application/json']?.schema,
             command: {
               about: command.about,
               asks: command.asks ?? null,
@@ -143,6 +153,7 @@ export async function routedCommands(app: Hono) {
               parameters: parametersOf(command, operation),
               ...filled(path, command.set),
             },
+            fields: fieldsOf(operation),
             route: `${method.toUpperCase()} ${path.replaceAll(/\{(\w+)\}/g, ':$1')}`,
           }))
       )

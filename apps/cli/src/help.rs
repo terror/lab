@@ -3,7 +3,7 @@ use super::*;
 pub(crate) struct Help(clap::Command);
 
 impl Help {
-  const GROUPS: [(&str, &[&str]); 13] = [
+  const GROUPS: [(&str, &[&str]); 14] = [
     (
       "Run Lab",
       &[
@@ -27,6 +27,7 @@ impl Help {
     ("People", &["people"]),
     ("Models", &["models", "providers"]),
     ("Settings", &["settings"]),
+    ("Your own scripts", &["sdk"]),
     ("This computer", &["sign-in", "sign-out"]),
   ];
   const ONLY_ELSEWHERE: [&str; 2] = ["sign-in", "sign-out"];

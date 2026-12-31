@@ -72,7 +72,9 @@ mod tests {
 
           Operations::load()
             .extend(Arguments::command())
-            .try_get_matches_from(iter::once("lab").chain(command.split_whitespace()))
+            .try_get_matches_from(
+              iter::once("lab").chain(command.split_whitespace().take_while(|word| *word != ">")),
+            )
             .unwrap_or_else(|err| panic!("{path}: {command}: {err}"));
 
           commands += 1;

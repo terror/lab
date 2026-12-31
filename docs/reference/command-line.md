@@ -262,3 +262,9 @@ Lab asks before it deletes something for good. Add `--yes` to not be asked.
 
 `providers connect` asks for the key, so it doesn’t end up in your terminal’s
 history.
+
+## Your own scripts
+
+| Command | What it does                                                                   |
+| ------- | ------------------------------------------------------------------------------ |
+| `sdk`   | Get a TypeScript file for using Lab in your own scripts. [See how](scripts.md) |
