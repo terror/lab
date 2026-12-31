@@ -24,6 +24,7 @@ const connection = validator(
   z.object({
     apiKey: z.string().trim().min(1).optional(),
     method: z.literal('api_key'),
+    onlyNew: z.boolean().optional(),
     settings: z.record(z.string(), z.string().trim().min(1)).optional(),
   })
 );
@@ -136,9 +137,9 @@ const providers = new Hono()
     return c.json({ providers: list });
   })
   .put('/:id', keyParam, connection, async (c) => {
-    const { check, fields, id } = provider(c.req.valid('param').id);
+    const { check, fields, id, name } = provider(c.req.valid('param').id);
 
-    const { apiKey, settings } = c.req.valid('json');
+    const { apiKey, onlyNew, settings } = c.req.valid('json');
 
     const values: Record<string, string | undefined> = { ...settings, apiKey };
 
@@ -162,11 +163,19 @@ const providers = new Hono()
       env.address = await check(env.address ?? '', apiKey ?? NO_KEY, env);
     }
 
-    await credentials.modify(id, async () => ({
-      key: apiKey ?? NO_KEY,
-      type: 'api_key',
-      ...(Object.keys(env).length > 0 && { env }),
-    }));
+    await credentials.modify(id, async (stored) => {
+      if (onlyNew && stored) {
+        throw new HTTPException(409, {
+          message: `${name} is already connected. Change it in Settings → Providers.`,
+        });
+      }
+
+      return {
+        key: apiKey ?? NO_KEY,
+        type: 'api_key',
+        ...(Object.keys(env).length > 0 && { env }),
+      };
+    });
 
     if (id === LOCAL) {
       await refreshLocal();

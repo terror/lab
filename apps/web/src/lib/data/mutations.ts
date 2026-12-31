@@ -1,5 +1,6 @@
 import {
   type DataTag,
+  type NetworkMode,
   type QueryClient,
   type QueryKey,
   hashKey,
@@ -34,13 +35,17 @@ export function useRefreshMutation<T = void, R = unknown>(
   mutationFn: (value: T) => Promise<R>,
   {
     fieldStatuses = [],
+    gcTime,
     invalidate = [],
+    networkMode,
     onSuccess,
     scope,
     set,
   }: {
     fieldStatuses?: readonly number[];
+    gcTime?: number;
     invalidate?: QueryKey[];
+    networkMode?: NetworkMode;
     onSuccess?: (result: R, queryClient: QueryClient, value: T) => unknown;
     scope?: string;
     set?: DataTag<QueryKey, NoInfer<R>, Error>;
@@ -51,6 +56,8 @@ export function useRefreshMutation<T = void, R = unknown>(
   const serial = scope ?? (set && hashKey(set));
 
   return useMutation({
+    gcTime,
+    networkMode,
     meta: {
       shown: (error) =>
         mounted.current && fieldMessage(error, fieldStatuses) !== undefined,

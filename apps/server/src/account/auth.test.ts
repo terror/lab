@@ -1,8 +1,8 @@
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
 import { symmetricDecrypt } from 'better-auth/crypto';
-import { expect, spyOn, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { expect, mock, spyOn, test } from 'bun:test';
+import { eq, ne } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import { call, create, raw } from '../../test/client';
@@ -243,4 +243,27 @@ test('someone whose welcome can’t be saved still joins', async () => {
     logged: logged.mock.calls,
     stuck: await join('baz'),
   }).toEqual({ failed: 'foo', logged: [[new Error('foo')]], stuck: 'foo' });
+});
+
+test('only an admin whose account is the first one sets up Lab', async () => {
+  env.LAB_ADMIN_EMAIL = 'first@welcome.com';
+
+  const { internalAdapter } = await auth.$context;
+
+  const where = mock(() => ({ limit: async () => [] }));
+
+  spyOn(db, 'select').mockReturnValueOnce({
+    from: () => ({ where }),
+  } as unknown as ReturnType<typeof db.select>);
+
+  const { user } = await internalAdapter.createOAuthUser(
+    { email: env.LAB_ADMIN_EMAIL, emailVerified: true, name: 'foo' },
+    { accountId: 'setup', providerId: 'google' }
+  );
+
+  expect(where).toHaveBeenCalledWith(ne(schema.user.id, user.id));
+
+  expect((await readUserDoc(userDocs.preferences, user.id))?.welcome).toBe(
+    'setup'
+  );
 });

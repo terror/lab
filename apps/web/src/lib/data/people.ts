@@ -36,7 +36,7 @@ export function signInLinkQueryOptions(email: string) {
     },
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
-    staleTime: Infinity,
+    staleTime: 'static',
   });
 }
 
