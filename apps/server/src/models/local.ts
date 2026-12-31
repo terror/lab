@@ -37,6 +37,8 @@ const MIN_CONTEXT = 32_000;
 
 const MAX_OUTPUT = 32_768;
 
+const KEPT_LOADED_SECONDS = 3_600;
+
 const table = schema.providerCredential;
 
 type LocalModel = Model<'openai-completions'>;
@@ -85,6 +87,7 @@ type Found = Pick<LocalModel, 'id'> &
   Partial<Pick<LocalModel, 'name' | 'thinkingLevelMap'>> & {
     appends?: boolean;
     images: boolean;
+    unloads?: Date;
     window: Window;
   };
 
@@ -143,7 +146,13 @@ const ollamaDetails = z.object({
 });
 
 const ollamaLoaded = z.object({
-  models: z.array(z.object({ context_length: count, name: z.string() })),
+  models: z.array(
+    z.object({
+      context_length: count,
+      expires_at: z.coerce.date().optional(),
+      name: z.string(),
+    })
+  ),
 });
 
 type Server =
@@ -234,9 +243,7 @@ async function fromOllama(
 ): Promise<Found[]> {
   const loaded = ollamaLoaded.parse(await ask('/api/ps'));
 
-  const windows = new Map(
-    loaded.models.map(({ context_length, name }) => [name, context_length])
-  );
+  const running = new Map(loaded.models.map((model) => [model.name, model]));
 
   const usable = models.filter(
     ({ capabilities, remote_host }) =>
@@ -251,8 +258,11 @@ async function fromOllama(
       ...(capabilities.includes('thinking') && {
         thinkingLevelMap: await thinkingOf(ask, name, digest),
       }),
-      window: windowOf(windows.get(name), details.context_length, () =>
-        ask('/api/generate', { model: name })
+      unloads: running.get(name)?.expires_at,
+      window: windowOf(
+        running.get(name)?.context_length,
+        details.context_length,
+        () => ask('/api/generate', { model: name })
       ),
     }))
   );
@@ -409,6 +419,12 @@ async function discover(
 
 type Refresh = () => Promise<void>;
 
+function keptLoaded(unloads: Date | undefined) {
+  return unloads && unloads.getTime() < Date.now() + KEPT_LOADED_SECONDS * 1000
+    ? { samplingParams: { keep_alive: KEPT_LOADED_SECONDS } }
+    : {};
+}
+
 async function fitted<T extends Model<string>>(
   model: T,
   refresh: Refresh,
@@ -441,6 +457,7 @@ async function fitted<T extends Model<string>>(
 
   return {
     ...model,
+    ...keptLoaded(found?.unloads),
     contextWindow,
     maxTokens: Math.min(contextWindow, MAX_OUTPUT),
   };

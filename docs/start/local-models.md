@@ -91,7 +91,10 @@ We tried these with Lab on a Mac with an M2 Pro and 32 GB of memory:
 | `qwen3.5:9b`            | About 70 seconds | 3 to 10 seconds | Smaller, and did well with Lab’s tools |
 
 The first answer is slow because the model reads Lab’s instructions and tools.
-The server remembers them after that.
+The server remembers them after that, until it unloads the model. Lab asks
+Ollama to keep it for an hour after your last message. To free the memory
+sooner, run `ollama stop` with the model’s name. To keep it longer, start Ollama
+with `OLLAMA_KEEP_ALIVE=24h`.
 
 Small models sometimes say they did something when they didn’t. Check now and
 then, and keep thinking on for Gemma 4, which Lab does unless you turn it off.
