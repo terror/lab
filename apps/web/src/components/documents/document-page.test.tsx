@@ -1,15 +1,8 @@
 import { Toaster } from '@/components/ui/sonner';
 import { workbookWithTable } from '@/test/excel';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { wordDocument } from '@/test/word';
 import { documentTypes } from '@lab/protocol/schemas';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -94,41 +87,18 @@ async function open({
     return Response.json({ preferences: { flags: {}, theme: 'light' } });
   });
 
-  const root = createRootRoute();
-
-  const chat = createRoute({ getParentRoute: () => root, id: 'chat' });
-
-  const page = createRoute({
-    component: DocumentPage,
-    getParentRoute: () => chat,
-    params: {
-      parse: ({ conversationId, uploadId }) => ({
-        conversationId: Number(conversationId),
-        uploadId,
-      }),
-    },
-    path: '/documents/$conversationId/$uploadId',
-  });
-
-  const other = createRoute({
-    component: () => 'baz',
-    getParentRoute: () => root,
-    path: '/',
-  });
-
-  const router = createRouter({
-    history: createMemoryHistory({
-      initialEntries: ['/documents/1/upload-1'],
-    }),
-    routeTree: root.addChildren([chat.addChildren([page]), other]),
-  });
-
-  const { screen } = await renderWithQuery(
-    <div style={{ display: 'flex', height: 600 }}>
-      <style>{layout}</style>
-      <RouterProvider router={router as never} />
-      <Toaster />
-    </div>
+  const { router, screen } = await renderWithRouter(
+    () => (
+      <div style={{ display: 'flex', height: 600 }}>
+        <style>{layout}</style>
+        <DocumentPage />
+        <Toaster />
+      </div>
+    ),
+    {
+      path: '/documents/1/upload-1',
+      route: '/documents/$conversationId/$uploadId',
+    }
   );
 
   return { requests, router, screen, state };

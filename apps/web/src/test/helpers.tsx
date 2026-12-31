@@ -1,4 +1,5 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { artifactIdParam } from '@/lib/data/artifact-ids';
 import { createQueryClient } from '@/lib/data/query-client';
 import type { ListedActivity } from '@lab/protocol/activity';
 import type { Flags } from '@lab/protocol/preferences';
@@ -7,6 +8,7 @@ import {
   RouterProvider,
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
@@ -171,13 +173,48 @@ export async function renderWithQuery(
   return { client, screen };
 }
 
+function routeParams({ artifactId, ...ids }: Record<string, string>) {
+  return {
+    ...(artifactId !== undefined && {
+      artifactId: artifactIdParam(artifactId),
+    }),
+    ...Object.fromEntries(
+      Object.entries(ids).map(([name, id]) => [
+        name,
+        /^\d+$/.test(id) ? Number(id) : id,
+      ])
+    ),
+  };
+}
+
+function routeTo(component: () => ReactNode, path: string) {
+  const root = createRootRoute();
+  const chat = createRoute({ getParentRoute: () => root, id: 'chat' });
+
+  const page = createRoute({
+    component,
+    getParentRoute: () => chat,
+    params: { parse: routeParams },
+    path,
+  });
+
+  return root.addChildren([chat.addChildren([page])]);
+}
+
 export async function renderWithRouter(
   component: () => ReactNode,
-  { client, path = '/' }: { client?: QueryClient; path?: string } = {}
+  {
+    client,
+    path = '/',
+    route,
+  }: { client?: QueryClient; path?: string; route?: string } = {}
 ) {
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [path] }),
-    routeTree: createRootRoute({ component }),
+    routeTree:
+      route === undefined
+        ? createRootRoute({ component })
+        : routeTo(component, route),
   });
 
   return {

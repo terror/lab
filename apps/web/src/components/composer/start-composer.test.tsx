@@ -1,18 +1,6 @@
 import { useLatestChats } from '@/lib/data/conversations';
-import {
-  renderWithQuery,
-  renderWithRouter,
-  sent,
-  stubFetch,
-} from '@/test/helpers';
+import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { onlineManager } from '@tanstack/react-query';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -42,25 +30,7 @@ function stubStart(
 async function open(ui: ReactNode) {
   const fetch = stubStart();
 
-  const rootRoute = createRootRoute();
-
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routeTree: rootRoute.addChildren([
-      createRoute({
-        component: () => ui,
-        getParentRoute: () => rootRoute,
-        path: '/',
-      }),
-      createRoute({
-        component: () => null,
-        getParentRoute: () => rootRoute,
-        path: '/c/$id',
-      }),
-    ]),
-  });
-
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { router, screen } = await renderWithRouter(() => ui, { route: '/' });
 
   const prompts = () =>
     sent(fetch, 'POST').flatMap(([, path, body]) =>
