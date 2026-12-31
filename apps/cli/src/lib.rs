@@ -10,6 +10,7 @@ use {
     catalog::Catalog,
     chat::Chat,
     chat_match::ChatMatch,
+    check::Check,
     command_error::CommandError,
     command_ext::CommandExt,
     count::Count,
@@ -109,6 +110,7 @@ mod backup_error;
 mod catalog;
 mod chat;
 mod chat_match;
+mod check;
 mod command_error;
 mod command_ext;
 mod count;

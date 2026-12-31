@@ -60,19 +60,14 @@ pub(crate) fn run(installation: Installation) -> Result {
     address(&installation),
     backups(&installation),
     space(&installation),
-  ];
+  ]
+  .map(Check);
 
-  let mut problems = 0;
-
-  for check in checks {
-    match check {
-      Err(err) => {
-        problems += 1;
-        println!("problem  {err}")?;
-      }
-      Ok(message) => println!("ok       {message}")?,
-    }
+  for check in &checks {
+    println!("{check}")?;
   }
+
+  let problems = checks.iter().filter(|check| check.failed()).count();
 
   ensure! {
     problems == 0,
