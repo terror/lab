@@ -97,6 +97,15 @@ export async function startRun(
   return run;
 }
 
+export async function firstTry(requestId: string) {
+  const [run] = await db
+    .select({ startedAt: table.startedAt })
+    .from(table)
+    .where(eq(table.requestId, requestId));
+
+  return run?.startedAt;
+}
+
 export async function skipRun(id: number, reason: string) {
   await db
     .update(table)
