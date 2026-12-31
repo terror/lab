@@ -10,6 +10,7 @@ import {
 } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { report } from '../core/report';
 import { every } from '../core/turns';
 import { env } from '../env';
 
@@ -133,6 +134,10 @@ async function latest(folder: string, now: Date) {
   return name;
 }
 
+async function discard(path: string) {
+  await rm(path, { force: true, recursive: true }).catch(report);
+}
+
 async function clearInterrupted(folder: string) {
   for (const name of await readdir(folder)) {
     const path = join(folder, name);
@@ -144,7 +149,7 @@ async function clearInterrupted(folder: string) {
       Date.now() - found.mtimeMs > DAY_MS &&
       (await isUnusable(folder, name))
     ) {
-      await rm(path, { force: true, recursive: true });
+      await discard(path);
     }
   }
 }
@@ -235,18 +240,18 @@ function isRecent(name: string, now: Date) {
   return now.getTime() - dateOf(name).getTime() < DAY_MS;
 }
 
-async function prune(folder: string, now: Date) {
+async function prune(folder: string, now: Date, keptDays: number) {
   const names = await takenBy(folder, now);
 
   const days = [...Map.groupBy(names, (name) => name.slice(0, 10)).values()];
 
   const newest = new Set(
-    days.slice(0, KEPT_DAYS).flatMap(([name]) => name ?? [])
+    days.slice(0, keptDays).flatMap(([name]) => name ?? [])
   );
 
   for (const name of names) {
     if (!newest.has(name) && !isRecent(name, now)) {
-      await rm(join(folder, name), { recursive: true });
+      await discard(join(folder, name));
     }
   }
 }
@@ -255,10 +260,11 @@ export async function backUpDaily(folder: string, now = new Date()) {
   const last = await latest(folder, now);
 
   if (!last || !isRecent(last, now)) {
+    await prune(folder, now, KEPT_DAYS - 1);
     await backUp(folder, now);
   }
 
-  await prune(folder, now);
+  await prune(folder, now, KEPT_DAYS);
 }
 
 export async function restore(folder: string, name: string) {

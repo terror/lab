@@ -103,6 +103,32 @@ test('backups made for updates are cleared too, except the last day’s', async 
   ]);
 });
 
+test('old backups are cleared even if a new one fails', async () => {
+  for (let day = 1; day <= 20; day++) {
+    await keep(named(day, 12));
+  }
+
+  await stub({ pg_dump: 'exit 1' });
+  await backUpDaily(folder, noon(21)).catch(() => undefined);
+  await backUpDaily(folder, noon(22)).catch(() => undefined);
+
+  expect((await readdir(folder)).toSorted()).toEqual(
+    Array.from({ length: 13 }, (_, index) => named(index + 8, 12))
+  );
+});
+
+test('a backup that can’t be deleted doesn’t stop new ones', async () => {
+  for (let day = 1; day <= 14; day++) {
+    await keep(named(day, 12));
+  }
+
+  await chmod(join(folder, named(1, 12)), 0o500);
+  await backUpDaily(folder, noon(15));
+  await chmod(join(folder, named(1, 12)), 0o700);
+
+  expect((await listBackups(folder))[0]).toBe(named(15, 12));
+});
+
 test('Lab is backed up before a new version starts', async () => {
   await backUp(folder, new Date(0));
 
