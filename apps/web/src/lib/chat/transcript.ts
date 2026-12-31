@@ -107,7 +107,7 @@ export function foldChecks(rows: readonly Row[], results: Results) {
     if (
       row.kind !== 'assistant' ||
       asked?.kind !== 'user' ||
-      asked.task === undefined ||
+      asked.bubble.sender.kind !== 'schedule' ||
       !unchanged(row, results)
     ) {
       folded.push(row);
@@ -116,7 +116,9 @@ export function foldChecks(rows: readonly Row[], results: Results) {
 
     folded.pop();
 
-    const { entryId, sent: last, task } = asked;
+    const { entryId, sent: last } = asked;
+
+    const { task } = asked.bubble.sender;
 
     const checks = folded.at(-1);
 

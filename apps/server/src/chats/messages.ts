@@ -14,6 +14,7 @@ import {
 import { assertNever } from '@lab/protocol/assert';
 import { ATTACHMENT_LIMIT, POINTER_LIMIT } from '@lab/protocol/lengths';
 import { asksLab, mentioned, named } from '@lab/protocol/mentions';
+import { type Writer, storedSender } from '@lab/protocol/messages';
 import {
   type AttachedFile,
   type Attachment,
@@ -36,11 +37,9 @@ import { BODY_BYTES } from '../http/validator';
 import { acceptsImages } from '../models/models';
 import {
   type MessageData,
-  type Writer,
   messageData,
   messagePerson,
   queuedEntry,
-  storedSender,
 } from '../transcript/message-entry';
 import { checkSpend } from '../usage/spend';
 import { settleModel } from './model';

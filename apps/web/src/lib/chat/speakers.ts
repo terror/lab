@@ -1,8 +1,8 @@
-import type { UserBubble } from '@/lib/chat/bubbles';
 import { authClient, useUserId } from '@/lib/data/auth';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { type ChatPerson, useWorkspacePeople } from '@/lib/data/sharing';
 import { labeled } from '@lab/protocol/mentions';
+import type { Sender } from '@lab/protocol/messages';
 import { useCallback, useMemo } from 'react';
 
 const tones = [
@@ -19,15 +19,15 @@ export type Speaker = ChatPerson & {
   tone?: (typeof tones)[number];
 };
 
-export type SpeakerOf = (author?: ChatPerson) => Speaker | undefined;
+export type SpeakerOf = (sender: Sender) => Speaker | undefined;
 
-export function bubbleSpeaker(
-  { agent, author }: Pick<UserBubble, 'agent' | 'author'>,
+export function senderSpeaker(
+  sender: Sender,
   speakerOf: SpeakerOf
 ): Speaker | undefined {
-  return agent === undefined
-    ? speakerOf(author)
-    : { id: 'agent', image: null, name: agent };
+  return sender.kind === 'agent'
+    ? { id: 'agent', image: null, name: sender.name }
+    : speakerOf(sender);
 }
 
 export function speakersIn({
@@ -107,8 +107,13 @@ export function useSpeakers(id: number): SpeakerOf {
   const speakers = useSpeakersIn(id);
 
   return useCallback(
-    (author) => {
-      const speaker = author ?? (owned === false ? shared?.owner : undefined);
+    (sender) => {
+      const owner = owned === false ? shared?.owner : undefined;
+
+      const speaker =
+        sender.kind === 'person'
+          ? { id: sender.id, image: null, name: sender.name }
+          : owner;
 
       if (!speaker || speaker.id === me) {
         return undefined;

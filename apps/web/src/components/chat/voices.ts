@@ -1,5 +1,6 @@
 import type { Row } from '@/lib/chat/rows';
 import type { Speaker, SpeakerOf } from '@/lib/chat/speakers';
+import { wantsAnswer } from '@lab/protocol/messages';
 
 const GROUP_MS = 5 * 60_000;
 
@@ -14,8 +15,8 @@ function follows(
 ) {
   return (
     previous?.kind === 'user' &&
-    speakerOf(previous.bubble.author)?.id ===
-      speakerOf(row.bubble.author)?.id &&
+    speakerOf(previous.bubble.sender)?.id ===
+      speakerOf(row.bubble.sender)?.id &&
     (row.sent ?? 0) - (previous.sent ?? 0) < GROUP_MS
   );
 }
@@ -29,11 +30,11 @@ export function voicesOf(rows: readonly Row[], speakerOf: SpeakerOf) {
     const previous = rows[index - 1];
 
     if (row.kind === 'user') {
-      if (row.bubble.asked !== false) {
+      const { sender } = row.bubble;
+
+      if (wantsAnswer(sender)) {
         asker =
-          row.task === undefined
-            ? (speakerOf(row.bubble.author) ?? 'me')
-            : undefined;
+          sender.kind === 'schedule' ? undefined : (speakerOf(sender) ?? 'me');
       }
 
       voices.set(row, {

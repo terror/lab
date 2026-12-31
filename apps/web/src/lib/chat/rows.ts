@@ -8,7 +8,7 @@ import {
 import { assertNever } from '@lab/protocol/assert';
 import { CONTINUE_PROMPT, MESSAGE_KIND } from '@lab/protocol/schemas';
 
-import { entryBubble, scheduledTask, type UserBubble } from './bubbles';
+import { entryBubble, type UserBubble } from './bubbles';
 import { type Part, visible } from './parts';
 
 export type Row =
@@ -38,7 +38,6 @@ export type Row =
       key: string;
       kind: 'user';
       sent?: number;
-      task?: number;
     }
   | {
       count: number;
@@ -132,7 +131,6 @@ function entryRows(chatId: number, entry: EntryRecord): Row[] {
       key,
       kind: 'user',
       sent: message?.timestamp,
-      task: scheduledTask(entry.data),
     },
   ];
 }

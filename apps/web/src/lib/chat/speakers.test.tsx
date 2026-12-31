@@ -1,11 +1,16 @@
 import { renderHookWithQuery, stubFetch } from '@/test/helpers';
+import type { Sender } from '@lab/protocol/messages';
 import { expect, test } from 'vitest';
 
-import { bubbleSpeaker, speakersIn, useChosen, useSpeakers } from './speakers';
+import { senderSpeaker, speakersIn, useChosen, useSpeakers } from './speakers';
 
 const foo = { id: 'foo', image: 'qux', name: 'foo' };
 const bar = { id: 'bar', image: null, name: 'bar' };
 const baz = { id: 'baz', image: null, name: 'baz' };
+
+function person({ id, name }: { id: string; name: string }): Sender {
+  return { asked: true, id, kind: 'person', name };
+}
 
 function named(name: string) {
   return { id: name, image: null, name };
@@ -24,8 +29,8 @@ test('messages from others name who wrote them, and older ones came from the own
 
   await expect
     .poll(() =>
-      [undefined, { ...foo, image: null }, bar, baz].map((author) =>
-        result.current(author)
+      [{ kind: 'owner' } as const, ...[foo, bar, baz].map(person)].map(
+        (sender) => result.current(sender)
       )
     )
     .toEqual([
@@ -38,8 +43,8 @@ test('messages from others name who wrote them, and older ones came from the own
 
 test('messages from a coding agent name it', () => {
   expect(
-    [{ agent: 'foo' }, { author: bar }].map((bubble) =>
-      bubbleSpeaker(bubble, (author) => author)
+    [{ kind: 'agent', name: 'foo' } as const, person(bar)].map((sender) =>
+      senderSpeaker(sender, () => bar)
     )
   ).toEqual([{ id: 'agent', image: null, name: 'foo' }, bar]);
 });
