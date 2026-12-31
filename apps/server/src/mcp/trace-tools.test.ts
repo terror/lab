@@ -5,7 +5,7 @@ import { agent } from '../../test/agent';
 import { signIn } from '../../test/auth';
 import { call, chat } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import type { TraceStep } from '../chats/trace';
+import type { TraceStep } from '../history/trace';
 
 async function failingChat(headers: Headers) {
   script(

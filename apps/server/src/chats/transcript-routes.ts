@@ -5,6 +5,9 @@ import { z } from 'zod';
 
 import { toEntryId } from '../core/ids';
 import { fileHeaders } from '../files/headers';
+import { findMessages } from '../history/message-search';
+import { flushHistory } from '../history/pipeline';
+import { traceChat } from '../history/trace';
 import { found } from '../http/found';
 import { idParam, positiveId, searchText, validator } from '../http/validator';
 import { ownedChat, readableChat } from './actions';
@@ -13,12 +16,9 @@ import { streamAnswer } from './answer-stream';
 import { newestEntry } from './branches';
 import { chatEnding } from './ending';
 import { openingView, streamEvents } from './event-streams';
-import { flushHistory } from './history';
 import { imageAt } from './images';
-import { findMessages } from './message-search';
 import { stripEntry } from './strip';
 import { ownedSubagent } from './subagents';
-import { traceChat } from './trace';
 
 const imageParams = validator(
   'param',

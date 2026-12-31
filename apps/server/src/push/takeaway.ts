@@ -4,10 +4,10 @@ import { completeHelper, helperModels, templates } from '@lab/harness';
 import { and, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { plain } from '../chats/message-search';
 import { answeringModel } from '../chats/model';
 import { db } from '../core/db';
 import { report } from '../core/report';
+import { plain } from '../history/message-search';
 import { modelsFor } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';

@@ -20,13 +20,13 @@ import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { liveChatsOf, openChats } from '../core/records';
+import { plain } from '../history/message-search';
+import { flushHistory } from '../history/pipeline';
 import { messageData, recentMessages } from '../transcript/message-entry';
 import { askedBy } from '../transcript/payer';
 import { chatStates, running } from './activity';
 import { wanted } from './asks';
 import { chatFailure } from './ending';
-import { flushHistory } from './history';
-import { plain } from './message-search';
 import { readPlan } from './plan';
 import { flushProjections } from './projections';
 

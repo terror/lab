@@ -5,10 +5,10 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { openApps } from '../artifacts/people';
-import { type Segment, searchMessages } from '../chats/message-search';
 import { db } from '../core/db';
 import { contains, listed, openChats, readableChats } from '../core/records';
 import { words } from '../core/text';
+import { type Segment, searchMessages } from '../history/message-search';
 import { searchText, validator } from '../http/validator';
 import { searchLibrary } from '../library/service';
 import { flushAll } from '../pipelines';

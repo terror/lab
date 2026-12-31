@@ -15,11 +15,11 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { running } from '../chats/activity';
-import { flushHistory } from '../chats/history';
 import { flushProjections } from '../chats/projections';
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { changeUserDoc } from '../core/user-docs';
+import { flushHistory } from '../history/pipeline';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, plainText, validator } from '../http/validator';

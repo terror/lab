@@ -5,14 +5,14 @@ import { page, mcpDescriptions } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
 import { z } from 'zod';
 
-import { flushHistory } from '../chats/history';
-import { findChats } from '../chats/message-search';
-import { type TraceStep, traceChat } from '../chats/trace';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId, toEntryId } from '../core/ids';
 import { privateChat } from '../core/records';
 import { dayFormat, ownerTimezone } from '../core/timezone';
+import { findChats } from '../history/message-search';
+import { flushHistory } from '../history/pipeline';
+import { type TraceStep, traceChat } from '../history/trace';
 import { found } from '../http/found';
 import { searchText } from '../http/validator';
 import { flushUsage } from '../usage/events';
