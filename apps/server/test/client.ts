@@ -16,9 +16,7 @@ import { db } from '../src/core/db';
 import { harness } from '../src/core/harness';
 import { toConversationId } from '../src/core/ids';
 import { requireChat } from '../src/core/records';
-import { FIRST_WORKSPACE } from '../src/core/workspaces';
 import { extensions } from '../src/extensions';
-import { models, workspaceModels } from '../src/models/models';
 import { flushAll } from '../src/pipelines';
 import { script, toolCall } from './models';
 
@@ -227,7 +225,7 @@ export async function upload(
 }
 
 export async function spent(id: ConversationId, cost = 2) {
-  const { ownerId, workspaceId } = await requireChat(id);
+  const { ownerId } = await requireChat(id);
 
   await db.insert(schema.usageEvent).values({
     cacheRead: 0,
@@ -240,25 +238,7 @@ export async function spent(id: ConversationId, cost = 2) {
     output: 0,
     ownerId,
     provider: 'foo',
-    workspaceId,
   });
-}
-
-export async function anotherWorkspace() {
-  const id = FIRST_WORKSPACE + 1;
-
-  await db
-    .insert(schema.workspace)
-    .values({ id, name: 'foo' })
-    .onConflictDoNothing();
-
-  for (const provider of models.getProviders()) {
-    if (provider.id === 'vercel-ai-gateway') {
-      workspaceModels(id).setProvider(provider);
-    }
-  }
-
-  return id;
 }
 
 export async function resetWorkspace() {
@@ -267,13 +247,13 @@ export async function resetWorkspace() {
     .set({ allowedModels: null, defaultModel: null, imageModel: null });
 }
 
-export async function dictate(headers: Headers, type: string, workspace = '') {
+export async function dictate(headers: Headers, type: string) {
   const form = new FormData();
 
   form.set('audio', new File(['foo'], 'foo'));
   form.set('type', type);
 
-  const response = await app.request(`/api${workspace}/dictation`, {
+  const response = await app.request('/api/dictation', {
     body: form,
     headers,
     method: 'POST',

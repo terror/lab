@@ -4,8 +4,9 @@ import { z } from 'zod';
 import { credentials } from '../core/credentials';
 import { type Field, addressField, keyField } from '../core/fields';
 import { NO_KEY, serverAddress, serverFetch } from '../core/own-servers';
-import { SPEECH } from '../core/server-only';
 import silence from './silence.webm' with { type: 'file' };
+
+const SPEECH = 'speech';
 
 const EXAMPLE = 'http://localhost:5092';
 
@@ -93,10 +94,8 @@ export const speechProviders = [
   },
 ];
 
-export async function ownSpeech(
-  workspaceId: number
-): Promise<Speech | undefined> {
-  const credential = await credentials(workspaceId).read(SPEECH);
+export async function ownSpeech(): Promise<Speech | undefined> {
+  const credential = await credentials.read(SPEECH);
 
   if (credential?.type !== 'api_key' || !credential.env?.address) {
     return undefined;

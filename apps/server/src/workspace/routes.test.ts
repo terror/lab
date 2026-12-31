@@ -3,11 +3,9 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { afterEach, expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import {
-  anotherWorkspace,
   branch,
   call,
   chat,
@@ -19,7 +17,6 @@ import {
 import { script } from '../../test/models';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { saveWorkspace, workspaceSettings } from '../models/models';
 
 afterEach(resetWorkspace);
 
@@ -170,6 +167,33 @@ test('retrying and editing move a chat off a model that is no longer allowed', a
   ]).toEqual([[sonnet.id], [sonnet.id]]);
 });
 
+test('a chat goes on only with a model the admin allows', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'foo', model: sonnet });
+
+  const entryId = (await entries(headers, id)).at(-1)?.id;
+
+  await allow(await signInAdmin(), [sonnet]);
+
+  const path = `/conversations/${id}`;
+
+  const refused = {
+    body: { error: 'This model isn’t available. Choose another one.' },
+    status: 400,
+  };
+
+  expect([
+    await call(headers, 'PUT', `${path}/model`, haiku),
+    await call(headers, 'POST', `${path}/retry`, { model: haiku }),
+    await call(headers, 'POST', `${path}/branches`, {
+      entryId,
+      kind: 'retry',
+      model: haiku,
+    }),
+  ]).toEqual([refused, refused, refused]);
+});
+
 test('an allowed list with nothing connected never opens every model again', async () => {
   const headers = await signIn();
 
@@ -192,33 +216,4 @@ test('an allowed list with nothing connected never opens every model again', asy
       status: 400,
     },
   ]);
-});
-
-test('settings stay in their workspace', async () => {
-  const id = await anotherWorkspace();
-
-  await db
-    .update(schema.workspace)
-    .set({ imageModel: 'foo' })
-    .where(eq(schema.workspace.id, id));
-
-  const before = await workspaceSettings(1);
-
-  await saveWorkspace(1, { imageModel: 'bar' });
-
-  const saved = await db
-    .select({
-      id: schema.workspace.id,
-      imageModel: schema.workspace.imageModel,
-    })
-    .from(schema.workspace)
-    .orderBy(schema.workspace.id);
-
-  expect({ before: before?.imageModel, saved }).toEqual({
-    before: null,
-    saved: [
-      { id: 1, imageModel: 'bar' },
-      { id, imageModel: 'foo' },
-    ],
-  });
 });

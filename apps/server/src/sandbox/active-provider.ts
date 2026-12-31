@@ -3,8 +3,6 @@ import { rm } from 'node:fs/promises';
 
 import { credentials } from '../core/credentials';
 import { policy } from '../core/policy';
-import { VERCEL_SANDBOX } from '../core/server-only';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { openGateway } from './gateway';
 import { local } from './local';
@@ -18,13 +16,13 @@ export const sandboxProviders = [
       { id: 'teamId', label: 'Team ID', secret: false },
       { id: 'projectId', label: 'Project ID', secret: false },
     ],
-    id: VERCEL_SANDBOX,
+    id: 'vercel-sandbox',
     name: 'Vercel Sandbox',
   },
 ];
 
 async function configuredVercel() {
-  const credential = await credentials(FIRST_WORKSPACE).read(VERCEL_SANDBOX);
+  const credential = await credentials.read('vercel-sandbox');
 
   const token =
     credential?.type === 'api_key' ? credential.key : env.VERCEL_TOKEN;
@@ -73,16 +71,12 @@ export function useSandboxProvider(provider: SandboxProvider | undefined) {
   override.provider = provider;
 }
 
-export async function providerFor(workspaceId: number, ownerId: string) {
-  if (workspaceId !== FIRST_WORKSPACE) {
-    return undefined;
-  }
-
+export async function providerFor(ownerId: string) {
   return (await policy(ownerId)).computer ? activeProvider() : undefined;
 }
 
-export async function requireProvider(workspaceId: number, ownerId: string) {
-  const provider = await providerFor(workspaceId, ownerId);
+export async function requireProvider(ownerId: string) {
+  const provider = await providerFor(ownerId);
 
   if (!provider) {
     throw new Error("The user's computer isn't set up.");

@@ -30,7 +30,7 @@ import { eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import { requireChat, requireOwner } from '../core/records';
+import { requireOwner } from '../core/records';
 import { refused } from '../http/refused';
 import { readLibrary } from '../library/service';
 import { approve } from '../transcript/outside';
@@ -135,7 +135,7 @@ const projectCreate = waitingTool({
         const created =
           (await api.memo<Project>('project', context)) ??
           (await createProject(
-            await requireChat(api.conversationId),
+            await requireOwner(api.conversationId),
             args.name
           ));
 

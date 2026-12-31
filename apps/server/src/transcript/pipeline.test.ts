@@ -8,7 +8,6 @@ import { signIn } from '../../test/auth';
 import { chat, create, settle } from '../../test/client';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { entryPipeline } from './pipeline';
 
 test('the backfill skips a row the database rejects and continues', async () => {
@@ -84,11 +83,11 @@ test('a new message of a chat that is gone is skipped', async () => {
   const [row] = await db
     .delete(table)
     .where(eq(table.id, id))
-    .returning({ ownerId: table.ownerId, workspaceId: table.workspaceId });
+    .returning({ ownerId: table.ownerId });
 
   await db
     .insert(schema.conversationDeletion)
-    .values({ id, workspaceId: FIRST_WORKSPACE, ...row });
+    .values({ id, ownerId: row?.ownerId });
 
   const report = spyOn(console, 'error').mockImplementation(() => undefined);
 

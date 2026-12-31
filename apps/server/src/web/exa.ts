@@ -3,7 +3,6 @@ import { z } from 'zod';
 
 import { apiKey } from '../core/credentials';
 import { checkKey, within } from '../core/requests';
-import { workspaceOf } from '../core/workspaces';
 import { requirePayer } from '../transcript/payer';
 import { charge, recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
@@ -112,7 +111,7 @@ async function exa(
   body: object,
   signal: AbortSignal | undefined
 ) {
-  const key = await apiKey(await workspaceOf(conversationId), EXA);
+  const key = await apiKey(EXA);
 
   if (!key) {
     throw new Error(NOT_CONFIGURED);

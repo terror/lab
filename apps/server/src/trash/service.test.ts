@@ -19,7 +19,6 @@ import { blocked, person } from '../../test/people';
 import { projectAll } from '../chats/projections';
 import { type Transaction, db, lockOwner } from '../core/db';
 import { toConversationId, toEntryId } from '../core/ids';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { historyPipeline } from '../history/pipeline';
 import { libraryPipeline } from '../library/items';
 import { useSandboxProvider } from '../sandbox/active-provider';
@@ -589,9 +588,7 @@ test('restoring waits for a delete that is finishing', async () => {
 
     await Bun.sleep(100);
 
-    await tx
-      .insert(conversationDeletion)
-      .values({ id, workspaceId: FIRST_WORKSPACE });
+    await tx.insert(conversationDeletion).values({ id });
 
     return { pending };
   });

@@ -12,7 +12,6 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { requireMember } from '../account/members';
 import { running } from '../chats/activity';
 import { flushProjections } from '../chats/projections';
 import { toConversationId } from '../core/ids';
@@ -52,7 +51,7 @@ const page = validator(
   z.object({ before: z.coerce.number().int().positive().optional() })
 );
 
-const zone = validator(
+const timezone = validator(
   'json',
   z.object({
     timezone: z
@@ -65,21 +64,8 @@ const zone = validator(
 
 const MISSING = 'Scheduled task not found';
 
-export const timezone = new Hono().put(
-  '/timezone',
-  requireUser,
-  zone,
-  async (c) => {
-    await changeUserDoc(userDocs.profile, c.get('user').id, (doc) => {
-      doc.timezone = c.req.valid('json').timezone;
-    });
-
-    return c.body(null, 204);
-  }
-);
-
 const schedules = new Hono()
-  .use(requireMember)
+  .use(requireUser)
   .get('/', async (c) => {
     const ownerId = c.get('user').id;
 
@@ -112,6 +98,13 @@ const schedules = new Hono()
         })
       ),
     });
+  })
+  .put('/timezone', timezone, async (c) => {
+    await changeUserDoc(userDocs.profile, c.get('user').id, (doc) => {
+      doc.timezone = c.req.valid('json').timezone;
+    });
+
+    return c.body(null, 204);
   })
   .patch('/:id', idParam, change, async (c) => {
     const result = await updateTask(

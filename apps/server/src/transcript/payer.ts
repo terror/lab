@@ -12,8 +12,7 @@ import { HTTPException } from 'hono/http-exception';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { policy } from '../core/policy';
-import { type Place, isShared, requireChat } from '../core/records';
-import type { Payer } from '../core/standing';
+import { isShared, requireChat } from '../core/records';
 import { entryPages } from './entries';
 import { messageData } from './message-entry';
 
@@ -50,16 +49,11 @@ async function askerOf({ id, ownerId }: Chat, at?: EntryId) {
   return asker?.kind === 'person' ? asker.id : ownerId;
 }
 
-export async function chatPayer(
-  chat: Chat & Place,
-  at?: EntryId
-): Promise<Payer | undefined> {
+export async function chatPayer(chat: Chat, at?: EntryId) {
   const userId = await askerOf(chat, at);
 
-  const payer = { userId, workspaceId: chat.workspaceId };
-
   if (userId === chat.ownerId) {
-    return payer;
+    return userId;
   }
 
   const [user] = await db
@@ -67,7 +61,7 @@ export async function chatPayer(
     .from(schema.user)
     .where(eq(schema.user.id, userId));
 
-  return user && payer;
+  return user?.id;
 }
 
 async function answererOf(chat: Chat) {
