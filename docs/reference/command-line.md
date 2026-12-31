@@ -14,29 +14,39 @@ admin. If yours doesn’t have a command from this page,
 
 ## Run Lab
 
-| Command          | What it does                                     |
-| ---------------- | ------------------------------------------------ |
-| `start`          | Start Lab                                        |
-| `stop`           | Stop Lab                                         |
-| `update`         | Update to the latest version                     |
-| `address URL`    | See the address people open Lab at, or change it |
-| `logs`           | Show what Lab is doing                           |
-| `backup`         | Back up Lab now                                  |
-| `backups`        | See your backups, the newest last                |
-| `restore BACKUP` | Go back to a backup                              |
+| Command       | What it does                                     |
+| ------------- | ------------------------------------------------ |
+| `start`       | Start Lab                                        |
+| `stop`        | Stop Lab                                         |
+| `restart`     | Stop Lab and start it again                      |
+| `update`      | Update to the latest version                     |
+| `address URL` | See the address people open Lab at, or change it |
+| `logs`        | Show what Lab is doing                           |
+| `uninstall`   | Delete Lab, but keep your backups                |
 
 ## Check on it
 
-| Command     | What it does                                                        |
-| ----------- | ------------------------------------------------------------------- |
-| `restart`   | Stop Lab and start it again                                         |
-| `status`    | See the version, address and default model                          |
-| `doctor`    | Check that everything works, and how to fix what doesn’t            |
-| `usage`     | See what your chats used in the last 30 days. `--days 7` for a week |
-| `searxng`   | Search the web with your own SearXNG, or update it. `off` to stop   |
-| `computer`  | [Give Lab a computer](../start/computer.md). `off` to stop          |
-| `dictation` | [Write down what people say](../start/dictation.md). `off` to stop  |
-| `uninstall` | Delete Lab, but keep your backups                                   |
+| Command  | What it does                                                        |
+| -------- | ------------------------------------------------------------------- |
+| `status` | See the version, address and default model                          |
+| `doctor` | Check that everything works, and how to fix what doesn’t            |
+| `usage`  | See what your chats used in the last 30 days. `--days 7` for a week |
+
+## Back up
+
+| Command          | What it does                      |
+| ---------------- | --------------------------------- |
+| `backup`         | Back up Lab now                   |
+| `backups`        | See your backups, the newest last |
+| `restore BACKUP` | Go back to a backup               |
+
+## Add to it
+
+| Command     | What it does                                                       |
+| ----------- | ------------------------------------------------------------------ |
+| `computer`  | [Give Lab a computer](../start/computer.md). `off` to stop         |
+| `dictation` | [Write down what people say](../start/dictation.md). `off` to stop |
+| `searxng`   | Search the web with your own SearXNG, or update it. `off` to stop  |
 
 ## Ask
 

@@ -1,10 +1,88 @@
-export { passwordLink, passwordsOn } from './account/passwords';
-export { terminalSession } from './account/terminal-session';
-export {
-  backUp,
-  backUpBeforeUpdate,
-  dateOf,
-  listBackups,
-  restore,
-} from './backups/service';
-export { env } from './env';
+#!/usr/bin/env bun
+import { passwordLink, passwordsOn } from './account/passwords';
+import { terminalSession } from './account/terminal-session';
+import { backUp, backUpBeforeUpdate, restore } from './backups/service';
+import { env } from './env';
+
+function backupFolder() {
+  if (!env.LAB_BACKUP_PATH) {
+    throw new Error('Set `LAB_BACKUP_PATH` to the folder to keep backups in');
+  }
+
+  return env.LAB_BACKUP_PATH;
+}
+
+async function backup(option?: string) {
+  if (option !== '--before-update') {
+    console.log(`Saved the backup ${await backUp(backupFolder())}`);
+
+    return;
+  }
+
+  const saved =
+    env.LAB_BACKUP_PATH && (await backUpBeforeUpdate(env.LAB_BACKUP_PATH));
+
+  if (saved) {
+    console.log(`Saved the backup ${saved}`);
+  }
+}
+
+async function link() {
+  if (!passwordsOn()) {
+    throw new Error('People sign in to this Lab with Google, not a password');
+  }
+
+  console.log(await passwordLink(env.LAB_ADMIN_EMAIL));
+}
+
+async function restoreBackup(name = '') {
+  const running = await fetch(
+    `http://127.0.0.1:${process.env.PORT ?? 3000}/api/health`
+  ).then(
+    ({ ok }) => ok,
+    () => false
+  );
+
+  if (running) {
+    throw new Error('Stop Lab before you restore a backup');
+  }
+
+  const saved = await restore(backupFolder(), name);
+
+  console.log(`Restored ${name}. What was there before is in ${saved}`);
+}
+
+async function session() {
+  const { cookie, end } = await terminalSession();
+
+  console.log(cookie);
+
+  try {
+    await Bun.stdin.text();
+  } finally {
+    await end();
+  }
+}
+
+const commands: Partial<Record<string, (argument?: string) => Promise<void>>> =
+  { backup, link, restore: restoreBackup, session };
+
+const [name = '', argument] = process.argv.slice(2);
+
+const command = commands[name];
+
+try {
+  if (!command) {
+    throw new Error(`There is no command ${name}`);
+  }
+
+  await command(argument);
+
+  process.exit(0);
+} catch (error) {
+  console.error(
+    `error: ${error instanceof Error ? error.message : String(error)}`
+  );
+
+  process.exit(1);
+}

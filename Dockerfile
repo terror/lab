@@ -89,11 +89,10 @@ WORKDIR /app
 COPY --from=dependencies /app/node_modules node_modules
 COPY --from=dependencies /app/apps/server/node_modules apps/server/node_modules
 COPY --from=dependencies /app/packages/db packages/db
-COPY --from=build /app/apps/cli/dist apps/cli/dist
 COPY --from=build /app/apps/server/dist apps/server/dist
 COPY --from=build /app/apps/web/dist apps/web/dist
 
-RUN chmod +x apps/cli/dist/main.js && ln -s /app/apps/cli/dist/main.js /usr/local/bin/lab
+RUN chmod +x apps/server/dist/terminal.js && ln -s /app/apps/server/dist/terminal.js /usr/local/bin/lab
 
 ENV NODE_ENV=production
 ENV LAB_HOST=0.0.0.0

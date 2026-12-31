@@ -24,7 +24,7 @@ export function isWatched(id: ConversationId) {
   return viewers.has(id);
 }
 
-function countViewer(id: ConversationId, change: -1 | 1) {
+export function countViewer(id: ConversationId, change: -1 | 1) {
   const count = (viewers.get(id) ?? 0) + change;
 
   if (count > 0) {

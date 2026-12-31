@@ -9,6 +9,7 @@ import { found } from '../http/found';
 import { idParam, positiveId, searchText, validator } from '../http/validator';
 import { ownedChat, readableChat } from './actions';
 import { running } from './activity';
+import { streamAnswer } from './answer-stream';
 import { newestEntry } from './branches';
 import { chatEnding } from './ending';
 import { openingView, streamEvents } from './event-streams';
@@ -48,6 +49,11 @@ const entriesQuery = validator('query', entriesSchema);
 const eventsQuery = validator(
   'query',
   z.object({ from: positiveId.transform(toEntryId).optional() })
+);
+
+const answerQuery = validator(
+  'query',
+  z.object({ after: z.coerce.number().int().min(0).default(0) })
 );
 
 const findQuery = validator('query', z.object({ q: searchText }));
@@ -136,6 +142,12 @@ const transcript = new Hono()
       chatId: c.var.conversation.id,
       from: c.req.valid('query').from,
       plans: true,
+      userId: c.get('user').id,
+    })
+  )
+  .get('/:id/answer', idParam, readableChat, answerQuery, async (c) =>
+    streamAnswer(c, c.var.conversation, {
+      after: c.req.valid('query').after,
       userId: c.get('user').id,
     })
   )

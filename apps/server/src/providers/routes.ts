@@ -1,5 +1,5 @@
 import { getBunServer } from '@hono/bun';
-import { LOCAL } from '@lab/protocol/local';
+import { LOCAL, trialVerdict } from '@lab/protocol/local';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -183,7 +183,9 @@ const providers = new Hono()
     async (c) => {
       getBunServer<BunServer | undefined>(c)?.timeout(c.req.raw, 0);
 
-      return c.json(await tryLocal(c.req.valid('json').id));
+      const trial = await tryLocal(c.req.valid('json').id);
+
+      return c.json({ ...trial, verdict: trialVerdict(trial) });
     }
   )
   .delete('/:id', keyParam, async (c) => {
