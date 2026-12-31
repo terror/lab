@@ -196,7 +196,7 @@ test('backups belong to whoever owns the folder', async () => {
   const { gid, uid } = await stat(folder);
 
   expect(await Bun.file(given).text()).toBe(
-    `-R ${uid}:${gid} ${join(folder, name)} ${join(folder, named(1, 12))}\n`
+    `-R ${uid}:${gid} ${join(folder, named(1, 12))} ${join(folder, name)}\n`
   );
 });
 
@@ -264,7 +264,7 @@ test('a restore keeps its copy of the database to itself', async () => {
     backups: [first, second],
     left: existsSync(workspace),
     mode,
-  }).toEqual({ backups: [name, kept], left: false, mode: 'drwx------' });
+  }).toEqual({ backups: [name, kept.name], left: false, mode: 'drwx------' });
 });
 
 test('a restore puts a backup in place and keeps what was there', async () => {
@@ -294,7 +294,7 @@ test('a restore puts a backup in place and keeps what was there', async () => {
   expect({
     postgres: await Bun.file(written).text(),
     restored: tables(storage),
-    saved: tables(join(folder, saved, 'lab.sqlite')),
+    saved: tables(join(folder, saved.name, 'lab.sqlite')),
   }).toEqual({
     postgres: 'foo',
     restored: [{ name: 'foo' }],
@@ -317,12 +317,90 @@ test('a backup that changed since it was made isn’t restored', async () => {
   });
 });
 
-test('only a backup that exists can be restored', async () => {
-  await backUp(folder, new Date(0));
+test('damaged chats are put aside by a restore', async () => {
+  const storage = join(folder, '..', 'lab.sqlite');
 
-  const message = await restore(folder, 'bar').catch(
+  await stub({
+    chown: `echo "$3 $4" > "${join(folder, 'given')}"`,
+    pg_dump: 'printf foo > "${2#--file=}"',
+    pg_restore: 'exit 0',
+    psql: 'exit 0',
+  });
+
+  env.LAB_STORAGE_PATH = storage;
+
+  using database = new Database(storage);
+
+  database.run('create table foo (id)');
+  database.close();
+
+  const name = await backUp(folder, new Date(0));
+
+  await Bun.write(storage, 'bar');
+  await Bun.write(`${storage}-wal`, 'baz');
+
+  const saved = await restore(folder, name);
+
+  expect({
+    backups: await listBackups(folder),
+    damaged: saved.damaged,
+    files: (await readdir(join(folder, saved.name))).toSorted(),
+    given: await Bun.file(join(folder, 'given')).text(),
+    kept: await Bun.file(join(folder, saved.name, 'lab.sqlite')).text(),
+    left: (await readdir(join(folder, '..'))).toSorted(),
+    restored: tables(storage),
+  }).toEqual({
+    backups: [name],
+    damaged: true,
+    files: [
+      'SHA256SUMS',
+      'lab.dump',
+      'lab.sqlite',
+      'lab.sqlite-wal',
+      'version',
+    ],
+    given: `${join(folder, name)} ${join(folder, saved.name)}\n`,
+    kept: 'bar',
+    left: ['foo', 'lab.sqlite'],
+    restored: [{ name: 'foo' }],
+  });
+});
+
+test.each([
+  ['a name without a backup', 'bar', 'There is no backup named bar'],
+  [
+    'an incomplete backup',
+    named(1, 12),
+    `The backup ${named(1, 12)} is incomplete, so nothing was changed`,
+  ],
+  [
+    'damaged chats',
+    named(2, 12),
+    'Nothing was changed, because reading the backup failed: file is not a database',
+  ],
+  [
+    'a damaged database',
+    named(3, 12),
+    'Nothing was changed, because reading the backup failed: baz',
+  ],
+])('%s can’t be restored', async (_, name, expected) => {
+  await stub({
+    pg_dump: 'printf foo > "${2#--file=}"',
+    pg_restore: 'echo baz >&2; exit 1',
+  });
+
+  await mkdir(join(folder, named(1, 12)), { recursive: true });
+  await keep(named(2, 12));
+  await backUp(folder, noon(3));
+
+  const before = (await readdir(folder)).toSorted();
+
+  const message = await restore(folder, name).catch(
     (error: Error) => error.message
   );
 
-  expect(message).toBe('There is no backup named bar');
+  expect({ kept: (await readdir(folder)).toSorted(), message }).toEqual({
+    kept: before,
+    message: expected,
+  });
 });
