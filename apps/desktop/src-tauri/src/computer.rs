@@ -150,7 +150,7 @@ pub(crate) fn computer_search(
   glob: Option<&str>,
   limit: usize,
 ) -> ComputerResult<Listing> {
-  folder(&app)?.search(path, pattern, glob, limit)
+  folder(&app)?.search(path, pattern, glob, limit, Listing::TIME)
 }
 
 #[tauri::command]
