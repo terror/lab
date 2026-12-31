@@ -46,7 +46,7 @@ function AttachmentPreview({
   onRemove: () => void;
 }) {
   return (
-    <div className='group relative'>
+    <div className='group relative phone:shrink-0'>
       <AttachmentContent attachment={attachment} />
       <IconButton
         className='absolute -top-2 -right-2 rounded-full shadow-xs'
@@ -97,7 +97,7 @@ function ReadingPreview({ file }: { file: Reading }) {
   const { pour, status, value } = readingState(file);
 
   return (
-    <div className='flex h-16 max-w-56 items-center gap-3 overflow-hidden rounded-xl border px-3 text-sm'>
+    <div className='flex h-16 max-w-56 items-center gap-3 overflow-hidden rounded-xl border px-3 text-sm phone:shrink-0'>
       <ReadingFlask
         label={`Reading ${file.name}`}
         pour={pour}
@@ -140,7 +140,7 @@ export function AttachmentPreviews({
   }
 
   return (
-    <div className='flex flex-wrap gap-2 px-4 pt-4'>
+    <div className='flex flex-wrap gap-2 px-4 pt-4 phone:flex-nowrap phone:overflow-x-auto'>
       {attachments.map(
         (attachment, index) =>
           !pouring.has(attachment) && (

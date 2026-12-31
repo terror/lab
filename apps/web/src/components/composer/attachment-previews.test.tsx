@@ -1,10 +1,11 @@
 import type { Attachment } from '@/lib/data/attachments';
+import '@/index.css';
 import { composer, files, paste } from '@/test/composer';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { emulateTouch, renderWithQuery, stubFetch } from '@/test/helpers';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import { AttachmentPreviews } from './attachment-previews';
 
@@ -28,6 +29,26 @@ test('focus moves to the message box when a file is removed', async () => {
   expect(document.activeElement).toBe(
     screen.getByLabelText('Message').element()
   );
+});
+
+test('attached files stay in one row on a phone', async () => {
+  await page.viewport(390, 800);
+  await emulateTouch();
+
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const { screen } = await renderWithQuery(
+    composer({
+      attachments: Array.from({ length: 8 }, () => files.slice(0, 1)).flat(),
+    })
+  );
+
+  const tops = screen
+    .getByRole('button', { name: 'Remove foo' })
+    .elements()
+    .map((button) => button.getBoundingClientRect().top);
+
+  expect([tops.length, new Set(tops).size]).toEqual([8, 1]);
 });
 
 test('a file shows how far it has been read', async () => {
