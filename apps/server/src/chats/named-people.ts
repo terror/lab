@@ -1,8 +1,6 @@
 import { arr, str } from '@lab/harness';
 
-import { workspacePeople } from './sharing';
-
-const PEOPLE_LIMIT = 50;
+import { PEOPLE_LIMIT, workspacePeople } from './sharing';
 
 const PERSON_LENGTH = 200;
 
