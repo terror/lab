@@ -1,3 +1,4 @@
+import { parseAddress } from '@lab/protocol/address';
 import {
   CryptoDigestAlgorithm,
   CryptoEncoding,
@@ -8,7 +9,6 @@ import { openAuthSessionAsync } from 'expo-web-browser';
 import { Networking } from 'react-native';
 import { z } from 'zod';
 
-import { parseAddress } from './address';
 import { connect } from './client';
 import { currentServer, setServer } from './server';
 

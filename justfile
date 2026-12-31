@@ -36,6 +36,11 @@ desktop-build origin='http://127.0.0.1:3000':
 dev: services migrate
   bun run dev
 
+[group: 'extension']
+[working-directory: 'apps/extension']
+extension browser='firefox':
+  bun run {{browser}}
+
 [group: 'format']
 fmt:
   bunx oxfmt

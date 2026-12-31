@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./activity": "./src/activity.ts",
+    "./address": "./src/address.ts",
     "./alerts": "./src/alerts.ts",
     "./app-test": "./src/app-test.ts",
     "./approvals": "./src/approvals.ts",

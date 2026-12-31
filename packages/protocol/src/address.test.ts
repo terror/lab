@@ -12,7 +12,7 @@ test.each([
   expect(parseAddress(typed)).toBe(origin);
 });
 
-test.each(['', 'lab', 'ftp://lab.example.com', 'a b.com'])(
+test.each(['', 'lab', '[::1]:3000', 'ftp://lab.example.com', 'a b.com'])(
   '“%s” is no address',
   (typed) => {
     expect(() => parseAddress(typed)).toThrow('such as lab.example.com');
