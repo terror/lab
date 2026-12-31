@@ -16,6 +16,11 @@ build:
 check:
   bun run check
 
+[group: 'dev']
+[working-directory: 'apps/server']
+commands $LAB_WRITE_COMMANDS='true': services
+  bun test src/http/commands.test.ts
+
 [group: 'desktop']
 [working-directory: 'apps/desktop']
 desktop:

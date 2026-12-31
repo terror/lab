@@ -50,6 +50,13 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     source: CommandError,
   },
+  #[snafu(display("Could not ask you to confirm. Add `--yes` to go on without asking."))]
+  DeleteAsk {
+    backtrace: Option<Backtrace>,
+    source: io::Error,
+  },
+  #[snafu(display("Nothing was deleted"))]
+  DeleteCanceled { backtrace: Option<Backtrace> },
   #[snafu(display("The disk is full. Free up some space, then run `./lab restart`."))]
   DiskFull {
     backtrace: Option<Backtrace>,
@@ -94,6 +101,8 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     origin: Origin,
   },
+  #[snafu(display("This needs a newer Lab. Update the one you’re signed in to."))]
+  LabOld { backtrace: Option<Backtrace> },
   #[snafu(display("Only local models can be tested"))]
   ModelHosted { backtrace: Option<Backtrace> },
   #[snafu(display(
@@ -237,18 +246,11 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     previous: Version,
   },
-  #[snafu(display("Could not ask you to confirm. Add `--yes` to go on without asking."))]
-  UninstallAsk {
-    backtrace: Option<Backtrace>,
-    source: io::Error,
-  },
   #[snafu(display("Could not make a last backup. To go on without one, add `--no-backup`."))]
   UninstallBackup {
     backtrace: Option<Backtrace>,
     source: CommandError,
   },
-  #[snafu(display("Nothing was deleted"))]
-  UninstallCanceled { backtrace: Option<Backtrace> },
   #[snafu(display("Could not back Lab up, so it wasn’t updated. The reason is above."))]
   UpdateBackup {
     backtrace: Option<Backtrace>,

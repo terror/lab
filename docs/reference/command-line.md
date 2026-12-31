@@ -107,12 +107,14 @@ cat notes.txt | ./lab ask "Summarize this" -
 
 ## Scheduled tasks
 
-| Command                 | What it does             |
-| ----------------------- | ------------------------ |
-| `schedules`             | See your scheduled tasks |
-| `schedules run TASK`    | Run one now              |
-| `schedules pause TASK`  | Pause one                |
-| `schedules resume TASK` | Resume one               |
+| Command                       | What it does                              |
+| ----------------------------- | ----------------------------------------- |
+| `schedules`                   | See your scheduled tasks                  |
+| `schedules run TASK`          | Run one now                               |
+| `schedules pause TASK`        | Pause one                                 |
+| `schedules resume TASK`       | Resume one                                |
+| `schedules rename TASK TITLE` | Rename one                                |
+| `schedules delete TASK`       | Delete one. `--yes` to not be asked first |
 
 ## People
 

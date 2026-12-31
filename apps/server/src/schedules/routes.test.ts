@@ -20,6 +20,7 @@ import {
   chat,
   entries,
   pretendRunning,
+  raw,
   settle,
   toolDetails,
   toolOutputs,
@@ -34,6 +35,8 @@ import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { conversationOwner } from '../core/records';
 import { env } from '../env';
+import { COMMAND_HEADER } from '../http/command';
+import { table } from '../http/table';
 import { models } from '../models/models';
 import { useSandboxProvider } from '../sandbox/active-provider';
 import { runDueTasks } from './scheduler';
@@ -1557,4 +1560,64 @@ test('Lab is told when each message was sent, without changing what it was told 
   } finally {
     setSystemTime();
   }
+});
+
+test('commands get an answer to read, and everyone else gets JSON', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const [{ id }] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  await db
+    .update(schema.scheduledTask)
+    .set({ nextRunAt: new Date('2026-01-02T15:04:05Z') })
+    .where(eq(schema.scheduledTask.id, id));
+
+  const say = async (
+    name: string,
+    method: string,
+    path: string,
+    body?: object
+  ) => {
+    const asking = new Headers(headers);
+
+    asking.set(COMMAND_HEADER, name);
+
+    const response = await raw(asking, path, method, body);
+
+    return response.text();
+  };
+
+  const path = `/schedules/${id}`;
+
+  expect([
+    await say('schedule_list', 'GET', '/schedules'),
+    await say('schedule_rename', 'PATCH', path, { title: 'bar' }),
+    await say('schedule_pause', 'PATCH', path, { enabled: false }),
+    await say('schedule_list', 'GET', '/schedules'),
+    await say('schedule_resume', 'PATCH', path, { enabled: true }),
+    JSON.parse(await say('foo', 'PATCH', path, {})).task.title,
+    await say('schedule_delete', 'DELETE', path),
+    await say('schedule_delete', 'DELETE', path),
+    await say('schedule_list', 'GET', '/schedules'),
+  ]).toEqual([
+    table(
+      ['Task', 'Title', 'When', 'Next'],
+      [[String(id), 'foo', task.description, 'Jan 2, 2026, 3:04 PM']],
+      ''
+    ),
+    `Renamed task ${id} to bar`,
+    'Paused bar',
+    table(
+      ['Task', 'Title', 'When', 'Next'],
+      [[String(id), 'bar', task.description, 'Paused']],
+      ''
+    ),
+    'Resumed bar',
+    'bar',
+    'Deleted the task',
+    '{"error":"Scheduled task not found"}',
+    'No scheduled tasks yet',
+  ]);
 });
