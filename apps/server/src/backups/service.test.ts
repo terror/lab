@@ -36,6 +36,12 @@ function named(day: number, hour: number) {
   return `2026-01-${String(day).padStart(2, '0')}T${hour}-00-00.000Z`;
 }
 
+async function keep(name: string) {
+  for (const file of ['lab.dump', 'lab.sqlite', 'version']) {
+    await Bun.write(join(folder, name, file), 'foo');
+  }
+}
+
 function tables(file: string) {
   using database = new Database(file, { readonly: true });
 
@@ -84,8 +90,8 @@ test('each day has one backup and the newest 14 are kept', async () => {
 
 test('backups made for updates are cleared too, except the last day’s', async () => {
   for (let day = 1; day <= 16; day++) {
-    await Bun.write(join(folder, named(day, 12), 'version'), 'foo');
-    await Bun.write(join(folder, named(day, 18), 'version'), 'foo');
+    await keep(named(day, 12));
+    await keep(named(day, 18));
   }
 
   await backUpDaily(folder, new Date(Date.UTC(2026, 0, 17)));
@@ -110,6 +116,31 @@ test('Lab is backed up before a new version starts', async () => {
     kept: ['1970-01-01T00-00-00.000Z', String(updated)],
     same: undefined,
   });
+});
+
+test('an incomplete newest backup is passed over', async () => {
+  await keep(named(1, 12));
+  await mkdir(join(folder, named(2, 12)));
+  await keep(named(3, 12));
+  await Bun.write(join(folder, named(3, 12), 'version'), '');
+
+  const name = await backUpBeforeUpdate(folder);
+
+  expect(await listBackups(folder)).toEqual([String(name), named(1, 12)]);
+});
+
+test('a backup from a clock that was ahead doesn’t stop new ones', async () => {
+  const ahead = named(20, 12);
+
+  await keep(ahead);
+  await backUpDaily(folder, noon(1));
+  await backUpDaily(folder, noon(2));
+
+  expect(await listBackups(folder)).toEqual([
+    ahead,
+    named(2, 12),
+    named(1, 12),
+  ]);
 });
 
 test('a failed backup leaves nothing behind', async () => {
@@ -141,17 +172,23 @@ test('two backups at once are both whole', async () => {
   expect(await Promise.all(contents)).toEqual([whole, whole]);
 });
 
-test('a backup clears what an interrupted one left, but not one still being made', async () => {
+test('a backup clears old unfinished ones, but not one still being made', async () => {
   await mkdir(join(folder, 'partial-1'), { recursive: true });
   await mkdir(join(folder, 'partial-2'));
+  await mkdir(join(folder, named(2, 12)));
+  await mkdir(join(folder, named(3, 12)));
   await utimes(join(folder, 'partial-1'), noon(1), noon(1));
+  await utimes(join(folder, named(2, 12)), noon(1), noon(1));
 
   const name = await backUp(folder, noon(1));
 
   expect({
     backups: await listBackups(folder),
     kept: (await readdir(folder)).toSorted(),
-  }).toEqual({ backups: [name], kept: [name, 'partial-2'] });
+  }).toEqual({
+    backups: [name],
+    kept: [name, named(3, 12), 'partial-2'],
+  });
 });
 
 test('a restore puts a backup in place and keeps what was there', async () => {

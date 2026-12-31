@@ -23,6 +23,10 @@ const PARTIAL = 'partial';
 
 const SUMS = 'SHA256SUMS';
 
+const FILES = ['lab.dump', 'lab.sqlite', 'version'];
+
+const NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z$/;
+
 const COPY_SQLITE = `
   const { Database } = require('bun:sqlite');
   const [source, target] = process.argv.slice(1);
@@ -75,36 +79,72 @@ function connection() {
   };
 }
 
+function sizesOf(backup: string) {
+  return Promise.all(
+    FILES.map((name) =>
+      stat(join(backup, name)).then(
+        ({ size }) => size,
+        ({ code }: NodeJS.ErrnoException) => (code === 'ENOENT' ? 0 : undefined)
+      )
+    )
+  );
+}
+
+async function isWhole(backup: string) {
+  const sizes = await sizesOf(backup);
+
+  return sizes.every((size) => size !== undefined && size > 0);
+}
+
+async function isUnusable(folder: string, name: string) {
+  if (name.startsWith(PARTIAL)) {
+    return true;
+  }
+
+  return NAME.test(name) && (await sizesOf(join(folder, name))).includes(0);
+}
+
 export async function listBackups(folder: string) {
   const names = await readdir(folder);
 
-  return names
-    .filter(
-      (name) =>
-        !name.startsWith(PARTIAL) && !Number.isNaN(dateOf(name).getTime())
-    )
+  const backups = names
+    .filter((name) => NAME.test(name))
     .toSorted()
     .toReversed();
+
+  const whole = await Promise.all(
+    backups.map((name) => isWhole(join(folder, name)))
+  );
+
+  return backups.filter((_, index) => whole[index]);
 }
 
-async function latest(folder: string) {
+async function takenBy(folder: string, now: Date) {
+  const names = await listBackups(folder);
+
+  return names.filter((name) => dateOf(name) <= now);
+}
+
+async function latest(folder: string, now: Date) {
   await mkdir(folder, { recursive: true });
 
-  const [name] = await listBackups(folder);
+  const [name] = await takenBy(folder, now);
 
   return name;
 }
 
 async function clearInterrupted(folder: string) {
-  const names = await readdir(folder);
+  for (const name of await readdir(folder)) {
+    const path = join(folder, name);
 
-  for (const name of names.filter((entry) => entry.startsWith(PARTIAL))) {
-    const partial = join(folder, name);
+    const found = await stat(path).catch(() => undefined);
 
-    const found = await stat(partial).catch(() => undefined);
-
-    if (found && Date.now() - found.mtimeMs > DAY_MS) {
-      await rm(partial, { force: true, recursive: true });
+    if (
+      found &&
+      Date.now() - found.mtimeMs > DAY_MS &&
+      (await isUnusable(folder, name))
+    ) {
+      await rm(path, { force: true, recursive: true });
     }
   }
 }
@@ -183,7 +223,7 @@ export async function backUpBeforeUpdate(folder: string) {
     return undefined;
   }
 
-  const last = await latest(folder);
+  const last = await latest(folder, new Date());
 
   const version =
     last && (await Bun.file(join(folder, last, 'version')).text());
@@ -191,8 +231,12 @@ export async function backUpBeforeUpdate(folder: string) {
   return version === env.RAILWAY_GIT_COMMIT_SHA ? undefined : backUp(folder);
 }
 
-async function prune(folder: string, recent: (name: string) => boolean) {
-  const names = await listBackups(folder);
+function isRecent(name: string, now: Date) {
+  return now.getTime() - dateOf(name).getTime() < DAY_MS;
+}
+
+async function prune(folder: string, now: Date) {
+  const names = await takenBy(folder, now);
 
   const days = [...Map.groupBy(names, (name) => name.slice(0, 10)).values()];
 
@@ -201,23 +245,20 @@ async function prune(folder: string, recent: (name: string) => boolean) {
   );
 
   for (const name of names) {
-    if (!newest.has(name) && !recent(name)) {
+    if (!newest.has(name) && !isRecent(name, now)) {
       await rm(join(folder, name), { recursive: true });
     }
   }
 }
 
 export async function backUpDaily(folder: string, now = new Date()) {
-  const recent = (name: string) =>
-    now.getTime() - dateOf(name).getTime() < DAY_MS;
+  const last = await latest(folder, now);
 
-  const last = await latest(folder);
-
-  if (!last || !recent(last)) {
+  if (!last || !isRecent(last, now)) {
     await backUp(folder, now);
   }
 
-  await prune(folder, recent);
+  await prune(folder, now);
 }
 
 export async function restore(folder: string, name: string) {
