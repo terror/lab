@@ -1,12 +1,10 @@
-import { useChatActions } from '@/components/chats/chat-actions';
 import {
   ChatMenuItems,
   contextParts,
   dropdownParts,
 } from '@/components/chats/chat-menu';
-import { RenameInput, useRenaming } from '@/components/chats/chat-rename';
-import { useTrace } from '@/components/chats/chat-trace';
-import { useSharedMenu } from '@/components/chats/shared-menu';
+import { useChatOptions } from '@/components/chats/chat-options';
+import { RenameInput } from '@/components/chats/chat-rename';
 import { ArrivingWords } from '@/components/ui/arriving-words';
 import {
   ContextMenu,
@@ -68,11 +66,9 @@ export const ConversationItem = memo(function ConversationItem({
   selected: boolean;
 }) {
   const presence = useRowPresence();
-  const options = useRef<HTMLButtonElement>(null);
-  const renaming = useRenaming(options);
-  const actions = useChatActions(conversation, options);
-  const shared = useSharedMenu(conversation);
-  const trace = useTrace(conversation);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  const options = useChatOptions(conversation, trigger, { listed: true });
 
   const { activity } = conversation;
 
@@ -86,27 +82,15 @@ export const ConversationItem = memo(function ConversationItem({
 
   const title = conversationTitle(known);
 
-  if (renaming.editing) {
+  if (options.renaming) {
     return (
       <li>
-        <RenameInput
-          initial={title}
-          onCancel={renaming.stop}
-          onSubmit={(value) => {
-            renaming.stop();
-            actions.rename(value);
-          }}
-        />
+        <RenameInput {...options.renaming} initial={title} />
       </li>
     );
   }
 
   const indicator = indicators[current];
-
-  const closed = (event: Event) => {
-    renaming.onCloseAutoFocus(event);
-    actions.closed(event);
-  };
 
   const mark =
     handoff.mark === undefined ? (
@@ -133,20 +117,17 @@ export const ConversationItem = memo(function ConversationItem({
                   <button
                     aria-label={`Options for ${title}`}
                     className={rowAction}
-                    ref={options}
+                    ref={trigger}
                     type='button'
                   >
                     <Ellipsis aria-hidden='true' />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align='start' onCloseAutoFocus={closed}>
-                  <ChatMenuItems
-                    {...actions.menu}
-                    {...shared.items}
-                    onRename={renaming.start}
-                    onTrace={trace.onView && (() => trace.onView())}
-                    parts={dropdownParts}
-                  />
+                <DropdownMenuContent
+                  align='start'
+                  onCloseAutoFocus={options.onCloseAutoFocus}
+                >
+                  <ChatMenuItems {...options.items} parts={dropdownParts} />
                 </DropdownMenuContent>
               </DropdownMenu>
             }
@@ -173,18 +154,11 @@ export const ConversationItem = memo(function ConversationItem({
             </Link>
           </MotionSidebarRow>
         </ContextMenuTrigger>
-        <ContextMenuContent onCloseAutoFocus={closed}>
-          <ChatMenuItems
-            {...actions.menu}
-            {...shared.items}
-            onRename={renaming.start}
-            onTrace={trace.onView && (() => trace.onView())}
-            parts={contextParts}
-          />
+        <ContextMenuContent onCloseAutoFocus={options.onCloseAutoFocus}>
+          <ChatMenuItems {...options.items} parts={contextParts} />
         </ContextMenuContent>
       </ContextMenu>
-      {shared.dialogs}
-      {trace.sheet}
+      {options.dialogs}
     </>
   );
 });
