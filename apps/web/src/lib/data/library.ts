@@ -16,7 +16,7 @@ import { useEffect, useState } from 'react';
 import { z } from 'zod';
 
 import { artifactApi } from './artifact-api';
-import { call, client } from './client';
+import { call, client, loadFile } from './client';
 import { pagedList } from './paged-list';
 import { loadOnce, readySoon } from './ready';
 
@@ -172,15 +172,8 @@ export function useLibrarySearch(kind: LibraryKind | undefined, initial = '') {
 export function libraryTextQueryOptions(id: number) {
   return queryOptions({
     queryKey: [...libraryQueryKey, 'text', id],
-    queryFn: async ({ signal }) => {
-      const response = await fetch(libraryItemUrl(id), { signal });
-
-      if (!response.ok) {
-        throw new Error('Unable to load file');
-      }
-
-      return response.text();
-    },
+    queryFn: async ({ signal }) =>
+      (await loadFile(libraryItemUrl(id), signal)).text(),
     staleTime: Infinity,
   });
 }
@@ -206,11 +199,11 @@ function libraryImageQueryOptions(
   return queryOptions({
     queryKey: ['library-image', url],
     queryFn: async ({ signal }) => {
-      const response = await fetch(url, { signal });
+      const response = await loadFile(url, signal);
 
       const type = response.headers.get('content-type');
 
-      if (!response.ok || !imageTypes.some((imageType) => imageType === type)) {
+      if (!imageTypes.some((imageType) => imageType === type)) {
         throw new Error('Unable to load image');
       }
 
