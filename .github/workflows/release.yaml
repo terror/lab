@@ -82,6 +82,44 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  package-extension:
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          no-cache: true
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Package
+        working-directory: apps/extension
+        run: |
+          bun run package
+
+          mkdir "$GITHUB_WORKSPACE/dist"
+
+          mv dist/lab-*-chrome.zip "$GITHUB_WORKSPACE/dist"
+
+          for file in dist/lab-*-firefox.zip; do
+            mv "$file" "$GITHUB_WORKSPACE/dist/$(basename "$file" .zip).xpi"
+          done
+        env:
+          LAB_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extension
+          path: dist/*
+          if-no-files-found: error
+
   sign:
     needs: package
     if: github.ref_type == 'tag'
@@ -183,7 +221,7 @@ jobs:
           DOCKER_BUILD_RECORD_UPLOAD: false
 
   publish-image:
-    needs: [build-image, package-cli, sign]
+    needs: [build-image, package-cli, package-extension, sign]
 
     runs-on: ubuntu-latest
 
