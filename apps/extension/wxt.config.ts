@@ -9,7 +9,7 @@ const THIS_COMPUTER = ['http://127.0.0.1', 'http://localhost'];
 const firefox = {
   browser_specific_settings: {
     gecko: {
-      data_collection_permissions: { required: ['none'] },
+      data_collection_permissions: { required: ['websiteContent'] },
       id: 'lab@scalzulli.com',
       strict_min_version: '162.0',
     },
@@ -30,11 +30,8 @@ export default defineConfig({
     },
     description: 'Your Lab, beside every page.',
     name: 'Lab',
-    optional_host_permissions: [
-      'https://*/*',
-      ...THIS_COMPUTER.map((origin) => `${origin}/*`),
-    ],
-    permissions: ['contextMenus', 'storage'],
+    optional_host_permissions: ['<all_urls>'],
+    permissions: ['activeTab', 'contextMenus', 'scripting', 'storage'],
     ...(browser === 'firefox' ? firefox : chrome),
   }),
   manifestVersion: 3,
