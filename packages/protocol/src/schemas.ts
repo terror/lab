@@ -97,14 +97,19 @@ const CONTEXT_SHARE = 0.5;
 
 const DEFAULT_CONTEXT_WINDOW = 100_000;
 
-export function attachmentTextLimit(contextWindow: number | undefined) {
-  return Math.min(
-    MAX_ATTACHMENT_TEXT,
-    Math.floor(
-      (contextWindow ?? DEFAULT_CONTEXT_WINDOW) *
-        CHARS_PER_TOKEN *
-        CONTEXT_SHARE
-    )
+const INSTRUCTION_TOKENS = 20_000;
+
+export const ANSWER_TOKENS = 8_192;
+
+export function attachmentTextLimit(contextWindow = DEFAULT_CONTEXT_WINDOW) {
+  const tokens = Math.min(
+    contextWindow * CONTEXT_SHARE,
+    contextWindow - INSTRUCTION_TOKENS - ANSWER_TOKENS
+  );
+
+  return Math.max(
+    0,
+    Math.min(MAX_ATTACHMENT_TEXT, Math.floor(tokens * CHARS_PER_TOKEN))
   );
 }
 
