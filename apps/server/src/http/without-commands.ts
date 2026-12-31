@@ -50,7 +50,6 @@ export const withoutCommands: Readonly<Record<string, readonly string[]>> = {
     'POST /api/mcp',
     'GET /api/mcp/agents',
     'DELETE /api/mcp/agents/:id',
-    'PUT /api/mcp/agents/:id',
     'GET /api/mcp/connect',
     'DELETE /api/profile',
     'GET /api/profile/export',

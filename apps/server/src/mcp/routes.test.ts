@@ -96,14 +96,9 @@ test('only an agent’s owner can disconnect it', async () => {
   const missing = { body: { error: 'Agent not found' }, status: 404 };
 
   expect([
-    await call(headers, 'PUT', path, { changes: false, control: false }),
     await call(other, 'DELETE', path),
     await call(headers, 'DELETE', path),
-  ]).toEqual([
-    { body: { agents: [connected] }, status: 200 },
-    missing,
-    { body: { agents: [] }, status: 200 },
-  ]);
+  ]).toEqual([missing, { body: { agents: [] }, status: 200 }]);
 });
 
 test('an agent that asks too often is told to wait', async () => {
