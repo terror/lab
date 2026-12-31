@@ -216,7 +216,7 @@ test('rows can’t be added to a workbook with a table', async () => {
   const { cells, requests, router, screen } = await openExcel();
 
   await cells.click({ button: 'right', position: { x: 120, y: 110 } });
-  await screen.getByRole('menuitem', { name: 'Insert' }).click();
+  await screen.getByRole('menuitem', { name: 'Insert' }).hover();
   await screen.getByRole('menuitem', { name: 'Insert rows above' }).click();
 
   await expect
