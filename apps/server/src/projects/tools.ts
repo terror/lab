@@ -86,6 +86,7 @@ const changing = agentTool(projectUpdate, {
     };
   },
   declined: 'The user declined to change this project.',
+  note: 'The user approves new instructions first.',
 });
 
 const deleting = agentTool(projectDelete, {
@@ -247,6 +248,7 @@ const deletingFile = agentTool(projectFileDelete, {
   },
   declined: 'The user declined to delete this file.',
   gone: FILE_MISSING,
+  note: 'The user approves it first.',
 });
 
 export const project = defineExtension({

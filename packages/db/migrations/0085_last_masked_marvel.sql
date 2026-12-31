@@ -1,0 +1,1 @@
+ALTER TABLE "oauth_consent" ADD COLUMN "control" boolean DEFAULT false NOT NULL;

@@ -43,6 +43,7 @@ function removal(kept: Set<string>, gone?: string) {
   };
 
   const definition = action({
+    effect: 'remove',
     name: 'forget',
     input: z.object({ id: z.string().trim().min(1, 'Pass an id').max(3) }),
     run: async ({ key }, { id }) => {
@@ -64,6 +65,7 @@ function removal(kept: Set<string>, gone?: string) {
     }),
     declined: 'bar',
     gone,
+    note: 'baz',
   });
 
   return { keys, tool };

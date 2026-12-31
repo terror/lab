@@ -57,6 +57,7 @@ export async function requireFile(
 }
 
 export const projectList = action({
+  effect: 'read',
   name: 'project_list',
   input: z.object({}),
   run: async ({ ownerId }) => {
@@ -68,6 +69,7 @@ export const projectList = action({
 });
 
 export const projectCreate = action({
+  effect: 'change',
   name: 'project_create',
   input: z.object({ name }),
   run: async ({ ownerId }, input) => {
@@ -83,6 +85,7 @@ export const projectCreate = action({
 });
 
 export const projectUpdate = action({
+  effect: 'replace',
   name: 'project_update',
   input: z.object({
     id,
@@ -109,6 +112,7 @@ export const projectUpdate = action({
 });
 
 export const projectDelete = action({
+  effect: 'remove',
   name: 'project_delete',
   input: z.object({ id }),
   run: async ({ chatId, ownerId }, { id: projectId }) => {
@@ -126,6 +130,7 @@ export const projectDelete = action({
 });
 
 export const projectFileList = action({
+  effect: 'read',
   name: 'project_file_list',
   input: z.object({ project_id: id }),
   run: async ({ ownerId }, { project_id }) => {
@@ -151,6 +156,7 @@ export const projectFileList = action({
 });
 
 export const projectFileDelete = action({
+  effect: 'remove',
   name: 'project_file_delete',
   input: z.object({
     id: z.number().int().min(1).describe('The file id.'),

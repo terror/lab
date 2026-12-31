@@ -10,6 +10,7 @@ import { type Caller, readOnlyTool } from './tool';
 const caller: Caller = {
   agent: 'foo',
   changes: false,
+  control: false,
   user: {
     createdAt: new Date(0),
     email: 'foo@example.com',

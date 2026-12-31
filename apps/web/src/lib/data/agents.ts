@@ -19,12 +19,18 @@ export const agentsQueryOptions = queryOptions({
   queryFn: ({ signal }) => call(agents.$get(undefined, { init: { signal } })),
 });
 
-export function allowChanges({ changes, id }: Pick<Agent, 'changes' | 'id'>) {
-  return call(agents[':id'].$put({ json: { changes }, param: { id } }));
+export function allowAgent({
+  changes,
+  control,
+  id,
+}: Partial<Pick<Agent, 'changes' | 'control'>> & Pick<Agent, 'id'>) {
+  return call(
+    agents[':id'].$put({ json: { changes, control }, param: { id } })
+  );
 }
 
-export function useAllowChanges() {
-  return useRefreshMutation(allowChanges, { set: agentsQueryOptions.queryKey });
+export function useAllowAgent() {
+  return useRefreshMutation(allowAgent, { set: agentsQueryOptions.queryKey });
 }
 
 export function agentName(name: string | null | undefined) {
@@ -80,7 +86,7 @@ export async function answerRequest(
   }
 
   if (accept) {
-    await allowChanges({ changes, id: requesterId(request) });
+    await allowAgent({ changes, control: false, id: requesterId(request) });
   }
 
   return answer.data.url;

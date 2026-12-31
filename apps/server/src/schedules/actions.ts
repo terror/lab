@@ -94,6 +94,7 @@ export function line(task: ScheduledTask) {
 }
 
 export const scheduleList = action({
+  effect: 'read',
   name: 'schedule_list',
   input: z.object({}),
   run: async ({ ownerId }) => {
@@ -105,6 +106,7 @@ export const scheduleList = action({
 });
 
 export const scheduleUpdate = action({
+  effect: 'change',
   name: 'schedule_update',
   input: scheduleFields.partial().extend({
     enabled: z
@@ -131,8 +133,10 @@ export const scheduleUpdate = action({
 });
 
 export const scheduleRun = action({
+  effect: 'change',
   name: 'schedule_run',
   input: z.object({ id }),
+  limit: 'messages',
   run: async ({ key, ownerId }, { id: taskId }) => ({
     task: found(await runNow(ownerId, taskId, key), MISSING),
   }),
@@ -140,6 +144,7 @@ export const scheduleRun = action({
 });
 
 export const scheduleDelete = action({
+  effect: 'remove',
   name: 'schedule_delete',
   input: z.object({ id }),
   run: async ({ ownerId }, { id: taskId }) => ({

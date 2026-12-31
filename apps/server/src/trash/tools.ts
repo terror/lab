@@ -40,6 +40,7 @@ const purging = agentTool(trashPurge, {
     };
   },
   declined: 'The user declined to delete it.',
+  note: 'The user approves it first.',
 });
 
 const NAMED_ITEMS = 10;
