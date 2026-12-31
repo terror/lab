@@ -160,18 +160,21 @@ cat notes.txt | ./lab ask "Summarize this" -
 
 ## What Lab knows
 
-| Command                                       | What it does                     |
-| --------------------------------------------- | -------------------------------- |
-| `memory`                                      | See what Lab remembers about you |
-| `memory add TEXT`                             | Have Lab remember something      |
-| `memory edit MEMORY TEXT`                     | Change what a memory says        |
-| `memory forget MEMORY`                        | Have Lab forget something        |
-| `skills`                                      | See your skills                  |
-| `skills create NAME DESCRIPTION INSTRUCTIONS` | Teach Lab a skill                |
-| `skills delete SKILL`                         | Delete a skill                   |
-| `skills edit SKILL INSTRUCTIONS`              | Change what a skill says         |
-| `skills describe SKILL DESCRIPTION`           | Change when Lab uses a skill     |
-| `skills rename SKILL NAME`                    | Rename a skill                   |
+| Command                                       | What it does                                              |
+| --------------------------------------------- | --------------------------------------------------------- |
+| `memory`                                      | See what Lab remembers about you                          |
+| `memory add TEXT`                             | Have Lab remember something                               |
+| `memory edit MEMORY TEXT`                     | Change what a memory says                                 |
+| `memory forget MEMORY`                        | Have Lab forget something                                 |
+| `memory instruct INSTRUCTIONS`                | Set what Lab should know in every chat                    |
+| `memory clear-instructions`                   | Clear that                                                |
+| `memory use-chats`                            | Let Lab look at your other chats. `ignore-chats` stops it |
+| `skills`                                      | See your skills                                           |
+| `skills create NAME DESCRIPTION INSTRUCTIONS` | Teach Lab a skill                                         |
+| `skills delete SKILL`                         | Delete a skill                                            |
+| `skills edit SKILL INSTRUCTIONS`              | Change what a skill says                                  |
+| `skills describe SKILL DESCRIPTION`           | Change when Lab uses a skill                              |
+| `skills rename SKILL NAME`                    | Rename a skill                                            |
 
 Lab asks before it deletes something for good. Add `--yes` to not be asked.
 
@@ -200,6 +203,23 @@ Lab asks before it deletes something for good. Add `--yes` to not be asked.
 | `people remove EMAIL`       | Remove someone, or cancel their invite. `--yes` to not be asked first |
 | `people restore EMAIL`      | Give someone their access back                                        |
 | `people purge EMAIL`        | Delete someone you removed now, with all their chats                  |
+
+## Settings
+
+| Command                      | What it does                                                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `settings`                   | See your settings                                                                                         |
+| `settings name NAME`         | Change your name                                                                                          |
+| `settings theme THEME`       | `system`, `light` or `dark`                                                                               |
+| `settings font FONT`         | `inter`, `system`, `serif`, `rounded`, `mono` or a font on your device. `code-font` sets the one for code |
+| `settings font-size SIZE`    | From 12 to 24                                                                                             |
+| `settings show-line-numbers` | Number the lines in code. `hide-line-numbers` undoes it                                                   |
+| `settings sort-chats ORDER`  | By `activity`, `created` or `title`                                                                       |
+| `settings follow-up CHOICE`  | `steer` has a message change the current answer, and `queue` sends it after                               |
+| `settings computer`          | See Lab’s computer and what it may reach                                                                  |
+| `settings network CHOICE`    | Which websites Lab’s computer can reach: `ask`, `any` or `none`                                           |
+| `settings stop-computer`     | Stop Lab’s computer until it needs it again                                                               |
+| `settings reset-computer`    | Start over with a fresh one                                                                               |
 
 ## Models
 

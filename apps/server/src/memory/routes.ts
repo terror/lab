@@ -43,7 +43,11 @@ async function read(ownerId: string) {
 const settings = validator(
   'json',
   z.object({
-    instructions: z.string().max(INSTRUCTIONS_LENGTH).optional(),
+    instructions: z
+      .string()
+      .max(INSTRUCTIONS_LENGTH)
+      .optional()
+      .describe('What Lab should know in every chat'),
     referenceChats: z.boolean().optional(),
   })
 );
@@ -98,15 +102,33 @@ const remembered = z.object({
   ),
 });
 
-const memoryList = commands('See what Lab remembers', remembered, {
+const words = {
+  ignores: 'Lab doesn’t look at your other chats',
+  uses: 'Lab can look at your other chats',
+};
+
+const everything = remembered.extend({
+  instructions: z.string(),
+  referenceChats: z.boolean(),
+});
+
+const memoryList = commands('See what Lab remembers', everything, {
   about: 'See what Lab remembers about you',
   name: 'memory_list',
-  show: ({ memories }) =>
-    table(
-      ['Memory', 'Project', 'What it says'],
-      memories.map(({ id, project, text }) => [id, project?.name ?? '', text]),
-      'Lab doesn’t remember anything yet'
-    ),
+  show: ({ instructions, memories, referenceChats }) =>
+    [
+      table(
+        ['Memory', 'Project', 'What it says'],
+        memories.map(({ id, project, text }) => [
+          id,
+          project?.name ?? '',
+          text,
+        ]),
+        'Lab doesn’t remember anything yet'
+      ),
+      referenceChats ? words.uses : words.ignores,
+      ...(instructions ? [`Your instructions:\n${instructions}`] : []),
+    ].join('\n\n'),
 });
 
 const memoryAddition = commands('Add a memory', remembered, {
@@ -131,10 +153,40 @@ const memoryDeletion = commands('Forget a memory', remembered, {
   takes: { id: 'memory' },
 });
 
+const memorySettings = commands(
+  'Change what Lab knows in every chat',
+  z.unknown(),
+  {
+    about: 'Clear what Lab knows in every chat',
+    asks: 'Your instructions will be deleted. This can’t be undone.',
+    name: 'memory_clear_instructions',
+    set: { instructions: '' },
+    show: () => 'Cleared your instructions',
+  },
+  {
+    about: 'Stop Lab from looking at your other chats',
+    name: 'memory_ignore_chats',
+    set: { referenceChats: false },
+    show: () => words.ignores,
+  },
+  {
+    about: 'Set what Lab should know in every chat',
+    name: 'memory_instruct',
+    show: () => 'Changed your instructions',
+    takes: { instructions: 'instructions' },
+  },
+  {
+    about: 'Let Lab look at your other chats',
+    name: 'memory_use_chats',
+    set: { referenceChats: true },
+    show: () => words.uses,
+  }
+);
+
 const memory = new Hono()
   .use(requireUser)
   .get('/', memoryList, async (c) => c.json(await read(c.get('user').id)))
-  .patch('/', settings, async (c) => {
+  .patch('/', memorySettings, settings, async (c) => {
     const { instructions, referenceChats } = c.req.valid('json');
 
     await changeUserDoc(userDocs.memory, c.get('user').id, (doc) => {
