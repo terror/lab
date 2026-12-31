@@ -114,6 +114,7 @@ export async function shutDown(
 }
 
 export async function closeLabHarness() {
+  await flushAll().catch(report);
   await harness().close(BACKGROUND_CONTEXT).catch(report);
   await flushAll().catch(report);
   await db.$client.close();

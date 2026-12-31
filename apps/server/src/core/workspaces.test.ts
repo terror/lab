@@ -25,6 +25,7 @@ import {
   entries,
   idle,
   resetWorkspace,
+  restart,
   settle,
   toolOutputs,
 } from '../../test/client';
@@ -50,10 +51,8 @@ import {
   usableModel,
   workspaceModels,
 } from '../models/models';
-import { startPipelines } from '../pipelines';
 import { searchPlaces } from '../places/service';
 import { takeaway } from '../push/takeaway';
-import { openLabHarness } from '../runtime';
 import { useSandboxProvider } from '../sandbox/active-provider';
 import { computerFor, computersOf } from '../sandbox/chat-computer';
 import { chatPlace } from '../sandbox/place';
@@ -527,11 +526,7 @@ test('an answer cut off by a restart carries on with its own workspace’s key',
 
   await Promise.all([arrived.qux.promise, arrived.quux.promise]);
 
-  await harness().close(BACKGROUND_CONTEXT);
-  await openLabHarness();
-
-  startPipelines();
-  harness().resume();
+  await restart();
 
   const answers = await Promise.all(
     ids.map(async (id) => {

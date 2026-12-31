@@ -1,4 +1,3 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
   fauxAssistantMessage,
   fauxText,
@@ -10,15 +9,13 @@ import { signIn } from '../../test/auth';
 import {
   call,
   chat,
+  restart,
   settle,
   toolDetails,
   toolOutputs,
 } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
-import { harness } from '../core/harness';
-import { startPipelines } from '../pipelines';
-import { openLabHarness } from '../runtime';
 import { useSandboxProvider } from './active-provider';
 import { setChatPlace } from './place';
 import type { SandboxProvider } from './provider';
@@ -61,12 +58,7 @@ test('a command carries on in the cloud after its chat moves', async () => {
 
   await started.promise;
 
-  await harness().close(BACKGROUND_CONTEXT);
-  await setChatPlace(body.id, 'mac');
-  await openLabHarness();
-
-  startPipelines();
-  harness().resume();
+  await restart(() => setChatPlace(body.id, 'mac'));
 
   await settle(body.id);
 
