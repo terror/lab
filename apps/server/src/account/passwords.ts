@@ -22,6 +22,7 @@ import { db } from '../core/db';
 import { takeAll, tooOften } from '../core/rate';
 import { env } from '../env';
 import { access, accessTurn, refusals } from './access';
+import { sameAddress } from './roster';
 
 const LIFETIME_MS = 7 * 24 * 60 * 60_000;
 
@@ -116,6 +117,24 @@ async function checkAccess(email: string) {
   }
 }
 
+async function accountFor(email: string) {
+  const accounts = await db
+    .select()
+    .from(schema.user)
+    .where(sameAddress(email));
+
+  const exact = accounts.find((account) => account.email === email);
+
+  if (!exact && accounts.length > 1) {
+    throw new APIError('CONFLICT', {
+      message:
+        'More than one account uses this address with different capitals, so Lab can’t tell which is yours. Ask the admin for help.',
+    });
+  }
+
+  return exact ?? accounts[0];
+}
+
 const token = z.string().min(1).max(100);
 
 const attemptSchema = z.object({ email: z.string().toLowerCase() });
@@ -145,9 +164,9 @@ export function passwords() {
 
           await checkAccess(email);
 
-          const known = await internalAdapter.findUserByEmail(email);
+          const known = await accountFor(email);
 
-          return ctx.json({ email, name: known?.user.name ?? null });
+          return ctx.json({ email, name: known?.name ?? null });
         }
       ),
       setPassword: createAuthEndpoint(
@@ -175,14 +194,15 @@ export function passwords() {
           await accessTurn(email, async () => {
             await checkAccess(email);
 
+            const known = await accountFor(email);
+
             current(await internalAdapter.consumeVerificationValue(link));
 
             const password = await hasher.hash(ctx.body.password);
 
-            const known = await internalAdapter.findUserByEmail(email);
-
             const user = known
-              ? await internalAdapter.updateUser(known.user.id, {
+              ? await internalAdapter.updateUser(known.id, {
+                  email,
                   emailVerified: true,
                 })
               : await internalAdapter.createUser(

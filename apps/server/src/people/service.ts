@@ -1,10 +1,10 @@
 import { schema } from '@lab/db';
-import { and, asc, eq, isNotNull, notExists, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, notExists, or, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { accessTurn } from '../account/access';
 import { passwordLink, passwordsOn, removeLink } from '../account/passwords';
-import { roster } from '../account/roster';
+import { roster, sameAddress } from '../account/roster';
 import { db } from '../core/db';
 import { memberLimit } from '../core/policy';
 import { isAdmin } from '../core/standing';
@@ -94,9 +94,18 @@ export async function invite(invitedBy: string, email: string) {
     });
   }
 
+  const verified = db
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(and(sameAddress(email), eq(schema.user.emailVerified, true)))
+    .orderBy(desc(eq(schema.user.email, email)))
+    .limit(1);
+
+  const userId = sql`(${verified})`;
+
   const added = await db
     .insert(table)
-    .values({ email, invitedBy, workspaceId: LEGACY_PATH_WORKSPACE })
+    .values({ email, invitedBy, userId, workspaceId: LEGACY_PATH_WORKSPACE })
     .onConflictDoNothing()
     .returning({ id: table.id });
 
@@ -111,6 +120,7 @@ export async function invite(invitedBy: string, email: string) {
       invitedBy,
       removedAt: null,
       suspendedAt: null,
+      userId,
     })
     .where(
       and(

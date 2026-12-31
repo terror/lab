@@ -1,10 +1,10 @@
 import { schema } from '@lab/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { env } from '../env';
 import { limitResponses, publicFetch } from './addresses';
 import { type Reader, db } from './db';
-import { isAdmin, standing } from './standing';
+import { isAdmin, roleIn, seated } from './standing';
 import { LEGACY_PATH_WORKSPACE } from './workspaces';
 
 const DEFAULT_MONTHLY_LIMIT = 20;
@@ -27,13 +27,13 @@ export async function policy(ownerId: string, reader: Reader = db) {
       schema.workspaceMember,
       and(
         eq(schema.workspaceMember.workspaceId, LEGACY_PATH_WORKSPACE),
-        eq(schema.workspaceMember.email, sql`lower(${schema.user.email})`)
+        eq(schema.workspaceMember.userId, schema.user.id)
       )
     )
     .where(eq(schema.user.id, ownerId));
 
   const active =
-    owner !== undefined && standing(owner, owner.member) === 'active';
+    owner !== undefined && seated(owner, owner.member) === 'active';
 
   const admin = active && isAdmin(owner);
 
@@ -42,7 +42,10 @@ export async function policy(ownerId: string, reader: Reader = db) {
     computer: admin || env.LAB_COMPUTER_USERS === 'everyone',
     fetch: limitResponses(admin ? fetch : publicFetch),
     privateNetwork: admin,
-    spendLimit: admin ? undefined : memberLimit(owner?.member?.monthlyLimit),
+    spendLimit:
+      owner && roleIn(owner, owner.member) === 'admin'
+        ? undefined
+        : memberLimit(owner?.member?.monthlyLimit),
     storageLimit: admin
       ? undefined
       : (env.LAB_STORAGE_LIMIT ?? DEFAULT_STORAGE_LIMIT),

@@ -2,7 +2,11 @@ import { EMAIL_LENGTH } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { requireAdmin, requireUser } from '../account/auth';
+import {
+  requireServerAdmin,
+  requireUser,
+  requireWorkspaceAdmin,
+} from '../account/auth';
 import { idParam, keyParam, validator } from '../http/validator';
 import { spendSchema } from '../usage/spend';
 import { remove, restore, setLimit, suspend } from './access';
@@ -32,9 +36,9 @@ const change = validator(
 
 const people = new Hono()
   .use(requireUser)
-  .use(requireAdmin)
+  .use(requireWorkspaceAdmin)
   .get('/', async (c) => c.json(await listPeople()))
-  .patch('/:id', keyParam, change, async (c) => {
+  .patch('/:id', requireServerAdmin, keyParam, change, async (c) => {
     const { id } = c.req.valid('param');
 
     const { limit, removed, suspended } = c.req.valid('json');
@@ -63,12 +67,12 @@ const people = new Hono()
 
     return c.json(await listPeople());
   })
-  .delete('/:id', keyParam, async (c) => {
+  .delete('/:id', requireServerAdmin, keyParam, async (c) => {
     await eraseNow(c.req.valid('param').id);
 
     return c.json(await listPeople());
   })
-  .post('/links', invitation, async (c) =>
+  .post('/links', requireServerAdmin, invitation, async (c) =>
     c.json({ link: await signInLink(c.req.valid('json').email) })
   )
   .post('/invites', invitation, async (c) => {

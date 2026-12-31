@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import { asc, eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
@@ -7,12 +7,14 @@ import { anotherWorkspace, call } from '../../test/client';
 import { withoutOldKeys } from '../../test/old-keys';
 import { db } from '../core/db';
 import { policy } from '../core/policy';
+import * as reports from '../core/report';
+import type { Access } from '../core/standing';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { eraseSelf } from '../people/removal';
 import { access } from './access';
-import { auth } from './auth';
-import { enrolEveryone } from './memberships';
+import { allowed, auth } from './auth';
+import { enrolEveryone, seatEveryone } from './memberships';
 
 const table = schema.workspaceMember;
 
@@ -28,6 +30,7 @@ afterEach(async () => {
 
 async function join(email: string, emailVerified = true) {
   await signIn({ email, emailVerified });
+  await db.delete(table).where(eq(table.email, email.toLowerCase()));
 
   const [user] = await db
     .update(schema.user)
@@ -36,6 +39,10 @@ async function join(email: string, emailVerified = true) {
     .returning({ id: schema.user.id });
 
   return user?.id ?? '';
+}
+
+async function others() {
+  return (await rows()).filter(({ email }) => email !== env.LAB_ADMIN_EMAIL);
 }
 
 function rows() {
@@ -62,7 +69,7 @@ test('everyone who can use Lab becomes a member of the first workspace', async (
     .from(schema.user)
     .where(eq(schema.user.email, env.LAB_ADMIN_EMAIL));
 
-  const allowed = await join('Foo@Enrolled.com');
+  const enrolled = await join('Foo@Enrolled.com');
   const invited = await join('bar@invited.com');
 
   const suspended = await join('baz@invited.com');
@@ -95,10 +102,10 @@ test('everyone who can use Lab becomes a member of the first workspace', async (
     { email: 'waldo@invited.com', workspaceId: FIRST_WORKSPACE },
     {
       email: 'old@enrolled.com',
-      userId: allowed,
+      userId: enrolled,
       workspaceId: FIRST_WORKSPACE,
     },
-    { email: 'older@enrolled.com', userId: allowed, workspaceId },
+    { email: 'older@enrolled.com', userId: enrolled, workspaceId },
   ]);
 
   await enrolEveryone();
@@ -136,7 +143,7 @@ test('everyone who can use Lab becomes a member of the first workspace', async (
         ...member,
         allowedByServer: true,
         email: 'foo@enrolled.com',
-        userId: allowed,
+        userId: enrolled,
       },
       {
         ...member,
@@ -149,13 +156,164 @@ test('everyone who can use Lab becomes a member of the first workspace', async (
       {
         ...member,
         email: 'older@enrolled.com',
-        userId: allowed,
+        userId: enrolled,
         workspaceId,
       },
       { ...member, email: 'waldo@invited.com' },
     ],
     suspended: 'suspended',
   });
+});
+
+test('a seat gives everyone the access their email gave them', async () => {
+  env.LAB_ADMIN_EMAIL = 'admin@others.com';
+  env.LAB_ALLOWED_EMAILS = ['*@seats.com'];
+
+  const removed = { removedAt: new Date(0) };
+
+  const suspended = { suspendedAt: new Date(0) };
+
+  const cases: [Access, string, object?, boolean?][] = [
+    ['active', 'admin@others.com', removed],
+    ['active', 'foo@seats.com'],
+    ['uninvited', 'bar@seats.com', undefined, false],
+    ['removed', 'baz@seats.com', removed],
+    ['suspended', 'qux@seats.com', suspended],
+    ['active', 'foo@asked.com', {}],
+    ['active', 'Bar@Asked.com', {}],
+    ['uninvited', 'baz@asked.com', {}, false],
+    ['removed', 'qux@asked.com', removed],
+    ['suspended', 'corge@asked.com', suspended],
+    ['uninvited', 'foo@others.com'],
+  ];
+
+  const people = [];
+
+  for (const [, email, row, emailVerified = true] of cases) {
+    people.push({ email, emailVerified, id: await join(email, emailVerified) });
+
+    if (row) {
+      await db.insert(table).values({
+        ...row,
+        email: email.toLowerCase(),
+        workspaceId: FIRST_WORKSPACE,
+      });
+    }
+  }
+
+  await seatEveryone();
+
+  const found = await Promise.all(
+    people.map(async (person) => [
+      await access(person),
+      await allowed(person),
+      (await policy(person.id)).active,
+    ])
+  );
+
+  expect(found).toEqual(
+    cases.map(([expected]) => [
+      expected,
+      expected === 'active',
+      expected === 'active',
+    ])
+  );
+});
+
+test('changing an email ends the access the old one gave', async () => {
+  const id = await join('changed@invited.com');
+
+  await db
+    .insert(table)
+    .values({ email: 'changed@invited.com', workspaceId: FIRST_WORKSPACE });
+
+  await seatEveryone();
+
+  await db
+    .update(schema.user)
+    .set({ email: 'changed@uninvited.com' })
+    .where(eq(schema.user.id, id));
+
+  await seatEveryone();
+
+  expect((await policy(id)).active).toBe(false);
+});
+
+test('a start tries again for whoever it could not enrol', async () => {
+  const emails = ['foo@retried.com', 'retried@enrolled.com'];
+
+  const ids = new Array<string>();
+
+  for (const email of emails) {
+    ids.push(await join(email));
+  }
+
+  await db
+    .insert(table)
+    .values({ email: 'foo@retried.com', workspaceId: FIRST_WORKSPACE });
+
+  await db.$client.unsafe(`
+    create function refuse() returns trigger language plpgsql as
+      'begin raise exception ''foo''; end';
+
+    create trigger refuse before update on workspace_member
+      for each row when (new.email = 'foo@retried.com')
+      execute function refuse();
+  `);
+
+  const seats = () =>
+    Promise.all(
+      ids.map(async (id, index) => [
+        await allowed({ email: emails[index], emailVerified: true, id }),
+        (await policy(id)).active,
+      ])
+    );
+
+  const during = new Array<boolean[][]>();
+
+  spyOn(Bun, 'sleep').mockImplementation(async () => {
+    during.push(await seats());
+
+    await db.$client.unsafe('drop function refuse cascade');
+  });
+
+  await seatEveryone();
+
+  expect({ after: await seats(), during }).toEqual({
+    after: [
+      [true, true],
+      [true, true],
+    ],
+    during: [
+      [
+        [false, false],
+        [true, true],
+      ],
+    ],
+  });
+});
+
+test('a start says how many people lost access, and never who', async () => {
+  const report = spyOn(reports, 'report').mockReturnValue();
+
+  await join('twice@enrolled.com');
+
+  const id = await join('thrice@enrolled.com');
+
+  await db
+    .update(schema.user)
+    .set({ email: 'Twice@enrolled.com' })
+    .where(eq(schema.user.id, id));
+
+  await seatEveryone();
+
+  expect(report.mock.calls).toEqual([
+    [
+      new Error(
+        '1 person should have access to Lab but can’t use it. Restart Lab. If that doesn’t help, ask anyone Lab says isn’t invited to sign out and in again.'
+      ),
+    ],
+  ]);
 });
 
 async function members() {
@@ -219,7 +377,7 @@ test('people who sign in, are invited, or are changed at once are saved once', a
 
   const sessions = await together(() => internalAdapter.createSession(id));
 
-  await db.delete(table);
+  await db.delete(table).where(eq(table.userId, id));
 
   const limits = await together(() =>
     call(admin, 'PATCH', `/people/${id}`, { limit: 5 })
@@ -232,7 +390,7 @@ test('people who sign in, are invited, or are changed at once are saved once', a
   expect({
     invites: invites.map(({ status }) => status).toSorted((a, b) => a - b),
     limits: new Set(limits.map(({ status }) => status)),
-    rows: (await rows()).map(({ email, userId }) => ({ email, userId })),
+    rows: (await others()).map(({ email, userId }) => ({ email, userId })),
     sessions: sessions.map(({ userId }) => userId),
   }).toEqual({
     invites: [201, ...Array.from({ length: 7 }, () => 409)],
@@ -262,7 +420,7 @@ test('locking out someone invited links their account once it is verified', asyn
   await lockOut('xyzzy@invited.com', false);
 
   expect(
-    (await rows()).map(({ suspended, userId }) => ({
+    (await others()).map(({ suspended, userId }) => ({
       suspended: suspended !== null,
       userId,
     }))
@@ -408,7 +566,7 @@ test('being in another workspace does not count here', async () => {
     workspaceId,
   };
 
-  expect({ here: { active, spendLimit }, out, rows: await rows() }).toEqual({
+  expect({ here: { active, spendLimit }, out, rows: await others() }).toEqual({
     here: { active: true, spendLimit: 20 },
     out: {
       access: 'uninvited',

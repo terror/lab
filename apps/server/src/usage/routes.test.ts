@@ -355,6 +355,15 @@ test('a run carries on when its spending can’t be checked', async () => {
   expect(await blocked(id)).toBe(false);
 });
 
+test('a run stops when its owner can’t use Lab', async () => {
+  const id = await create(await signIn());
+
+  await settle();
+  await db.delete(schema.workspaceMember);
+
+  expect(await blocked(id)).toBe(true);
+});
+
 test('a run stops once it reaches the monthly limit', async () => {
   const headers = await signIn();
 

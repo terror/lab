@@ -2,13 +2,18 @@ import { schema } from '@lab/db';
 import { and, eq, ne, sql } from 'drizzle-orm';
 
 import { type Transaction, db } from '../core/db';
+import { report } from '../core/report';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
-import { roster } from './roster';
+import { invited, roster } from './roster';
 
 const table = schema.workspaceMember;
 
 const here = eq(table.workspaceId, LEGACY_PATH_WORKSPACE);
+
+const TRIES = 5;
+
+const PAUSE_MS = 2_000;
 
 type Person = { email: string; id: string };
 
@@ -72,18 +77,65 @@ export async function enrol(person: Person) {
   await resetAdmins();
 }
 
+type Standing = Awaited<ReturnType<typeof invited>>[number];
+
+async function settle({ access, email, id, member }: Standing) {
+  if (access === 'active') {
+    await saveMember({ email, id }, { allowedByServer: true });
+  } else if (access === 'uninvited' && member?.allowedByServer) {
+    await db
+      .delete(table)
+      .where(and(eq(table.id, member.id), eq(table.allowedByServer, true)));
+  } else {
+    await db.transaction((tx) => link(tx, { email, id }));
+  }
+}
+
 export async function enrolEveryone() {
-  for (const { access, email, id, member } of await roster()) {
-    if (access === 'active') {
-      await saveMember({ email, id }, { allowedByServer: true });
-    } else if (access === 'uninvited' && member?.allowedByServer) {
-      await db
-        .delete(table)
-        .where(and(eq(table.id, member.id), eq(table.allowedByServer, true)));
-    } else if (member) {
-      await db.transaction((tx) => link(tx, { email, id }));
-    }
+  const failures = new Array<unknown>();
+
+  for (const person of await invited()) {
+    await settle(person).catch((error) => failures.push(error));
   }
 
   await resetAdmins();
+
+  if (failures.length > 0) {
+    throw failures[0];
+  }
+}
+
+async function enrolled(tries = TRIES) {
+  try {
+    await enrolEveryone();
+  } catch (error) {
+    if (tries === 1) {
+      throw error;
+    }
+
+    await Bun.sleep(PAUSE_MS);
+    await enrolled(tries - 1);
+  }
+}
+
+function active(people: readonly { access: string; id: string }[]) {
+  return new Set(
+    people.filter(({ access }) => access === 'active').map(({ id }) => id)
+  );
+}
+
+export async function seatEveryone() {
+  await enrolled().catch(report);
+
+  const expected = active(await invited());
+
+  const { size } = expected.difference(active(await roster()));
+
+  if (size > 0) {
+    report(
+      new Error(
+        `${size} ${size === 1 ? 'person' : 'people'} should have access to Lab but can’t use it. Restart Lab. If that doesn’t help, ask anyone Lab says isn’t invited to sign out and in again.`
+      )
+    );
+  }
 }

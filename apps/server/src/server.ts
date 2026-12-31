@@ -1,5 +1,5 @@
 import { sealOAuthTokens } from './account/auth';
-import { enrolEveryone } from './account/memberships';
+import { seatEveryone } from './account/memberships';
 import { setupLink } from './account/passwords';
 import app from './app';
 import { startBackups } from './backups/service';
@@ -23,7 +23,7 @@ const CONNECTORS_MS = 5_000;
 initSentry();
 warnOfHalfClients();
 
-await enrolEveryone().catch(report);
+await seatEveryone().catch(report);
 
 await openLabHarness();
 
