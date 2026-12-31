@@ -2,6 +2,7 @@ use super::*;
 
 pub(crate) struct Installation {
   pub(crate) directory: Utf8PathBuf,
+  lock: Option<File>,
   pub(crate) settings: Settings,
 }
 
@@ -9,7 +10,9 @@ impl Installation {
   const CLEAR_LINE: &str = "\u{1b}[2K";
   const COMPOSE_VARIABLES: [&str; 3] = ["COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_PROJECT_NAME"];
   const HEALTH_TIMEOUT: Duration = Duration::from_secs(10);
+  const ONE_OFF: &str = "label=com.docker.compose.oneoff=True";
   const PORT: &str = "3000";
+  const PROJECT: &str = "label=com.docker.compose.project=lab-server";
   const SETTINGS: &str = ".env";
   const SETUP_LINK: &str = "Open this link to set up Lab: ";
 
@@ -36,6 +39,27 @@ impl Installation {
         .filter_map(|name| name.parse().ok())
         .collect(),
     )
+  }
+
+  pub(crate) fn change(&mut self, change: impl FnOnce(&mut Settings)) -> Result {
+    self.settings = Settings::load(self.path(Self::SETTINGS))?;
+
+    change(&mut self.settings);
+
+    self.settings.save()
+  }
+
+  pub(crate) fn check(&self) -> Result {
+    if self.healthy() {
+      return Ok(());
+    }
+
+    ensure! {
+      self.lock.is_some() || filesystem::try_lock(&self.directory)?.is_some(),
+      error::Busy,
+    }
+
+    error::NotRunning.fail()
   }
 
   pub(crate) fn compose(&self) -> Command {
@@ -97,7 +121,21 @@ impl Installation {
     Ok(Self {
       settings: Settings::load(directory.join(Self::SETTINGS))?,
       directory,
+      lock: None,
     })
+  }
+
+  pub(crate) fn lock() -> Result<Self> {
+    let lock = filesystem::try_lock(&Self::folder()?)?.context(error::Busy)?;
+
+    let installation = Self {
+      lock: Some(lock),
+      ..Self::load()?
+    };
+
+    Self::wait()?;
+
+    Ok(installation)
   }
 
   pub(crate) fn log_end(&self) -> Command {
@@ -146,6 +184,10 @@ impl Installation {
       error::BackupMissing { backup: backup.clone() },
     }
 
+    println!(
+      "Backing up what you have now, then going back to {backup}. This can take a few minutes."
+    )?;
+
     self.compose().args(["stop", "lab"]).guard()?;
 
     self.start_database()?;
@@ -166,10 +208,6 @@ impl Installation {
       .read()?;
 
     Ok(!running.is_empty())
-  }
-
-  pub(crate) fn save_settings(&self) -> Result {
-    self.settings.save()
   }
 
   pub(crate) fn server(&self) -> String {
@@ -253,6 +291,31 @@ impl Installation {
         Ok(()) => {}
       }
     }
+
+    Ok(())
+  }
+
+  fn wait() -> Result {
+    let containers = Command::new("docker")
+      .args(["ps", "--format", "{{.Names}}"])
+      .args(["--filter", Self::PROJECT, "--filter", Self::ONE_OFF])
+      .read()?;
+
+    if containers.is_empty() {
+      return Ok(());
+    }
+
+    println!(
+      "Waiting for a backup or restore that is still running. If it never ends, stop it with `docker stop {}`.",
+      containers.lines().collect::<Vec<&str>>().join(" "),
+    )?;
+
+    Command::new("docker")
+      .arg("wait")
+      .args(containers.lines())
+      .silent()
+      .guard()
+      .ok();
 
     Ok(())
   }

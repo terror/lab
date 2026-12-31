@@ -37,7 +37,13 @@ Going back to Lab foo
 error: Lab bar did not start, so you are back on foo with everything as it was. The reason is above.
 ",
     )
-    .stdout("Updating Lab from foo to bar\nLab is running at http://localhost:3000\n")
+    .stdout(
+      "\
+Updating Lab from foo to bar
+Backing up what you have now, then going back to 2026-01-03T03-04-05.678Z. This can take a few minutes.
+Lab is running at http://localhost:3000
+",
+    )
     .failure();
 
   assert_eq!(test.read("compose.yaml"), "foo");

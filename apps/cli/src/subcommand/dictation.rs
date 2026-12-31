@@ -21,8 +21,7 @@ impl Dictation {
 
         Provider::find(&api, Self::PROVIDER)?.disconnect(&api)?;
         installation.remove(Profile::Speech)?;
-        installation.settings.turn(Profile::Speech, Toggle::Off);
-        installation.save_settings()
+        installation.change(|settings| settings.turn(Profile::Speech, Toggle::Off))
       }
       Toggle::On => {
         println!("Getting dictation ready. The first time, this downloads about 800 MB.")?;
@@ -33,8 +32,7 @@ impl Dictation {
             name: "the speech server",
           })?;
 
-        installation.settings.turn(Profile::Speech, Toggle::On);
-        installation.save_settings()?;
+        installation.change(|settings| settings.turn(Profile::Speech, Toggle::On))?;
         installation.start_with(Some(Profile::Speech))?;
 
         let api = Api::open(&installation)?;

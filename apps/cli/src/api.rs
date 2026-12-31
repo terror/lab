@@ -91,10 +91,7 @@ impl Api {
   }
 
   pub(crate) fn open(installation: &Installation) -> Result<Self> {
-    ensure! {
-      installation.healthy(),
-      error::NotRunning,
-    }
+    installation.check()?;
 
     Ok(Self {
       agent: agent(),

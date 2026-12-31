@@ -75,7 +75,7 @@ use {
     collections::BTreeMap,
     env,
     fmt::{self, Display, Formatter},
-    fs::{self, File, OpenOptions, Permissions},
+    fs::{self, File, OpenOptions, Permissions, TryLockError},
     io::{self, BufRead, BufReader, IsTerminal, Lines, Read, Write},
     iter,
     ops::Add,

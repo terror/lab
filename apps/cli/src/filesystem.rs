@@ -57,6 +57,15 @@ pub(crate) fn rename(from: &Utf8Path, to: &Utf8Path) -> FilesystemResult {
   fs::rename(from, to).context(filesystem_error::Io { path: from })
 }
 
+pub(crate) fn try_lock(directory: &Utf8Path) -> FilesystemResult<Option<File>> {
+  let file = File::open(directory).context(filesystem_error::Io { path: directory })?;
+
+  match file.try_lock() {
+    Err(TryLockError::WouldBlock) => Ok(None),
+    Err(TryLockError::Error(_)) | Ok(()) => Ok(Some(file)),
+  }
+}
+
 pub(crate) fn write(path: &Utf8Path, contents: &str) -> FilesystemResult {
   fs::write(path, contents).context(filesystem_error::Io { path })
 }
