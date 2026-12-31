@@ -11,7 +11,7 @@ import type { LegendListRef } from '@legendapp/list/react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useIsPreview } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSharedValue } from 'react-native-reanimated';
@@ -96,10 +96,6 @@ export function ChatView({ id }: { id: number }) {
   const colors = useColors();
   const extraHeight = useSharedValue(0);
   const composerHeight = peeking ? 0 : COMPOSER_HEIGHT + insets.bottom;
-  const contentInset = useMemo(
-    () => ({ bottom: composerHeight }),
-    [composerHeight]
-  );
   const list = useRef<LegendListRef>(null);
 
   const [anchor, setAnchor] = useState<string>();
@@ -177,7 +173,6 @@ export function ChatView({ id }: { id: number }) {
               }
         }
         contentInsetAdjustmentBehavior='never'
-        contentInset={contentInset}
         contentInsetEndAdjustment={extraHeight}
         data={rows}
         estimatedItemSize={120}
@@ -188,7 +183,11 @@ export function ChatView({ id }: { id: number }) {
         keyboardLiftBehavior='whenAtEnd'
         keyboardOffset={insets.bottom}
         keyExtractor={({ key }) => key}
-        ListFooterComponent={<Progress chat={chat} id={id} />}
+        ListFooterComponent={
+          <View style={{ paddingBottom: composerHeight }}>
+            <Progress chat={chat} id={id} />
+          </View>
+        }
         ListHeaderComponent={
           <View style={{ height: peeking ? 16 : headerHeight }} />
         }
