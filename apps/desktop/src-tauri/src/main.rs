@@ -1,6 +1,6 @@
 use {
   self::{
-    activity::Activity, base64::Base64, chat::Chat, command::Command,
+    activity::Activity, base64::Base64, chat::Chat, closing::Closing, command::Command,
     computer_error::ComputerError, connect_error::ConnectError, connection::Connection,
     device::Device, display_path::DisplayPath, entry::Entry, filesystem_error::FilesystemError,
     folder::Folder, frame::Frame, job::Job, jobs::Jobs, line_match::LineMatch, listing::Listing,
@@ -77,6 +77,7 @@ use {self::test::tempdir, tempfile::TempDir};
 mod activity;
 mod base64;
 mod chat;
+mod closing;
 mod command;
 mod computer;
 mod computer_error;
@@ -208,6 +209,7 @@ fn main() {
         .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
         .build(),
     )
+    .manage(Closing::default())
     .manage(Jobs(requests.clone()))
     .manage(Opened::default())
     .manage(Prompts::new(requests.clone()))
@@ -258,8 +260,8 @@ fn main() {
       if let WindowEvent::CloseRequested { api, .. } = event {
         api.prevent_close();
 
-        if let Err(error) = window.hide() {
-          eprintln!("error: failed to hide the window: {error}");
+        if let Err(error) = closing::close(window) {
+          eprintln!("error: failed to close the window: {error}");
         }
       }
     })
@@ -347,6 +349,8 @@ fn main() {
         })
         .build()?;
 
+      closing::listen(&window)?;
+
       keep_loading(window.clone(), origin, loaded);
 
       window.with_webview(|webview| {
@@ -415,6 +419,8 @@ fn saved_server(config: &Config) -> ConnectResult<Option<Server>> {
 }
 
 fn show(window: &WebviewWindow) -> tauri::Result<()> {
+  window.state::<Closing>().cancel();
+
   window.show()?;
   window.unminimize()?;
   window.set_focus()
