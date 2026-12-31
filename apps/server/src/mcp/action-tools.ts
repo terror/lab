@@ -56,9 +56,10 @@ function actionTool<
   Name extends ActionName,
   Input extends z.ZodObject,
   Details extends ToolDetails<Name>,
->({ effect, input, limit, name, run, say }: Action<Name, Input, Details>) {
-  const about = descriptions[name];
-
+>(
+  { effect, input, limit, name, run, say }: Action<Name, Input, Details>,
+  about = descriptions[name]
+) {
   return controllingTool({
     annotations: hints[effect],
     description: effect === 'remove' ? `${about} Ask the user first.` : about,
@@ -155,15 +156,18 @@ export const actionTools = [
   actionTool(scheduleDelete),
   actionTool(scheduleList),
   actionTool({ ...scheduleRun, limit: 'agentMessages' }),
-  actionTool({
-    ...scheduleUpdate,
-    input: scheduleUpdate.input.pick({
-      enabled: true,
-      id: true,
-      quiet: true,
-      title: true,
-    }),
-  }),
+  actionTool(
+    {
+      ...scheduleUpdate,
+      input: scheduleUpdate.input.pick({
+        enabled: true,
+        id: true,
+        quiet: true,
+        title: true,
+      }),
+    },
+    mcpDescriptions.scheduleUpdate
+  ),
   actionTool(skillCreate),
   actionTool(skillDelete),
   skillList,

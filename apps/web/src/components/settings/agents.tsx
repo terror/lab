@@ -59,7 +59,7 @@ function AgentRow({ agent }: { agent: Agent }) {
               }
             />
           }
-          description='Change and delete your chats, projects, memories, skills and scheduled tasks. Lab won’t ask you first.'
+          description='Manage your chats, projects, memories, skills, scheduled tasks and Trash. Lab won’t ask you first.'
           htmlFor={`control-${agent.id}`}
           label='Full control'
         />

@@ -63,6 +63,10 @@ test('an agent connects by signing in and lists the tools', async () => {
   expect(
     tools.find(({ name }) => name === 'schedule_delete')?.description
   ).toBe('Delete a scheduled task. Ask the user first.');
+
+  expect(
+    tools.find(({ name }) => name === 'schedule_update')?.description
+  ).not.toContain('prompt');
 });
 
 test('the sign-in request reaches the page whole', async () => {

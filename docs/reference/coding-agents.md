@@ -25,8 +25,13 @@ Chats you share with other people stay out of the chats an agent can list and
 read. With full control it can still rename, pin, move or delete the ones you
 own.
 
-With full control an agent can pause, rename, run and delete your scheduled
-tasks, but not change what they do or when.
+With full control an agent can pause, resume, rename, run and delete your
+scheduled tasks, and choose whether they tell you only about changes. It can’t
+change a task’s prompt, its times or the computer it uses.
+
+Lab follows what is in your memories, skills and project instructions, in chats
+and in scheduled tasks, so an agent with full control can shape what Lab does
+later by changing them.
 
 Chats an agent starts stay out of your list of chats and out of Lab’s memory,
 unless you pin one or put it in a project.
