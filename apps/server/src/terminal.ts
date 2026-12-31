@@ -1,12 +1,4 @@
 #!/usr/bin/env bun
-import { passwordLink, passwordsOn } from './account/passwords';
-import { terminalSession } from './account/terminal-session';
-import {
-  backUp,
-  backUpBeforeUpdate,
-  finishRestore,
-  restore,
-} from './backups/service';
 import { env } from './env';
 
 function backupFolder() {
@@ -25,6 +17,8 @@ function isRunning() {
 }
 
 async function finishInterrupted(folder: string) {
+  const { finishRestore } = await import('./backups/service');
+
   const name = await finishRestore(folder);
 
   if (name) {
@@ -40,6 +34,8 @@ async function backup(option?: string) {
       await finishInterrupted(folder);
     }
 
+    const { backUp } = await import('./backups/service');
+
     console.log(`Saved the backup ${await backUp(folder)}`);
 
     return;
@@ -51,6 +47,8 @@ async function backup(option?: string) {
 
   await finishInterrupted(env.LAB_BACKUP_PATH);
 
+  const { backUpBeforeUpdate } = await import('./backups/service');
+
   const saved = await backUpBeforeUpdate(env.LAB_BACKUP_PATH);
 
   if (saved) {
@@ -59,6 +57,8 @@ async function backup(option?: string) {
 }
 
 async function link() {
+  const { passwordLink, passwordsOn } = await import('./account/passwords');
+
   if (!passwordsOn()) {
     throw new Error('People sign in to this Lab with Google, not a password');
   }
@@ -71,6 +71,8 @@ async function restoreBackup(name = '') {
     throw new Error('Stop Lab before you restore a backup');
   }
 
+  const { restore } = await import('./backups/service');
+
   const saved = await restore(backupFolder(), name);
 
   console.log(
@@ -81,6 +83,8 @@ async function restoreBackup(name = '') {
 }
 
 async function session() {
+  const { terminalSession } = await import('./account/terminal-session');
+
   const { cookie, end } = await terminalSession();
 
   console.log(cookie);

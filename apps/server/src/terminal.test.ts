@@ -425,6 +425,45 @@ test('Lab starts without a folder for its chats', async () => {
   ]).toEqual([nothing, nothing]);
 });
 
+test('a backup loads none of the code for signing in', async () => {
+  const kept = await mkdtemp(join(folder, 'qux-'));
+
+  const listing = join(kept, 'listing.ts');
+
+  await writeFile(
+    listing,
+    "process.on('exit', () => console.log(Object.keys(require.cache).join('\\n')));"
+  );
+
+  const child = Bun.spawn(
+    [
+      process.execPath,
+      '--preload',
+      listing,
+      join(import.meta.dir, 'terminal.ts'),
+      'backup',
+    ],
+    {
+      env: {
+        ...process.env,
+        LAB_BACKUP_PATH: join(kept, 'backups'),
+        LAB_STORAGE_PATH: join(kept, 'lab.sqlite'),
+        PATH: `${join(folder, 'bin')}:${process.env.PATH}`,
+        PORT: '1',
+      },
+      stderr: 'ignore',
+      stdout: 'pipe',
+    }
+  );
+
+  const loaded = await new Response(child.stdout).text();
+
+  expect({
+    backups: loaded.includes('/src/backups/service.ts'),
+    signingIn: loaded.includes('/src/account/'),
+  }).toEqual({ backups: true, signingIn: false });
+});
+
 test.each(['', '--before-update'])(
   'a restore that was cut off is finished first by backup %s',
   async (option) => {
