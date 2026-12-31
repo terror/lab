@@ -36,7 +36,13 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { m } from 'motion/react';
-import { useEffect, useEffectEvent, useState } from 'react';
+import {
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 
 function TextPreview({ item }: { item: LibraryItem }) {
   const text = useQuery(libraryTextQueryOptions(item.id));
@@ -127,12 +133,32 @@ function ItemPreview({ grow, item }: { grow: boolean; item: LibraryItem }) {
 function ArrowKeys({
   next,
   previous,
+  viewer,
 }: {
   next: (() => void) | undefined;
   previous: (() => void) | undefined;
+  viewer: RefObject<HTMLDivElement | null>;
 }) {
-  const onKeyDown = useEffectEvent(({ key, target }: KeyboardEvent) => {
-    if (target instanceof HTMLMediaElement) {
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    const { key, target } = event;
+
+    if (
+      event.altKey ||
+      event.ctrlKey ||
+      event.defaultPrevented ||
+      event.metaKey ||
+      event.shiftKey ||
+      target instanceof HTMLMediaElement
+    ) {
+      return;
+    }
+
+    const layer =
+      target instanceof Element
+        ? target.closest('[role="dialog"], [role="menu"]')
+        : null;
+
+    if (layer && layer !== viewer.current) {
       return;
     }
 
@@ -194,6 +220,7 @@ export function Viewer({
   onOpen: (id: number) => void;
 }) {
   const phone = usePhone();
+  const viewer = useRef<HTMLDivElement>(null);
 
   const index = items.findIndex((candidate) => candidate.id === id);
 
@@ -267,8 +294,8 @@ export function Viewer({
       }}
       open
     >
-      <DialogContent className='sm:max-w-3xl'>
-        <ArrowKeys next={next} previous={previous} />
+      <DialogContent className='sm:max-w-3xl' ref={viewer}>
+        <ArrowKeys next={next} previous={previous} viewer={viewer} />
         <DialogHeader>
           <DialogTitle className='truncate pr-8'>{item.name}</DialogTitle>
           <DialogDescription>

@@ -1,3 +1,4 @@
+import '@/index.css';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
@@ -147,6 +148,52 @@ test('an image shows its preview until the original has loaded', async () => {
     ?.dispatchEvent(new Event('load'));
 
   await expect.element(image).toHaveAttribute('src', url);
+});
+
+test('arrow keys meant for a diagram or a shortcut leave the open file alone', async () => {
+  const file = {
+    conversation: { id: 1, title: 'foo' },
+    createdAt: new Date(0).toISOString(),
+    kind: 'file',
+    size: 1,
+    upload: null,
+  };
+
+  stubFetch(({ pathname }) => {
+    if (/^\/api\/library\/\d+$/.test(pathname)) {
+      return new Response('```mermaid\nflowchart LR\n  foo --> bar\n```');
+    }
+
+    return Response.json({
+      apps: [],
+      items: [
+        { ...file, id: 2, name: 'foo.md' },
+        { ...file, id: 3, name: 'bar.md' },
+        { ...file, id: 4, name: 'baz.md' },
+      ],
+      next: null,
+    });
+  });
+
+  const { screen } = await renderWithRouter(Library);
+
+  await screen.getByRole('button', { name: 'foo.md' }).click();
+  await screen.getByRole('button', { name: 'Zoom in' }).click();
+
+  const diagram = screen.getByRole('group', { name: 'Diagram' }).element();
+
+  if (diagram instanceof HTMLElement) {
+    diagram.focus();
+  }
+
+  await userEvent.keyboard('{ArrowRight}{Alt>}{ArrowRight}{/Alt}');
+  await screen.getByRole('button', { name: 'Full screen' }).click();
+  await userEvent.keyboard('{ArrowRight}{Escape}');
+  await screen.getByRole('button', { name: 'Next' }).click();
+
+  await expect
+    .element(screen.getByRole('dialog', { name: 'bar.md' }))
+    .toBeVisible();
 });
 
 test('arrow keys still step back from the last image', async () => {
