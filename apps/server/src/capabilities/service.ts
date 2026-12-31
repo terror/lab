@@ -1,6 +1,6 @@
 import { schema } from '@lab/db';
 import type { ToolName } from '@lab/protocol/details';
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { imagesAvailable } from '../images/service';
@@ -12,7 +12,7 @@ const FRESH_CHATS = 3;
 export async function readCapabilities(ownerId: string) {
   await flushToolUse();
 
-  const [used, saved, branched, chats, images, web] = await Promise.all([
+  const [used, saved, chats, images, web] = await Promise.all([
     db
       .select({ tool: schema.toolUse.tool })
       .from(schema.toolUse)
@@ -21,16 +21,6 @@ export async function readCapabilities(ownerId: string) {
       .select({ key: schema.artifactState.key })
       .from(schema.artifactState)
       .where(eq(schema.artifactState.ownerId, ownerId))
-      .limit(1),
-    db
-      .select({ id: schema.conversation.id })
-      .from(schema.conversation)
-      .where(
-        and(
-          eq(schema.conversation.ownerId, ownerId),
-          isNotNull(schema.conversation.parentId)
-        )
-      )
       .limit(1),
     db
       .select({ id: schema.conversation.id })
@@ -48,7 +38,6 @@ export async function readCapabilities(ownerId: string) {
     ready: { images, web },
     tried: {
       apps: saved.length > 0,
-      branches: branched.length > 0,
       helpers: tried('delegate'),
       images: tried('image_generate'),
       plan: tried('plan_update'),

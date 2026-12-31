@@ -370,7 +370,6 @@ test('opening search counts the palette as tried', async () => {
 test('an empty query offers two untried things, and trying one drafts a new chat', async () => {
   stubWorkspace({
     apps: true,
-    branches: false,
     helpers: false,
     images: false,
     plan: false,

@@ -5,7 +5,6 @@ import type { InferResponseType } from 'hono/client';
 import {
   AppWindow,
   CalendarClock,
-  GitBranch,
   ImageIcon,
   ListChecks,
   type LucideIcon,
@@ -75,7 +74,6 @@ const catalog: { [Id in CapabilityId]: Capability & { id: Id } } = {
     prompt: 'Plan out … as a checklist and tick it off as you go',
     tip: 'Ask for a plan and Lab ticks it off as it goes',
   },
-  branches: { icon: GitBranch, id: 'branches', label: 'Try another answer' },
   palette: {
     icon: Search,
     id: 'palette',
