@@ -1,4 +1,9 @@
-import { type LabPlace, isExtension } from '@lab/protocol/extension';
+import {
+  type LabPlace,
+  type PanelFiles,
+  isExtension,
+  panelFilesSchema,
+} from '@lab/protocol/extension';
 
 function panelOrigin() {
   const [parent] = window.location.ancestorOrigins ?? [];
@@ -8,6 +13,24 @@ function panelOrigin() {
 
 export function inPanel() {
   return panelOrigin() !== undefined;
+}
+
+export function onPanelFiles(listener: (added: PanelFiles) => void) {
+  const onMessage = ({ data, origin, source }: MessageEvent<unknown>) => {
+    if (origin !== panelOrigin() || source !== window.parent) {
+      return;
+    }
+
+    const { data: added } = panelFilesSchema.safeParse(data);
+
+    if (added) {
+      listener(added);
+    }
+  };
+
+  window.addEventListener('message', onMessage);
+
+  return () => window.removeEventListener('message', onMessage);
 }
 
 export function tellPanel(place: LabPlace) {

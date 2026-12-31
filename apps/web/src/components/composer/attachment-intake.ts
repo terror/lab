@@ -1,5 +1,6 @@
 import {
   type AttachedFile,
+  fromWeb,
   readAttachment,
   readLibraryItem,
 } from '@/lib/data/attachments';
@@ -221,10 +222,14 @@ export function useAttachmentIntake({
     onAttachmentsChange((current) => addGroups(current, added));
   };
 
-  const addFiles = (files: File[]) =>
-    attach(files, room, (file, onProgress) =>
-      readAttachment(file, limit, onProgress, room)
-    );
+  const addFiles = (files: File[], source?: string) =>
+    attach(files, room, async (file, onProgress) => {
+      const read = await readAttachment(file, limit, onProgress, room);
+
+      return source === undefined
+        ? read
+        : read.map((attachment) => fromWeb(attachment, source));
+    });
 
   const addItems = (items: LibraryItem[], space = room) =>
     attach(items, space, (item, onProgress) =>

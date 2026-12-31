@@ -1,4 +1,5 @@
 import { FileDrop } from '@/components/shared/file-drop';
+import { receivePanelFiles } from '@/lib/extension/panel-files';
 import {
   createContext,
   type Dispatch,
@@ -10,7 +11,7 @@ import {
   useState,
 } from 'react';
 
-type Receive = (files: File[]) => void;
+type Receive = (files: File[], source?: string) => void;
 
 const SetReceive = createContext<
   Dispatch<SetStateAction<Receive | undefined>> | undefined
@@ -30,6 +31,11 @@ export function useDroppedFiles(onFiles: Receive) {
 
     return () => setReceive(undefined);
   }, [setReceive]);
+
+  useEffect(
+    () => receivePanelFiles(({ files, source }) => receive(files, source)),
+    []
+  );
 }
 
 export function ComposerDrop({ children }: { children: ReactNode }) {

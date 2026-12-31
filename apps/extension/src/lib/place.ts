@@ -14,6 +14,6 @@ export function placeFrom(data: unknown, server: string): LabPlace | undefined {
   const url = URL.parse(place.path, server);
 
   return url?.origin === server && opensInPanel(url.pathname)
-    ? { dark: place.dark, path: `${url.pathname}${url.search}${url.hash}` }
+    ? { ...place, path: `${url.pathname}${url.search}${url.hash}` }
     : undefined;
 }

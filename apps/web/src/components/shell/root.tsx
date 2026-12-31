@@ -41,7 +41,12 @@ export function Root() {
     return null;
   }
 
-  return open ? <Outlet /> : <Private />;
+  return (
+    <>
+      {open ? <Outlet /> : <Private />}
+      {inPanel() && <PanelLink />}
+    </>
+  );
 }
 
 function Private() {
@@ -84,7 +89,6 @@ function SignedIn({ userId }: { userId: string }) {
       {inDesktopApp() && <MacLink />}
       {inDesktopApp() && <MenuBar />}
       {inHomeScreenApp() && <Badge />}
-      {inPanel() && <PanelLink />}
     </SearchProvider>
   );
 }

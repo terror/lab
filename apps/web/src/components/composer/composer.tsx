@@ -175,7 +175,7 @@ export function Composer({
     onAttachmentsChange: changeFiles,
   });
 
-  useDroppedFiles((files) => void intake.addFiles(files));
+  useDroppedFiles((files, source) => void intake.addFiles(files, source));
 
   const delivery = useDelivery({
     blank: !content && attachments.length === 0 && skill === undefined,
