@@ -404,14 +404,16 @@ fn origin(config: &Config) -> Option<Url> {
   }
 }
 
+fn running_server(config: &Config) -> Option<Server> {
+  origin(config).and_then(|url| url.as_str().parse::<Server>().ok())
+}
+
 fn saved_server(config: &Config) -> ConnectResult<Option<Server>> {
   let Some(dir) = dirs::config_dir().and_then(|dir| Utf8PathBuf::from_path_buf(dir).ok()) else {
     return Ok(None);
   };
 
-  let usual = origin(config).and_then(|url| url.as_str().parse::<Server>().ok());
-
-  Ok(Connection::load(&dir.join(&config.identifier), usual)?.server)
+  Ok(Connection::load(&dir.join(&config.identifier), running_server(config))?.server)
 }
 
 fn show(window: &WebviewWindow) -> tauri::Result<()> {

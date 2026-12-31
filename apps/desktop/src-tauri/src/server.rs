@@ -175,6 +175,7 @@ mod tests {
     case("", ServerError::Incomplete);
     case("foo bar", ServerError::Incomplete);
     case("ftp://foo.example", ServerError::Incomplete);
+    case(connect::page().as_str(), ServerError::Incomplete);
     case("http://foo.example", ServerError::Insecure);
     case("http://localhost.foo.example", ServerError::Insecure);
   }
