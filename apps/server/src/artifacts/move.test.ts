@@ -1,9 +1,18 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
+import { schema } from '@lab/db';
 import { expect, spyOn, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
 import { artifactChat, branch, call, chat, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
-import { type Person, news, person, say, status } from '../../test/people';
+import {
+  type Person,
+  blocked,
+  news,
+  person,
+  say,
+  status,
+} from '../../test/people';
 import { models } from '../models/models';
 
 async function library({ headers }: Person) {
@@ -213,6 +222,42 @@ test('an app moves out of its chat when the chat is deleted forever', async () =
     },
     versions: [2, 1],
   });
+});
+
+test('an app can’t be shared from a chat it has moved out of', async () => {
+  const owner = await person();
+
+  const [first, second, third] = (
+    await Promise.all([person(), person(), person()])
+  ).toSorted((a, b) => a.id.localeCompare(b.id)) as [Person, Person, Person];
+
+  const id = await artifactChat(owner.headers);
+
+  await settle(id);
+
+  const share = (people: Person[]) =>
+    call(owner.headers, 'PUT', `/conversations/${id}/artifacts/bar/people`, {
+      people: people.map((member) => member.id),
+    });
+
+  await share([first, second, third]);
+  await share([first, third]);
+  await call(owner.headers, 'DELETE', `/conversations/${id}`);
+
+  expect(
+    await blocked(
+      (tx) =>
+        tx
+          .select()
+          .from(schema.appMember)
+          .where(eq(schema.appMember.userId, first.id))
+          .for('update'),
+      [
+        () => call(owner.headers, 'DELETE', `/trash/conversation/${id}`),
+        () => share([first, second]),
+      ]
+    )
+  ).toEqual([200, 404]);
 });
 
 test('an app moved out of a chat you read has nothing new', async () => {

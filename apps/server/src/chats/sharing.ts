@@ -6,7 +6,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { roster } from '../account/roster';
-import { type Transaction, db } from '../core/db';
+import { type Transaction, db, lockChat } from '../core/db';
 import { closeStreams } from '../http/user-streams';
 import { validator } from '../http/validator';
 
@@ -108,6 +108,8 @@ export async function setPeople(
   const removing = await unchosen(people);
 
   const removed = await db.transaction(async (tx) => {
+    await lockChat(tx, id);
+
     const rows = await tx
       .delete(table)
       .where(and(eq(table.conversationId, id), inArray(table.userId, removing)))
