@@ -95,6 +95,7 @@ test('dictation counts towards usage and the monthly limit', async () => {
       {
         cost: expect.closeTo(101 * 0.000075),
         input: 0,
+        maker: 'openai',
         model: 'openai/gpt-transcribe',
         name: 'GPT Transcribe',
         output: 0,

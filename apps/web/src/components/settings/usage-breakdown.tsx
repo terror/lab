@@ -1,3 +1,4 @@
+import { ProviderLogo } from '@/components/shared/provider-logo';
 import { ListRow } from '@/components/ui/list-row';
 import { SectionHeading } from '@/components/ui/section-heading';
 import type { Usage } from '@/lib/data/usage';
@@ -13,22 +14,29 @@ export function Models({ models }: { models: Usage['models'] }) {
         <thead className='text-xs text-muted-foreground'>
           <tr>
             <th className='py-2 text-left font-normal'>Model</th>
-            <th className='py-2 text-right font-normal'>Responses</th>
-            <th className='py-2 text-right font-normal'>Tokens</th>
-            <th className='py-2 text-right font-normal'>Spend</th>
+            <th className='py-2 text-right font-normal max-md:pl-3'>
+              Responses
+            </th>
+            <th className='py-2 text-right font-normal max-md:pl-3'>Tokens</th>
+            <th className='py-2 text-right font-normal max-md:pl-3'>Spend</th>
           </tr>
         </thead>
         <tbody className='tabular-nums'>
           {models.map((model) => (
             <tr key={`${model.provider}:${model.model}`} className='border-t'>
-              <td className='py-2 pr-4'>
-                <span className='block truncate'>{model.name}</span>
+              <td className='py-2 max-md:w-full max-md:max-w-0 md:pr-4'>
+                <span className='flex items-center gap-2'>
+                  <ProviderLogo id={model.maker} name={model.maker} size='sm' />
+                  <span className='min-w-0 truncate'>{model.name}</span>
+                </span>
               </td>
-              <td className='py-2 text-right'>{model.responses}</td>
-              <td className='py-2 text-right'>
+              <td className='py-2 text-right max-md:pl-3'>{model.responses}</td>
+              <td className='py-2 text-right max-md:pl-3'>
                 {formatCompact(model.input + model.output)}
               </td>
-              <td className='py-2 text-right'>{formatSpend(model.cost)}</td>
+              <td className='py-2 text-right max-md:pl-3'>
+                {formatSpend(model.cost)}
+              </td>
             </tr>
           ))}
         </tbody>

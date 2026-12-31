@@ -11,6 +11,7 @@ import { queryRows } from '../core/rows';
 import { ownerTimezone } from '../core/timezone';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 import { validator } from '../http/validator';
+import { modelMaker, plainName } from '../models/maker';
 import { models as catalog } from '../models/models';
 import { flushUsage } from './events';
 import { monthSpend, spendSchema } from './spend';
@@ -18,16 +19,19 @@ import { monthSpend, spendSchema } from './spend';
 const table = schema.usageEvent;
 
 function modelName(provider: string, id: string) {
-  return (
-    catalog.getModel(provider, id)?.name ??
-    id
-      .slice(id.lastIndexOf('/') + 1)
-      .split('-')
-      .map((word) =>
-        word === 'gpt' ? 'GPT' : word.charAt(0).toUpperCase() + word.slice(1)
-      )
-      .join(' ')
-  );
+  const known = catalog.getModel(provider, id);
+
+  if (known) {
+    return plainName(known.name);
+  }
+
+  return id
+    .slice(id.lastIndexOf('/') + 1)
+    .split('-')
+    .map((word) =>
+      word === 'gpt' ? 'GPT' : word.charAt(0).toUpperCase() + word.slice(1)
+    )
+    .join(' ');
 }
 
 const input = sql`${table.input} + ${table.cacheRead} + ${table.cacheWrite}`;
@@ -182,10 +186,12 @@ const usage = new Hono()
     return c.json({
       conversations,
       daily,
-      models: models.map((row) => ({
-        ...row,
-        name: modelName(row.provider, row.model),
-      })),
+      models: models.map((row) => {
+        const { model: id, provider } = row;
+        const name = modelName(provider, id);
+
+        return { ...row, maker: modelMaker({ id, name, provider }), name };
+      }),
       summary,
     });
   });
