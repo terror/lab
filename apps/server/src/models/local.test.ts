@@ -233,27 +233,11 @@ test('each kind of server is asked what its models can do', async () => {
             digest: 'bob',
             name: 'foo',
           },
-          {
-            capabilities: ['thinking', 'tools'],
-            details: {},
-            digest: 'bob',
-            name: 'gemma4',
-          },
         ],
       },
       '/v1/models': listed,
     },
-    [
-      { ...model, appends: true, levels: ['off', 'high'] },
-      {
-        ...model,
-        appends: true,
-        defaultLevel: 'high',
-        id: 'gemma4',
-        levels: ['off', 'high'],
-        name: 'gemma4',
-      },
-    ]
+    [{ ...model, appends: true, levels: ['off', 'high'] }]
   );
 });
 
@@ -609,11 +593,12 @@ test('a model without a chosen level gets its own, not the one before it', async
           {
             capabilities: ['thinking', 'tools'],
             details: {},
-            digest: 'gemma4',
-            name: 'gemma4',
+            digest: 'foo',
+            name: 'foo',
           },
         ],
       },
+      '/api/show': { thinking: { values: ['low'] } },
       '/v1/models': listed,
     })
   );
@@ -631,9 +616,9 @@ test('a model without a chosen level gets its own, not the one before it', async
   const { model: hosted } = await requireDefaultModel(1);
 
   expect([
-    await levelOf({ id: 'gemma4', provider: 'local' }),
+    await levelOf({ id: 'foo', provider: 'local' }),
     await levelOf({ id: hosted.id, provider: hosted.provider }),
-  ]).toEqual(['high', undefined]);
+  ]).toEqual(['low', undefined]);
 });
 
 test('a server on the usual ports of this computer is found', async () => {
