@@ -575,6 +575,13 @@
       "when": 1798689352379,
       "tag": "0081_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798728944084,
+      "tag": "0082_drop_workspace_columns",
+      "breakpoints": true
     }
   ]
 }

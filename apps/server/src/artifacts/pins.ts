@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import { db } from '../core/db';
-import { keepsApps, requireChat } from '../core/records';
+import { keepsApps } from '../core/records';
 import { findProject } from '../projects/service';
 import { readArtifact } from '../transcript/artifacts';
 
@@ -54,8 +54,6 @@ export async function pinArtifact(
     return false;
   }
 
-  const { workspaceId } = await requireChat(conversationId);
-
   await db
     .insert(table)
     .values({
@@ -64,7 +62,6 @@ export async function pinArtifact(
       ownerId,
       projectId,
       seenVersion: version,
-      workspaceId,
     })
     .onConflictDoUpdate({
       set: { projectId },

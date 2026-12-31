@@ -113,6 +113,49 @@ test('an invited person chooses a password with their link and signs in', async 
   });
 });
 
+test('an invited person is welcomed by who invited them until they finish', async () => {
+  env.LAB_ALLOWED_EMAILS = [];
+
+  const email = 'welcome@foo.com';
+
+  const admin = await signInAdmin();
+
+  await call(admin, 'POST', '/people/invites', { email });
+
+  const { headers } = await post('/password/set', {
+    name: 'foo',
+    password,
+    token: tokenOf(await passwordLink(email)),
+  });
+
+  const welcome = async (method = 'GET', change?: object) =>
+    (await call(headers, method, '/preferences', change)).body.preferences
+      .welcome;
+
+  const inviter = async () =>
+    (await call(headers, 'GET', '/profile/inviter')).body;
+
+  const { user } = (await call(admin, 'GET', '/auth/get-session')).body;
+
+  const [waiting, invited] = [await welcome(), await inviter()];
+
+  spyOn(standing, 'access').mockImplementation(async (person) =>
+    person.email === email ? 'active' : 'suspended'
+  );
+
+  expect({
+    gone: await inviter(),
+    invited,
+    seen: [await welcome('PATCH', { welcome: 'seen' }), await welcome()],
+    waiting,
+  }).toEqual({
+    gone: { inviter: null },
+    invited: { inviter: { image: user.image, name: user.name } },
+    seen: ['seen', 'seen'],
+    waiting: 'waiting',
+  });
+});
+
 test('a sign-in that can’t be saved says so without logging who it was', async () => {
   const email = 'unsaved@foo.com';
 

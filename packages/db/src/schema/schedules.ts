@@ -4,7 +4,6 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
-  foreignKey,
   index,
   integer,
   pgTable,
@@ -14,15 +13,15 @@ import {
 
 import { ownerId } from './auth';
 import { conversation } from './conversations';
-import { workspaceId } from './workspace';
 
 export const scheduledTask = pgTable(
   'scheduled_task',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
     ownerId: ownerId(),
-    workspaceId: workspaceId(),
-    conversationId: integer('conversation_id').$type<ConversationId>(),
+    conversationId: integer('conversation_id')
+      .$type<ConversationId>()
+      .references(() => conversation.id, { onDelete: 'set null' }),
     title: text('title').notNull(),
     prompt: text('prompt').notNull(),
     cron: text('cron').notNull(),
@@ -37,11 +36,6 @@ export const scheduledTask = pgTable(
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => [
-    foreignKey({
-      columns: [table.conversationId, table.workspaceId],
-      foreignColumns: [conversation.id, conversation.workspaceId],
-      name: 'scheduled_task_conversation_workspace_fk',
-    }).onDelete('set null'),
     index('scheduled_task_ownerId_idx').on(table.ownerId),
     index('scheduled_task_nextRunAt_idx').on(table.nextRunAt),
     index('scheduled_task_conversationId_idx').on(table.conversationId),

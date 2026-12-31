@@ -29,7 +29,6 @@ import { history } from './history/tools';
 import { images } from './images/tools';
 import { library } from './library/tools';
 import { memory } from './memory/tools';
-import { modelsFor } from './models/models';
 import { location, places } from './places/tools';
 import { preferences } from './preferences/tools';
 import { project } from './projects/tools';
@@ -62,7 +61,7 @@ export async function blocked(conversationId: ConversationId) {
   }
 }
 
-const compact = compaction(modelsFor, recordHelperUsage);
+const compact = compaction(recordHelperUsage);
 
 const identity = assistant(userTimezone);
 
@@ -119,7 +118,7 @@ export const extensions: readonly Extension[] = [
   sandbox,
   schedule,
   skills,
-  title(modelsFor, recordHelperUsage),
+  title(recordHelperUsage),
   web,
   delegate(admit, granted),
   limitSpend,

@@ -1,7 +1,6 @@
 import type { Message } from '@earendil-works/pi-ai';
 import {
   type Agent,
-  type ConversationId,
   GenerationTask,
   ToolTask,
   hook,
@@ -12,7 +11,6 @@ import {
 import { codemode } from './extensions/codemode';
 
 export type HiddenTools = (
-  conversationId: ConversationId,
   whenUnsure: 'show' | 'throw'
 ) => Promise<ReadonlySet<string>>;
 
@@ -64,8 +62,8 @@ function without(agent: Agent, hidden: ReadonlySet<string>): Agent {
 export function offering(hiddenTools: HiddenTools) {
   const hooks = [
     hook(GenerationTask, {
-      beforeRequest: async ({ messages }, api) => {
-        const hidden = await hiddenTools(api.conversationId, 'show');
+      beforeRequest: async ({ messages }) => {
+        const hidden = await hiddenTools('show');
 
         return {
           messages: messages.flatMap((message) => offered(message, hidden)),
@@ -73,9 +71,9 @@ export function offering(hiddenTools: HiddenTools) {
       },
     }),
     hook(ToolTask, {
-      beforeTool: async ({ name }, api) =>
-        (await hiddenTools(api.conversationId, 'show')).has(name)
-          ? { block: `${name} isn’t set up in this workspace.` }
+      beforeTool: async ({ name }) =>
+        (await hiddenTools('show')).has(name)
+          ? { block: `${name} isn’t set up.` }
           : undefined,
     }),
   ];
@@ -87,7 +85,7 @@ export function offering(hiddenTools: HiddenTools) {
       wrap: (section) => ({
         ...section,
         render: async (input, context) => {
-          const hidden = await hiddenTools(input.conversationId, 'throw');
+          const hidden = await hiddenTools('throw');
 
           return section.render(
             { ...input, agent: without(input.agent, hidden) },
@@ -103,10 +101,7 @@ export function offering(hiddenTools: HiddenTools) {
         ...tool,
         execute: (args, api, context) => {
           const agent: ToolExecutionApi['agent'] = async (asked) =>
-            without(
-              await api.agent(asked),
-              await hiddenTools(api.conversationId, 'show')
-            );
+            without(await api.agent(asked), await hiddenTools('show'));
 
           const visible = Object.create(api, {
             agent: { value: agent },

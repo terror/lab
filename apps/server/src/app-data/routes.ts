@@ -7,7 +7,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireMember } from '../account/members';
+import { requireUser } from '../account/auth';
 import { report } from '../core/report';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
@@ -69,7 +69,7 @@ const stateSwap = validator(
 const appData = new Hono()
   .use(
     '/:artifactId/:data{state|weather|rates|holidays|sources}/*',
-    requireMember
+    requireUser
   )
   .get(
     '/:artifactId/state',
@@ -214,7 +214,7 @@ const appData = new Hono()
   );
 
 export const appEvents = new Hono()
-  .use(requireMember)
+  .use(requireUser)
   .get('/', idParam, readableApp, (c) =>
     streamSaves(c, c.var.conversation.id, c.get('user').id)
   );

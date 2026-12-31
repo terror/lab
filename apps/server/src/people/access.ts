@@ -12,7 +12,6 @@ import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
 import { report } from '../core/report';
 import { emailAllowed, isAdmin } from '../core/standing';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { found } from '../http/found';
 import { closeStreams } from '../http/user-streams';
@@ -149,13 +148,7 @@ export async function restore(
   await db
     .update(table)
     .set(listed ? change : { ...change, allowedByServer: false })
-    .where(
-      and(
-        eq(table.workspaceId, LEGACY_PATH_WORKSPACE),
-        eq(table.email, email),
-        isNotNull(ended)
-      )
-    );
+    .where(and(eq(table.email, email), isNotNull(ended)));
 
   void refreshConnectors(id).catch(report);
 }

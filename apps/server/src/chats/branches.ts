@@ -19,8 +19,6 @@ import { copySources } from '../app-data/sources';
 import { copyValues } from '../app-data/state';
 import { harness } from '../core/harness';
 import { toEntryId } from '../core/ids';
-import { requireChat } from '../core/records';
-import { workspaceOf } from '../core/workspaces';
 import { found } from '../http/found';
 import { chosenChange, findModel, modelChange } from '../models/models';
 import { chatPlace } from '../sandbox/place';
@@ -146,16 +144,12 @@ async function resend(
 
 async function regenerate(
   ownerId: string,
-  source: Conversation,
   { model, requestId }: Extract<BranchRequest, { kind: 'retry' }>
 ) {
   return {
-    change: model && (await chosenChange(await workspaceOf(source.id), model)),
+    change: model && (await chosenChange(model)),
     start: async (conversation: Conversation) => {
-      await checkSpend({
-        userId: ownerId,
-        workspaceId: await workspaceOf(source.id),
-      });
+      await checkSpend(ownerId);
       await settleModel(conversation);
 
       await conversation.submit(
@@ -221,8 +215,6 @@ async function startBranch(
     BACKGROUND_CONTEXT
   );
 
-  const { workspaceId } = await requireChat(source.id);
-
   const conversation = await openBranch(relation, agent);
 
   return startChat(
@@ -236,7 +228,6 @@ async function startBranch(
       relation,
       requestId,
       title: aside ? undefined : (title?.title ?? undefined),
-      workspaceId,
     },
     async () => {
       const artifacts = await harness().snapshot(
@@ -283,8 +274,7 @@ async function startSide(
 ) {
   const { entry } = await branchPoint(source, entryId, 'assistant');
 
-  const chosen =
-    model && (await findModel(await workspaceOf(source.id), model));
+  const chosen = model && (await findModel(model));
 
   checkAttachments(chosen ?? (await answeringModel(source.id)), attachments);
 
@@ -391,7 +381,7 @@ export async function branchChat(
   const { change, start } =
     request.kind === 'edit'
       ? await resend(source, entry, request)
-      : await regenerate(ownerId, source, request);
+      : await regenerate(ownerId, request);
 
   await keepChat(source.id);
 

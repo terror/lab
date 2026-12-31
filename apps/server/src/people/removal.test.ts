@@ -6,7 +6,6 @@ import { signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
 import { access, accessTurn } from '../account/access';
 import { db } from '../core/db';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import * as sandbox from '../sandbox/service';
 import { eraseDue } from './removal';
@@ -14,9 +13,7 @@ import { eraseDue } from './removal';
 const DAY_MS = 86_400_000;
 
 async function join(email: string) {
-  await db
-    .insert(schema.workspaceMember)
-    .values({ email, workspaceId: FIRST_WORKSPACE });
+  await db.insert(schema.workspaceMember).values({ email });
 
   const headers = await signIn({ email, emailVerified: true });
 

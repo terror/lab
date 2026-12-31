@@ -7,8 +7,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireMember } from '../account/members';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
+import { requireUser } from '../account/auth';
 import { found } from '../http/found';
 import {
   BODY_BYTES,
@@ -67,15 +66,13 @@ const fileParam = validator(
 );
 
 const projects = new Hono()
-  .use(requireMember)
+  .use(requireUser)
   .get('/', async (c) =>
     c.json({ projects: await listOverviews(c.get('user').id) })
   )
   .post('/', naming, async (c) => {
-    const ownerId = c.get('user').id;
-
     const project = await createProject(
-      { ownerId, workspaceId: LEGACY_PATH_WORKSPACE },
+      c.get('user').id,
       c.req.valid('json').name
     );
 

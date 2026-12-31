@@ -7,13 +7,13 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireMember } from '../account/members';
+import { requireUser } from '../account/auth';
 import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
 import { chosenModel, modelChange } from '../models/models';
-import { moveChat, newChatWorkspace } from '../projects/service';
+import { findProject, moveChat } from '../projects/service';
 import { setChatPlace } from '../sandbox/place';
 import { ownedChat, readableChat } from '../transcript/gates';
 import { keepChat, pinChat, renameChat, trashChat } from './actions';
@@ -90,7 +90,7 @@ const update = validator(
 );
 
 const conversations = new Hono()
-  .use(requireMember)
+  .use(requireUser)
   .get('/', listQuery, async (c) =>
     c.json(await listConversations(c.get('user'), c.req.valid('query')))
   )
@@ -121,9 +121,11 @@ const conversations = new Hono()
       thinkingLevel,
     } = c.req.valid('json');
 
-    const workspaceId = await newChatWorkspace(user.id, projectId);
+    if (projectId !== undefined) {
+      found(await findProject(user.id, projectId), 'Project not found');
+    }
 
-    const chosen = await chosenModel(workspaceId, model);
+    const chosen = await chosenModel(model);
 
     checkAttachments(chosen.model, attachments);
 
@@ -131,7 +133,7 @@ const conversations = new Hono()
       await checkPeople(user.id, people);
     }
 
-    const id = await startOnce(user.id, requestId, async () =>
+    const id = await startOnce(user.id, requestId, () =>
       createChat(user.id, {
         change: modelChange(
           chosen.model,
@@ -148,7 +150,6 @@ const conversations = new Hono()
         },
         people,
         projectId,
-        workspaceId,
       })
     );
 

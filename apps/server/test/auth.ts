@@ -5,7 +5,7 @@ import { testUtils } from 'better-auth/plugins';
 import { eq } from 'drizzle-orm';
 
 import { access } from '../src/account/access';
-import { enrol } from '../src/account/memberships';
+import { saveMember } from '../src/account/memberships';
 import { db } from '../src/core/db';
 import { env } from '../src/env';
 
@@ -23,7 +23,7 @@ async function headersOf(user: {
   id: string;
 }) {
   if ((await access(user)) === 'active') {
-    await enrol(user);
+    await saveMember(user);
   }
 
   const { test } = await auth.$context;

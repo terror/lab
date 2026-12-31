@@ -36,6 +36,7 @@ import {
   useAdmin,
   useProfileUpdate,
 } from '@/lib/data/profile';
+import { welcomeStart } from '@/lib/data/welcome';
 import { useFormDraft } from '@/lib/form-draft';
 import { cn } from '@/lib/utils';
 import {
@@ -45,6 +46,7 @@ import {
 } from '@lab/protocol/lengths';
 import type { FollowUp } from '@lab/protocol/preferences';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import {
   type ReactNode,
@@ -327,6 +329,54 @@ function Advanced() {
   );
 }
 
+function GettingStarted() {
+  const admin = useAdmin();
+
+  return (
+    <section className='flex flex-col gap-2'>
+      <SectionHeading>Getting started</SectionHeading>
+      <ul className='flex flex-col gap-0.5'>
+        <SettingRow
+          control={
+            <Button asChild size='sm' variant='outline'>
+              <Link
+                aria-label='Open Welcome to Lab'
+                search={welcomeStart(admin)}
+                to='/welcome'
+              >
+                Open
+              </Link>
+            </Button>
+          }
+          description={
+            admin
+              ? 'Model providers, what Lab can do, and services you can connect.'
+              : 'What Lab can do, and services you can connect.'
+          }
+          label='Welcome to Lab'
+        />
+        {admin && (
+          <SettingRow
+            control={
+              <Button asChild size='sm' variant='outline'>
+                <Link
+                  aria-label='Open Invite your household'
+                  search={{ step: 'invite' }}
+                  to='/welcome'
+                >
+                  Open
+                </Link>
+              </Button>
+            }
+            description='Add people, and copy a link for each.'
+            label='Invite your household'
+          />
+        )}
+      </ul>
+    </section>
+  );
+}
+
 export function YourData() {
   const admin = useAdmin();
   const queryClient = useQueryClient();
@@ -442,6 +492,7 @@ export function Profile() {
         {memory.data && <Instructions saved={memory.data.instructions} />}
       </div>
       <Advanced />
+      <GettingStarted />
       <YourData />
     </>
   );

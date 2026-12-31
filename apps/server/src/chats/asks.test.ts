@@ -470,10 +470,9 @@ async function afterRestart(
     const registry = createRegistry();
 
     const opened = await openHarness({
-      catalog: models,
       extensions: [],
       hiddenTools: async () => new Set(),
-      modelsFor: async () => models,
+      models,
       path,
       registry,
     });

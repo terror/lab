@@ -2,9 +2,8 @@ import { type Mac, networkModes, userDocs } from '@lab/harness';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { requireMember } from '../account/members';
+import { requireUser } from '../account/auth';
 import { changeUserDoc } from '../core/user-docs';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { rateLimit } from '../http/limits';
 import { validator } from '../http/validator';
 import { providerFor } from './active-provider';
@@ -48,18 +47,18 @@ async function saved(ownerId: string) {
 
 const computer = new Hono()
   .route('/mac', macRoutes)
-  .use(requireMember)
+  .use(requireUser)
   .get('/places', async (c) => {
     const { id } = c.get('user');
 
-    const { cloud, mac } = await computersOf(LEGACY_PATH_WORKSPACE, id);
+    const { cloud, mac } = await computersOf(id);
 
     return c.json({ cloud, mac: macStatus(id, mac) });
   })
   .get('/', async (c) => {
     const { id } = c.get('user');
 
-    const provider = await providerFor(LEGACY_PATH_WORKSPACE, id);
+    const provider = await providerFor(id);
 
     return c.json({
       ...(await saved(id)),

@@ -12,10 +12,7 @@ import { destroyComputer } from '../sandbox/service';
 
 async function ownedChats(client: Reader, ownerId: string) {
   return client
-    .select({
-      id: schema.conversation.id,
-      workspaceId: schema.conversation.workspaceId,
-    })
+    .select({ id: schema.conversation.id })
     .from(schema.conversation)
     .where(eq(schema.conversation.ownerId, ownerId));
 }
@@ -63,7 +60,7 @@ export async function deleteAccount(
       if (owned.length > 0) {
         await tx
           .insert(schema.conversationDeletion)
-          .values(owned.map((chat) => ({ ...chat, ownerId: null })))
+          .values(owned.map(({ id }) => ({ id, ownerId: null })))
           .onConflictDoNothing();
       }
 

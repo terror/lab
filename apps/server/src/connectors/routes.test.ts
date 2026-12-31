@@ -940,7 +940,7 @@ test('connectors that need sign-in connect after the user authorizes them', asyn
   });
 });
 
-async function startSignIn(headers: Headers, url: string) {
+async function startSignIn(headers: Headers, url: string, from = '') {
   const { body } = await call(headers, 'POST', '/connectors', {
     name: 'Foo',
     url,
@@ -948,7 +948,7 @@ async function startSignIn(headers: Headers, url: string) {
 
   const [{ id }] = body.connectors;
 
-  const authorize = await raw(headers, `/connectors/${id}/authorize`);
+  const authorize = await raw(headers, `/connectors/${id}/authorize${from}`);
 
   const { searchParams } = new URL(authorize.headers.get('location') ?? '');
 
@@ -999,6 +999,39 @@ test('a sign-in only comes back from the server it started with', async () => {
   ]).toEqual([
     [302, '/settings?section=connectors&error=unexpected'],
     [302, '/settings?section=connectors'],
+  ]);
+});
+
+test('a sign-in returns to the page it started on, which has to be one of Lab’s', async () => {
+  const headers = await signInAdmin();
+
+  const finish = async (from: string, query: string) => {
+    const server = track(serveProtectedMcp());
+
+    const { id, state } = await startSignIn(headers, server.url, from);
+
+    const response = await raw(
+      headers,
+      `/connectors/callback?state=${state}&${query}`
+    );
+
+    await call(headers, 'DELETE', `/connectors/${id}`);
+
+    return response.headers.get('location');
+  };
+
+  expect([
+    await finish('?from=welcome', 'code=baz'),
+    await finish('?from=welcome', 'error=access_denied'),
+    await finish('?from=welcome', 'code=baz&iss=https://foo.test'),
+    await finish('?from=https://foo.test', 'code=baz&from=welcome'),
+    await finish('', 'error=access_denied'),
+  ]).toEqual([
+    '/welcome?step=connect',
+    '/welcome?step=connect&error=failed',
+    '/welcome?step=connect&error=unexpected',
+    '/settings?section=connectors',
+    '/settings?section=connectors',
   ]);
 });
 

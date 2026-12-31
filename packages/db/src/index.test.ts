@@ -1,5 +1,5 @@
 import { SQL } from 'bun';
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, expect, test } from 'bun:test';
 import { migrate } from 'drizzle-orm/bun-sql/migrator';
 import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -18,17 +18,21 @@ const database = `lab_migrations_${process.pid}`;
 
 url.pathname = `/${database}`;
 
-beforeAll(async () => {
+beforeEach(async () => {
   await admin.unsafe(`drop database if exists "${database}" with (force)`);
   await admin.unsafe(`create database "${database}"`);
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await admin.unsafe(`drop database if exists "${database}" with (force)`);
-  await admin.close();
 });
 
-async function migrationsBefore(index: number) {
+afterAll(() => admin.close());
+
+async function migrateBefore(
+  db: ReturnType<typeof createDatabase>,
+  index: number
+) {
   const folder = await mkdtemp(join(tmpdir(), 'lab-migrations-'));
 
   await cp(fileURLToPath(new URL('../migrations', import.meta.url)), folder, {
@@ -43,7 +47,8 @@ async function migrationsBefore(index: number) {
     JSON.stringify({ ...rest, entries: entries.slice(0, index) })
   );
 
-  return folder;
+  await migrate(db, { migrationsFolder: folder });
+  await rm(folder, { recursive: true });
 }
 
 function fill(sql: SQL, id: number) {
@@ -86,121 +91,101 @@ function fill(sql: SQL, id: number) {
   `);
 }
 
-test('the version before workspaces writes to the first one, before and after', async () => {
+async function rows(sql: SQL) {
+  const saved = [];
+
+  for (const table of [
+    'app',
+    'artifact_pin',
+    'connector',
+    'conversation',
+    'conversation_deletion',
+    'document',
+    'project',
+    'provider_credential',
+    'scheduled_task',
+    'spend_budget',
+    'usage_event',
+    'workspace_member',
+  ]) {
+    saved.push([
+      table,
+      ...(await sql.unsafe(
+        `select to_jsonb("${table}") - 'role' - 'workspace_id' as row
+          from "${table}" order by 1`
+      )),
+    ]);
+  }
+
+  return saved;
+}
+
+test('databases from before and after the workspace columns came lose only those', async () => {
   const db = createDatabase(url.href);
-
-  const folder = await migrationsBefore(80);
-
-  await migrate(db, { migrationsFolder: folder });
-  await rm(folder, { recursive: true });
 
   const sql = db.$client;
 
+  await migrateBefore(db, 80);
   await fill(sql, 1);
-  await applyMigrations(db);
+  await migrateBefore(db, 82);
   await fill(sql, 2);
 
-  const workspaces = async (table: string) => {
-    const rows = await sql.unsafe<{ workspace_id: number }[]>(
-      `select workspace_id from ${table}`
-    );
-
-    return rows.map((row) => row.workspace_id);
-  };
-
-  expect({
-    apps: await workspaces('app'),
-    chats: await workspaces('conversation'),
-    connectors: await workspaces('connector'),
-    credentials: await workspaces('provider_credential'),
-    deleted: await workspaces('conversation_deletion'),
-    limits: await workspaces('spend_budget'),
-    members: [
-      ...(await sql.unsafe(
-        `select allowed_by_server, email, role, user_id, workspace_id
-          from workspace_member order by email`
-      )),
-    ],
-    pins: await workspaces('artifact_pin'),
-    projects: await workspaces('project'),
-    tasks: await workspaces('scheduled_task'),
-    usage: await workspaces('usage_event'),
-    workspaces: [
-      ...(await sql.unsafe('select id, image_model, name from workspace')),
-    ],
-  }).toEqual({
-    apps: [1, 1],
-    chats: [1, 1],
-    connectors: [1, 1],
-    credentials: [1],
-    deleted: [1, 1, 1, 1],
-    limits: [1],
-    members: [
-      ['bar1@bar.com', null],
-      ['foo1@bar.com', 'foo1'],
-      ['foo2@bar.com', null],
-    ].map(([email, userId]) => ({
-      allowed_by_server: false,
-      email,
-      role: 'member',
-      user_id: userId,
-      workspace_id: 1,
-    })),
-    pins: [1, 1],
-    projects: [1, 1],
-    tasks: [1, 1],
-    usage: [1, 1],
-    workspaces: [{ id: 1, image_model: 'bar', name: 'Lab' }],
-  });
-
   await sql.unsafe(`
-    insert into workspace (id, name) values (2, 'foo');
-    insert into project (owner_id, name, workspace_id) values ('foo1', 'foo', 2);
+    insert into document (owner_id, workspace_id, entry_id, position, name)
+      values ('foo1', 1, 1, 1, 'foo')
   `);
 
-  const refusal = (change: string) =>
-    sql.unsafe(change).then(
-      () => 'allowed',
-      (error: { constraint: string }) => error.constraint
-    );
+  const saved = await rows(sql);
 
-  expect(
-    await Promise.all(
-      [
-        `insert into conversation (id, owner_id, project_id, workspace_id)
-          values (3, 'foo1', 1, 2)`,
-        `insert into app
-          (conversation_id, artifact_id, owner_id, entry_id, title, updated_at,
-            workspace_id)
-          values (1, 'bar', 'foo1', 1, 'foo', now(), 2)`,
-        `insert into artifact_pin
-          (conversation_id, artifact_id, owner_id, workspace_id)
-          values (1, 'bar', 'foo1', 2)`,
-        `update artifact_pin set project_id = 3`,
-        `insert into scheduled_task
-          (owner_id, conversation_id, title, prompt, cron, timezone,
-            description, workspace_id)
-          values ('foo1', 1, 'foo', 'foo', 'foo', 'foo', 'foo', 2)`,
-      ].map(refusal)
-    )
-  ).toEqual([
-    'conversation_project_workspace_fk',
-    'app_conversation_workspace_fk',
-    'artifact_pin_conversation_workspace_fk',
-    'artifact_pin_project_workspace_fk',
-    'scheduled_task_conversation_workspace_fk',
-  ]);
+  await applyMigrations(db);
 
-  await sql.unsafe('delete from conversation');
+  expect(await rows(sql)).toEqual(saved);
+
+  await fill(sql, 3);
 
   expect([
     ...(await sql.unsafe(
-      'select conversation_id, workspace_id from scheduled_task'
+      `select allowed_by_server, email, user_id
+        from workspace_member order by email`
     )),
+    ...(await sql.unsafe('select id, image_model from workspace')),
   ]).toEqual([
-    { conversation_id: null, workspace_id: 1 },
-    { conversation_id: null, workspace_id: 1 },
+    { allowed_by_server: false, email: 'bar1@bar.com', user_id: null },
+    { allowed_by_server: false, email: 'foo1@bar.com', user_id: 'foo1' },
+    { allowed_by_server: false, email: 'foo2@bar.com', user_id: null },
+    { allowed_by_server: false, email: 'foo3@bar.com', user_id: null },
+    { id: 1, image_model: 'bar' },
   ]);
+
+  await sql.close();
+});
+
+test('the workspace columns stay while there is a second workspace', async () => {
+  const db = createDatabase(url.href);
+
+  const sql = db.$client;
+
+  await migrateBefore(db, 82);
+  await sql.unsafe('insert into workspace (id) values (2)');
+
+  const columns = () =>
+    sql.unsafe(`
+      select table_name, column_name from information_schema.columns
+        where table_schema = 'public' order by 1, 2
+    `);
+
+  const saved = await columns();
+
+  const refused = await applyMigrations(db).catch((error: Error) => error);
+
+  expect(refused).toMatchObject({
+    cause: {
+      message:
+        'This database has more than one workspace, so nothing was changed',
+    },
+  });
+
+  expect(await columns()).toEqual(saved);
 
   await sql.close();
 });
