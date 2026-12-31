@@ -15,6 +15,7 @@ export const withoutCommands: Readonly<Record<string, readonly string[]>> = {
   'Live updates, badges and marks on the screen': [
     'GET /api/capabilities',
     'GET /api/computer/places',
+    'GET /api/commands',
     'GET /api/conversations/:id/events',
     'GET /api/conversations/:id/matches',
     'POST /api/conversations/:id/read',

@@ -30,9 +30,8 @@ computer, so this works over SSH too.
 lab ask "What should we cook tonight?"
 ```
 
-There you act as yourself, so commands about people, models and settings need
-the admin. Commands that start, back up or change the computer Lab runs on only
-work there.
+There you act as yourself, so commands about people and models need the admin.
+Commands that start, back up or change the computer Lab runs on only work there.
 
 | Command           | What it does                                            |
 | ----------------- | ------------------------------------------------------- |
@@ -41,6 +40,9 @@ work there.
 | `update`          | Update the command on this computer, but not Lab itself |
 
 You stay signed in as long as you use it at least once a week.
+
+When Lab gets a new command, you can use it there right away. Only a command
+that works in a new way needs `lab update` first.
 
 ## Run Lab
 

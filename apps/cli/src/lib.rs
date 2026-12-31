@@ -11,6 +11,7 @@ use {
     check::Check,
     command_error::CommandError,
     command_ext::CommandExt,
+    command_list::CommandList,
     disk::Disk,
     docker::Docker,
     dollars::Dollars,
@@ -70,7 +71,7 @@ use {
   snafu::{ErrorCompat, IntoError, OptionExt as _, ResultExt, Snafu, ensure},
   std::{
     backtrace::{Backtrace, BacktraceStatus},
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     env,
     fmt::{self, Display, Formatter},
     fs::{self, File, OpenOptions, Permissions, TryLockError},
@@ -111,6 +112,7 @@ mod catalog;
 mod check;
 mod command_error;
 mod command_ext;
+mod command_list;
 mod disk;
 mod docker;
 mod dollars;

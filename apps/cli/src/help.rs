@@ -75,8 +75,8 @@ impl Help {
       .collect()
   }
 
-  pub(crate) fn new() -> Self {
-    Self(Operations::load().extend(Arguments::command()))
+  pub(crate) fn new(operations: &Operations) -> Self {
+    Self(operations.extend(Arguments::command()))
   }
 }
 
@@ -88,16 +88,29 @@ impl Display for Help {
       Self::ONLY_HERE.as_slice()
     };
 
-    let groups = Self::GROUPS.map(|(title, names)| {
-      let lines = names
-        .iter()
-        .filter(|name| !hidden.contains(name))
-        .filter_map(|name| self.0.find_subcommand(name))
-        .flat_map(|command| Self::lines(command, ""))
-        .collect::<Vec<(String, String)>>();
+    let more = self
+      .0
+      .get_subcommands()
+      .filter(|command| !command.is_hide_set())
+      .map(clap::Command::get_name)
+      .filter(|name| !Self::GROUPS.iter().any(|(_, names)| names.contains(name)))
+      .collect::<Vec<&str>>();
 
-      (title, lines)
-    });
+    let groups = Self::GROUPS
+      .into_iter()
+      .map(|(title, names)| (title, names.to_vec()))
+      .chain(iter::once(("More", more)))
+      .map(|(title, names)| {
+        let lines = names
+          .iter()
+          .filter(|name| !hidden.contains(name))
+          .filter_map(|name| self.0.find_subcommand(name))
+          .flat_map(|command| Self::lines(command, ""))
+          .collect::<Vec<(String, String)>>();
+
+        (title, lines)
+      })
+      .collect::<Vec<(&str, Vec<(String, String)>)>>();
 
     let width = groups
       .iter()

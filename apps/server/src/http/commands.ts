@@ -148,6 +148,10 @@ export async function routedCommands(app: Hono) {
     .toSorted((a, b) => a.command.name.localeCompare(b.command.name));
 }
 
+// Raise it when an older `lab` would run a command wrong. One that only has a
+// new kind of value or method is left out by an older `lab` on its own.
+export const COMMANDS_VERSION = 1;
+
 export async function listCommands(app: Hono) {
   const routed = await routedCommands(app);
 

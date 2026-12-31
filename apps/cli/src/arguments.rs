@@ -9,15 +9,22 @@ pub(crate) struct Arguments {
 
 impl Arguments {
   pub(crate) fn run() -> Result {
-    let operations = Operations::load();
+    let mut operations = Operations::load();
 
-    let matches = match operations.extend(Self::command()).try_get_matches() {
-      Err(err) if err.kind() == ErrorKind::DisplayHelp && env::args_os().len() == 2 => {
+    let mut parsed = operations.extend(Self::command()).try_get_matches();
+
+    if let Err(err) = &parsed {
+      if err.kind() == ErrorKind::DisplayHelp && env::args_os().len() == 2 {
         return Subcommand::Help.run();
       }
-      Err(err) => err.exit(),
-      Ok(matches) => matches,
-    };
+
+      if let Some(served) = Operations::served() {
+        parsed = served.extend(Self::command()).try_get_matches();
+        operations = served;
+      }
+    }
+
+    let matches = parsed.unwrap_or_else(|err| err.exit());
 
     if let Some((operation, matches)) = operations.find(&matches) {
       return operation.run(&Lab::find()?, matches);
