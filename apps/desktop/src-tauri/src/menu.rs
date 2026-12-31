@@ -9,9 +9,15 @@ pub(crate) fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     lab
   };
 
+  let lab = lab.separator().item(&Command::Settings.item(app)?);
+
+  let lab = if tauri::is_dev() {
+    lab
+  } else {
+    lab.item(&Command::UseAnother.item(app)?)
+  };
+
   let lab = lab
-    .separator()
-    .item(&Command::Settings.item(app)?)
     .separator()
     .services()
     .separator()

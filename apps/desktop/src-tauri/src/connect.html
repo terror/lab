@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lab</title>
+    <style>
+      :root {
+        --background: oklch(1 0 0);
+        --foreground: oklch(0.145 0 0);
+        --primary: oklch(0.205 0 0);
+        --primary-foreground: oklch(0.985 0 0);
+        --muted: oklch(0.52 0 0);
+        --destructive: oklch(0.52 0.22 27.325);
+        --input: oklch(0.922 0 0);
+        color-scheme: light dark;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --background: oklch(0.145 0 0);
+          --foreground: oklch(0.985 0 0);
+          --primary: oklch(0.922 0 0);
+          --primary-foreground: oklch(0.205 0 0);
+          --muted: oklch(0.708 0 0);
+          --destructive: oklch(0.704 0.191 22.216);
+          --input: oklch(1 0 0 / 15%);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        align-items: center;
+        background: var(--background);
+        color: var(--foreground);
+        cursor: default;
+        display: flex;
+        font:
+          14px / 1.5 -apple-system,
+          system-ui,
+          sans-serif;
+        justify-content: center;
+        margin: 0;
+        min-height: 100vh;
+        padding: 24px;
+        text-align: center;
+        user-select: none;
+      }
+
+      main {
+        align-items: center;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+        max-width: 384px;
+        padding: 40px 32px;
+        width: 100%;
+      }
+
+      svg {
+        height: 48px;
+        width: 48px;
+      }
+
+      h1 {
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        line-height: 1.4;
+        margin: 0 0 8px;
+      }
+
+      p {
+        color: var(--muted);
+        margin: 0;
+        text-wrap: balance;
+      }
+
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+      }
+
+      input,
+      button {
+        border-radius: 12px;
+        font: inherit;
+        height: 44px;
+        width: 100%;
+      }
+
+      input {
+        background: transparent;
+        border: 1px solid var(--input);
+        color: inherit;
+        outline: none;
+        padding: 0 14px;
+        user-select: text;
+      }
+
+      input::placeholder {
+        color: var(--muted);
+      }
+
+      button {
+        background: var(--primary);
+        border: 0;
+        color: var(--primary-foreground);
+        font-weight: 500;
+      }
+
+      button:disabled {
+        opacity: 0.5;
+      }
+
+      button:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--foreground);
+        outline-offset: 2px;
+      }
+
+      button[type='button'] {
+        background: transparent;
+        color: inherit;
+      }
+
+      [role='alert'] {
+        color: var(--destructive);
+        text-align: left;
+      }
+
+      [role='alert']:empty,
+      [hidden] {
+        display: none;
+      }
+
+      a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg aria-hidden="true" fill="none" viewBox="0 0 32 32">
+        <path d="M10 2H22V6H20V14H24V18H8V14H12V6H10Z" fill="#f09082" />
+        <path d="M8 18H16V26H26V30H6V26H2V22H6V18Z" fill="#4d9abf" />
+        <path d="M16 18H26V22H30V26H16Z" fill="#f1be58" />
+      </svg>
+      <div>
+        <h1>Where is your Lab?</h1>
+        <p>Enter the address you open it at in your browser.</p>
+      </div>
+      <form>
+        <input
+          aria-label="Address"
+          autocapitalize="off"
+          autocomplete="off"
+          autofocus
+          name="address"
+          placeholder="lab.example.com"
+          spellcheck="false"
+        />
+        <p role="alert"></p>
+        <button type="submit">Connect</button>
+        <button hidden type="button">Cancel</button>
+      </form>
+      <p>
+        Don’t have one yet?
+        <a
+          href="https://github.com/terror/lab/blob/master/docs/start/install.md"
+          target="_blank"
+          >Set it up on your computer</a
+        >
+      </p>
+    </main>
+    <script>
+      const { invoke } = window.labDesktop;
+
+      const form = document.querySelector('form');
+      const alert = document.querySelector('[role="alert"]');
+      const input = document.querySelector('input');
+      const submit = document.querySelector('[type="submit"]');
+      const cancel = document.querySelector('[type="button"]');
+
+      function busy(connecting) {
+        input.readOnly = connecting;
+        submit.disabled = connecting;
+        submit.textContent = connecting ? 'Connecting…' : 'Connect';
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        alert.textContent = '';
+        busy(true);
+
+        try {
+          await invoke('connect', { address: input.value });
+        } catch (error) {
+          alert.textContent = error;
+          busy(false);
+          input.select();
+        }
+      });
+
+      invoke('server').then((server) => {
+        if (server) {
+          input.value ||= server;
+          input.select();
+          cancel.hidden = false;
+          cancel.addEventListener('click', () => location.assign(server));
+        }
+      });
+    </script>
+  </body>
+</html>

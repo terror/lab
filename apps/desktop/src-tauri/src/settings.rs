@@ -12,6 +12,14 @@ pub(crate) struct Settings {
 impl Settings {
   const FILENAME: &str = "computer.json";
 
+  pub(crate) fn forget(dir: &Utf8Path) -> ComputerResult {
+    let _guard = Self::lock();
+
+    filesystem::remove_file_opt(&dir.join(Self::FILENAME))?;
+
+    Ok(())
+  }
+
   pub(crate) fn load(dir: &Utf8Path) -> ComputerResult<Self> {
     let _guard = Self::lock();
 
@@ -40,15 +48,10 @@ impl Settings {
   }
 
   fn save(&self, dir: &Utf8Path) -> ComputerResult {
-    filesystem::create_dir_all(dir)?;
-
-    let path = dir.join(Self::FILENAME);
-
-    let temporary = path.with_extension("tmp");
-
-    filesystem::write(&temporary, serde_json::json!(self).to_string())?;
-
-    filesystem::rename(&temporary, &path)?;
+    filesystem::replace(
+      &dir.join(Self::FILENAME),
+      serde_json::json!(self).to_string(),
+    )?;
 
     Ok(())
   }
@@ -88,6 +91,19 @@ mod tests {
       Settings::load(&root).unwrap_err().to_string(),
       format!("failed to deserialize settings at `{path}`"),
     );
+  }
+
+  #[test]
+  fn forget() {
+    let (_tempdir, root) = tempdir();
+
+    Settings::forget(&root).unwrap();
+
+    Settings::update(&root, |sharing| sharing.share("foo".into())).unwrap();
+
+    Settings::forget(&root).unwrap();
+
+    assert_eq!(Settings::load(&root).unwrap().sharing, Sharing::Never);
   }
 
   #[test]

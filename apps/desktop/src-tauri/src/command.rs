@@ -12,13 +12,14 @@ pub(crate) enum Command {
   Reload,
   Search,
   Settings,
+  UseAnother,
 }
 
 impl Command {
   fn accelerator(self) -> Option<&'static str> {
     match self {
       Self::Back => Some("CmdOrCtrl+["),
-      Self::CheckForUpdates | Self::Open => None,
+      Self::CheckForUpdates | Self::Open | Self::UseAnother => None,
       Self::Find => Some("CmdOrCtrl+F"),
       Self::Forward => Some("CmdOrCtrl+]"),
       Self::NewChat => Some("CmdOrCtrl+N"),
@@ -49,6 +50,7 @@ impl Command {
       Self::Reload => "Reload",
       Self::Search => "Search",
       Self::Settings => "Settings…",
+      Self::UseAnother => "Use another Lab…",
     }
   }
 
@@ -62,6 +64,10 @@ impl Command {
       }
       Self::Open => show(window),
       Self::Reload => window.reload(),
+      Self::UseAnother => {
+        show(window)?;
+        window.navigate(connect::page())
+      }
     }
   }
 }
@@ -83,5 +89,6 @@ mod tests {
     case("new-chat", Command::NewChat);
     case("search", Command::Search);
     case("settings", Command::Settings);
+    case("use-another", Command::UseAnother);
   }
 }

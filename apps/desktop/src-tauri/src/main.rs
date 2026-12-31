@@ -1,13 +1,14 @@
 use {
   self::{
     activity::Activity, base64::Base64, chat::Chat, command::Command,
-    computer_error::ComputerError, device::Device, display_path::DisplayPath, entry::Entry,
-    filesystem_error::FilesystemError, folder::Folder, frame::Frame, job::Job, jobs::Jobs,
-    line_match::LineMatch, listing::Listing, menu::menu, menu_bar::MenuBar, notifications::Opened,
-    permission::Permission, position::Position, progress::Progress, progress_event::ProgressEvent,
-    prompt::Prompt, prompts::Prompts, requests::Requests, settings::Settings, sharing::Sharing,
-    status::Status, stored_settings::StoredSettings, updates::Updates, visible::Visible,
-    work::Work,
+    computer_error::ComputerError, connect_error::ConnectError, connection::Connection,
+    device::Device, display_path::DisplayPath, entry::Entry, filesystem_error::FilesystemError,
+    folder::Folder, frame::Frame, job::Job, jobs::Jobs, line_match::LineMatch, listing::Listing,
+    menu::menu, menu_bar::MenuBar, notifications::Opened, permission::Permission,
+    position::Position, progress::Progress, progress_event::ProgressEvent, prompt::Prompt,
+    prompts::Prompts, requests::Requests, server::Server, server_error::ServerError,
+    settings::Settings, sharing::Sharing, status::Status, stored_settings::StoredSettings,
+    updates::Updates, visible::Visible, work::Work,
   },
   ::base64::{DecodeError, display::Base64Display, prelude::*},
   camino::{Utf8Component, Utf8Path, Utf8PathBuf},
@@ -63,6 +64,10 @@ use {
   },
   tauri_plugin_deep_link::DeepLinkExt,
   tauri_plugin_window_state::StateFlags,
+  ureq::{
+    Agent, ResponseExt,
+    tls::{RootCerts, TlsConfig},
+  },
   uuid::Uuid,
 };
 
@@ -75,6 +80,9 @@ mod chat;
 mod command;
 mod computer;
 mod computer_error;
+mod connect;
+mod connect_error;
+mod connection;
 mod device;
 mod display_path;
 mod entry;
@@ -97,6 +105,8 @@ mod progress_event;
 mod prompt;
 mod prompts;
 mod requests;
+mod server;
+mod server_error;
 mod settings;
 mod sharing;
 mod status;
@@ -110,6 +120,8 @@ mod work;
 const WINDOW: &str = "main";
 
 type ComputerResult<T = ()> = Result<T, ComputerError>;
+
+type ConnectResult<T = ()> = Result<T, ConnectError>;
 
 type FilesystemResult<T = ()> = Result<T, FilesystemError>;
 
@@ -176,6 +188,19 @@ fn keep_loading(window: WebviewWindow, origin: Url, loaded: Arc<AtomicBool>) {
 fn main() {
   let requests = Requests::default();
 
+  let mut context = tauri::generate_context!();
+
+  if !tauri::is_dev() {
+    let server = saved_server(context.config()).unwrap_or_else(|error| {
+      eprintln!("error: failed to load the server: {error}");
+      None
+    });
+
+    context.config_mut().build.frontend_dist = Some(FrontendDist::Url(
+      server.map_or_else(connect::page, Url::from),
+    ));
+  }
+
   tauri::Builder::default()
     .plugin(tauri_plugin_deep_link::init())
     .plugin(
@@ -188,6 +213,7 @@ fn main() {
     .manage(Prompts::new(requests.clone()))
     .manage(Updates::default())
     .manage(requests)
+    .register_uri_scheme_protocol(connect::SCHEME, |_context, _request| connect::respond())
     .invoke_handler(tauri::generate_handler![
       computer::computer_ask,
       computer::computer_cancel,
@@ -199,6 +225,8 @@ fn main() {
       computer::computer_run,
       computer::computer_search,
       computer::computer_write,
+      connect::connect,
+      connect::server,
       location::locate,
       menu::set_shortcuts,
       menu_bar::show_activity,
@@ -341,7 +369,7 @@ fn main() {
 
       Ok(())
     })
-    .build(tauri::generate_context!())
+    .build(context)
     .expect("error: failed to run lab")
     .run(|app, event| {
       if let RunEvent::Exit = event {
@@ -376,6 +404,16 @@ fn origin(config: &Config) -> Option<Url> {
   }
 }
 
+fn saved_server(config: &Config) -> ConnectResult<Option<Server>> {
+  let Some(dir) = dirs::config_dir().and_then(|dir| Utf8PathBuf::from_path_buf(dir).ok()) else {
+    return Ok(None);
+  };
+
+  let usual = origin(config).and_then(|url| url.as_str().parse::<Server>().ok());
+
+  Ok(Connection::load(&dir.join(&config.identifier), usual)?.server)
+}
+
 fn show(window: &WebviewWindow) -> tauri::Result<()> {
   window.show()?;
   window.unminimize()?;
@@ -393,7 +431,8 @@ fn sign_in(app: &AppHandle, token: &str) -> tauri::Result<()> {
 }
 
 fn stays(url: &Url, origin: &Url) -> bool {
-  matches!(url.scheme(), "about" | "blob" | "data") || url.origin() == origin.origin()
+  matches!(url.scheme(), "about" | "blob" | "data" | connect::SCHEME)
+    || url.origin() == origin.origin()
 }
 
 fn webview_configuration(main_thread: MainThreadMarker) -> Retained<WKWebViewConfiguration> {
@@ -513,6 +552,7 @@ mod tests {
     case("https://foo/bar", true);
     case("about:srcdoc", true);
     case("blob:https://foo/bar", true);
+    case("lab-connect://localhost/", true);
     case("https://foo.bar", false);
     case("http://foo", false);
     case("https://foo:8080", false);

@@ -91,7 +91,7 @@ pub(crate) async fn install_update(
   Ok(())
 }
 
-fn relaunch(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
+pub(crate) fn relaunch(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
   let executable = tauri::process::current_binary(&app.env())?;
 
   let bundle = executable
