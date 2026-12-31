@@ -12,6 +12,7 @@ const layers = {
     'http',
     'preferences',
     'transcript',
+    'actions',
     'skills',
     'models',
     'usage',

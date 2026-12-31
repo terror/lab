@@ -1,0 +1,111 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { JsonValue } from '@earendil-works/chord/json';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import { expect, test } from 'bun:test';
+import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
+
+import { signIn } from '../../test/auth';
+import { create } from '../../test/client';
+import { action } from './action';
+import { agentTool } from './agent-tool';
+
+async function remembering(forgotten?: string) {
+  const memos = new Map<string, JsonValue>();
+
+  return {
+    conversationId: await create(await signIn()),
+    memo: async (name: string, ...given: [JsonValue, unknown] | [unknown]) => {
+      if (given.length === 1) {
+        return memos.get(name);
+      }
+
+      const [value] = given;
+
+      if (name !== forgotten) {
+        memos.set(name, value);
+      }
+
+      return value;
+    },
+  } as unknown as ToolExecutionApi;
+}
+
+function removal(kept: Set<string>) {
+  const keys: string[] = [];
+
+  const find = (id: string) => {
+    if (!kept.has(id)) {
+      throw new HTTPException(404, { message: 'Nothing has that id' });
+    }
+
+    return { id, text: `${id} text` };
+  };
+
+  const definition = action({
+    name: 'forget',
+    input: z.object({ id: z.string().trim().min(1, 'Pass an id') }),
+    run: async ({ key }, { id }) => {
+      keys.push(key);
+
+      const found = find(id);
+
+      kept.delete(id);
+
+      return found;
+    },
+    say: ({ text }) => `Forgot ${text}`,
+  });
+
+  const tool = agentTool(definition, {
+    asks: async (_ownerId, { id }) => ({
+      done: find(id),
+      request: { action: 'foo', summary: [] },
+      when: 'outside',
+    }),
+    declined: 'bar',
+  });
+
+  return { keys, tool };
+}
+
+test('an action cut off by a restart is done once and still says so', async () => {
+  const { keys, tool } = removal(new Set(['foo']));
+
+  const api = await remembering('result');
+
+  const attempt = () => tool.execute({ id: 'foo' }, api, BACKGROUND_CONTEXT);
+
+  const done = {
+    details: { id: 'foo', text: 'foo text' },
+    output: [{ text: 'Forgot foo text', type: 'text' as const }],
+  };
+
+  expect([await attempt(), await attempt(), new Set(keys).size]).toEqual([
+    done,
+    done,
+    1,
+  ]);
+});
+
+test('an agent reads why an action was refused', async () => {
+  const { tool } = removal(new Set(['foo']));
+
+  const outputs = [];
+
+  for (const id of [' ', 'bar', ' foo ']) {
+    const result = await tool.execute(
+      { id },
+      await remembering(),
+      BACKGROUND_CONTEXT
+    );
+
+    outputs.push('output' in result && result.output);
+  }
+
+  expect(outputs).toEqual([
+    [{ text: 'Pass an id', type: 'text' }],
+    [{ text: 'Nothing has that id', type: 'text' }],
+    [{ text: 'Forgot foo text', type: 'text' }],
+  ]);
+});

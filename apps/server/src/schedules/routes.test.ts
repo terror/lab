@@ -1110,9 +1110,9 @@ test('Lab lists past runs, with answers only when it can look at other chats', a
   expect({ off: await look(false), on: await look(true) }).toEqual({
     off: [
       '[run] date, done\n\n[Answers are left out because referencing other chats is turned off in Settings → Memory.]',
-      'No scheduled task has that id.',
+      'Scheduled task not found',
     ],
-    on: ['[run] date, done: foo', 'No scheduled task has that id.'],
+    on: ['[run] date, done: foo', 'Scheduled task not found'],
   });
 });
 

@@ -30,7 +30,9 @@ Both apps have an order in which directories may import each other, listed in
 directory to that list.
 
 - **Server:** one directory per feature. `routes.ts` holds its API, `tools.ts`
-  what the agent can do with it and `service.ts` what both use.
+  what the agent can do with it and `service.ts` what both use. Something that
+  people and the agent can both do goes in `actions.ts` once: what it takes,
+  what it does and what it says. `schedules` is the example to copy.
 - **Web:** `components/ui` knows nothing about Lab, `lib/data` talks to the
   server and the other directories in `components` are features.
 

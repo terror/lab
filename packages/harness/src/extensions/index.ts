@@ -49,7 +49,7 @@ export {
   retireUserDocs,
   userDocs,
 } from './user-docs';
-export { labTool, readTool, waitingTool } from './tool';
+export { actionTool, labTool, readTool, waitingTool } from './tool';
 export {
   arr,
   bool,
@@ -58,6 +58,7 @@ export {
   oneOf,
   opt,
   str,
+  unsafe,
 } from '@earendil-works/pi-schema';
 export {
   begin,
