@@ -176,7 +176,6 @@ export const scheduleRun = action({
   effect: 'change',
   name: 'schedule_run',
   input: z.object({ id }),
-  limit: 'messages',
   run: async ({ key, ownerId }, { id: taskId }) => ({
     task: found(await runNow(ownerId, taskId, key), MISSING),
   }),

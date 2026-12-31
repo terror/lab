@@ -5,7 +5,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { type Caller, readOnlyTool } from './tool';
+import { type Caller, tool } from './tool';
 
 const caller: Caller = {
   agent: 'foo',
@@ -29,8 +29,9 @@ test('a tool says what failed only when the message is meant for people', async 
 
   const server = new McpServer({ name: 'foo', version: '1.0.0' });
 
-  readOnlyTool({
+  tool({
     description: 'foo',
+    effect: 'read',
     input: z.object({ error: z.enum(['expected', 'unexpected']) }),
     name: 'bar',
     run: async (_, { error }) => {

@@ -19,17 +19,17 @@ test('an agent connects by signing in and lists the tools', async () => {
   const looks = { destructiveHint: false, readOnlyHint: true };
 
   expect(tools.map(({ annotations, name }) => [name, annotations])).toEqual([
-    ['chat_list', { readOnlyHint: true }],
-    ['trace_failures', { readOnlyHint: true }],
-    ['trace_read', { readOnlyHint: true }],
-    ['trace_step', { readOnlyHint: true }],
+    ['chat_list', looks],
+    ['trace_failures', looks],
+    ['trace_read', looks],
+    ['trace_step', looks],
     ['chat_answer', changes],
     ['chat_retry', changes],
     ['chat_send', changes],
     ['chat_start', changes],
     ['chat_stop', changes],
-    ['chat_wait', { readOnlyHint: true }],
-    ['model_list', { readOnlyHint: true }],
+    ['chat_wait', looks],
+    ['model_list', looks],
     ['chat_delete', deletes],
     ['chat_move', changes],
     ['chat_pin', changes],
