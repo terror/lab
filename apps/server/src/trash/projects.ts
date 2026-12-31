@@ -2,7 +2,7 @@ import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
 import { and, desc, eq, isNotNull } from 'drizzle-orm';
 
-import { type Reader, db } from '../core/db';
+import { type Reader, db, lockOwner } from '../core/db';
 import { report } from '../core/report';
 import { changeUserDoc } from '../core/user-docs';
 import { pruneUploads } from '../files/storage';
@@ -70,6 +70,8 @@ export const projects: Trashable = {
     }
 
     const released = await db.transaction(async (tx) => {
+      await lockOwner(tx, ownerId);
+
       const [project] = await trashedProject(tx, ownerId, id).for('update');
 
       if (!project) {

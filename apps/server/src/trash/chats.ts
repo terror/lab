@@ -232,6 +232,8 @@ export const conversations: Trashable = {
     const chat = toConversationId(id);
 
     return db.transaction(async (tx) => {
+      await lockOwner(tx, ownerId);
+
       const [row] = await tx
         .select({ deletedAt: table.deletedAt })
         .from(table)
