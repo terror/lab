@@ -1,16 +1,27 @@
-import { onTestFinished, spyOn } from 'bun:test';
+import { spyOn } from 'bun:test';
 import http from 'node:http';
+
+import { startServer } from './serve';
 
 export const pictureSite = 'http://192.0.2.1';
 
-export function servePictures(respond: (path: string) => Response) {
-  const server = Bun.serve({
-    fetch: (request) => respond(new URL(request.url).pathname),
-    hostname: '127.0.0.1',
-    port: 0,
-  });
+export function withPictures(...names: string[]) {
+  return {
+    attachments: names.map((name) => ({
+      data: btoa(name),
+      mimeType: 'image/png',
+      name,
+      type: 'image',
+    })),
+    content: 'foo',
+    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
+  };
+}
 
-  onTestFinished(() => server.stop(true));
+export function servePictures(respond: (path: string) => Response) {
+  const server = startServer((request) =>
+    respond(new URL(request.url).pathname)
+  );
 
   const { request } = http;
 

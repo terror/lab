@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/bun';
 import { expect, test } from 'bun:test';
 import { DrizzleQueryError } from 'drizzle-orm';
 
+import { startServer } from '../../test/serve';
 import { sentryOptions } from './instrument';
 
 test('error reports leave out request bodies, queries, addresses and console output', async () => {
@@ -17,18 +18,14 @@ test('error reports leave out request bodies, queries, addresses and console out
     dsn: 'http://foo@127.0.0.1/1',
   });
 
-  const server = Bun.serve({
-    fetch: async (request) => {
-      await request.text();
+  const server = startServer(async (request) => {
+    await request.text();
 
-      console.error('foo');
+    console.error('foo');
 
-      Sentry.captureException(new Error('bar'));
+    Sentry.captureException(new Error('bar'));
 
-      return new Response();
-    },
-    hostname: '127.0.0.1',
-    port: 0,
+    return new Response();
   });
 
   await fetch(new URL('/baz?qux=quux', server.url), {
@@ -102,14 +99,10 @@ test('outgoing requests send no trace headers and stay out of error reports', as
 
   const headers = new Array<string[]>();
 
-  const server = Bun.serve({
-    fetch: (request) => {
-      headers.push([...request.headers.keys()].toSorted());
+  const server = startServer((request) => {
+    headers.push([...request.headers.keys()].toSorted());
 
-      return new Response();
-    },
-    hostname: '127.0.0.1',
-    port: 0,
+    return new Response();
   });
 
   await fetch(new URL('/foo', server.url));

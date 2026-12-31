@@ -100,37 +100,24 @@ export async function runner() {
 
   dispatch({ data: { type: 'lab:connect' }, ports: [port], source: parent });
 
+  const fromContent = (data: object) =>
+    dispatch({ data, ports: [], source: rendered.contentWindow });
+
   return {
     call(data: object) {
-      dispatch({
-        data: { ...data, type: 'call' },
-        ports: [],
-        source: rendered.contentWindow,
-      });
+      fromContent({ ...data, type: 'call' });
     },
     documents: () => [a.html, b.html],
     grab(data: object) {
-      dispatch({
-        data: { ...data, type: 'grab' },
-        ports: [],
-        source: rendered.contentWindow,
-      });
+      fromContent({ ...data, type: 'grab' });
     },
     names: () => [a.title, b.title],
     navigator,
     open(url: string) {
-      dispatch({
-        data: { type: 'open', url },
-        ports: [],
-        source: rendered.contentWindow,
-      });
+      fromContent({ type: 'open', url });
     },
     pick(data: object) {
-      dispatch({
-        data: { ...data, type: 'picked' },
-        ports: [],
-        source: rendered.contentWindow,
-      });
+      fromContent({ ...data, type: 'picked' });
     },
     picking(on: boolean) {
       receive({ on, type: 'picking' });
@@ -155,18 +142,10 @@ export async function runner() {
     },
     scheme: () => style.colorScheme,
     send(text: string) {
-      dispatch({
-        data: { text, type: 'send' },
-        ports: [],
-        source: rendered.contentWindow,
-      });
+      fromContent({ text, type: 'send' });
     },
     watch() {
-      dispatch({
-        data: { type: 'watch' },
-        ports: [],
-        source: rendered.contentWindow,
-      });
+      fromContent({ type: 'watch' });
     },
   };
 }

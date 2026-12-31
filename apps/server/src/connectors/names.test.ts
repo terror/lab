@@ -1,7 +1,7 @@
 import { schema } from '@lab/db';
 import { afterEach, expect, test } from 'bun:test';
 
-import { signInAdmin } from '../../test/auth';
+import { idOf, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
 import { clearConnectors, mcp } from '../../test/connectors';
 import { db } from '../core/db';
@@ -13,8 +13,7 @@ afterEach(clearConnectors);
 test('connectors whose names look alike as tool names stay apart', async () => {
   const headers = await signInAdmin();
 
-  const { id: ownerId } = (await call(headers, 'GET', '/auth/get-session')).body
-    .user;
+  const ownerId = await idOf(headers);
 
   const url = mcp();
 

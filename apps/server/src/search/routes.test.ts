@@ -3,11 +3,17 @@ import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
-import { signIn } from '../../test/auth';
-import { call, chat, create, entries, settle } from '../../test/client';
+import { idOf, signIn } from '../../test/auth';
+import {
+  call,
+  chat,
+  create,
+  entries,
+  saveTask,
+  settle,
+} from '../../test/client';
 import { db } from '../core/db';
 import { toConversationId, toEntryId } from '../core/ids';
-import { conversationOwner } from '../core/records';
 
 test('workspace search finds chats, projects, and scheduled tasks', async () => {
   const headers = await signIn();
@@ -33,12 +39,8 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
     .set({ aside: true, projectId: body.project.id, sharedAt: new Date() })
     .where(eq(schema.conversation.id, toConversationId(mentioned)));
 
-  await db.insert(schema.scheduledTask).values({
-    cron: '0 8 * * 5',
+  await saveTask(await idOf(headers), {
     description: 'Fridays',
-    ownerId: (await conversationOwner(titled)) ?? '',
-    prompt: 'foo',
-    timezone: 'UTC',
     title: 'Lisbon weather',
   });
 
@@ -145,7 +147,7 @@ test('finding in a long chat lists every match but takes its words from the firs
 
   const conversationId = toConversationId(id);
 
-  const ownerId = (await conversationOwner(conversationId)) ?? '';
+  const ownerId = await idOf(headers);
 
   await settle(id);
 
@@ -316,18 +318,11 @@ test('message search matches quoted phrases and ignores a leading dash', async (
 test('searching for a symbol finds only what has it', async () => {
   const headers = await signIn();
 
-  const plain = await chat(headers, { content: 'foo' });
+  await chat(headers, { content: 'foo' });
 
   await call(headers, 'POST', '/projects', { name: 'foo' });
 
-  await db.insert(schema.scheduledTask).values({
-    cron: '0 8 * * 5',
-    description: 'foo',
-    ownerId: (await conversationOwner(plain)) ?? '',
-    prompt: 'foo',
-    timezone: 'UTC',
-    title: 'foo',
-  });
+  await saveTask(await idOf(headers));
 
   const id = await chat(headers, { content: 'foo' });
 

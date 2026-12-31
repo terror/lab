@@ -8,7 +8,7 @@ import { LiveDoc } from '@earendil-works/pi-durable';
 import { plainTitle } from '@lab/harness';
 import { expect, spyOn, test } from 'bun:test';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import {
   answer,
   branch,
@@ -20,6 +20,7 @@ import {
   pendingToolCall,
   settle,
   toolOutputs,
+  until,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
@@ -250,11 +251,9 @@ test('generated titles are plain text', () => {
 });
 
 async function agentChat(headers: Headers, content = 'foo') {
-  const { body } = await call(headers, 'GET', '/auth/get-session');
-
   const { model } = await requireDefaultModel();
 
-  return createChat(body.user.id, {
+  return createChat(await idOf(headers), {
     change: modelChange(model),
     draft: {
       attachments: [],
@@ -307,18 +306,12 @@ test('a chat cut off while it starts is made again only without its message', as
   }).toEqual({ restarted: [false, true], started });
 });
 
-async function waiting(headers: Headers) {
-  for (let attempt = 0; attempt < 250; attempt += 1) {
+function waiting(headers: Headers) {
+  return until('a chat to ask', async () => {
     const { body } = await call(headers, 'GET', '/conversations/unread');
 
-    if (body.waiting.length > 0) {
-      return body;
-    }
-
-    await Bun.sleep(20);
-  }
-
-  throw new Error('Not waiting');
+    return body.waiting.length > 0 && body;
+  });
 }
 
 test('an agent’s chats stay out of your lists and what Lab looks up', async () => {

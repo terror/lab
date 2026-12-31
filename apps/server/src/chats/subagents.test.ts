@@ -5,14 +5,11 @@ import {
 } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { delegate, openHarness, spend } from '@lab/harness';
-import { afterEach, expect, test } from 'bun:test';
+import { delegate, spend } from '@lab/harness';
+import { expect, test } from 'bun:test';
 import { and, count, eq } from 'drizzle-orm';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { idOf, signIn, signInAdmin } from '../../test/auth';
 import {
   type Item,
   branch,
@@ -27,6 +24,7 @@ import {
   toolDetails,
   toolOutputs,
 } from '../../test/client';
+import { newChat, openEngine, storePath, toolResults } from '../../test/engine';
 import { prompts, script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -35,7 +33,6 @@ import { conversationOwner } from '../core/records';
 import { env } from '../env';
 import { extensions, grants } from '../extensions';
 import { searchChats } from '../history/tools';
-import { models } from '../models/models';
 import { useSandboxProvider } from '../sandbox/active-provider';
 import { computerFor } from '../sandbox/chat-computer';
 import { readComputerFile } from '../sandbox/files';
@@ -113,10 +110,6 @@ function subagents(owner: Harness, id: ConversationId) {
     BACKGROUND_CONTEXT
   );
 }
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 test('delegated tasks run in parallel with narrow tools and report back', async () => {
   const headers = await signIn();
@@ -330,7 +323,7 @@ test('subagents count as part of the chat that started them', async () => {
 
   const id = await chat(headers, { content: 'foo' });
 
-  const ownerId = await conversationOwner(id);
+  const ownerId = await idOf(headers);
 
   const ids = await subagents(harness(), id);
 
@@ -493,29 +486,17 @@ test('subagents finish their work after a restart', async () => {
       delegate(admit, async () => grants),
       spend(async () => false),
     ],
-    hiddenTools: async () => new Set<string>(),
-    models,
-    path: join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite'),
   };
 
-  const first = await openHarness(options);
+  const path = await storePath();
+
+  const first = await openEngine(path, options);
 
   const held = gate(2);
 
   script(delegated, reporting(held.pass), reporting(held.pass));
 
-  const conversation = await first.createConversation(
-    {
-      agent: {
-        model: {
-          modelId: 'anthropic/claude-sonnet-5.5',
-          provider: 'vercel-ai-gateway',
-        },
-      },
-      ownership: { kind: 'ownerless' },
-    },
-    BACKGROUND_CONTEXT
-  );
+  const conversation = await newChat(first);
 
   await conversation.submit(
     { content: 'foo', type: 'input' },
@@ -528,27 +509,14 @@ test('subagents finish their work after a restart', async () => {
 
   script(reporting(), reporting());
 
-  const second = await openHarness(options);
+  const second = await openEngine(path, options);
 
   const reopened = await second.conversation(
     conversation.id,
     BACKGROUND_CONTEXT
   );
 
-  await reopened?.waitForIdle(BACKGROUND_CONTEXT);
-
-  const page = await reopened?.entries(
-    { order: 'ascending' },
-    20,
-    undefined,
-    BACKGROUND_CONTEXT
-  );
-
-  const results = (page?.items ?? []).flatMap((entry) => {
-    const message = entry.model?.[0];
-
-    return message?.role === 'toolResult' ? [message.content] : [];
-  });
+  const results = await toolResults(reopened!);
 
   const ids = await subagents(second, conversation.id);
 

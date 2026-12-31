@@ -1,5 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { expect, spyOn, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { signInAdmin } from '../../test/auth';
 import {
@@ -9,6 +9,7 @@ import {
   toolDetails,
   toolOutputs,
 } from '../../test/client';
+import { stubFetch, urlOf } from '../../test/fetch';
 import { script, toolCall } from '../../test/models';
 
 const cafe = {
@@ -43,21 +44,12 @@ const shown = {
   website: 'https://foo.example',
 };
 
-function url(input: string | Request | URL) {
-  return new URL(input instanceof Request ? input.url : input);
-}
-
 function search(args: { category?: string; near?: string; query?: string }) {
   return toolCall('place_search', args);
 }
 
 function geoapify(respond: (request: URL) => Response) {
-  return spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      async (input: string | Request | URL) => respond(url(input)),
-      { preconnect: fetch.preconnect }
-    )
-  );
+  return stubFetch(respond);
 }
 
 function found({ pathname }: URL) {
@@ -93,7 +85,7 @@ test('the agent finds places and shows them on a map', async () => {
     details: (await toolDetails(headers, id))[4],
     outputs: await toolOutputs(headers, id),
     requests: requests.mock.calls.map(([input]) =>
-      decodeURIComponent(url(input).href)
+      decodeURIComponent(urlOf(input).href)
     ),
   }).toEqual({
     details: { places: [shown] },
@@ -178,7 +170,7 @@ test('the agent shows the way between places', async () => {
       places: details?.places?.map(({ name }) => name),
     },
     outputs: (await toolOutputs(headers, id)).slice(2),
-    request: decodeURIComponent(url(requests.mock.calls[3]?.[0] ?? '').href),
+    request: decodeURIComponent(urlOf(requests.mock.calls[3]?.[0] ?? '').href),
   }).toEqual({
     details: {
       distance: 1_200.4,
@@ -221,7 +213,7 @@ test('the agent looks around where the user says they are', async () => {
     details: (await toolDetails(headers, id)).slice(0, 3),
     outputs: await toolOutputs(headers, id),
     requests: requests.mock.calls.map(([input]) =>
-      decodeURIComponent(url(input).href)
+      decodeURIComponent(urlOf(input).href)
     ),
   }).toEqual({
     details: [

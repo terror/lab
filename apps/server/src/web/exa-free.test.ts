@@ -1,8 +1,9 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { expect, setSystemTime, spyOn, test } from 'bun:test';
+import { expect, setSystemTime, test } from 'bun:test';
 
 import { signInAdmin } from '../../test/auth';
 import { chat, connectProvider, toolOutputs } from '../../test/client';
+import { stubFetch } from '../../test/fetch';
 import { script, toolCall } from '../../test/models';
 
 function event(text: string, isError = false) {
@@ -32,11 +33,7 @@ test('searches use Exa without a key when that is all there is', async () => {
     new Response(null, { status: 429 }),
   ];
 
-  const exa = spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(async () => answers.shift() ?? Response.error(), {
-      preconnect: fetch.preconnect,
-    })
-  );
+  const exa = stubFetch(() => answers.shift() ?? Response.error());
 
   await connectProvider(headers, 'exa-free');
 

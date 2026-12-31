@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import { branch, call, chat, raw, upload } from '../../test/client';
 import { workbook } from '../../test/office';
 import app from '../app';
@@ -193,10 +193,8 @@ test('everyone in a chat can edit its files until it is deleted forever', async 
     await signIn(),
   ];
 
-  const { body: session } = await call(member, 'GET', '/auth/get-session');
-
   const { id, path, uploadId } = await attach(owner, {
-    people: [session.user.id],
+    people: [await idOf(member)],
   });
 
   const { body: created } = await send(member, 'POST', path, {
@@ -227,9 +225,9 @@ test('everyone in a chat can edit its files until it is deleted forever', async 
 test('a file someone else attached is kept when they are gone', async () => {
   const [owner, member] = [await signIn(), await signIn()];
 
-  const { body: session } = await call(member, 'GET', '/auth/get-session');
+  const memberId = await idOf(member);
 
-  const id = await chat(owner, { content: 'foo', people: [session.user.id] });
+  const id = await chat(owner, { content: 'foo', people: [memberId] });
 
   const { body: file } = await upload(
     member,
@@ -250,7 +248,7 @@ test('a file someone else attached is kept when they are gone', async () => {
     { session: randomUUID(), uploadId: file.id }
   );
 
-  await db.delete(schema.user).where(eq(schema.user.id, session.user.id));
+  await db.delete(schema.user).where(eq(schema.user.id, memberId));
 
   const { body } = await call(owner, 'GET', `/documents/${created.id}`);
 

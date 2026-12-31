@@ -1,6 +1,7 @@
-import { expect, spyOn, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { artifactChat, call } from '../../test/client';
+import { stubFetch } from '../../test/fetch';
 import { person } from '../../test/people';
 
 function forecast(times: string[]) {
@@ -46,20 +47,11 @@ test('an app reads the forecast for a place rounded to about a kilometer, and a 
 
   const asked: (string | null)[] = [];
 
-  spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      async (input: string | Request | URL) => {
-        const { searchParams } = new URL(
-          input instanceof Request ? input.url : input
-        );
+  stubFetch(({ searchParams }) => {
+    asked.push(searchParams.get('latitude'));
 
-        asked.push(searchParams.get('latitude'));
-
-        return responses.shift() ?? Response.error();
-      },
-      { preconnect: fetch.preconnect }
-    )
-  );
+    return responses.shift() ?? Response.error();
+  });
 
   const read = (latitude: number) =>
     call(

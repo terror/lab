@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm';
 
 import { signInAdmin } from '../../test/auth';
 import { call, chat, create, entries } from '../../test/client';
+import { startServer, streamed } from '../../test/serve';
 import { chatFailure } from '../chats/ending';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -27,23 +28,15 @@ import {
 type Answers = Record<string, unknown>;
 
 function serve(answers: Answers, key?: string) {
-  const server = Bun.serve({
-    fetch: (request) => {
-      if (key && request.headers.get('authorization') !== `Bearer ${key}`) {
-        return new Response(null, { status: 401 });
-      }
+  const server = startServer((request) => {
+    if (key && request.headers.get('authorization') !== `Bearer ${key}`) {
+      return new Response(null, { status: 401 });
+    }
 
-      const answer = answers[new URL(request.url).pathname];
+    const answer = answers[new URL(request.url).pathname];
 
-      return answer
-        ? Response.json(answer)
-        : new Response(null, { status: 404 });
-    },
-    hostname: '127.0.0.1',
-    port: 0,
+    return answer ? Response.json(answer) : new Response(null, { status: 404 });
   });
-
-  onTestFinished(() => server.stop(true));
 
   return server.url.origin;
 }
@@ -320,30 +313,18 @@ test('a chat is answered by a local model, which stays its model while the serve
 
   const bodies: Record<string, unknown>[] = [];
 
-  const server = Bun.serve({
-    fetch: async (request) => {
-      if (new URL(request.url).pathname !== '/v1/chat/completions') {
-        return Response.json({ data: [{ id: 'foo', max_model_len: 100_000 }] });
-      }
+  const server = startServer(async (request) => {
+    if (new URL(request.url).pathname !== '/v1/chat/completions') {
+      return Response.json({ data: [{ id: 'foo', max_model_len: 100_000 }] });
+    }
 
-      bodies.push((await request.json()) as Record<string, unknown>);
+    bodies.push((await request.json()) as Record<string, unknown>);
 
-      return new Response(
-        [
-          { choices: [{ delta: { content: 'bar' }, index: 0 }] },
-          { choices: [{ delta: {}, finish_reason: 'stop', index: 0 }] },
-        ]
-          .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
-          .concat('data: [DONE]\n\n')
-          .join(''),
-        { headers: { 'content-type': 'text/event-stream' } }
-      );
-    },
-    hostname: '127.0.0.1',
-    port: 0,
+    return streamed([
+      { choices: [{ delta: { content: 'bar' }, index: 0 }] },
+      { choices: [{ delta: {}, finish_reason: 'stop', index: 0 }] },
+    ]);
   });
-
-  onTestFinished(() => server.stop(true));
 
   await connect(headers, server.url.origin);
 
@@ -392,42 +373,36 @@ test('an Ollama model is loaded to see whether Lab fits in it', async () => {
 
     let loaded = false;
 
-    const server = Bun.serve({
-      fetch: (request) => {
-        const { pathname } = new URL(request.url);
+    const server = startServer((request) => {
+      const { pathname } = new URL(request.url);
 
-        asked.add(pathname);
-        loaded ||= pathname === '/api/generate';
+      asked.add(pathname);
+      loaded ||= pathname === '/api/generate';
 
-        switch (pathname) {
-          case '/api/ps':
-            return Response.json({
-              models: loaded ? [{ context_length: window, name: 'foo' }] : [],
-            });
-          case '/api/tags':
-            return Response.json({
-              models: [
-                {
-                  capabilities: ['tools'],
-                  details: { context_length: 262_144 },
-                  digest: 'foo',
-                  name: 'foo',
-                },
-              ],
-            });
-          case '/v1/models':
-            return Response.json({ data: [{ id: 'foo' }] });
-          case '/v1/chat/completions':
-            return new Response(null, { status: 400 });
-          default:
-            return Response.json({});
-        }
-      },
-      hostname: '127.0.0.1',
-      port: 0,
+      switch (pathname) {
+        case '/api/ps':
+          return Response.json({
+            models: loaded ? [{ context_length: window, name: 'foo' }] : [],
+          });
+        case '/api/tags':
+          return Response.json({
+            models: [
+              {
+                capabilities: ['tools'],
+                details: { context_length: 262_144 },
+                digest: 'foo',
+                name: 'foo',
+              },
+            ],
+          });
+        case '/v1/models':
+          return Response.json({ data: [{ id: 'foo' }] });
+        case '/v1/chat/completions':
+          return new Response(null, { status: 400 });
+        default:
+          return Response.json({});
+      }
     });
-
-    onTestFinished(() => server.stop(true));
 
     await connect(headers, server.url.origin);
 
@@ -547,23 +522,17 @@ test('Ollama keeps a model for an hour unless it already keeps it longer', async
       },
     };
 
-    const server = Bun.serve({
-      fetch: async (request) => {
-        const { pathname } = new URL(request.url);
+    const server = startServer(async (request) => {
+      const { pathname } = new URL(request.url);
 
-        if (pathname !== '/v1/chat/completions') {
-          return Response.json(answers[pathname] ?? {});
-        }
+      if (pathname !== '/v1/chat/completions') {
+        return Response.json(answers[pathname] ?? {});
+      }
 
-        kept.push(((await request.json()) as Answers)['keep_alive']);
+      kept.push(((await request.json()) as Answers)['keep_alive']);
 
-        return new Response(null, { status: 400 });
-      },
-      hostname: '127.0.0.1',
-      port: 0,
+      return new Response(null, { status: 400 });
     });
-
-    onTestFinished(() => server.stop(true));
 
     await connect(headers, server.url.origin);
 
@@ -646,7 +615,7 @@ test('a model without a chosen level gets its own, not the one before it', async
           {
             capabilities: ['thinking', 'tools'],
             details: {},
-            digest: 'foo',
+            digest: 'corge',
             name: 'foo',
           },
         ],
@@ -682,10 +651,6 @@ test('a server on the usual ports of this computer is found', async () => {
   const outside = await nearbyServer([Number(port)]);
 
   Object.assign(env, { LAB_LOCALHOST: '127.0.0.1' });
-
-  onTestFinished(() => {
-    Object.assign(env, { LAB_LOCALHOST: undefined });
-  });
 
   expect({
     inside: await nearbyServer([Number(other), Number(port)]),

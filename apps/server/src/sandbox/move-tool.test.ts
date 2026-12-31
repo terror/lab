@@ -1,7 +1,7 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { readDetails } from '@lab/protocol/details';
 import type { MacRequest } from '@lab/protocol/mac';
-import { afterEach, expect, onTestFinished, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import {
@@ -12,6 +12,7 @@ import {
   stopsQuickly,
   toolDetails,
   toolOutputs,
+  until,
 } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { connect, share } from '../../test/mac';
@@ -20,10 +21,6 @@ import app from '../app';
 import { chatState } from '../chats/activity';
 import { useSandboxProvider } from './active-provider';
 import { patience } from './mac';
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 function useCloud() {
   const provider = memoryProvider();
@@ -114,12 +111,6 @@ test('a chat stays where it is unless the move can happen', async () => {
 
   useCloud();
 
-  const wait = patience.ms;
-
-  onTestFinished(() => {
-    patience.ms = wait;
-  });
-
   patience.ms = 0;
 
   script(move({ to: 'cloud' }), move({}), fauxAssistantMessage('bar'));
@@ -172,16 +163,11 @@ test('a move still shows what you approved while your Mac asks', async () => {
 
   await answer(headers, body.id, 'foo', 'approved');
 
-  const shown = async () =>
+  const { details } = await until('the Mac to ask', async () =>
     (await chatState(body.id)).calls.find(
-      ({ details }) => readDetails('computer_move', details)?.asking
-    )?.details;
-
-  while (!(await shown())) {
-    await Bun.sleep(1);
-  }
-
-  const details = await shown();
+      (tool) => readDetails('computer_move', tool.details)?.asking
+    )
+  );
 
   await stopsQuickly(headers, body.id);
 

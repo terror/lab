@@ -1,21 +1,14 @@
 import { expect, setSystemTime, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { call } from '../../test/client';
-import app from '../app';
+import { call, raw } from '../../test/client';
 
 test('users who repeat an action too often are asked to wait', async () => {
+  setSystemTime(new Date('2030-01-01T12:00:00Z'));
+
   const headers = await signIn();
 
-  const post = () =>
-    app.request('/api/connectors', {
-      body: '{}',
-      headers: {
-        ...Object.fromEntries(headers),
-        'content-type': 'application/json',
-      },
-      method: 'POST',
-    });
+  const post = () => raw(headers, '/connectors', 'POST', {});
 
   const statuses = new Array<number>();
 
@@ -23,46 +16,36 @@ test('users who repeat an action too often are asked to wait', async () => {
     statuses.push((await post()).status);
   }
 
-  const limited = await post();
+  const refusal = async () => {
+    const response = await post();
 
-  expect({
-    body: await limited.json(),
-    retry: limited.headers.get('retry-after'),
-    status: limited.status,
-    statuses: new Set(statuses),
-  }).toEqual({
-    body: { error: 'You’re doing that too often. Try again in 60 seconds.' },
-    retry: '60',
-    status: 429,
-    statuses: new Set([400]),
-  });
-});
+    return {
+      body: await response.json(),
+      retry: response.headers.get('retry-after'),
+      status: response.status,
+    };
+  };
 
-test('a one second wait is singular', async () => {
-  setSystemTime(new Date('2030-01-01T12:00:00Z'));
-
-  const headers = await signIn();
-
-  const post = () =>
-    app.request('/api/connectors', {
-      body: '{}',
-      headers: {
-        ...Object.fromEntries(headers),
-        'content-type': 'application/json',
-      },
-      method: 'POST',
-    });
-
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    await post();
-  }
+  const first = await refusal();
 
   setSystemTime(new Date('2030-01-01T12:00:59.500Z'));
 
-  const limited = await post();
-
-  expect(await limited.json()).toEqual({
-    error: 'You’re doing that too often. Try again in 1 second.',
+  expect({
+    first,
+    last: await refusal(),
+    statuses: new Set(statuses),
+  }).toEqual({
+    first: {
+      body: { error: 'You’re doing that too often. Try again in 60 seconds.' },
+      retry: '60',
+      status: 429,
+    },
+    last: {
+      body: { error: 'You’re doing that too often. Try again in 1 second.' },
+      retry: '1',
+      status: 429,
+    },
+    statuses: new Set([400]),
   });
 });
 
