@@ -52,8 +52,16 @@ damaged, Lab starts with what is there.
 Lab never deletes the `damaged` and `replaced` folders, so delete them once you
 no longer need them.
 
-A backup from a newer version may not work with an older one. If you go back to
-an older version, use a backup from before you updated.
+A backup from a newer version may not work with an older one. To go back to an
+older version, move to it first, then restore the backup from just before you
+updated:
+
+```sh
+./lab update 0.12.0
+./lab restore 2026-12-30T09-00-00.000Z
+```
+
+Anything you did after that backup isn’t in it.
 
 ## Move to another computer
 

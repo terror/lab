@@ -84,7 +84,7 @@ use {
       fs::{OpenOptionsExt, PermissionsExt},
       process::CommandExt as _,
     },
-    process::{Child, Command, ExitCode, ExitStatus, Stdio},
+    process::{self, Child, Command, ExitCode, ExitStatus, Stdio},
     str::FromStr,
     string::FromUtf8Error,
     time::Duration,

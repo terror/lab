@@ -325,6 +325,50 @@ fn latest_is_installed() {
 }
 
 #[test]
+fn older() {
+  let test = Test::new();
+
+  fs::write(
+    test.directory().join(".env"),
+    UPDATED.replace("bar", "0.10.0"),
+  )
+  .unwrap();
+
+  test
+    .answer("curl", DOWNLOAD)
+    .answer("docker compose --file compose.yaml.new --progress", SAVED)
+    .args(["update", "0.9.0"])
+    .settings(&UPDATED.replace("bar", "0.9.0"))
+    .stdout(
+      "\
+Updating Lab from 0.10.0 to 0.9.0
+Backing Lab up first. It’s off until the update is done, which can take a few minutes.
+Lab is running at http://localhost:3000
+Lab 0.9.0 may not work with what 0.10.0 changed in your chats and settings.
+Go back to the backup from just before you updated: find it with `./lab backups`, then run `./lab restore` with its name.
+",
+    )
+    .success();
+}
+
+#[test]
+fn older_failure() {
+  let test = Test::new();
+
+  fs::write(test.directory().join(".env"), "LAB_VERSION=0.10.0\n").unwrap();
+
+  test
+    .answer(
+      "curl",
+      "printf '#!/bin/sh\necho foo >&2; exit 1\n' > lab.new",
+    )
+    .args(["update", "0.9.0"])
+    .settings("LAB_VERSION=0.10.0\n")
+    .stderr("foo\n")
+    .failure();
+}
+
+#[test]
 fn pull_failure() {
   let test = Test::new()
     .answer("curl", DOWNLOAD)
