@@ -55,6 +55,11 @@ test('files that can’t be attached say why', async () => {
     'Couldn’t attach foo.xls because it’s an old Excel file. Save it as .xlsx and try again.'
   );
   await refused(
+    'foo.ppt',
+    [old],
+    'Couldn’t attach foo.ppt because it’s an old PowerPoint file. Save it as .pptx and try again.'
+  );
+  await refused(
     'foo.xlsx',
     [old, encrypted],
     'Couldn’t attach foo.xlsx because it has a password. Remove the password and try again.'
@@ -62,7 +67,7 @@ test('files that can’t be attached say why', async () => {
   await refused(
     'foo.csv',
     [new Uint8Array([0xe9])],
-    'Couldn’t read foo.csv as text. Attach text files, PDFs, Word or Excel files, or images.'
+    'Couldn’t read foo.csv as text. Attach text files, PDFs, Word, Excel or PowerPoint files, or images.'
   );
   await refused(
     'foo.docx',

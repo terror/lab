@@ -125,6 +125,75 @@ test('Excel formulas without a saved result are read as formulas', async () => {
   );
 });
 
+function shape(text: string, type = 'body') {
+  return `<p:sp><p:nvSpPr><p:nvPr><p:ph type="${type}"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>${text}</a:t></a:r></a:p></p:txBody></p:sp>`;
+}
+
+function slide(shapes: string, attributes = '') {
+  return {
+    type: 'slide',
+    xml: `<p:sld xmlns:a="a" xmlns:mc="mc" xmlns:p="p" ${attributes}><p:cSld><p:spTree>${shapes}</p:spTree></p:cSld></p:sld>`,
+  };
+}
+
+function presentation(slides: Record<string, ReturnType<typeof slide>>) {
+  const entries = Object.keys(slides).map(
+    (path, index) => `<p:sldId id="${index}" r:id="${path}"/>`
+  );
+
+  return officeFile(
+    `<p:presentation xmlns:p="p" xmlns:r="r"><p:sldIdLst>${entries.join('')}</p:sldIdLst></p:presentation>`,
+    {
+      '_rels/foo.xml.rels': {
+        type: 'foo',
+        xml: '<Relationships><Relationship Id="foo" Target="notes.xml" Type="http://foo/notesSlide"/><Relationship Id="bar" Target="diagram.xml" Type="http://foo/diagramData"/></Relationships>',
+      },
+      'diagram.xml': {
+        type: 'foo',
+        xml: '<d:dataModel xmlns:a="a" xmlns:d="d"><d:ptLst><d:pt/><d:pt><d:t><a:p><a:r><a:t>bob</a:t></a:r></a:p></d:t></d:pt></d:ptLst></d:dataModel>',
+      },
+      'notes.xml': {
+        ...slide(shape('1', 'sldNum') + shape('foo')),
+        type: 'foo',
+      },
+      ...slides,
+    }
+  );
+}
+
+test('visible PowerPoint slides are read with their notes', async () => {
+  const table = `<p:graphicFrame><a:tbl><a:tr>${['foo', 'bar']
+    .map(
+      (text) =>
+        `<a:tc><a:txBody><a:p><a:r><a:t>${text}</a:t></a:r></a:p></a:txBody></a:tc>`
+    )
+    .join('')}</a:tr></a:tbl></p:graphicFrame>`;
+
+  const deck = await presentation({
+    'foo.xml': slide(
+      [
+        shape('foo</a:t></a:r><a:br/><a:r><a:t>bar', 'title'),
+        shape('foo', 'ftr'),
+        `<p:grpSp>${shape('baz')}</p:grpSp>`,
+        `<mc:AlternateContent><mc:Choice>${shape('qux')}</mc:Choice><mc:Fallback>${shape('foo')}</mc:Fallback></mc:AlternateContent>`,
+        table,
+      ].join('')
+    ),
+    'bar.xml': slide(shape('foo'), 'show="0"'),
+    'baz.xml': slide(shape('foo')),
+  });
+
+  expect(await readers.pptx(deck, 1_000)).toBe(
+    '# Slide 1\nfoo\nbar\nbaz\nqux\nfoo | bar\nbob\nNotes: foo\n\n# Slide 3\nfoo'
+  );
+  expect(await readers.pptx(deck, 1)).toBe(
+    '# Slide 1\nfoo\nbar\nbaz\nqux\nfoo | bar\nbob\nNotes: foo'
+  );
+  expect(
+    await readers.pptx(await presentation({ 'bar.xml': slide('') }), 1_000)
+  ).toBe('');
+});
+
 test('large sheets are read in batches until the limit', async () => {
   const count = 20_000;
 

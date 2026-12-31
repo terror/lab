@@ -26,6 +26,7 @@ const mimeTypes: Record<string, string> = {
   md: 'text/markdown',
   pdf: documentTypes.pdf,
   png: 'image/png',
+  pptx: documentTypes.pptx,
   svg: 'image/svg+xml',
   txt: 'text/plain',
   webp: 'image/webp',

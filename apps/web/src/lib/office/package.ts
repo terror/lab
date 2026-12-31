@@ -48,5 +48,6 @@ export async function openPackage(file: Blob) {
       related.find((relationship) => relationship.type === type)?.path ?? '',
     read,
     related,
+    relationships,
   };
 }
