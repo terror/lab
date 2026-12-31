@@ -24,6 +24,9 @@ bun install --frozen-lockfile
 - Do this before the first edit. If you already edited the main checkout, move
   only your own changes over and leave everyone else's alone.
 - Always start a new worktree. The ones already there belong to other work.
+- Look for the same work first, in `gh pr list` and the newest commits on
+  `origin/master`. If another session is changing the same files, tell it what you
+  are touching.
 - Two unrelated requests are two worktrees and two pull requests. Use `gh stack`
   when one change depends on another.
 - Worktrees share one stash, so make a commit on your branch instead of using
@@ -56,7 +59,7 @@ what you are changing: other screens, stories, tests and wording.
 Run the tests you touched while you work, then everything before you push:
 
 ```sh
-bunx oxfmt apps changelog packages
+bunx oxfmt
 bun run lint
 bun run check
 bun run knip
@@ -66,23 +69,33 @@ bun run knip
 
 Server tests need the local Postgres from `just services`.
 
+- Set `VITEST_BROWSER_PORT` to a number of your own for web tests. They use that
+  port and the next one, and clash with another session's on the default.
+- If unrelated tests fail, look at how busy the machine is and run them alone
+  before you change anything.
+- `git log --format=%G?` says `N` here for signed commits too. Use
+  `git cat-file commit HEAD | grep -c '^gpgsig'`, and check again after a rebase.
+
 Then verify the change end to end, even if nobody can see it, as the
 `deliver-work` skill describes.
 
 ## Hand it over
 
-1. Commit on your branch. `master` accepts only signed commits, so if signing
+1. Commit on your branch, also when you stop halfway. Work left uncommitted in a
+   worktree has been lost. `master` accepts only signed commits, so if signing
    fails, stop and ask for the signing key to be unlocked. Never push an unsigned
    commit.
 2. Open the pull request with the `deliver-work` skill, and record anything
    people can see with `record-demo`.
 3. If people can notice the change, add its file to `changelog`, as the
    `deliver-work` skill describes.
-4. Once it is merged, clean up from the main checkout:
+4. Once it is live, clean up from the main checkout, as the very last step.
+   Commands started in a folder that is gone don't run:
 
 ```sh
 git worktree remove .claude/worktrees/NAME
 git branch -D NAME
 ```
 
-Remove only worktrees you made.
+Remove only worktrees you made, along with the simulators, servers and
+`lab_demo_` databases you started.

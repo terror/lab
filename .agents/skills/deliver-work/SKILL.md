@@ -14,9 +14,11 @@ what changed from the title and see it from the video.
   "also", split it.
 - Branch from `origin/master`. For changes that depend on each other, use
   `gh stack`.
-- A bug fix comes with a test that fails without it.
-- Run `bunx oxfmt apps changelog packages`, `bun run lint`, `bun run check`,
-  `bun run knip` and the tests of the packages you changed.
+- A bug fix comes with a test that fails without it. Take the fix out and see it
+  fail, because a test that can't fail has passed for a broken fix before.
+- Run `bunx oxfmt`, `bun run lint`, `bun run check`, `bun run knip` and the tests
+  of the packages you changed. Run them again after every rebase, since master can
+  break a change that merges cleanly.
 
 ## Verify it
 
@@ -38,6 +40,21 @@ ones nobody can see. Passing tests show that the parts work, not that Lab does.
 | Database schema | Migrate a local database that already has data in it |
 | CLI or desktop app | Build it and use it with a local Lab |
 | Build, CI, script or skill | Run it, or follow it, as its next user will |
+
+Passing with a stand-in has often meant broken for people, so also try what the
+change touches:
+
+| If it touches | Also try |
+| --- | --- |
+| The page shell, `html`, `body` or shared styles | A menu, a dialog, a sheet and the keyboard, at desktop and phone width |
+| A new screen or panel | Its loading, empty, full and failed states, and every list and count of chats |
+| Something you turn on and off | On, off and on again |
+| Something that moves | Normal speed, and letting go or leaving halfway |
+| Shared chats | The owner, a reader, someone removed and a stranger |
+| Deploys, reloads or pages loaded on demand | A window left open across a restart, and two tabs |
+| A provider, connector or other service | One real request, with a renewed sign-in if it has one |
+| A tool or prompt | A real model asked in plain words, not only scripted replies |
+| Files, streams or the runtime | The Bun version in the `Dockerfile` |
 
 Use demo data and a local Lab, never production. If you change anything after
 verifying, verify it again. If part of it can't be verified, such as something
@@ -63,6 +80,10 @@ second sentence may say what went wrong before.
 No headings, file names to tour, test plans, check results or AI attribution.
 The diff and CI show the rest. Say how you verified the change when you report
 back, not here.
+
+Keep the title and description in files you wrote, and never send back what `gh`
+printed: it adds `hint:` lines, which have ended up in descriptions and commits.
+Add `2>/dev/null` whenever you read its output.
 
 Add the `user-facing` label to anything people can notice. Without it the
 change stays out of “What's new”.
@@ -104,8 +125,7 @@ gh pr create --base master --title TITLE --body-file body.md \
 ```
 
 GitHub plays only bare video URLs, so replace each `[name](URL)` with `URL`
-through `gh pr edit --body-file`. `gh` can print hints beside the body it reads
-back; keep them out of the description.
+through `gh pr edit --body-file`.
 
 ## Add it to the changelog
 
@@ -130,7 +150,7 @@ https://github.com/user-attachments/assets/ID
   wrong before.
 - The video is optional and there is at most one: the after video, using the URL
   GitHub gave it in the description. Leave out screenshots and before videos.
-- Run `bunx oxfmt changelog`, amend the signed commit and push it with
+- Run `bunx oxfmt`, amend the signed commit and push it with
   `--force-with-lease`. A file in another shape fails the tests.
 - A change that undoes an earlier one gets its own entry. Leave the old one.
 
@@ -138,10 +158,40 @@ https://github.com/user-attachments/assets/ID
 
 - Read the pull request once as a reviewer: the title, the description, the
   video, then the diff. Every removed line should be one you meant to remove.
-- Follow CI with `gh pr checks N --watch` and fix what fails.
+- Check that `git diff --stat origin/master...HEAD` lists only your files,
+  especially after a squash or a rebase.
+- Fix what fails in CI. Before you call a test flaky, run it alone on the branch
+  and on `origin/master`, and look for the cause; several of them were real bugs.
+  CI that never starts usually means a conflict.
 - When the change grows, verify it again and update the title, description,
   recordings and changelog entry to match.
 - If it is merged on a later day, move the changelog entry to that day first.
-- Squash merge once it is verified and CI is green. Every merge deploys, so leave
-  it open if it needs a decision, and ask before a change that drops or rewrites
-  data.
+- Squash merge once it is verified, without waiting to be asked. Every merge
+  deploys, so leave it open if it needs a decision, and ask before a change that
+  drops or rewrites data.
+
+Merge with the script, from any checkout:
+
+```sh
+bun .agents/skills/deliver-work/land.ts NUMBER...
+```
+
+It waits for the checks, merges the commit they ran on, and ends once that commit
+is live. It stops on a failed check, which GitHub itself doesn't do for an admin,
+and on a conflict, an unsigned commit, a `hint:` line or a missing changelog entry.
+It can take over ten minutes, so let it run in the background, once per pull
+request, and read how it ended before you say the change is live.
+
+## Risky changes
+
+Sign-in, sharing, deleting, saved data and migrations need more care:
+
+1. Have a fresh agent look for holes in the design before you write any code.
+2. Have separate agents review the finished change for correctness and for
+   security. Reproduce what they find, because some of it will be wrong.
+3. Migrate a database filled with data, go back, and migrate again. Stop Postgres
+   in the middle of an answer and see what is left.
+4. Add the new shape in one pull request and remove the old one in a later one,
+   once the first is live.
+5. Before it merges, back up both Railway volumes together, `postgres-volume` and
+   `lab-data`. Afterwards, look at the logs and at Sentry.
