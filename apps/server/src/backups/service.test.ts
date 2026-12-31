@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { beforeEach, expect, test } from 'bun:test';
-import { chmod, mkdir, mkdtemp, readdir, utimes } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readdir, stat, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
@@ -178,6 +178,25 @@ test('a failed backup leaves nothing behind', async () => {
     kept: [],
     message: 'The backup failed: foo',
   });
+});
+
+test('backups belong to whoever owns the folder', async () => {
+  const given = join(folder, '..', 'chown');
+
+  await keep(named(1, 12));
+
+  await stub({
+    chown: `echo "$@" > "${given}"; exit 1`,
+    pg_dump: 'printf foo > "${2#--file=}"',
+  });
+
+  const name = await backUp(folder, noon(2));
+
+  const { gid, uid } = await stat(folder);
+
+  expect(await Bun.file(given).text()).toBe(
+    `-R ${uid}:${gid} ${join(folder, name)} ${join(folder, named(1, 12))}\n`
+  );
 });
 
 test('two backups at once are both whole', async () => {
