@@ -1,0 +1,72 @@
+@property --scroll-fade-b {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes scroll-fade-reveal-b {
+  from {
+    --scroll-fade-b: min(12%, calc(var(--spacing) * 10));
+  }
+  to {
+    --scroll-fade-b: 0px;
+  }
+}
+
+@utility scroll-fade-b {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - var(--scroll-fade-b)),
+    transparent 100%
+  );
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-fade-reveal-b 1ms ease-in-out both;
+    animation-range: calc(100% - var(--spacing) * 24) 100%;
+    animation-timeline: scroll(self y);
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-b: min(12%, calc(var(--spacing) * 10));
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@utility shimmer {
+  --shimmer-spread: calc(3ch + 40px);
+  --shimmer-edge: color-mix(
+    in oklch,
+    var(--shimmer-color, var(--foreground)),
+    currentColor 50%
+  );
+
+  animation: shimmer 2s linear infinite;
+  background-clip: text;
+  background-image: linear-gradient(
+    110deg,
+    currentColor calc(50% - var(--shimmer-spread)),
+    var(--shimmer-edge) calc(50% - var(--shimmer-spread) * 0.5),
+    var(--shimmer-color, var(--foreground)) 50%,
+    var(--shimmer-edge) calc(50% + var(--shimmer-spread) * 0.5),
+    currentColor calc(50% + var(--shimmer-spread))
+  );
+  background-repeat: no-repeat;
+  background-size: calc(200% + var(--shimmer-spread) * 2) 100%;
+  -webkit-text-fill-color: transparent;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}

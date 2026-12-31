@@ -4,12 +4,13 @@
 @import '@fontsource/inter/600.css';
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import 'shadcn/tailwind.css';
+@import './styles/variants.css';
 @import 'streamdown/styles.css';
 @import './styles/theme.css';
 @import './styles/markdown.css';
 @import './styles/words.css';
 @import './styles/base.css';
+@import './styles/effects.css';
 @import './styles/marks.css';
 @import './styles/transitions.css';
 @import './styles/menus.css';
