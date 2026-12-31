@@ -46,7 +46,7 @@ function pastedText(data: DataTransfer, files: File[]) {
 
 export type Reading = { id: number; name: string } & (
   | { attachments: Attachment[]; kind: 'attached'; pour: number }
-  | { kind: 'reading'; progress?: ReadProgress }
+  | { kind: 'reading'; libraryId?: number; progress?: ReadProgress }
 );
 
 type Group = { attachments: Attachment[]; name: string };
@@ -113,7 +113,7 @@ export function useAttachmentIntake({
 
   const room = ATTACHMENT_LIMIT - attachments.length;
 
-  const attach = async <T extends { name: string }>(
+  const attach = async <T extends { id?: number; name: string }>(
     sources: T[],
     read: (
       source: T,
@@ -135,6 +135,7 @@ export function useAttachmentIntake({
       ...started.map(({ id, source }) => ({
         id,
         kind: 'reading' as const,
+        libraryId: source.id,
         name: source.name,
       })),
     ]);
@@ -210,6 +211,27 @@ export function useAttachmentIntake({
       readAttachment(file, limit, onProgress, room)
     );
 
+  const addItems = (items: LibraryItem[]) =>
+    attach(items, (item, onProgress) =>
+      readLibraryItem(item, limit, onProgress, room)
+    );
+
+  const attached = new Set(
+    attachments.flatMap(({ libraryId }) =>
+      libraryId === undefined ? [] : [libraryId]
+    )
+  );
+
+  const loading = new Set(
+    reading.flatMap((file) =>
+      file.kind === 'reading' && file.libraryId !== undefined
+        ? [file.libraryId]
+        : []
+    )
+  );
+
+  const chosen = new Set([...attached, ...loading]);
+
   const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = [...event.clipboardData.files];
 
@@ -234,17 +256,27 @@ export function useAttachmentIntake({
 
   return {
     addFiles,
-    addItems: (items: LibraryItem[]) =>
-      attach(items, (item, onProgress) =>
-        readLibraryItem(item, limit, onProgress, room)
-      ),
-    attached: new Set(
-      attachments.flatMap(({ libraryId }) =>
-        libraryId === undefined ? [] : [libraryId]
-      )
-    ),
+    addItems,
+    attached,
+    chosen,
     onPaste,
     reading,
+    toggleItems: (items: LibraryItem[]) => {
+      const removed = items.filter(({ id }) => attached.has(id));
+      const added = items.filter(({ id }) => !chosen.has(id));
+
+      if (removed.length > 0) {
+        onAttachmentsChange((current) =>
+          current.filter(({ libraryId }) =>
+            removed.every(({ id }) => id !== libraryId)
+          )
+        );
+      }
+
+      if (added.length > 0) {
+        void addItems(added);
+      }
+    },
     waiting: reading.some(({ kind }) => kind === 'reading'),
     room,
   };

@@ -6,7 +6,7 @@ import { assertNever } from '@lab/protocol/assert';
 import { Check } from 'lucide-react';
 import { m } from 'motion/react';
 
-function extension(name: string) {
+export function extension(name: string) {
   const dot = name.lastIndexOf('.');
 
   return dot > 0 ? name.slice(dot + 1).toUpperCase() : 'TXT';

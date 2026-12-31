@@ -22,6 +22,7 @@ import { useWorkspacePeople } from '@/lib/data/sharing';
 import { startChatKey } from '@/lib/data/start-chat';
 import { useMoment } from '@/lib/feel/moment';
 import { greetingFor } from '@/lib/feel/voice';
+import { focusBlank } from '@/lib/focus';
 import { useMediaQuery } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import type { Scene } from '@/scenes/scene';
@@ -36,15 +37,6 @@ import {
   useRef,
   useState,
 } from 'react';
-
-function select(input: HTMLTextAreaElement | null) {
-  const text = input?.value ?? '';
-  const at = text.indexOf('…');
-  const [start, end] = at === -1 ? [text.length, text.length] : [at, at + 1];
-
-  input?.focus();
-  input?.setSelectionRange(start, end);
-}
 
 const names = new Intl.ListFormat('en-US');
 
@@ -122,7 +114,7 @@ export function NewChat({
 
   const onArrive = useEffectEvent(() => {
     if (people || !touch) {
-      select(input.current);
+      focusBlank(input.current);
     }
   });
 
@@ -133,7 +125,7 @@ export function NewChat({
       const typed = /^\S$/u.test(key) && !altKey && !ctrlKey && !metaKey;
 
       if (typed && document.activeElement === document.body) {
-        select(input.current);
+        focusBlank(input.current);
       }
     };
 
@@ -142,7 +134,7 @@ export function NewChat({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  useBlank(useCallback(() => select(input.current), []));
+  useBlank(useCallback(() => focusBlank(input.current), []));
 
   return (
     <ComposerDrop>

@@ -337,6 +337,7 @@ function ConversationView({
                       }
                       people={others}
                       shared={shared}
+                      starters={!shared}
                       tips={!shared}
                     />
                   </ComposerDock>
