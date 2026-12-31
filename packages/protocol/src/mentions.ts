@@ -51,6 +51,20 @@ export function splitMentions(text: string, names: readonly string[] = []) {
     .filter((part) => part.text !== '');
 }
 
+export function named<T extends { name: string }>(
+  text: string,
+  things: readonly T[]
+) {
+  const names = new Set(
+    splitMentions(
+      text,
+      things.map(({ name }) => name)
+    ).flatMap((part) => (part.name ? [part.text.slice(1).toLowerCase()] : []))
+  );
+
+  return things.filter(({ name }) => names.has(name.toLowerCase()));
+}
+
 function firstName(name: string) {
   return name.trim().split(/\s+/)[0] ?? '';
 }
@@ -73,11 +87,11 @@ export function mentioned<T extends { name: string }>(
 
   const labels = known.map(({ label }) => label);
 
-  const named = new Set(
+  const names = new Set(
     ownLines(text).flatMap((line) =>
       splitMentions(line, labels).map(({ name }) => name)
     )
   );
 
-  return known.filter(({ label }) => named.has(label));
+  return known.filter(({ label }) => names.has(label));
 }

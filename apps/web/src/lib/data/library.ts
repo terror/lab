@@ -66,7 +66,7 @@ export function libraryThumbnailUrl(id: number) {
     .href;
 }
 
-function libraryQueryOptions(
+export function libraryQueryOptions(
   kind: LibraryKind | undefined,
   search: string | undefined
 ) {
@@ -86,7 +86,7 @@ function libraryQueryOptions(
   });
 }
 
-function libraryAppsQueryOptions(search: string) {
+export function libraryAppsQueryOptions(search: string) {
   return queryOptions({
     queryKey: [...libraryQueryKey, 'apps', search],
     queryFn: ({ signal }) =>
@@ -129,7 +129,7 @@ export function useRecentLibrary() {
 
 const SEARCH_DELAY_MS = 200;
 
-function useDebounced(value: string) {
+export function useDebounced(value: string) {
   const [debounced, setDebounced] = useState(value);
 
   useEffect(() => {

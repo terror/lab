@@ -23,13 +23,19 @@ import {
   CHAT_READ_LENGTH,
   SEARCH_LENGTH,
 } from '@lab/protocol/lengths';
-import { and, asc, isNull } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import { privateChat, requireChat, requireOwner } from '../core/records';
+import {
+  readableChats,
+  requireChat,
+  requireConversation,
+  requireOwner,
+} from '../core/records';
 import { dayFormat, isDate, userTimezone } from '../core/timezone';
 import { lineage, within } from '../transcript/lineage';
+import { messageData, recentMessages } from '../transcript/message-entry';
 import { type Period, findChats } from './message-search';
 
 const table = schema.messageText;
@@ -45,7 +51,7 @@ async function readTranscript(
   const [chat] = await db
     .select({ title: schema.conversation.title })
     .from(schema.conversation)
-    .where(and(privateChat(ownerId, id), isNull(schema.conversation.agent)));
+    .where(and(eq(schema.conversation.id, id), readableChats(ownerId)));
 
   if (!chat) {
     return undefined;
@@ -93,6 +99,23 @@ export async function referencesChats(api: ToolExecutionApi, context: Context) {
       )
     )?.referenceChats === true
   );
+}
+
+async function pointedAt(conversationId: ConversationId, id: number) {
+  const chat = await requireChat(conversationId);
+
+  const messages = await recentMessages(await requireConversation(chat.id));
+
+  return messages.some((entry) => {
+    const message = messageData(entry);
+
+    return (
+      message?.sender.kind === 'owner' &&
+      message.pointers.some(
+        (pointer) => pointer.kind === 'chat' && pointer.id === id
+      )
+    );
+  });
 }
 
 const search = readTool({
@@ -163,7 +186,11 @@ const read = readTool({
     offset: opt(int({ minimum: 0 })),
   }),
   execute: async ({ id, offset }, api, context) => {
-    if (!(await referencesChats(api, context))) {
+    const allowed =
+      (await referencesChats(api, context)) ||
+      (await pointedAt(api.conversationId, id));
+
+    if (!allowed) {
       return failure(DISABLED);
     }
 

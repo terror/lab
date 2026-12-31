@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest';
 
-import { matchGroups, typedSlash } from './typed-menu';
+import { matchGroups, typedMention, typedSlash } from './typed-menu';
+
+const mention = (draft: string) =>
+  typedMention(draft, draft.length, ['Foo bar']);
 
 const typed = (draft: string) => typedSlash(draft, draft.length);
 
@@ -21,6 +24,30 @@ test('a slash opens the menu only at the start of a word', () => {
     { alone: false, at: 0, query: '' },
     undefined,
     undefined,
+    undefined,
+    undefined,
+  ]);
+});
+
+test('an @ opens the menu until it names something already chosen', () => {
+  expect(
+    [
+      '@',
+      'foo (@b',
+      '@foo b',
+      '@foo bar',
+      '@foo bar baz',
+      '@foo bars',
+      'foo@bar',
+      '@ foo',
+    ].map(mention)
+  ).toEqual([
+    { at: 0, query: '' },
+    { at: 5, query: 'b' },
+    { at: 0, query: 'foo b' },
+    undefined,
+    undefined,
+    { at: 0, query: 'foo bars' },
     undefined,
     undefined,
   ]);

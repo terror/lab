@@ -2,15 +2,38 @@ export type Group<T> = { label: string; options: readonly T[] };
 
 type Named = { name: string; words?: readonly string[] };
 
-type Typed = { alone: boolean; at: number; query: string };
+type Typed = { at: number; query: string };
 
 const LOOSE = 3;
 
 const SHOWN = 3;
 
+const mention = /(?<![\p{L}\p{N}_@.+-])@((?!\s)[^@\n]*)$/u;
+
 const slash = /(?:^|\s)\/((?!\s)[^/@\n]*)$/;
 
-export function typedSlash(draft: string, caret: number): Typed | undefined {
+export function typedMention(
+  draft: string,
+  caret: number,
+  known: readonly string[]
+): Typed | undefined {
+  const query = mention.exec(draft.slice(0, caret))?.[1];
+
+  if (query === undefined) {
+    return undefined;
+  }
+
+  const finished = known.some((name) =>
+    `${query} `.toLowerCase().startsWith(`${name} `.toLowerCase())
+  );
+
+  return finished ? undefined : { at: caret - query.length - 1, query };
+}
+
+export function typedSlash(
+  draft: string,
+  caret: number
+): (Typed & { alone: boolean }) | undefined {
   const query = slash.exec(draft.slice(0, caret))?.[1];
 
   if (query === undefined) {

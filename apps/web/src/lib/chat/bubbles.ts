@@ -16,6 +16,7 @@ export type UserBubble = {
   files: BubbleFile[];
   id: string;
   images: string[];
+  names?: string[];
   text: string;
 };
 
@@ -38,6 +39,10 @@ const messageDataSchema = z.object({
       })
     )
     .optional(),
+  pointers: z
+    .array(z.object({ name: z.string() }))
+    .optional()
+    .catch(undefined),
   scheduled: z.object({ task: z.number() }).optional().catch(undefined),
   text: z.string().optional(),
 });
@@ -93,6 +98,9 @@ function messageBubble(
     files,
     id,
     images,
+    names: [...(message?.files ?? []), ...(message?.pointers ?? [])].map(
+      ({ name }) => name
+    ),
     text: message?.text ?? contentText(content),
   };
 }

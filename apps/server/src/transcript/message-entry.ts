@@ -5,7 +5,7 @@ import type {
   InboxItem,
 } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
-import { MESSAGE_KIND } from '@lab/protocol/schemas';
+import { MESSAGE_KIND, pointerSchema } from '@lab/protocol/schemas';
 import { z } from 'zod';
 
 import { entryPages } from './entries';
@@ -25,6 +25,7 @@ const messageDataSchema = z.object({
     )
     .default([]),
   mentions: z.array(z.string()).optional(),
+  pointers: z.array(pointerSchema).optional().catch(undefined),
   scheduled: z.object({ run: z.number(), task: z.number() }).optional(),
   text: z.string().default(''),
 });
@@ -102,9 +103,9 @@ export function messageData(entry: MessageEntry) {
     return undefined;
   }
 
-  const { files, mentions, text } = data;
+  const { files, mentions, pointers = [], text } = data;
 
-  return { files, mentions, sender: senderOf(data), text };
+  return { files, mentions, pointers, sender: senderOf(data), text };
 }
 
 export function messagePerson(entry: MessageEntry) {

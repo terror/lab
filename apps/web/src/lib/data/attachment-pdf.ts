@@ -1,6 +1,6 @@
 import type { ReadProgress } from '@/lib/pdf';
 import { ATTACHMENT_LIMIT, DOCUMENT_BYTES } from '@lab/protocol/lengths';
-import type { Attachment } from '@lab/protocol/schemas';
+import type { AttachedFile } from '@lab/protocol/schemas';
 
 import { readImage } from './attachment-images';
 import {
@@ -47,7 +47,7 @@ export async function readPdf(
   limit: TextLimit,
   onProgress?: (progress: ReadProgress) => void,
   room = ATTACHMENT_LIMIT
-): Promise<Attachment[]> {
+): Promise<AttachedFile[]> {
   if (file.size > DOCUMENT_BYTES) {
     throw new Error(tooLarge(file.name));
   }

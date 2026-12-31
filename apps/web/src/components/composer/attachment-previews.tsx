@@ -3,12 +3,12 @@ import { DocumentThumbnail } from '@/components/files/document-card';
 import { IconButton } from '@/components/ui/icon-button';
 import { ReadingFlask } from '@/components/ui/reading-flask';
 import { imageSource } from '@/lib/data/attachment-images';
-import type { Attachment } from '@/lib/data/attachments';
+import type { AttachedFile } from '@/lib/data/attachments';
 import { assertNever } from '@lab/protocol/assert';
 import { FileText, X } from 'lucide-react';
 import type { Dispatch, SetStateAction } from 'react';
 
-function AttachmentContent({ attachment }: { attachment: Attachment }) {
+function AttachmentContent({ attachment }: { attachment: AttachedFile }) {
   switch (attachment.type) {
     case 'file':
       return attachment.uploadId ? (
@@ -42,7 +42,7 @@ function AttachmentPreview({
   attachment,
   onRemove,
 }: {
-  attachment: Attachment;
+  attachment: AttachedFile;
   onRemove: () => void;
 }) {
   return (
@@ -119,8 +119,8 @@ export function AttachmentPreviews({
   onAttachmentsChange,
   reading,
 }: {
-  attachments: Attachment[];
-  onAttachmentsChange: Dispatch<SetStateAction<Attachment[]>>;
+  attachments: AttachedFile[];
+  onAttachmentsChange: Dispatch<SetStateAction<AttachedFile[]>>;
   reading: Reading[];
 }) {
   const pouring = new Set(

@@ -30,7 +30,7 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
 
   await db
     .update(schema.conversation)
-    .set({ aside: true, projectId: body.project.id })
+    .set({ aside: true, projectId: body.project.id, sharedAt: new Date() })
     .where(eq(schema.conversation.id, toConversationId(mentioned)));
 
   await db.insert(schema.scheduledTask).values({
@@ -48,16 +48,25 @@ test('workspace search finds chats, projects, and scheduled tasks', async () => 
 
   expect({
     chats: results.chats.map(
-      ({ id, snippet }: { id: number; snippet: unknown }) => [id, snippet]
+      ({
+        id,
+        readable,
+        snippet,
+      }: {
+        id: number;
+        readable: boolean;
+        snippet: unknown;
+      }) => [id, readable, snippet]
     ),
     files: results.files,
     projects: results.projects,
     schedules: results.schedules.map(({ title }: { title: string }) => title),
   }).toEqual({
     chats: [
-      [titled, null],
+      [titled, true, null],
       [
         mentioned,
+        false,
         [
           { match: false, text: 'bar ' },
           { match: true, text: 'lisbon' },

@@ -1,5 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
+import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
@@ -53,6 +54,49 @@ test('other chats can be searched and read only when allowed', async () => {
     ],
     read: 'foo\n\nuser: zebracorn plans\n\nassistant: foo',
     searched: `[${earlier}] foo (date): **zebracorn** plans`,
+  });
+});
+
+function pointer(name: string, id: number) {
+  return { id, kind: 'chat', name, type: 'pointer' };
+}
+
+test('a chat you point at can be read when the others can’t', async () => {
+  const headers = await signIn();
+
+  const pointed = await chat(headers, { content: 'bar' });
+  const other = await chat(headers, { content: 'baz' });
+
+  script(
+    toolCall('chat_read', { id: pointed }),
+    toolCall('chat_read', { id: other }),
+    fauxAssistantMessage('qux')
+  );
+
+  const id = await chat(headers, {
+    attachments: [pointer('a "b"', pointed), pointer('c', other)],
+    content: 'foo @a "b"',
+  });
+
+  const message = (await entries(headers, id)).find(
+    ({ kind }) => kind === MESSAGE_KIND
+  );
+
+  expect({
+    data: message?.data,
+    outputs: await toolOutputs(headers, id),
+    prompt: message?.model?.[0]?.content,
+  }).toEqual({
+    data: {
+      files: [],
+      pointers: [pointer('a "b"', pointed)],
+      text: 'foo @a "b"',
+    },
+    outputs: [
+      'foo\n\nuser: bar\n\nassistant: foo',
+      'Referencing other chats is turned off. The user can turn it on in Settings → Memory.',
+    ],
+    prompt: `foo @a "b"\n\n<mentioned name="a &quot;b&quot;">\nThe chat with the id ${pointed}. Read it with chat_read.\n</mentioned>`,
   });
 });
 

@@ -79,6 +79,14 @@ export function privateChat(ownerId: string, id: ConversationId) {
   return and(liveChat(ownerId, id), isNull(schema.conversation.sharedAt));
 }
 
+export function readableChats(ownerId: string) {
+  return and(
+    liveChatsOf(ownerId),
+    isNull(schema.conversation.agent),
+    isNull(schema.conversation.sharedAt)
+  );
+}
+
 export function withAsides(id: ConversationId) {
   return or(
     eq(schema.conversation.id, id),

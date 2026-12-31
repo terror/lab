@@ -1,5 +1,5 @@
 import { DOCUMENT_BYTES } from '@lab/protocol/lengths';
-import { type Attachment, documentTypes } from '@lab/protocol/schemas';
+import { type AttachedFile, documentTypes } from '@lab/protocol/schemas';
 
 import {
   checkText,
@@ -78,7 +78,7 @@ export async function readOffice(
   file: File,
   { app, extension }: OfficeFormat,
   limit: TextLimit
-): Promise<Attachment> {
+): Promise<AttachedFile> {
   const { UnpackedTooLargeError, readers } = await import('@/lib/office/read');
 
   const text = await readers[extension](file, limit.chars).catch(

@@ -1,4 +1,4 @@
-import { AttachMenu, slashLabel } from '@/components/composer/attach-menu';
+import { AttachMenu } from '@/components/composer/attach-menu';
 import {
   attachmentLimitMessage,
   useAttachmentIntake,
@@ -29,7 +29,6 @@ import { ModelReplaced } from '@/components/composer/model-replaced';
 import { NoModels } from '@/components/composer/no-models';
 import { SlashMenu, useSlashMenu } from '@/components/composer/slash-menu';
 import { AutosizeTextarea } from '@/components/ui/autosize-textarea';
-import { IconButton } from '@/components/ui/icon-button';
 import {
   type Command,
   type CommandContext,
@@ -37,8 +36,8 @@ import {
 } from '@/lib/chat/commands';
 import { useDictation } from '@/lib/chat/dictation';
 import { type Delivery, pendingDelivery } from '@/lib/chat/dictation-state';
-import type { Speaker } from '@/lib/chat/speakers';
-import type { Attachment } from '@/lib/data/attachments';
+import { type Speaker, mentionLabels } from '@/lib/chat/speakers';
+import type { AttachedFile, Attachment } from '@/lib/data/attachments';
 import { useComputerSwitch } from '@/lib/data/computer';
 import {
   type ModelChoice,
@@ -48,12 +47,13 @@ import {
 import { usePreference } from '@/lib/data/preferences';
 import { notify, notifyError } from '@/lib/feel/notify';
 import { focusBlank } from '@/lib/focus';
-import { useMediaQuery, usePhone } from '@/lib/media';
+import { useMediaQuery } from '@/lib/media';
 import { useOnline } from '@/lib/online';
 import { cn } from '@/lib/utils';
-import { asksLab, toggleLab } from '@lab/protocol/mentions';
+import { POINTER_LIMIT } from '@lab/protocol/lengths';
+import { asksLab, named, toggleLab } from '@lab/protocol/mentions';
 import type { FollowUp } from '@lab/protocol/preferences';
-import { Slash } from 'lucide-react';
+import { type Pointer, splitAttachments } from '@lab/protocol/schemas';
 import {
   useEffect,
   useEffectEvent,
@@ -108,7 +108,7 @@ async function runCommand(command: Command) {
 
 export function Composer({
   answering = false,
-  attachments,
+  attachments: attached,
   commandContext = noCommandContext,
   computer,
   draft,
@@ -124,6 +124,7 @@ export function Composer({
   onSubmit,
   people = nobody,
   shared = false,
+  othersHere = shared,
   placeholder = shared ? sharedPlaceholder : 'Ask anything…',
   quotes = noQuotes,
   running,
@@ -147,6 +148,7 @@ export function Composer({
   onSkillChange?: (skill: string | undefined) => void;
   onStop?: () => void;
   onSubmit: (content: string) => void;
+  othersHere?: boolean;
   people?: Speaker[];
   placeholder?: string;
   quotes?: string[];
@@ -171,7 +173,6 @@ export function Composer({
     []
   );
 
-  const phone = usePhone();
   const [pickingModel, setPickingModel] = useState(false);
   const [modelByCommand, setModelByCommand] = useState(false);
 
@@ -182,6 +183,30 @@ export function Composer({
   const switchComputer = useComputerSwitch(computer);
 
   const content = draft.trim();
+
+  const { files: attachments, pointers } = splitAttachments(attached);
+
+  const changeFiles = (change: SetStateAction<AttachedFile[]>) =>
+    onAttachmentsChange((current) => {
+      const { files, pointers: kept } = splitAttachments(current);
+
+      return [
+        ...(typeof change === 'function' ? change(files) : change),
+        ...kept,
+      ];
+    });
+
+  const changeDraft = (text: string) => {
+    onDraftChange(text);
+
+    if (named(text, pointers).length < pointers.length) {
+      onAttachmentsChange((current) => {
+        const { files, pointers: given } = splitAttachments(current);
+
+        return [...files, ...named(text, given)];
+      });
+    }
+  };
 
   const dictation = useDictation(onDraftChange);
 
@@ -221,7 +246,7 @@ export function Composer({
   const intake = useAttachmentIntake({
     attachments,
     model,
-    onAttachmentsChange,
+    onAttachmentsChange: changeFiles,
   });
 
   useDroppedFiles((files) => void intake.addFiles(files));
@@ -318,11 +343,49 @@ export function Composer({
     onSkill: skilled ? onSkill : undefined,
   });
 
-  const mentions = useMentionMenu(draft, caret, shared ? people : undefined);
+  const mentionable = shared ? people : undefined;
+
+  const labels = mentionLabels(
+    [...attachments, ...pointers].map(({ name }) => name),
+    mentionable
+  );
+
+  const onPointer = (pointer: Pointer) => {
+    const same = pointers.some(
+      ({ id, kind, name }) =>
+        id === pointer.id && kind === pointer.kind && name === pointer.name
+    );
+
+    if (same) {
+      return;
+    }
+
+    if (pointers.length >= POINTER_LIMIT) {
+      notifyError(`You can point at up to ${POINTER_LIMIT} things.`);
+      return;
+    }
+
+    onAttachmentsChange((current) => [...current, pointer]);
+  };
+
+  const mentions = useMentionMenu({
+    caret,
+    chatId: commandContext.conversationId,
+    draft,
+    known: [...labels.keys()],
+    onFile: (item) => {
+      if (!intake.chosen.has(item.id)) {
+        void intake.addItems([item]);
+      }
+    },
+    onPointer,
+    people: mentionable,
+    shared: othersHere,
+  });
 
   const menuRoom = slash.open || mentions.open ? caret?.room : undefined;
 
-  const onSlash = () => {
+  const openWith = (key: '/' | '@') => {
     const box = field.current;
 
     if (!box) {
@@ -334,8 +397,12 @@ export function Composer({
     const at = box.selectionEnd || draft.length;
     const gap = /\S$/.test(draft.slice(0, at)) ? ' ' : '';
 
-    typeInto(box, `${gap}/`, at, at);
+    typeInto(box, `${gap}${key}`, at, at);
   };
+
+  const onMention = () => openWith('@');
+
+  const onSlash = () => openWith('/');
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (slash.onKeyDown(event) || mentions.onKeyDown(event)) {
@@ -397,11 +464,13 @@ export function Composer({
         )}
         <AttachmentPreviews
           attachments={attachments}
-          onAttachmentsChange={onAttachmentsChange}
+          onAttachmentsChange={changeFiles}
           reading={intake.reading}
         />
         <div className='relative flex flex-col'>
-          {shared && <DraftMarks people={people} ref={marks} text={draft} />}
+          {labels.size > 0 && (
+            <DraftMarks labels={labels} ref={marks} text={draft} />
+          )}
           <AutosizeTextarea
             {...slash.textbox}
             {...mentions.textbox}
@@ -423,7 +492,7 @@ export function Composer({
                 dictation.onType();
               }
 
-              onDraftChange(event.target.value);
+              changeDraft(event.target.value);
               onCaret(event.target);
             }}
             onFocus={() => setFocused(true)}
@@ -451,21 +520,12 @@ export function Composer({
               }
             }
             intake={intake}
+            onMention={onMention}
             onSlash={content === '' || skilled ? onSlash : undefined}
             onStarter={
               starters && !answering && content === '' ? onStarter : undefined
             }
           />
-          {phone && (content === '' || slash.open) && (
-            <IconButton
-              className='rounded-full'
-              label={slashLabel}
-              onClick={onSlash}
-              onMouseDown={(event) => event.preventDefault()}
-            >
-              <Slash aria-hidden='true' />
-            </IconButton>
-          )}
           {computer && <ComputerPicker {...computer} />}
           {shared && !answering && (
             <AskLabButton

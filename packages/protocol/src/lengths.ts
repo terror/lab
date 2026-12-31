@@ -44,6 +44,8 @@ export const PASSWORD_MIN_LENGTH = 10;
 
 export const PERSON_NAME_LENGTH = 80;
 
+export const POINTER_LIMIT = 8;
+
 export const PROJECT_FILE_LIMIT = 20;
 
 export const PROJECT_INSTRUCTIONS_LENGTH = 8_000;

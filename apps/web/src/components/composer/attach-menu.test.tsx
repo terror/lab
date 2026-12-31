@@ -80,6 +80,7 @@ test('on a phone the attach menu opens as a sheet', async () => {
       'Files',
       'foo',
       'Add from library',
+      'Point at something',
       'Use a skill or action',
       'Make an app that remembers',
       'Run something every morning',
@@ -205,26 +206,19 @@ test('a skill picked from the menu shows in the message until it is removed', as
   await expect.element(screen.getByLabelText('Message')).toHaveFocus();
 });
 
-test('on a phone skills and actions open from the sheet and from a button', async () => {
+test('on a phone skills and actions open from the sheet', async () => {
   stubMenu();
   onPhone();
 
   const { screen } = await renderWithQuery(<Drafting />);
 
   const option = screen.getByRole('option', { name: 'baz' });
-  const slash = screen.getByRole('button', { name: 'Use a skill or action' });
 
   await screen.getByRole('button', { name: 'Add to your message' }).click();
   await screen
     .getByRole('dialog')
     .getByRole('button', { name: 'Use a skill or action' })
     .click();
-  await expect.element(option).toBeVisible();
-
-  await userEvent.keyboard('{Backspace}');
-  await expect.element(option).not.toBeInTheDocument();
-
-  await slash.click();
   await expect.element(option).toBeVisible();
 });
 

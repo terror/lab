@@ -14,6 +14,7 @@ import {
 export function useOptionMenu<T>({
   at,
   draft,
+  first = 0,
   groups,
   keyOf,
   note,
@@ -23,6 +24,7 @@ export function useOptionMenu<T>({
 }: {
   at: number | undefined;
   draft: string;
+  first?: number;
   groups: readonly Group<T>[];
   keyOf: (option: T) => string;
   note?: string;
@@ -52,7 +54,7 @@ export function useOptionMenu<T>({
     dismissed?.at !== at &&
     (options.length > 0 || note !== undefined);
 
-  const current = Math.min(active ?? (sure ? 0 : -1), options.length - 1);
+  const current = Math.min(active ?? (sure ? first : -1), options.length - 1);
 
   const selected = options[current];
 

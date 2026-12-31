@@ -30,6 +30,7 @@ test('an image from an earlier version loads through the open chat', () => {
         images: [
           `${window.location.origin}/api/conversations/2/entries/3/images/0`,
         ],
+        names: [],
         text: 'foo',
       },
       entryId: 3,

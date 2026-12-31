@@ -107,7 +107,29 @@ export function attachmentTextLimit(contextWindow: number | undefined) {
   );
 }
 
+const pointerFields = {
+  name: z.string().trim().min(1).max(ATTACHMENT_NAME_LENGTH),
+  type: z.literal('pointer'),
+};
+
+export const pointerSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...pointerFields,
+    chat: z.number().int().positive(),
+    id: z.string().min(1).max(200),
+    kind: z.literal('app'),
+  }),
+  z.object({
+    ...pointerFields,
+    id: z.number().int().positive(),
+    kind: z.enum(['chat', 'connector', 'project']),
+  }),
+]);
+
+export type Pointer = z.infer<typeof pointerSchema>;
+
 export const attachmentSchema = z.discriminatedUnion('type', [
+  pointerSchema,
   z.object({
     data: z.base64().max(MAX_IMAGE_DATA),
     mimeType: z.enum(imageTypes),
@@ -125,6 +147,19 @@ export const attachmentSchema = z.discriminatedUnion('type', [
 ]);
 
 export type Attachment = z.infer<typeof attachmentSchema>;
+
+export type AttachedFile = Exclude<Attachment, Pointer>;
+
+export function splitAttachments(attachments: readonly Attachment[]) {
+  return {
+    files: attachments.filter(
+      (attachment): attachment is AttachedFile => attachment.type !== 'pointer'
+    ),
+    pointers: attachments.filter(
+      (attachment): attachment is Pointer => attachment.type === 'pointer'
+    ),
+  };
+}
 
 export const sortSchema = z.enum(CHAT_SORTS);
 

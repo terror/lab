@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -7,7 +7,7 @@ import { requireUser } from '../account/auth';
 import { openApps } from '../artifacts/people';
 import { type Segment, searchMessages } from '../chats/message-search';
 import { db } from '../core/db';
-import { contains, listed, openChats } from '../core/records';
+import { contains, listed, openChats, readableChats } from '../core/records';
 import { words } from '../core/text';
 import { searchText, validator } from '../http/validator';
 import { searchLibrary } from '../library/service';
@@ -22,6 +22,7 @@ type ChatResult = {
   entryId: number | null;
   id: number;
   projectId: number | null;
+  readable: boolean;
   snippet: Segment[] | null;
   title: string | null;
   updatedAt: string;
@@ -59,7 +60,7 @@ async function chats(userId: string, query: string): Promise<ChatResult[]> {
 
   const seen = new Set(titled.map(({ id }) => id));
 
-  return [
+  const results = [
     ...titled.map(({ id, lastMessageAt, ownerId, projectId, title }) => {
       const match = messages.find((message) => message.id === id);
 
@@ -74,6 +75,23 @@ async function chats(userId: string, query: string): Promise<ChatResult[]> {
     }),
     ...messages.filter(({ id }) => !seen.has(id)),
   ].slice(0, LIMIT);
+
+  const readable = await db
+    .select({ id: conversation.id })
+    .from(conversation)
+    .where(
+      and(
+        inArray(
+          conversation.id,
+          results.map(({ id }) => id)
+        ),
+        readableChats(userId)
+      )
+    );
+
+  const own = new Set(readable.map(({ id }) => id));
+
+  return results.map((result) => ({ ...result, readable: own.has(result.id) }));
 }
 
 async function projects(ownerId: string, query: string) {

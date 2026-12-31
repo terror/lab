@@ -45,6 +45,23 @@ export function speakersIn({
   }));
 }
 
+export function mentionLabels(
+  names: readonly string[],
+  people?: readonly Speaker[]
+) {
+  return new Map([
+    ...names.map((name) => [name, undefined] as const),
+    ...(people
+      ? [
+          ['Lab', undefined] as const,
+          ...people.map(
+            ({ label, name, tone }) => [label ?? name, tone?.wash] as const
+          ),
+        ]
+      : []),
+  ]);
+}
+
 const nobody: Speaker[] = [];
 
 export function useSpeakersIn(id: number | undefined) {
