@@ -1,6 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { expect, spyOn, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
@@ -13,14 +13,11 @@ import {
   stopsQuickly,
   toolOutputs,
 } from '../../test/client';
+import { stubFetch, urlOf } from '../../test/fetch';
 import { script, toolCall } from '../../test/models';
 import { pictureSite, servePictures } from '../../test/pictures';
 import { db } from '../core/db';
 import { env } from '../env';
-
-function url(input: string | Request | URL) {
-  return new URL(input instanceof Request ? input.url : input);
-}
 
 function body(init: RequestInit | undefined) {
   return typeof init?.body === 'string'
@@ -34,8 +31,8 @@ function body(init: RequestInit | undefined) {
     : {};
 }
 
-async function respond(input: string | Request | URL, init?: RequestInit) {
-  if (url(input).pathname === '/search') {
+function respond({ pathname }: URL, init?: RequestInit) {
+  if (pathname === '/search') {
     return Response.json({
       costDollars: { total: 0.005 },
       results: [
@@ -57,9 +54,7 @@ async function respond(input: string | Request | URL, init?: RequestInit) {
 test('the agent searches the web and reads any page', async () => {
   const headers = await signInAdmin();
 
-  const exa = spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(respond, { preconnect: fetch.preconnect })
-  );
+  const exa = stubFetch(respond);
 
   await connectProvider(headers, 'exa');
 
@@ -73,7 +68,7 @@ test('the agent searches the web and reads any page', async () => {
   const searched = await chat(headers, { content: 'https://bar.example/b' });
 
   const [search] = exa.mock.calls.map(([input, init]) => [
-    url(input).href,
+    urlOf(input).href,
     new Headers(init?.headers).get('x-api-key'),
     body(init).numResults,
   ]);
@@ -94,20 +89,16 @@ test('the agent searches the web and reads any page', async () => {
 test('pages are recent, with their links and as they are now when asked', async () => {
   const headers = await signInAdmin();
 
-  const exa = spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      async (_input: string | Request | URL, init?: RequestInit) =>
-        Response.json(
-          body(init).urls?.[0] === 'https://foo.example/c'
-            ? {
-                results: [],
-                statuses: [
-                  { error: { httpStatusCode: 404, tag: 'CRAWL_NOT_FOUND' } },
-                ],
-              }
-            : { results: [{ text: 'foo', url: 'https://foo.example' }] }
-        ),
-      { preconnect: fetch.preconnect }
+  const exa = stubFetch((_url, init) =>
+    Response.json(
+      body(init).urls?.[0] === 'https://foo.example/c'
+        ? {
+            results: [],
+            statuses: [
+              { error: { httpStatusCode: 404, tag: 'CRAWL_NOT_FOUND' } },
+            ],
+          }
+        : { results: [{ text: 'foo', url: 'https://foo.example' }] }
     )
   );
 
@@ -155,20 +146,15 @@ function read(path: string, title: string, content: string) {
 test('pages are read directly, and by Exa when that finds too little', async () => {
   const headers = await signInAdmin();
 
-  const exa = spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      async (_input: string | Request | URL, init?: RequestInit) => {
-        const [address] = body(init).urls ?? [];
+  const exa = stubFetch((_url, init) => {
+    const [address] = body(init).urls ?? [];
 
-        return Response.json({
-          results: address?.endsWith('/alone')
-            ? []
-            : [{ text: 'baz', title: 'Foo', url: address }],
-        });
-      },
-      { preconnect: fetch.preconnect }
-    )
-  );
+    return Response.json({
+      results: address?.endsWith('/alone')
+        ? []
+        : [{ text: 'baz', title: 'Foo', url: address }],
+    });
+  });
 
   servePictures((path) =>
     path === '/missing'
@@ -214,34 +200,30 @@ test('pages are read directly, and by Exa when that finds too little', async () 
 test('searches and pages name their images when asked', async () => {
   const headers = await signInAdmin();
 
-  const exa = spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      async (input: string | Request | URL) =>
-        Response.json({
-          results: [
-            url(input).pathname === '/search'
-              ? {
-                  highlights: ['bar'],
-                  image: 'https://foo.example/a.png',
-                  title: 'Foo',
-                  url: 'https://foo.example/a',
-                }
-              : {
-                  extras: {
-                    richImageLinks: [
-                      { alt: 'foo\nbar', url: 'https://foo.example/b.png' },
-                      { url: 'https://foo.example/c.png' },
-                      { url: 'data:image/png;base64,Zm9v' },
-                    ],
-                  },
-                  text: 'baz',
-                  title: 'Foo',
-                  url: 'https://foo.example/a',
-                },
-          ],
-        }),
-      { preconnect: fetch.preconnect }
-    )
+  const exa = stubFetch(({ pathname }) =>
+    Response.json({
+      results: [
+        pathname === '/search'
+          ? {
+              highlights: ['bar'],
+              image: 'https://foo.example/a.png',
+              title: 'Foo',
+              url: 'https://foo.example/a',
+            }
+          : {
+              extras: {
+                richImageLinks: [
+                  { alt: 'foo\nbar', url: 'https://foo.example/b.png' },
+                  { url: 'https://foo.example/c.png' },
+                  { url: 'data:image/png;base64,Zm9v' },
+                ],
+              },
+              text: 'baz',
+              title: 'Foo',
+              url: 'https://foo.example/a',
+            },
+      ],
+    })
   );
 
   await connectProvider(headers, 'exa');
@@ -269,9 +251,7 @@ test('searches and pages name their images when asked', async () => {
 test('web searches count toward the user’s usage', async () => {
   const headers = await signInAdmin();
 
-  spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(respond, { preconnect: fetch.preconnect })
-  );
+  stubFetch(respond);
 
   await connectProvider(headers, 'exa');
 
@@ -299,9 +279,7 @@ test('web searches count toward the user’s usage', async () => {
 test('a script cannot search the web past the monthly limit', async () => {
   const admin = await signInAdmin();
 
-  const exa = spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(respond, { preconnect: fetch.preconnect })
-  );
+  const exa = stubFetch(respond);
 
   await connectProvider(admin, 'exa');
 
@@ -315,7 +293,7 @@ test('a script cannot search the web past the monthly limit', async () => {
 
   await chat(await signIn(), { content: 'foo' });
 
-  expect(exa.mock.calls.map(([input]) => url(input).href)).toEqual([
+  expect(exa.mock.calls.map(([input]) => urlOf(input).href)).toEqual([
     'https://api.exa.ai/search',
   ]);
 });

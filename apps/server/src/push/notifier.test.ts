@@ -5,6 +5,7 @@ import { createECDH, randomBytes } from 'node:crypto';
 
 import { idOf, signIn } from '../../test/auth';
 import { call, chat, create } from '../../test/client';
+import { stubFetch } from '../../test/fetch';
 import { script } from '../../test/models';
 import * as unread from '../chats/unread';
 import { db } from '../core/db';
@@ -36,18 +37,11 @@ function subscriptions() {
 function pushes(answer: () => number) {
   const sent: unknown[] = [];
 
-  const { preconnect } = fetch;
+  stubFetch(({ href }) => {
+    sent.push(href);
 
-  spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      (input: string | Request | URL) => {
-        sent.push(input);
-
-        return Promise.resolve(new Response(null, { status: answer() }));
-      },
-      { preconnect }
-    )
-  );
+    return new Response(null, { status: answer() });
+  });
 
   return sent;
 }

@@ -1,6 +1,7 @@
-import { expect, spyOn, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { artifactChat, call } from '../../test/client';
+import { stubFetch } from '../../test/fetch';
 import { person } from '../../test/people';
 
 function holiday(name: string, counties: string[] | null, type = 'Public') {
@@ -24,21 +25,16 @@ test('an app reads the public holidays of a country or one of its regions', asyn
 
   const asked: string[] = [];
 
-  spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      async (input: string | Request | URL) => {
-        asked.push(input instanceof Request ? input.url : String(input));
+  stubFetch(({ href }) => {
+    asked.push(href);
 
-        return Response.json([
-          holiday('foo', null),
-          holiday('bar', ['AA-B']),
-          holiday('baz', ['AA-C']),
-          holiday('qux', null, 'Bank'),
-        ]);
-      },
-      { preconnect: fetch.preconnect }
-    )
-  );
+    return Response.json([
+      holiday('foo', null),
+      holiday('bar', ['AA-B']),
+      holiday('baz', ['AA-C']),
+      holiday('qux', null, 'Bank'),
+    ]);
+  });
 
   const read = async (region: string) =>
     (

@@ -1,6 +1,7 @@
-import { expect, spyOn, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { artifactChat, call } from '../../test/client';
+import { stubFetch } from '../../test/fetch';
 import { person } from '../../test/people';
 
 function daysAgo(days: number) {
@@ -16,18 +17,13 @@ test('an app reads the latest rates, and their history when it asks for days', a
 
   const asked: string[] = [];
 
-  spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(
-      async (input: string | Request | URL) => {
-        asked.push(input instanceof Request ? input.url : String(input));
+  stubFetch(({ href }) => {
+    asked.push(href);
 
-        return Response.json({
-          rates: { [recent]: { BAR: 2 }, [old]: { BAR: 1 } },
-        });
-      },
-      { preconnect: fetch.preconnect }
-    )
-  );
+    return Response.json({
+      rates: { [recent]: { BAR: 2 }, [old]: { BAR: 1 } },
+    });
+  });
 
   const read = (days: number) =>
     call(

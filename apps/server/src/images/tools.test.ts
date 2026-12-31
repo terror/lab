@@ -1,6 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { afterEach, expect, spyOn, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import { idOf, signIn, signInAdmin } from '../../test/auth';
@@ -17,6 +17,7 @@ import {
   upload,
 } from '../../test/client';
 import { png, shownImages } from '../../test/computer';
+import { stubFetch, urlOf } from '../../test/fetch';
 import { prompts, script, toolCall } from '../../test/models';
 import { pictureSite, servePictures } from '../../test/pictures';
 import { db } from '../core/db';
@@ -43,10 +44,6 @@ function image(usage?: object) {
   });
 }
 
-function url(input: string | Request | URL) {
-  return new URL(input instanceof Request ? input.url : input);
-}
-
 function listedModel(id: string, overrides: object = {}) {
   return {
     id,
@@ -60,8 +57,8 @@ function listedModel(id: string, overrides: object = {}) {
   };
 }
 
-async function respond(input: string | Request | URL, replies: Response[]) {
-  if (url(input).pathname === '/v1/models') {
+function respond({ pathname }: URL, replies: Response[]) {
+  if (pathname === '/v1/models') {
     return Response.json({
       data: [
         listedModel(env.LAB_IMAGE_MODEL),
@@ -77,11 +74,7 @@ async function respond(input: string | Request | URL, replies: Response[]) {
 }
 
 function stubGateway(...replies: Response[]) {
-  return spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign((input: string | Request | URL) => respond(input, replies), {
-      preconnect: fetch.preconnect,
-    })
-  );
+  return stubFetch((url) => respond(url, replies));
 }
 
 const model = {
@@ -138,7 +131,7 @@ test('the agent creates and edits images that land in the library', async () => 
   const { body } = await call(headers, 'GET', '/library');
 
   const [, edit] = gateway.mock.calls.flatMap(([input, init]) =>
-    url(input).pathname === '/v1/chat/completions' ? [init] : []
+    urlOf(input).pathname === '/v1/chat/completions' ? [init] : []
   );
 
   expect({
@@ -268,7 +261,7 @@ test('images are made with the model the admin chose', async () => {
   const id = await chat(headers, { content: 'foo' });
 
   const requested = gateway.mock.calls.flatMap(([input, init]) =>
-    url(input).pathname === '/v1/chat/completions' &&
+    urlOf(input).pathname === '/v1/chat/completions' &&
     typeof init?.body === 'string'
       ? [JSON.parse(init.body).model]
       : []
@@ -284,11 +277,7 @@ test('images are made with the model the admin chose', async () => {
       )
     );
 
-  gateway.mockImplementation(
-    Object.assign(async () => new Response('foo', { status: 500 }), {
-      preconnect: fetch.preconnect,
-    })
-  );
+  stubFetch(() => new Response('foo', { status: 500 }));
 
   const models = [
     { id: 'foo', name: 'foo', price: 0.5 },
@@ -479,7 +468,7 @@ test('a shared chat lists its images so they can be edited', async () => {
 
   expect({
     edits: gateway.mock.calls.filter(
-      ([input]) => url(input).pathname === '/v1/chat/completions'
+      ([input]) => urlOf(input).pathname === '/v1/chat/completions'
     ).length,
     outputs: await toolOutputs(headers, id),
     section: prompts[0]?.images,
