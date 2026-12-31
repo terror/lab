@@ -153,6 +153,23 @@ export function openItem(userId: string) {
   );
 }
 
+export const documentItem = and(
+  eq(schema.libraryItem.entryId, schema.document.entryId),
+  eq(schema.libraryItem.position, schema.document.position)
+);
+
+export function openDocument(userId: string) {
+  return or(
+    eq(schema.document.ownerId, userId),
+    exists(
+      db
+        .select({ id: schema.libraryItem.id })
+        .from(schema.libraryItem)
+        .where(and(documentItem, openItem(userId)))
+    )
+  );
+}
+
 export function shownIn(
   ownerId: string,
   {
