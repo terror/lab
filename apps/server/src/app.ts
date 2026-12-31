@@ -72,6 +72,7 @@ if (process.env.NODE_ENV !== 'test') {
   app.use(logger(logRequest));
 }
 app.use('/api/*', compress());
+app.use('/frame/*', compress());
 const headers = {
   permissionsPolicy: {
     bluetooth: [],

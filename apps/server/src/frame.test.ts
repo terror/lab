@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { bridge, runner } from '../test/frame';
 import app from './app';
+import { framePaths } from './frame';
 
 test('the frame runner is sandboxed, offline, and only framed by Lab', async () => {
   const response = await app.request('/frame');
@@ -295,6 +296,38 @@ test('the frame serves its libraries to sandboxed content', async () => {
     policy: 'cross-origin',
     type: 'text/javascript; charset=utf-8',
   });
+});
+
+test('the frame and its libraries are compressed for a browser that takes gzip', async () => {
+  const paths = [...framePaths];
+
+  const sent = await Promise.all(
+    paths.map(async (path) => {
+      const plain = await app.request(path);
+
+      const packed = await app.request(path, {
+        headers: { 'accept-encoding': 'gzip, br' },
+      });
+
+      const unpacked = Buffer.from(Bun.gunzipSync(await packed.arrayBuffer()));
+
+      return {
+        encoding: packed.headers.get('content-encoding'),
+        plain: plain.headers.get('content-encoding'),
+        same: unpacked.equals(await plain.bytes()),
+        vary: packed.headers.get('vary'),
+      };
+    })
+  );
+
+  expect(sent).toEqual(
+    paths.map(() => ({
+      encoding: 'gzip',
+      plain: null,
+      same: true,
+      vary: 'Accept-Encoding',
+    }))
+  );
 });
 
 test('other paths under the frame keep Lab’s own security headers', async () => {
