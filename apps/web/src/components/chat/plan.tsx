@@ -59,6 +59,12 @@ function editedIndex(steps: readonly PlanStep[], { index, step }: Edit) {
     : steps.findIndex(({ text }) => text === step.text);
 }
 
+function opened(edits: readonly Edit[], edit: Edit) {
+  const same = ({ step }: Edit) => step.text === edit.step.text;
+
+  return [edits.find(same) ?? edit, ...edits.filter((other) => !same(other))];
+}
+
 function StepText({
   draft,
   label,
@@ -258,14 +264,16 @@ function AddStep({
 }: {
   onAdd: (text: string, onFailed: () => void) => void;
 }) {
-  const [text, setText] = useState('');
+  const [drafts, setDrafts] = useState<readonly string[]>([]);
+
+  const [text = '', ...waiting] = drafts;
 
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (text.trim()) {
-      onAdd(text.trim(), () => setText((current) => current || text));
-      setText('');
+      onAdd(text.trim(), () => setDrafts((current) => [...current, text]));
+      setDrafts(waiting);
     }
   };
 
@@ -281,13 +289,21 @@ function AddStep({
         className={cn(field, '-ml-1.5')}
         data-1p-ignore
         maxLength={STEP_LENGTH}
-        onChange={(event) => setText(event.target.value)}
+        onChange={({ target: { value } }) =>
+          setDrafts(value ? [value, ...waiting] : waiting)
+        }
         placeholder='Add a step'
         value={text}
       />
     </form>
   );
 }
+
+type Change = {
+  base: PlanStep[];
+  onFailed?: () => void;
+  steps: PlanStep[];
+};
 
 type Pending = { from: readonly PlanStep[]; steps: PlanStep[] };
 
@@ -300,20 +316,24 @@ export function Plan({
 }) {
   const conversationId = useToolConversation();
 
-  const [edit, setEdit] = useState<Edit>();
+  const [edits, setEdits] = useState<readonly Edit[]>([]);
   const [pending, setPending] = useState<Pending>();
 
+  const [edit, ...waiting] = edits;
+
   if (edit && !editable) {
-    setEdit(undefined);
+    setEdits([]);
   }
 
   const save = useMutation({
-    mutationFn: (next: { base: PlanStep[]; steps: PlanStep[] }) =>
-      editPlan(conversationId, next),
-    onError: (_, failed) =>
+    mutationFn: ({ base, steps: next }: Change) =>
+      editPlan(conversationId, { base, steps: next }),
+    onError: (_, failed) => {
       setPending((current) =>
         current?.steps === failed.steps ? undefined : current
-      ),
+      );
+      failed.onFailed?.();
+    },
     onSuccess: (_, saved) =>
       setPending((current) =>
         current?.steps === saved.steps
@@ -328,9 +348,9 @@ export function Plan({
       ? pending.steps
       : steps;
 
-  const change = (next: PlanStep[], onError?: () => void) => {
+  const change = (next: PlanStep[], onFailed?: () => void) => {
     setPending({ from: steps, steps: next });
-    save.mutate({ base: [...shown], steps: next }, { onError });
+    save.mutate({ base: [...shown], onFailed, steps: next });
   };
 
   const rows = withEdited(shown, edit);
@@ -338,11 +358,11 @@ export function Plan({
   const editing = edit && editedIndex(rows, edit);
 
   const finish = (index: number, step: PlanStep, text: string) => {
-    setEdit(undefined);
+    setEdits(waiting);
 
     if (text && text !== step.text) {
       change(rows.with(index, { ...step, text }), () =>
-        setEdit((current) => current ?? { index, step, text })
+        setEdits((current) => [...current, { index, step, text }])
       );
     }
   };
@@ -372,7 +392,11 @@ export function Plan({
             last={index === rows.length - 1}
             onChange={(next) => change(rows.with(index, next))}
             onDone={(text) => finish(index, step, text)}
-            onEdit={() => setEdit({ index, step, text: step.text })}
+            onEdit={() =>
+              setEdits((current) =>
+                opened(current, { index, step, text: step.text })
+              )
+            }
             onMove={(offset) => change(swapped(rows, index, index + offset))}
             onRemove={() => change(rows.toSpliced(index, 1))}
             step={step}
