@@ -10,6 +10,7 @@ import {
   createAuthEndpoint,
   createAuthMiddleware,
   formCsrfMiddleware,
+  getIP,
 } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
 import { generateRandomString } from 'better-auth/crypto';
@@ -18,7 +19,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import { db } from '../core/db';
-import { take, tooOften } from '../core/rate';
+import { takeAll, tooOften } from '../core/rate';
 import { env } from '../env';
 
 const LIFETIME_MS = 7 * 24 * 60 * 60_000;
@@ -103,6 +104,10 @@ function current(stored: { expiresAt: Date; value: string } | null) {
 const token = z.string().min(1).max(100);
 
 const attemptSchema = z.object({ email: z.string().toLowerCase() });
+
+function guessed(email: string, address: string | null) {
+  return takeAll(['passwords', `${email} ${address}`], ['signIns', email]);
+}
 
 export function passwords() {
   return {
@@ -196,7 +201,10 @@ export function passwords() {
 
             const seconds =
               ctx.path === SIGN_IN && attempt.success
-                ? take('passwords', attempt.data.email)
+                ? guessed(
+                    attempt.data.email,
+                    getIP(ctx.headers ?? new Headers(), ctx.context.options)
+                  )
                 : undefined;
 
             if (seconds !== undefined) {
