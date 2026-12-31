@@ -1,11 +1,8 @@
-import { schema } from '@lab/db';
 import { modelKeySchema, modelSchema } from '@lab/protocol/schemas';
-import { and, eq, gte, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireAdmin, requireUser } from '../account/auth';
-import { db } from '../core/db';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { validator } from '../http/validator';
 import { imageModelChoices, setImageModel } from '../images/service';
@@ -14,20 +11,7 @@ import {
   setAllowedModels,
   setDefaultModel,
 } from '../models/models';
-
-const usage = schema.usageEvent;
-
-function recentlyUsed() {
-  return db
-    .selectDistinct({ id: usage.model, provider: usage.provider })
-    .from(usage)
-    .where(
-      and(
-        eq(usage.kind, 'response'),
-        gte(usage.createdAt, sql`now() - interval '30 days'`)
-      )
-    );
-}
+import { recentlyUsedModels } from '../usage/service';
 
 const allowing = validator(
   'json',
@@ -57,7 +41,7 @@ const workspace = new Hono()
   .get('/models', async (c) =>
     c.json({
       ...(await modelChoices(LEGACY_PATH_WORKSPACE)),
-      used: await recentlyUsed(),
+      used: await recentlyUsedModels(),
     })
   )
   .put('/models', allowing, async (c) => {
