@@ -58,27 +58,37 @@ impl Api {
     name: &str,
     method: &str,
     path: &str,
+    query: &[(String, String)],
     body: &Value,
   ) -> Result<String> {
     let reads = method == "GET";
 
-    let request = Request::builder()
-      .header("content-type", "application/json")
-      .header("cookie", &self.session.cookie)
-      .header("lab-command", name)
-      .method(method)
-      .uri(self.url(path));
+    let url = self.url(path);
 
-    let sent = if reads || method == "DELETE" {
-      request
-        .body(())
-        .map_err(Into::into)
-        .and_then(|request| self.agent.run(request))
-    } else {
-      request
-        .body(body.to_string())
-        .map_err(Into::into)
-        .and_then(|request| self.agent.run(request))
+    let request = |request: RequestBuilder<WithBody>| {
+      self
+        .request(request)
+        .content_type("application/json")
+        .header("lab-command", name)
+        .send(body.to_string())
+    };
+
+    let sent = match method {
+      "DELETE" => self
+        .request(self.agent.delete(url))
+        .header("lab-command", name)
+        .call(),
+      "GET" => self
+        .request(self.agent.get(url))
+        .header("lab-command", name)
+        .query_pairs(
+          query
+            .iter()
+            .map(|(field, value)| (field.as_str(), value.as_str())),
+        )
+        .call(),
+      "PATCH" => request(self.agent.patch(url)),
+      _ => request(self.agent.post(url)),
     };
 
     let response = self.check(sent)?;

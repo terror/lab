@@ -97,13 +97,14 @@ End with `-` to add what you pipe in:
 cat notes.txt | ./lab ask "Summarize this" -
 ```
 
-| Command             | What it does                                 |
-| ------------------- | -------------------------------------------- |
-| `ask MESSAGE`       | Ask Lab something. `--model` picks the model |
-| `chats`             | See your latest chats. `--limit 50` for more |
-| `chats read CHAT`   | Read a chat                                  |
-| `chats delete CHAT` | Move a chat to the trash                     |
-| `search WORDS`      | Search your chats                            |
+| Command                   | What it does                                 |
+| ------------------------- | -------------------------------------------- |
+| `ask MESSAGE`             | Ask Lab something. `--model` picks the model |
+| `chats`                   | See your latest chats. `--limit 50` for more |
+| `chats read CHAT`         | Read a chat                                  |
+| `chats rename CHAT TITLE` | Rename a chat                                |
+| `chats delete CHAT`       | Move a chat to the trash                     |
+| `search WORDS`            | Search your chats                            |
 
 ## Scheduled tasks
 

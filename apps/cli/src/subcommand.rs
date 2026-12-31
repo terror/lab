@@ -15,7 +15,6 @@ mod people;
 mod providers;
 mod restart;
 mod restore;
-mod search;
 mod searxng;
 mod sign_in;
 mod sign_out;
@@ -37,7 +36,6 @@ pub(crate) enum Subcommand {
   Backup,
   #[command(about = "See your backups, the newest last")]
   Backups,
-  #[command(about = "See your latest chats")]
   Chats(chats::Chats),
   #[command(about = "Give Lab a computer for code and files, or turn it off")]
   Computer(computer::Computer),
@@ -59,8 +57,6 @@ pub(crate) enum Subcommand {
   Restart,
   #[command(about = "Go back to a backup")]
   Restore(restore::Restore),
-  #[command(about = "Search your chats")]
-  Search(search::Search),
   #[command(about = "Search the web with your own SearXNG, or turn it off")]
   Searxng(searxng::Searxng),
   #[command(about = "Sign in to a Lab on another computer")]
@@ -101,7 +97,6 @@ impl Subcommand {
       Self::Providers(providers) => providers.run(Lab::find()?),
       Self::Restart => restart::run(Installation::lock()?),
       Self::Restore(restore) => restore.run(Installation::lock_settled()?),
-      Self::Search(search) => search.run(Lab::find()?),
       Self::Searxng(searxng) => searxng.run(Installation::lock_settled()?),
       Self::SignIn(sign_in) => sign_in.run(),
       Self::SignOut => sign_out::run(),

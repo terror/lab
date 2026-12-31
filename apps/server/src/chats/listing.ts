@@ -27,7 +27,13 @@ import { membership, unreadBy, unreadColumn } from './unread';
 export const listSchema = z.object({
   cursor: z.string().min(1).max(2_000).optional(),
   filter: z.enum(['all', 'pinned', 'recent']).default('all'),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(50)
+    .describe('Show <COUNT> chats'),
   project: z.coerce.number().int().positive().optional(),
   sort: sortSchema.default('activity'),
 });
