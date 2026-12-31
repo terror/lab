@@ -1,7 +1,9 @@
+import { StartComposer } from '@/components/composer/start-composer';
 import { Toaster } from '@/components/ui/sonner';
+import { usePath } from '@/lib/location';
 import { composer, files, paste } from '@/test/composer';
 import { scannedPdf } from '@/test/files';
-import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { renderWithQuery, renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 test('pasted files fill the attachment slots that are left', async () => {
@@ -93,4 +95,38 @@ test('a scan with more pages than there is room for is left out', async () => {
   ).toEqual([files]);
 
   expect(toBlob).not.toHaveBeenCalled();
+});
+
+test('a file still being read is there when you come back', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const { router, screen } = await renderWithRouter(
+    () => usePath() === '/foo' && <StartComposer draft='new' />,
+    { path: '/foo' }
+  );
+
+  const file = new File(['bar'], 'bar');
+  const content = Promise.withResolvers<ArrayBuffer>();
+
+  vi.spyOn(file, 'arrayBuffer').mockReturnValue(content.promise);
+
+  const reading = screen.getByLabelText('Reading bar');
+
+  paste(screen.getByLabelText('Message').element(), [file]);
+
+  await expect.element(reading).toBeVisible();
+
+  router.history.push('/baz');
+
+  await expect.element(reading).not.toBeInTheDocument();
+
+  router.history.back();
+
+  await expect.element(reading).toBeVisible();
+
+  content.resolve(new TextEncoder().encode('bar').buffer);
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove bar' }))
+    .toBeVisible();
 });

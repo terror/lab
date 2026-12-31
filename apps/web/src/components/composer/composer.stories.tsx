@@ -20,6 +20,7 @@ function Harness({
       <Composer
         attachments={attachments}
         draft={draft}
+        draftId='new'
         model={{
           id: 'claude-sonnet-5.5',
           provider: 'anthropic',
