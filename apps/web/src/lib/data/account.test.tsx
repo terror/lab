@@ -10,6 +10,8 @@ import { RouterProvider } from '@tanstack/react-router';
 import { expect, test } from 'vitest';
 
 import { enterAccount } from './account';
+import { useDraft, writeDraft } from './drafts';
+import { keepFirstRequest } from './first-request';
 import { useHint } from './hints';
 import { preferencesQueryOptions } from './preferences';
 import { queryClient } from './query-client';
@@ -78,4 +80,26 @@ test('a hint shown to one person leaves the next person theirs', async () => {
   const second = await hint('qux');
 
   await expect.poll(() => second.result.current).toBe(true);
+});
+
+test('a request from before signing in lands in the message box once, after what is there', async () => {
+  const client = new QueryClient();
+
+  keepFirstRequest(' foo ');
+  window.localStorage.clear();
+  enterAccount('foo', client);
+  enterAccount('foo', client);
+
+  const { result } = await renderHookWithQuery(
+    () => useDraft('new')[0],
+    client
+  );
+
+  expect(result.current).toBe('foo');
+
+  writeDraft('new', 'bar');
+  keepFirstRequest('baz');
+  enterAccount('foo', client);
+
+  await expect.poll(() => result.current).toBe('bar\n\nbaz');
 });
