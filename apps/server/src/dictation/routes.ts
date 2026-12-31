@@ -2,7 +2,7 @@ import { DICTATION_BYTES } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { requireUser } from '../account/auth';
+import { requireMember } from '../account/members';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, validator } from '../http/validator';
@@ -25,7 +25,7 @@ const recording = validator(
 );
 
 const dictation = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .get('/', async (c) => c.json(await dictationStatus(LEGACY_PATH_WORKSPACE)))
   .post('/', rateLimit('dictation'), recording, async (c) => {
     const { id } = c.get('user');

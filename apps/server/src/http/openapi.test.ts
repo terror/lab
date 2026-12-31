@@ -13,8 +13,9 @@ test('the api is described with openapi', async () => {
   expect({
     anonymous: anonymous.status,
     memory:
-      body.paths['/api/memory'].post.requestBody.content['application/json']
-        .schema,
+      body.paths['/api/w/{workspace}/memory'].post.requestBody.content[
+        'application/json'
+      ].schema,
     tags: body.tags.map(({ name }: { name: string }) => name),
     title: body.info.title,
   }).toEqual({
@@ -45,6 +46,7 @@ test('the api is described with openapi', async () => {
       'Conversations',
       'Dictation',
       'Documents',
+      'Find',
       'Health',
       'Library',
       'Mcp',
@@ -67,6 +69,7 @@ test('the api is described with openapi', async () => {
       'Usage',
       'Version',
       'Workspace',
+      'Workspaces',
     ],
     title: 'Lab API',
   });

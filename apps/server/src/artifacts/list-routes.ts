@@ -2,7 +2,7 @@ import { ARTIFACT_ID_LENGTH } from '@lab/protocol/details';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { requireUser } from '../account/auth';
+import { requireMember } from '../account/members';
 import { words } from '../core/text';
 import { positiveId, searchText, validator } from '../http/validator';
 import { arrangeHome, homeApps } from './home';
@@ -42,7 +42,7 @@ const listing = validator(
 );
 
 export const homeScreen = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .get('/', async (c) => c.json({ apps: await homeApps(c.get('user').id) }))
   .patch('/', arrangement, async (c) => {
     const { apps, screen } = c.req.valid('json');
@@ -53,7 +53,7 @@ export const homeScreen = new Hono()
   });
 
 export const libraryApps = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .get('/', listing, async (c) => {
     const { search } = c.req.valid('query');
 
@@ -66,5 +66,5 @@ export const libraryApps = new Hono()
   });
 
 export const pinnedApps = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .get('/', async (c) => c.json({ pins: await listPins(c.get('user').id) }));

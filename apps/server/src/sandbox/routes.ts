@@ -2,7 +2,7 @@ import { type Mac, networkModes, userDocs } from '@lab/harness';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { requireUser } from '../account/auth';
+import { requireMember } from '../account/members';
 import { changeUserDoc } from '../core/user-docs';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { rateLimit } from '../http/limits';
@@ -48,7 +48,7 @@ async function saved(ownerId: string) {
 
 const computer = new Hono()
   .route('/mac', macRoutes)
-  .use(requireUser)
+  .use(requireMember)
   .get('/places', async (c) => {
     const { id } = c.get('user');
 

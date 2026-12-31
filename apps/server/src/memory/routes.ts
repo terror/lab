@@ -10,7 +10,7 @@ import { HTTPException } from 'hono/http-exception';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
-import { requireUser } from '../account/auth';
+import { requireMember } from '../account/members';
 import { changeUserDoc, readUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
 import { keyParam, positiveId, validator } from '../http/validator';
@@ -82,7 +82,7 @@ const restoration = validator(
 );
 
 const memory = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .get('/', async (c) => c.json(await read(c.get('user').id)))
   .patch('/', settings, async (c) => {
     const { instructions, referenceChats } = c.req.valid('json');

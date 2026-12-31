@@ -7,7 +7,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireUser } from '../account/auth';
+import { requireMember } from '../account/members';
 import { sharing } from '../chats/sharing';
 import { canOpen } from '../core/records';
 import { fileHeaders } from '../files/headers';
@@ -80,7 +80,7 @@ const pinning = validator(
 );
 
 const artifacts = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .get('/:artifactId', appParams, readableApp, artifact, async (c) => {
     const { content, kit, title, version } = c.var.artifact;
 

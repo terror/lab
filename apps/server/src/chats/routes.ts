@@ -7,7 +7,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireUser } from '../account/auth';
+import { requireMember } from '../account/members';
 import { harness } from '../core/harness';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
@@ -90,7 +90,7 @@ const update = validator(
 );
 
 const conversations = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .get('/', listQuery, async (c) =>
     c.json(await listConversations(c.get('user'), c.req.valid('query')))
   )

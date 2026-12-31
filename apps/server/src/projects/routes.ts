@@ -7,7 +7,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireUser } from '../account/auth';
+import { requireMember } from '../account/members';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
 import {
@@ -67,7 +67,7 @@ const fileParam = validator(
 );
 
 const projects = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .get('/', async (c) =>
     c.json({ projects: await listOverviews(c.get('user').id) })
   )

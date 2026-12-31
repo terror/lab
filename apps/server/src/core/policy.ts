@@ -43,7 +43,7 @@ export async function policy(ownerId: string, reader: Reader = db) {
     fetch: limitResponses(admin ? fetch : publicFetch),
     privateNetwork: admin,
     spendLimit:
-      owner && roleIn(owner, owner.member) === 'admin'
+      owner?.member && roleIn(owner, owner.member) === 'admin'
         ? undefined
         : memberLimit(owner?.member?.monthlyLimit),
     storageLimit: admin
