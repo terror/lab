@@ -1,5 +1,89 @@
 [
   {
+    "about": "Move a chat to the trash",
+    "asks": null,
+    "command": ["chats", "delete"],
+    "method": "DELETE",
+    "name": "chat_delete",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}",
+    "set": {}
+  },
+  {
+    "about": "See your latest chats",
+    "asks": null,
+    "command": ["chats"],
+    "method": "GET",
+    "name": "chat_list",
+    "parameters": [
+      {
+        "about": "Show <COUNT> chats",
+        "default": 20,
+        "field": "limit",
+        "kind": "integer",
+        "name": "limit",
+        "place": "query"
+      }
+    ],
+    "path": "conversations",
+    "set": {}
+  },
+  {
+    "about": "Rename a chat",
+    "asks": null,
+    "command": ["chats", "rename"],
+    "method": "PATCH",
+    "name": "chat_rename",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "What to call it",
+        "default": null,
+        "field": "title",
+        "kind": "string",
+        "name": "title",
+        "place": "body"
+      }
+    ],
+    "path": "conversations/{id}",
+    "set": {}
+  },
+  {
+    "about": "Search your chats",
+    "asks": null,
+    "command": ["search"],
+    "method": "GET",
+    "name": "chat_search",
+    "parameters": [
+      {
+        "about": "Words to look for",
+        "default": null,
+        "field": "q",
+        "kind": "string",
+        "name": "words",
+        "place": "query"
+      }
+    ],
+    "path": "search",
+    "set": {}
+  },
+  {
     "about": "Delete a scheduled task",
     "asks": "This can’t be undone. To stop it for a while, pause it instead.",
     "command": ["schedules", "delete"],
@@ -8,6 +92,7 @@
     "parameters": [
       {
         "about": "Number of the task, from `lab schedules`",
+        "default": null,
         "field": "id",
         "kind": "integer",
         "name": "task",
@@ -36,6 +121,7 @@
     "parameters": [
       {
         "about": "Number of the task, from `lab schedules`",
+        "default": null,
         "field": "id",
         "kind": "integer",
         "name": "task",
@@ -56,6 +142,7 @@
     "parameters": [
       {
         "about": "Number of the task, from `lab schedules`",
+        "default": null,
         "field": "id",
         "kind": "integer",
         "name": "task",
@@ -63,6 +150,7 @@
       },
       {
         "about": "What to call it",
+        "default": null,
         "field": "title",
         "kind": "string",
         "name": "title",
@@ -81,6 +169,7 @@
     "parameters": [
       {
         "about": "Number of the task, from `lab schedules`",
+        "default": null,
         "field": "id",
         "kind": "integer",
         "name": "task",
@@ -101,6 +190,7 @@
     "parameters": [
       {
         "about": "Number of the task, from `lab schedules`",
+        "default": null,
         "field": "id",
         "kind": "integer",
         "name": "task",

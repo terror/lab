@@ -7,7 +7,9 @@ export function table(
     return empty;
   }
 
-  const lines = [headings, ...rows];
+  const lines = [headings, ...rows].map((line) =>
+    line.map((cell) => cell.replaceAll(/\s+/g, ' '))
+  );
 
   const widths = headings.map((_, column) =>
     Math.max(...lines.map((line) => Bun.stringWidth(line[column] ?? '')))

@@ -8,8 +8,6 @@ use {
     backup::Backup,
     backup_error::BackupError,
     catalog::Catalog,
-    chat::Chat,
-    chat_match::ChatMatch,
     check::Check,
     command_error::CommandError,
     command_ext::CommandExt,
@@ -50,7 +48,6 @@ use {
     program::Program,
     provider::Provider,
     removed_person::RemovedPerson,
-    segment::Segment,
     session::Session,
     settings::Settings,
     subcommand::Subcommand,
@@ -99,7 +96,7 @@ use {
   unicode_width::UnicodeWidthStr,
   ureq::{
     Agent, Body, BodyReader, RequestBuilder,
-    http::{Request, Response, StatusCode},
+    http::{Response, StatusCode},
     tls::{RootCerts, TlsConfig},
     typestate::WithBody,
   },
@@ -116,8 +113,6 @@ mod arguments;
 mod backup;
 mod backup_error;
 mod catalog;
-mod chat;
-mod chat_match;
 mod check;
 mod command_error;
 mod command_ext;
@@ -159,7 +154,6 @@ mod profile;
 mod program;
 mod provider;
 mod removed_person;
-mod segment;
 mod session;
 mod settings;
 mod subcommand;
