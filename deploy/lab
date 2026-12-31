@@ -200,6 +200,31 @@ computer() {
   esac
 }
 
+dictation() {
+  case ${1:-on} in
+    on)
+      echo 'Getting dictation ready. The first time, this downloads about 800 MB.'
+
+      docker compose --profile speech pull --policy missing --quiet speech ||
+        fail 'Could not download the speech server. Try again later.'
+
+      profile speech on
+      start
+
+      printf 'http://speech:5092\n\n\n' |
+        docker compose exec -T lab lab providers connect speech
+
+      echo 'What people dictate is now written down here'
+      ;;
+    off)
+      docker compose exec -T lab lab providers disconnect speech
+      docker compose --progress quiet rm --stop --force speech
+      profile speech off
+      ;;
+    *) fail 'Run `./lab dictation` to write down what people say here, or `./lab dictation off` to stop.' ;;
+  esac
+}
+
 uninstall() {
   if [ "${1:-}" != --yes ]; then
     echo 'This deletes Lab with every chat and file, and the files on its computer.'
@@ -233,6 +258,7 @@ Server
   update       Update Lab to the latest version
   address URL  See the address people open Lab at, or change it
   computer     Give Lab a computer for code and files, or turn it `off`
+  dictation    Write down what people say here, or turn it `off`
   searxng      Search the web with your own SearXNG, or update it
   logs         Show what Lab is doing
   uninstall    Delete Lab, but keep your backups
@@ -262,7 +288,7 @@ inside() {
 }
 
 case ${1:-help}${2:+ $2} in
-  address\ -* | computer\ -* | logs\ -* | restart\ -* | restore\ -* | searxng\ -* | start\ -* | stop\ -* | uninstall\ -h | uninstall\ --help | update\ -*)
+  address\ -* | computer\ -* | dictation\ -* | logs\ -* | restart\ -* | restore\ -* | searxng\ -* | start\ -* | stop\ -* | uninstall\ -h | uninstall\ --help | update\ -*)
     usage
     exit
     ;;
@@ -270,7 +296,7 @@ esac
 
 case ${1:-help} in
   logs | restart | start | stop) allowed=1 ;;
-  address | computer | restore | searxng | uninstall | update) allowed=2 ;;
+  address | computer | dictation | restore | searxng | uninstall | update) allowed=2 ;;
   *) allowed=$# ;;
 esac
 
@@ -281,6 +307,7 @@ fi
 case ${1:-help} in
   address) address "${2:-}" ;;
   computer) computer "${2:-}" ;;
+  dictation) dictation "${2:-}" ;;
   help | -h | --help) usage ;;
   logs) docker compose logs --follow --tail 200 lab ;;
   restart)
