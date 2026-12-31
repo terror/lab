@@ -23,7 +23,7 @@ export {
   helperOptions,
 } from './helper';
 export { pages } from './pages';
-export { mcpDescriptions, templates } from './prompts';
+export { descriptions, mcpDescriptions, templates } from './prompts';
 export { purgeConversations } from './purge';
 export type { HiddenTools } from './offering';
 export { createRegistry } from '@earendil-works/pi-durable';

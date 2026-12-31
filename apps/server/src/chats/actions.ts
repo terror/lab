@@ -36,6 +36,7 @@ export async function requireChat(ownerId: string, chat: number) {
 }
 
 export const chatRename = action({
+  effect: 'change',
   name: 'chat_rename',
   input: z.object({
     chat_id: chatId,
@@ -57,6 +58,7 @@ export const chatRename = action({
 });
 
 export const chatPin = action({
+  effect: 'change',
   name: 'chat_pin',
   input: z.object({
     chat_id: chatId,
@@ -73,6 +75,7 @@ export const chatPin = action({
 });
 
 export const chatDelete = action({
+  effect: 'remove',
   name: 'chat_delete',
   input: z.object({
     chat_id: z.number().int().min(1).describe('The chat id.'),
@@ -87,6 +90,7 @@ export const chatDelete = action({
 });
 
 export const chatMove = action({
+  effect: 'change',
   name: 'chat_move',
   input: z.object({
     chat_id: chatId,

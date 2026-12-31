@@ -22,6 +22,8 @@ const creating = agentTool(skillCreate, {
     },
   }),
   declined: 'The user declined to save this skill.',
+  hint: 'This is a new skill; it now also appears in your list of saved skills.',
+  note: 'The user approves it first.',
 });
 
 const changing = agentTool(skillUpdate, {
@@ -47,6 +49,8 @@ const changing = agentTool(skillUpdate, {
     };
   },
   declined: 'The user declined to change this skill.',
+  hint: 'Your list of saved skills now shows this version.',
+  note: 'The user approves it first.',
 });
 
 const deleting = agentTool(skillDelete, {
@@ -65,6 +69,7 @@ const deleting = agentTool(skillDelete, {
     };
   },
   declined: 'The user declined to delete this skill.',
+  note: 'The user approves it first when this chat has read outside content.',
 });
 
 export const skills = defineExtension({

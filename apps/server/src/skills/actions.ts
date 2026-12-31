@@ -65,6 +65,7 @@ export async function requireSkill(ownerId: string, skillId: string) {
 }
 
 export const skillRead = action({
+  effect: 'read',
   name: 'skill_read',
   input: z.object({ id }),
   run: ({ ownerId }, input) => requireSkill(ownerId, input.id),
@@ -72,6 +73,7 @@ export const skillRead = action({
 });
 
 export const skillCreate = action({
+  effect: 'change',
   name: 'skill_create',
   input: fields,
   run: async ({ key, ownerId }, input) =>
@@ -80,11 +82,11 @@ export const skillCreate = action({
         createSkill(doc, { ...input, id: key.slice(0, 8), now: Date.now() })
       )
     ),
-  say: (skill) =>
-    `Created the skill [${skill.id}] ${skill.name}.\n\nThis is a new skill; it now also appears in your list of saved skills.`,
+  say: (skill) => `Created the skill [${skill.id}] ${skill.name}.`,
 });
 
 export const skillUpdate = action({
+  effect: 'replace',
   name: 'skill_update',
   input: fields.partial().extend({ id }),
   run: async ({ ownerId }, input) =>
@@ -93,11 +95,11 @@ export const skillUpdate = action({
         updateSkill(doc, { ...input, now: Date.now() })
       )
     ),
-  say: (skill) =>
-    `Updated the skill [${skill.id}] ${skill.name}.\n\nYour list of saved skills now shows this version.`,
+  say: (skill) => `Updated the skill [${skill.id}] ${skill.name}.`,
 });
 
 export const skillDelete = action({
+  effect: 'remove',
   name: 'skill_delete',
   input: z.object({ id }),
   run: async ({ ownerId }, input) =>

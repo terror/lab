@@ -68,6 +68,8 @@ const remembering = agentTool(memoryAdd, {
     };
   },
   declined: 'The user declined to save this memory.',
+  hint: 'This is a new fact; it now also appears in your fact list.',
+  note: 'The user approves it first when this chat has read outside content.',
 });
 
 const updating = agentTool(memoryUpdate, {
@@ -95,6 +97,8 @@ const updating = agentTool(memoryUpdate, {
     };
   },
   declined: 'The user declined to change this memory.',
+  hint: 'Your fact list now shows this version.',
+  note: 'The user approves it first when this chat has read outside content.',
 });
 
 const forgetting = agentTool(memoryForget, {
@@ -110,6 +114,7 @@ const forgetting = agentTool(memoryForget, {
     };
   },
   declined: 'The user declined to forget this memory.',
+  note: 'The user approves it first when this chat has read outside content.',
 });
 
 export const memory = defineExtension({

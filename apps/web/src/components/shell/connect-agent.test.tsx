@@ -41,7 +41,11 @@ function answered(accept: boolean) {
 }
 
 function allowed(changes: boolean) {
-  return ['PUT', '/api/mcp/agents/foo', JSON.stringify({ changes })];
+  return [
+    'PUT',
+    '/api/mcp/agents/foo',
+    JSON.stringify({ changes, control: false }),
+  ];
 }
 
 test.each([

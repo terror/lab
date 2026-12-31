@@ -212,6 +212,7 @@ const changing = agentTool(scheduleUpdate, {
     };
   },
   declined: 'The user declined to change this task.',
+  note: 'The user approves it first, unless you only pause or rename it.',
 });
 
 const deleting = agentTool(scheduleDelete, {
@@ -230,6 +231,7 @@ const deleting = agentTool(scheduleDelete, {
     };
   },
   declined: 'The user declined to delete this task.',
+  note: 'The user approves it first when this chat has read outside content.',
 });
 
 const running = agentTool(scheduleRun, {
@@ -247,6 +249,7 @@ const running = agentTool(scheduleRun, {
     };
   },
   declined: 'The user declined to run this task now.',
+  note: 'The user approves it first.',
 });
 
 const scheduleUnchanged = labTool({

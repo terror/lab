@@ -10,7 +10,12 @@ import type { z } from 'zod';
 import type { User } from '../account/auth';
 import { report } from '../core/report';
 
-export type Caller = { agent: string; changes: boolean; user: User };
+export type Caller = {
+  agent: string;
+  changes: boolean;
+  control: boolean;
+  user: User;
+};
 
 type Definition<Input extends z.ZodObject, Subject> = {
   description: string;
@@ -38,10 +43,9 @@ async function answer(run: () => Promise<string>): Promise<CallToolResult> {
 
 function tool<Input extends z.ZodObject>(
   annotations: ToolAnnotations,
-  { description, input, name, run }: Definition<Input, Caller>
+  { description, input, name, run }: Definition<Input, Caller>,
+  inputSchema: z.ZodObject = input
 ) {
-  const inputSchema: z.ZodObject = input;
-
   return (server: McpServer, caller: Caller) =>
     server.registerTool(
       name,
@@ -58,6 +62,28 @@ export function readOnlyTool<Input extends z.ZodObject>({
     { readOnlyHint: true },
     { ...definition, run: ({ user }, input) => run(user, input) }
   );
+}
+
+export function controllingTool<Input extends z.ZodObject>({
+  annotations,
+  run,
+  ...definition
+}: Definition<Input, Caller> & { annotations: ToolAnnotations }) {
+  const guarded: Definition<Input, Caller> = {
+    ...definition,
+    run: async (caller, input) => {
+      if (!caller.control) {
+        throw new HTTPException(403, {
+          message:
+            'This agent doesn’t have full control of Lab. The user can turn on “Can also make changes”, then “Full control”, for it in Lab, in Settings → Profile.',
+        });
+      }
+
+      return run(caller, input);
+    },
+  };
+
+  return tool(annotations, guarded, definition.input.strict());
 }
 
 export function changingTool<Input extends z.ZodObject>({

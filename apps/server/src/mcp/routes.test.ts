@@ -14,6 +14,10 @@ test('an agent connects by signing in and lists the tools', async () => {
 
   const changes = { destructiveHint: false, readOnlyHint: false };
 
+  const deletes = { destructiveHint: true, readOnlyHint: false };
+
+  const looks = { destructiveHint: false, readOnlyHint: true };
+
   expect(tools.map(({ annotations, name }) => [name, annotations])).toEqual([
     ['chat_list', { readOnlyHint: true }],
     ['trace_failures', { readOnlyHint: true }],
@@ -26,7 +30,43 @@ test('an agent connects by signing in and lists the tools', async () => {
     ['chat_stop', changes],
     ['chat_wait', { readOnlyHint: true }],
     ['model_list', { readOnlyHint: true }],
+    ['chat_delete', deletes],
+    ['chat_move', changes],
+    ['chat_pin', changes],
+    ['chat_rename', changes],
+    ['remember', changes],
+    ['forget', deletes],
+    ['memory_list', looks],
+    ['memory_read', looks],
+    ['memory_update', deletes],
+    ['project_create', changes],
+    ['project_delete', deletes],
+    ['project_file_delete', deletes],
+    ['project_file_list', looks],
+    ['project_list', looks],
+    ['project_read', looks],
+    ['project_update', deletes],
+    ['schedule_delete', deletes],
+    ['schedule_list', looks],
+    ['schedule_run', changes],
+    ['schedule_update', changes],
+    ['skill_create', changes],
+    ['skill_delete', deletes],
+    ['skill_list', looks],
+    ['skill_read', looks],
+    ['skill_update', deletes],
+    ['trash_list', looks],
+    ['trash_purge', deletes],
+    ['trash_restore', changes],
   ]);
+
+  expect(
+    tools.find(({ name }) => name === 'schedule_delete')?.description
+  ).toBe('Delete a scheduled task. Ask the user first.');
+
+  expect(
+    tools.find(({ name }) => name === 'schedule_update')?.description
+  ).not.toContain('prompt');
 });
 
 test('the sign-in request reaches the page whole', async () => {

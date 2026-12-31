@@ -22,7 +22,7 @@ export function AgentChanges({
           onCheckedChange={onCheckedChange}
         />
       }
-      description='Start its own chats with Lab, at your cost. Approvals stay with you.'
+      description='Start its own chats with Lab, at your cost. Approvals in them stay with you.'
       htmlFor={id}
       label='Can also make changes'
     />

@@ -28,6 +28,7 @@ export async function requireTrashed(ownerId: string, wanted: Item) {
 }
 
 export const trashList = action({
+  effect: 'read',
   name: 'trash_list',
   input: z.object({}),
   run: async ({ ownerId }) => {
@@ -50,6 +51,7 @@ export const trashList = action({
 });
 
 export const trashRestore = action({
+  effect: 'change',
   name: 'trash_restore',
   input: item,
   run: async ({ ownerId }, input) => {
@@ -63,6 +65,7 @@ export const trashRestore = action({
 });
 
 export const trashPurge = action({
+  effect: 'remove',
   name: 'trash_purge',
   input: item,
   run: async ({ ownerId }, input) => {
