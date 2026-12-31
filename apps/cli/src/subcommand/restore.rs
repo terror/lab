@@ -2,7 +2,7 @@ use super::*;
 
 #[derive(Parser)]
 pub(crate) struct Restore {
-  #[arg(help = "Name of the backup, from `./lab backups`")]
+  #[arg(help = "Name of the backup, from `lab backups`")]
   backup: Backup,
 }
 

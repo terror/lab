@@ -1,6 +1,6 @@
 use super::*;
 
-pub(crate) fn secret() -> Result<String> {
+pub(crate) fn random() -> Result<[u8; 32]> {
   let path = Utf8Path::new("/dev/urandom");
 
   let mut bytes = [0; 32];
@@ -9,7 +9,11 @@ pub(crate) fn secret() -> Result<String> {
     .and_then(|mut file| file.read_exact(&mut bytes))
     .context(filesystem_error::Io { path })?;
 
-  Ok(bytes.map(|byte| format!("{byte:02x}")).concat())
+  Ok(bytes)
+}
+
+pub(crate) fn secret() -> Result<String> {
+  Ok(random()?.map(|byte| format!("{byte:02x}")).concat())
 }
 
 #[cfg(test)]

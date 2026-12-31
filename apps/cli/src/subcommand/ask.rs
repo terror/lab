@@ -36,14 +36,14 @@ impl Ask {
     Ok(format!("{}\n\n{input}", words.join(" ")))
   }
 
-  pub(crate) fn run(self, installation: Installation) -> Result {
+  pub(crate) fn run(self, lab: Lab) -> Result {
     let content = self.content()?;
 
-    let api = Api::open(&installation)?;
+    let api = lab.api()?;
 
     let (chat, after) = self.send(&api, &content)?;
 
-    let address = installation.chat_address(chat)?;
+    let address = lab.chat_address(chat)?;
 
     for event in api.answer(chat, after)? {
       match event {

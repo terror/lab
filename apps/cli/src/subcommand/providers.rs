@@ -21,13 +21,16 @@ pub(crate) struct Providers {
 }
 
 impl Providers {
-  fn list(&self, installation: &Installation) -> Result {
+  fn list(&self, lab: &Lab) -> Result {
+    let empty =
+      format!("Nothing is connected. Run `{Program} providers --all` to see what can be.");
+
     println!(
       "{}",
       Table {
-        empty: "Nothing is connected. Run `./lab providers --all` to see what can be.",
+        empty: &empty,
         headings: &["Provider", "Name", "For", ""],
-        rows: Provider::list(&Api::open(installation)?)?
+        rows: Provider::list(&lab.api()?)?
           .into_iter()
           .filter(|provider| provider.configured || self.all)
           .map(|provider| {
@@ -43,11 +46,11 @@ impl Providers {
     )
   }
 
-  pub(crate) fn run(self, installation: Installation) -> Result {
+  pub(crate) fn run(self, lab: Lab) -> Result {
     match self.command {
-      None => self.list(&installation),
-      Some(Command::Connect(connect)) => connect.run(&installation),
-      Some(Command::Disconnect(disconnect)) => disconnect.run(&installation),
+      None => self.list(&lab),
+      Some(Command::Connect(connect)) => connect.run(&lab),
+      Some(Command::Disconnect(disconnect)) => disconnect.run(&lab),
     }
   }
 }

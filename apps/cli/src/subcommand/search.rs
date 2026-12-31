@@ -7,14 +7,15 @@ pub(crate) struct Search {
 }
 
 impl Search {
-  pub(crate) fn run(self, installation: Installation) -> Result {
+  pub(crate) fn run(self, lab: Lab) -> Result {
     #[derive(Deserialize)]
     struct Found {
       chats: Vec<ChatMatch>,
     }
 
-    let found =
-      Api::open(&installation)?.get::<Found>("search", &[("q", &self.words.join(" "))])?;
+    let found = lab
+      .api()?
+      .get::<Found>("search", &[("q", &self.words.join(" "))])?;
 
     println!(
       "{}",

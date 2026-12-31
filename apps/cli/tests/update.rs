@@ -3,6 +3,22 @@ use super::*;
 const DOWNLOAD: &str = "cp lab lab.new; echo >> lab.new";
 
 #[test]
+fn elsewhere() {
+  let test = Test::new()
+    .answer("curl", DOWNLOAD)
+    .args(["update", "bar"])
+    .elsewhere()
+    .stdout("The `lab` on this computer is now version bar\n")
+    .success();
+
+  assert!(test.read("commands").starts_with("curl "));
+  assert_ne!(
+    fs::read(test.directory().join("lab")).unwrap(),
+    fs::read(env!("CARGO_BIN_EXE_lab")).unwrap(),
+  );
+}
+
+#[test]
 fn failure_goes_back() {
   let test = Test::new()
     .answer("curl", DOWNLOAD)

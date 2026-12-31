@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { useSignOut, useUser } from '@/lib/data/auth';
-import { offerHandoff } from '@/lib/data/handoff';
+import { desktopLink, offerHandoff } from '@/lib/data/handoff';
 import { useMutation } from '@tanstack/react-query';
 
 import { StandalonePage } from './standalone-page';
@@ -10,7 +10,7 @@ export function OpenDesktop({ challenge }: { challenge: string }) {
 
   const open = useMutation({
     mutationFn: () => offerHandoff(challenge),
-    onSuccess: (url) => window.location.assign(url),
+    onSuccess: (token) => window.location.assign(desktopLink(token)),
   });
 
   const leave = useSignOut();

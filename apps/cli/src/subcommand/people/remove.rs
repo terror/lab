@@ -2,13 +2,13 @@ use super::*;
 
 #[derive(Parser)]
 pub(crate) struct Remove {
-  #[arg(help = "Their email, from `./lab people`")]
+  #[arg(help = "Their email, from `lab people`")]
   email: String,
 }
 
 impl Remove {
-  pub(crate) fn run(self, installation: &Installation) -> Result {
-    let api = Api::open(installation)?;
+  pub(crate) fn run(self, lab: &Lab) -> Result {
+    let api = lab.api()?;
 
     let Self { email } = self;
 

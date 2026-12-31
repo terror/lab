@@ -18,7 +18,46 @@ download() {
     "${LAB_SOURCE:-https://raw.githubusercontent.com/$REPOSITORY/$version}/deploy/$1"
 }
 
+connect() {
+  case $(uname -s) in
+    Darwin) system=apple-darwin ;;
+    *) system=unknown-linux-musl ;;
+  esac
+
+  case $(uname -m) in
+    arm64 | aarch64) target=aarch64-$system ;;
+    *) target=x86_64-$system ;;
+  esac
+
+  folder=$HOME/.local/bin
+
+  mkdir -p "$folder"
+
+  curl --fail --silent --show-error --location --output "$folder/lab.new" \
+    "${LAB_RELEASE:-https://github.com/$REPOSITORY/releases/latest/download}/lab-$target" ||
+    fail 'Could not download Lab. Try again later.'
+
+  chmod +x "$folder/lab.new"
+  mv "$folder/lab.new" "$folder/lab"
+
+  echo "Put the \`lab\` command in $folder"
+
+  case :$PATH: in
+    *:"$folder":*) ;;
+    *) echo "To run it as \`lab\`, add that folder to your PATH." ;;
+  esac
+
+  if { : < /dev/tty; } 2> /dev/null; then
+    exec "$folder/lab" sign-in "$1" < /dev/tty
+  fi
+
+  echo "Run \`$folder/lab sign-in $1\` to sign in."
+  exit
+}
+
 main() {
+  [ $# -eq 0 ] || connect "$1"
+
   directory=${LAB_DIRECTORY:-$HOME/lab}
   port=${LAB_PORT:-3000}
 
@@ -119,4 +158,4 @@ EOF
   echo "Run \`$directory/lab\` to see how to update it, back it up and more."
 }
 
-main
+main "$@"

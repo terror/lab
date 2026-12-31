@@ -7,8 +7,8 @@ pub(crate) struct InvitePerson {
 }
 
 impl InvitePerson {
-  pub(crate) fn run(self, installation: &Installation) -> Result {
-    let api = Api::open(installation)?;
+  pub(crate) fn run(self, lab: &Lab) -> Result {
+    let api = lab.api()?;
 
     let Self { email } = self;
 
@@ -18,7 +18,7 @@ impl InvitePerson {
       return println!("Invited {email}. They can now sign in with Google.");
     }
 
-    let link = PasswordLink::load(&api, &email, installation)?;
+    let link = PasswordLink::load(&api, &email, lab)?;
 
     println!("Invited {email}. Send them this link, which works for 7 days:\n{link}")
   }

@@ -22,7 +22,7 @@ impl PasswordLink {
     Ok(api.get::<SignIn>("sign-in", &[])?.passwords)
   }
 
-  pub(crate) fn load(api: &Api, email: &str, installation: &Installation) -> Result<Self> {
+  pub(crate) fn load(api: &Api, email: &str, lab: &Lab) -> Result<Self> {
     #[derive(Deserialize)]
     struct Created {
       link: String,
@@ -32,8 +32,7 @@ impl PasswordLink {
 
     Ok(Self {
       link,
-      local: installation
-        .settings
+      local: lab
         .origin()?
         .parse::<Origin>()
         .is_ok_and(|origin| origin.is_local()),

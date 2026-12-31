@@ -19,13 +19,15 @@ pub(crate) struct Models {
 }
 
 impl Models {
-  fn list(installation: &Installation) -> Result {
-    let Catalog { default, models } = Api::open(installation)?.get("models", &[])?;
+  fn list(lab: &Lab) -> Result {
+    let Catalog { default, models } = lab.api()?.get("models", &[])?;
+
+    let empty = format!("No models yet. Run `{Program} providers connect local` to use your own.");
 
     println!(
       "{}",
       Table {
-        empty: "No models yet. Run `./lab providers connect local` to use your own.",
+        empty: &empty,
         headings: &["Model", "Name", "Context", ""],
         rows: models
           .into_iter()
@@ -44,11 +46,11 @@ impl Models {
     )
   }
 
-  pub(crate) fn run(self, installation: Installation) -> Result {
+  pub(crate) fn run(self, lab: Lab) -> Result {
     match self.command {
-      None => Self::list(&installation),
-      Some(Command::Default(default)) => default.run(&installation),
-      Some(Command::Test(test)) => test.run(&installation),
+      None => Self::list(&lab),
+      Some(Command::Default(default)) => default.run(&lab),
+      Some(Command::Test(test)) => test.run(&lab),
     }
   }
 }

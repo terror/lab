@@ -37,7 +37,7 @@ curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh | sh
 ## Reference
 
 - [Command line](reference/command-line.md): Ask Lab things and manage it from a
-  terminal.
+  terminal, on any computer.
 - [Coding agents](reference/coding-agents.md): Let Claude Code, Codex and others
   work with Lab.
 - [Settings file](reference/settings-file.md): Every setting Lab reads when it

@@ -1,7 +1,7 @@
 use super::*;
 
 #[derive(Parser)]
-#[command(bin_name = "./lab", disable_help_subcommand = true)]
+#[command(bin_name = Program.to_string(), disable_help_subcommand = true)]
 pub(crate) struct Arguments {
   #[command(subcommand)]
   subcommand: Option<Subcommand>,
@@ -19,10 +19,7 @@ impl Arguments {
   }
 
   pub(crate) fn run(self) -> Result {
-    self
-      .subcommand
-      .unwrap_or(Subcommand::Help)
-      .run(Installation::load()?)
+    self.subcommand.unwrap_or(Subcommand::Help).run()
   }
 }
 
@@ -51,7 +48,8 @@ mod tests {
 
         for line in filesystem::read_to_string(&path).unwrap().lines() {
           let Some((_, command)) = line
-            .split_once("./lab ")
+            .split_once("lab ")
+            .map(|(before, command)| (before.trim_end_matches("./"), command))
             .filter(|(before, _)| before.is_empty() || before.ends_with("| "))
           else {
             continue;

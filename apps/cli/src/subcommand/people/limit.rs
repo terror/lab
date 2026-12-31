@@ -4,13 +4,13 @@ use super::*;
 pub(crate) struct Limit {
   #[arg(help = "Dollars they can spend a month", index = 2)]
   amount: Dollars,
-  #[arg(help = "Their email, from `./lab people`", index = 1)]
+  #[arg(help = "Their email, from `lab people`", index = 1)]
   email: String,
 }
 
 impl Limit {
-  pub(crate) fn run(self, installation: &Installation) -> Result {
-    let api = Api::open(installation)?;
+  pub(crate) fn run(self, lab: &Lab) -> Result {
+    let api = lab.api()?;
 
     let Self { amount, email } = self;
 

@@ -3,6 +3,16 @@ use super::*;
 #[derive(Debug, Snafu)]
 #[snafu(context(suffix(false)), visibility(pub(crate)))]
 pub(crate) enum Error {
+  #[snafu(display(
+    "Lab isn’t in this folder. To use one on another computer, run `lab sign-in https://lab.example.com` with its address."
+  ))]
+  AccountMissing { backtrace: Option<Backtrace> },
+  #[snafu(display("Could not read `{path}`"))]
+  AccountRead {
+    backtrace: Option<Backtrace>,
+    path: Utf8PathBuf,
+    source: serde_json::Error,
+  },
   #[snafu(display("Lab has a question. Answer it at {address}"))]
   AnswerAsking {
     address: String,
@@ -42,6 +52,8 @@ pub(crate) enum Error {
     name: String,
     source: CommandError,
   },
+  #[snafu(display("This works only in the folder Lab is in, on the computer that runs it"))]
+  Elsewhere { backtrace: Option<Backtrace> },
   #[snafu(transparent)]
   Filesystem {
     backtrace: Option<Backtrace>,
@@ -54,10 +66,17 @@ pub(crate) enum Error {
   },
   #[snafu(display("Lab is in a folder with a name that isn’t text"))]
   FolderName { backtrace: Option<Backtrace> },
+  #[snafu(display("Could not find your home folder"))]
+  Home { backtrace: Option<Backtrace> },
+  #[snafu(display("There is no Lab at {origin}"))]
+  LabMissing {
+    backtrace: Option<Backtrace>,
+    origin: Origin,
+  },
   #[snafu(display("Only local models can be tested"))]
   ModelHosted { backtrace: Option<Backtrace> },
   #[snafu(display(
-    "No model is connected. Run `./lab providers connect local` to use your own, or `./lab providers --all` for others."
+    "No model is connected. Run `{Program} providers connect local` to use your own, or `{Program} providers --all` for others."
   ))]
   ModelMissing { backtrace: Option<Backtrace> },
   #[snafu(display("Lab is not running. Start it with `./lab start`."))]
@@ -69,7 +88,7 @@ pub(crate) enum Error {
   },
   #[snafu(display("People sign in to this Lab with Google, not a password"))]
   PasswordsOff { backtrace: Option<Backtrace> },
-  #[snafu(display("{email} isn’t in that list. Run `./lab people` to see who is."))]
+  #[snafu(display("{email} isn’t in that list. Run `{Program} people` to see who is."))]
   PersonMissing {
     backtrace: Option<Backtrace>,
     email: String,
@@ -79,7 +98,9 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     count: Count,
   },
-  #[snafu(display("There is no provider named {id}. Run `./lab providers --all` to see them."))]
+  #[snafu(display(
+    "There is no provider named {id}. Run `{Program} providers --all` to see them."
+  ))]
   ProviderMissing {
     backtrace: Option<Backtrace>,
     id: String,
@@ -115,6 +136,18 @@ pub(crate) enum Error {
     name: &'static str,
     path: Utf8PathBuf,
   },
+  #[snafu(display(
+    "This is already the `lab` of the Lab in this folder, so you don’t have to sign in"
+  ))]
+  SignInHere { backtrace: Option<Backtrace> },
+  #[snafu(display("You’re signed out here, but Lab could not end your session"))]
+  SignOut {
+    backtrace: Option<Backtrace>,
+    #[snafu(source(from(Error, Box::new)))]
+    source: Box<Error>,
+  },
+  #[snafu(display("You’re signed out. Run `lab sign-in` to sign in again."))]
+  SignedOut { backtrace: Option<Backtrace> },
   #[snafu(display("Only {gigabytes} GB of disk space is left"))]
   SpaceLow {
     backtrace: Option<Backtrace>,

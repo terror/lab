@@ -113,6 +113,9 @@ if sh "$OLDPWD/install.sh"; then
   exit 1
 fi
 
+HOME=$PWD/home sh "$OLDPWD/install.sh" "$origin" || true
+HOME=$PWD/home home/.local/bin/lab | grep "Usage: lab COMMAND"
+
 ./lab stop
 echo foo > lab
 sh "$OLDPWD/install.sh"

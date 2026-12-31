@@ -31,12 +31,12 @@ pub(crate) struct PeopleCommand {
 }
 
 impl PeopleCommand {
-  fn list(installation: &Installation) -> Result {
+  fn list(lab: &Lab) -> Result {
     let People {
       invites,
       members,
       removed,
-    } = People::load(&Api::open(installation)?)?;
+    } = People::load(&lab.api()?)?;
 
     let members = members.into_iter().map(|person| {
       vec![
@@ -69,15 +69,15 @@ impl PeopleCommand {
     )
   }
 
-  pub(crate) fn run(self, installation: Installation) -> Result {
+  pub(crate) fn run(self, lab: Lab) -> Result {
     match self.command {
-      None => Self::list(&installation),
-      Some(Command::Invite(invite)) => invite.run(&installation),
-      Some(Command::Limit(limit)) => limit.run(&installation),
-      Some(Command::Link(link)) => link.run(&installation),
-      Some(Command::Remove(remove)) => remove.run(&installation),
-      Some(Command::Restore(restore)) => restore.run(&installation),
-      Some(Command::Suspend(suspend)) => suspend.run(&installation),
+      None => Self::list(&lab),
+      Some(Command::Invite(invite)) => invite.run(&lab),
+      Some(Command::Limit(limit)) => limit.run(&lab),
+      Some(Command::Link(link)) => link.run(&lab),
+      Some(Command::Remove(remove)) => remove.run(&lab),
+      Some(Command::Restore(restore)) => restore.run(&lab),
+      Some(Command::Suspend(suspend)) => suspend.run(&lab),
     }
   }
 }
