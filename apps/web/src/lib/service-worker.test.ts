@@ -150,6 +150,25 @@ test('a slow opening shows what was kept, then catches up', async () => {
   expect(await (await data.match('/api/projects'))?.text()).toBe('baz');
 });
 
+test('everything Lab waits for to open is kept', async () => {
+  vi.spyOn(window, 'fetch').mockImplementation(async () => new Response('foo'));
+
+  const paths = [
+    '/api/conversations',
+    '/api/conversations/people',
+    '/api/conversations/shared',
+    '/api/dictation',
+    '/api/models',
+    '/api/projects',
+  ];
+
+  for (const path of paths) {
+    await send(path);
+  }
+
+  await expect.poll(async () => (await keptPaths()).toSorted()).toEqual(paths);
+});
+
 test('signing out or in as someone else removes what was kept', async () => {
   const fetch = vi.spyOn(window, 'fetch');
 

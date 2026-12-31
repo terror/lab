@@ -12,8 +12,8 @@ const limits = { assets: 400, data: 100, shell: 1 };
 
 const kept = [
   /^\/api\/auth\/get-session$/,
-  /^\/api\/(models|preferences|projects)$/,
-  /^\/api\/conversations(\/\d+(\/view)?)?$/,
+  /^\/api\/(dictation|models|preferences|projects)$/,
+  /^\/api\/conversations(\/people|\/shared|\/\d+(\/view)?)?$/,
 ];
 
 const clearing = [
