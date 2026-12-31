@@ -8,6 +8,7 @@ import { failureEnding } from '@lab/protocol/failure';
 import { type RunEnding, messageEnding } from '@lab/protocol/schemas';
 
 import { harness } from '../core/harness';
+import { newestEntry } from '../transcript/entries';
 
 const deliberate: readonly (RunEnding | undefined)[] = ['aborted', 'reset'];
 
@@ -18,14 +19,14 @@ export async function chatEnding(id: ConversationId) {
     return undefined;
   }
 
-  const [live, { items }] = await Promise.all([
+  const [live, entry] = await Promise.all([
     harness().snapshot(LiveDoc, id, BACKGROUND_CONTEXT),
-    conversation.entries({}, 1, undefined, BACKGROUND_CONTEXT),
+    newestEntry(conversation),
   ]);
 
   return live?.runFailure
     ? failureEnding(live.runFailure)
-    : messageEnding(items[0]?.model?.at(-1));
+    : messageEnding(entry?.model?.at(-1));
 }
 
 export async function answeredWell(conversation: Conversation) {
@@ -33,14 +34,9 @@ export async function answeredWell(conversation: Conversation) {
     return false;
   }
 
-  const { items } = await conversation.entries(
-    {},
-    1,
-    undefined,
-    BACKGROUND_CONTEXT
-  );
+  const entry = await newestEntry(conversation);
 
-  return items[0]?.model?.at(-1)?.role === 'assistant';
+  return entry?.model?.at(-1)?.role === 'assistant';
 }
 
 export async function chatFailure(id: ConversationId) {

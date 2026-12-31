@@ -22,6 +22,7 @@ import { toEntryId } from '../core/ids';
 import { found } from '../http/found';
 import { chosenChange, findModel, modelChange } from '../models/models';
 import { chatPlace } from '../sandbox/place';
+import { newestEntry } from '../transcript/entries';
 import {
   type Descendant,
   isBranch,
@@ -40,20 +41,6 @@ import {
 } from './messages';
 import { answeringModel, currentAgent, settleModel } from './model';
 import { type Place, markStarted, requestTitle, startChat } from './start';
-
-export async function newestEntry(
-  conversation: Conversation,
-  { maxEntryId, minEntryId }: { maxEntryId?: EntryId; minEntryId?: EntryId }
-) {
-  const { items } = await conversation.entries(
-    { maxEntryId, minEntryId },
-    1,
-    undefined,
-    BACKGROUND_CONTEXT
-  );
-
-  return items[0];
-}
 
 async function messageAt(
   conversation: Conversation,
@@ -290,7 +277,7 @@ async function forkPoint(source: Conversation, entryId: EntryId | undefined) {
     });
   }
 
-  return found(await newestEntry(source, {}), 'Message not found');
+  return found(await newestEntry(source), 'Message not found');
 }
 
 async function startSide(
