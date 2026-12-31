@@ -13,6 +13,7 @@ type CloudComputer = SandboxComputer & {
   mac?: undefined;
   ownerId: string;
   provider: SandboxProvider;
+  signal: AbortSignal | undefined;
 };
 
 type MacComputer = SandboxComputer & {
@@ -20,6 +21,7 @@ type MacComputer = SandboxComputer & {
   mac: ReturnType<typeof macTools>;
   ownerId: string;
   provider: ReturnType<typeof macTools>['provider'];
+  signal: AbortSignal | undefined;
 };
 
 export type Computer = CloudComputer | MacComputer;
@@ -62,7 +64,7 @@ export async function computerFor({
 }: Where): Promise<Computer> {
   const { id, ownerId } = await requireChat(conversationId);
 
-  const computer = computerOf(ownerId);
+  const computer = { ...computerOf(ownerId), signal: change?.signal };
 
   if (place === 'mac') {
     const mac = await requireMac(ownerId);

@@ -6,7 +6,7 @@ import type { ToolDetails } from '@lab/protocol/details';
 
 import { preparePicture, readPicture } from '../files/pictures';
 import { looking } from './changing';
-import { type Where, computerFor } from './chat-computer';
+import { type Computer, computerFor } from './chat-computer';
 import {
   type UnreadableFile,
   isPdf,
@@ -20,16 +20,15 @@ import { renderPage } from './pdf-page';
 const SANDBOX_OUTPUT_LENGTH = 100_000;
 
 async function showPage(
-  where: Where,
+  computer: Computer,
   { page: number = 1, path: target }: { page?: number; path: string },
   file: UnreadableFile,
   api: ToolExecutionApi,
   context: Context
 ) {
-  const rendered = await renderPage(where, {
+  const rendered = await renderPage(computer, {
     page: number,
     path: target,
-    signal: context.abortSignal,
   });
 
   if ('reason' in rendered) {
@@ -99,7 +98,9 @@ export const sandboxRead = readTool({
   }),
   execute: (args, api, context) =>
     looking<ToolDetails<'sandbox_read'>>(api, context, async (where) => {
-      const file = await readComputerFile(await computerFor(where), args.path);
+      const computer = await computerFor(where);
+
+      const file = await readComputerFile(computer, args.path);
 
       if (!file) {
         return failure(missing(args.path));
@@ -114,7 +115,7 @@ export const sandboxRead = readTool({
               ...(file.kind === 'binary' && { size: file.size }),
             },
             output: isPdf(file.content)
-              ? await showPage(where, args, file, api, context)
+              ? await showPage(computer, args, file, api, context)
               : await showPicture(args.path, file, api, context),
           };
         case 'text': {

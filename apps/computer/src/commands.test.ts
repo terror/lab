@@ -6,35 +6,31 @@ import { join } from 'node:path';
 import { openCommands } from './commands';
 import { openProcesses } from './processes';
 
-test('ending a computer signals finished commands only when people share a user', async () => {
+test('ending a computer leaves finished commands alone', async () => {
   const home = {
     createdAt: new Date(),
     id: 0,
     path: mkdtempSync(join(tmpdir(), 'computer-')),
   };
 
-  const signals = async (separate: boolean) => {
-    const commands = openCommands({ ...openProcesses(false), separate });
+  const commands = openCommands(openProcesses(false));
 
-    const id = commands.start(home, {
-      command: 'true',
-      cwd: '.',
-      env: {},
-      timeoutMs: 10_000,
-    });
+  const id = commands.start(home, {
+    command: 'true',
+    cwd: '.',
+    env: {},
+    timeoutMs: 10_000,
+  });
 
-    await Array.fromAsync(commands.follow(home, id) ?? []);
+  await Array.fromAsync(commands.follow(home, id) ?? []);
 
-    const kill = spyOn(process, 'kill').mockReturnValue(true);
+  const kill = spyOn(process, 'kill').mockReturnValue(true);
 
-    commands.end(home);
+  commands.end(home);
 
-    const { length } = kill.mock.calls;
+  const { length } = kill.mock.calls;
 
-    kill.mockRestore();
+  kill.mockRestore();
 
-    return length;
-  };
-
-  expect([await signals(true), await signals(false)]).toEqual([0, 1]);
+  expect(length).toBe(0);
 });

@@ -96,14 +96,15 @@ function full(limit: number, own: boolean) {
 export async function checkStorage(
   ownerId: string,
   adding: number,
-  userId = ownerId
+  userId = ownerId,
+  reader: Reader = db
 ) {
-  const { storageLimit } = await policy(ownerId);
+  const { storageLimit } = await policy(ownerId, reader);
 
   if (
     storageLimit !== undefined &&
     adding > 0 &&
-    (await usedBytes(db, ownerId)) + adding > storageLimit * MEGABYTE
+    (await usedBytes(reader, ownerId)) + adding > storageLimit * MEGABYTE
   ) {
     throw full(storageLimit, userId === ownerId);
   }
@@ -115,17 +116,8 @@ export async function reserveStorage(
   adding: number,
   userId = ownerId
 ) {
-  const { storageLimit } = await policy(ownerId, tx);
-
-  if (storageLimit === undefined || adding <= 0) {
-    return;
-  }
-
   await lockOwner(tx, ownerId);
-
-  if ((await usedBytes(tx, ownerId)) + adding > storageLimit * MEGABYTE) {
-    throw full(storageLimit, userId === ownerId);
-  }
+  await checkStorage(ownerId, adding, userId, tx);
 }
 
 export async function addUpload(
