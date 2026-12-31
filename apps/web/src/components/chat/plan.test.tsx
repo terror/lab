@@ -138,6 +138,79 @@ test('a step that can’t be added goes back to where you typed it', async () =>
   await expect.element(screen.getByRole('listitem')).not.toBeInTheDocument();
 });
 
+test('steps that can’t be added go back one at a time', async () => {
+  const held = Promise.withResolvers<undefined>();
+
+  stubFetch(async () => {
+    await held.promise;
+
+    return Response.json({ error: 'foo' }, { status: 500 });
+  });
+
+  const { screen } = await renderWithQuery(
+    <ToolConversation value={7}>
+      <Plan editable steps={[]} />
+    </ToolConversation>
+  );
+
+  const field = screen.getByRole('textbox', { name: 'Add a step' });
+
+  await field.fill('bar');
+  await userEvent.keyboard('{Enter}');
+  await field.fill('baz');
+  await userEvent.keyboard('{Enter}');
+
+  held.resolve(undefined);
+
+  await expect.element(field).toHaveValue('bar');
+
+  await field.fill('');
+
+  await expect.element(field).toHaveValue('baz');
+});
+
+test('edits that can’t be saved open again one at a time', async () => {
+  const held = Promise.withResolvers<undefined>();
+
+  stubFetch(async () => {
+    await held.promise;
+
+    return Response.json({ error: 'foo' }, { status: 500 });
+  });
+
+  const { screen } = await renderWithQuery(activePlan('bar'));
+
+  for (const [text, next] of [
+    ['foo', 'baz'],
+    ['bar', 'qux'],
+  ]) {
+    await screen.getByRole('button', { name: `Edit “${text}”` }).click();
+    await screen
+      .getByRole('textbox', { name: `Edit “${text}”` })
+      .fill(next ?? '');
+    await userEvent.keyboard('{Enter}');
+  }
+
+  held.resolve(undefined);
+
+  await expect
+    .element(screen.getByRole('textbox', { name: 'Edit “foo”' }))
+    .toHaveValue('baz');
+
+  await screen.getByRole('button', { name: 'Edit “bar”' }).click();
+
+  const input = screen.getByRole('textbox', { name: 'Edit “bar”' });
+
+  await expect.element(input).toHaveValue('qux');
+
+  await input.click();
+  await userEvent.keyboard('{Escape}');
+
+  await expect
+    .element(screen.getByRole('textbox', { name: 'Edit “foo”' }))
+    .toHaveValue('baz');
+});
+
 test('the enter that ends a composition keeps editing the step', async () => {
   const fetch = stubFetch(() => new Response(null, { status: 204 }));
 
