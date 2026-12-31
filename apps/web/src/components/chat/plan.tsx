@@ -106,6 +106,7 @@ function StepText({
     <input
       aria-label={label}
       className={cn(field, '-ml-1.5')}
+      data-keeps-escape
       defaultValue={draft}
       maxLength={STEP_LENGTH}
       onBlur={(event) => onDone(event.currentTarget.value.trim())}
