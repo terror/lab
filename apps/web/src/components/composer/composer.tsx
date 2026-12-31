@@ -27,6 +27,7 @@ import { SlashMenu, useSlashMenu } from '@/components/composer/slash-menu';
 import { useDelivery } from '@/components/composer/use-delivery';
 import { AutosizeTextarea } from '@/components/ui/autosize-textarea';
 import { type Speaker, mentionLabels } from '@/lib/chat/speakers';
+import { composing } from '@/lib/composing';
 import type { Attachment } from '@/lib/data/attachments';
 import { useComputerSwitch } from '@/lib/data/computer';
 import {
@@ -284,7 +285,7 @@ export function Composer({
       event.key === 'Enter' &&
       event.altKey &&
       onBackground &&
-      !event.nativeEvent.isComposing
+      !composing(event)
     ) {
       event.preventDefault();
       send('background');
@@ -294,7 +295,7 @@ export function Composer({
     if (
       event.key === 'Enter' &&
       !event.shiftKey &&
-      !event.nativeEvent.isComposing &&
+      !composing(event) &&
       (command || !touch)
     ) {
       event.preventDefault();

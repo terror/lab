@@ -1,3 +1,4 @@
+import { composing } from '@/lib/composing';
 import { cn } from '@/lib/utils';
 import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
 import {
@@ -39,7 +40,7 @@ export function RenameInput({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) {
+    if (composing(event)) {
       return;
     }
 

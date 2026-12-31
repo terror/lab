@@ -31,6 +31,7 @@ import {
 } from '@/lib/chat/speakers';
 import { ToolConversation } from '@/lib/chat/tool-history';
 import { copyText } from '@/lib/clipboard';
+import { composing } from '@/lib/composing';
 import { useUnsentEdit } from '@/lib/data/branches';
 import { documentKindOf } from '@/lib/data/documents';
 import { uploadUrl } from '@/lib/data/uploads';
@@ -84,7 +85,7 @@ function EditMessage({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.nativeEvent.isComposing) {
+    if (composing(event)) {
       return;
     }
 
