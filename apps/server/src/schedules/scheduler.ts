@@ -13,7 +13,13 @@ import { policy } from '../core/policy';
 import { report } from '../core/report';
 import { every, inOrder } from '../core/turns';
 import { chosenChange } from '../models/models';
-import { moveRun, runRequest, skipRun, startRun, wasSent } from './runs';
+import {
+  moveRun,
+  runRequest,
+  skipRun,
+  startRun,
+  wasSent,
+} from '../transcript/runs';
 import { toTask, transitionTask } from './service';
 
 const table = schema.scheduledTask;

@@ -18,7 +18,7 @@ import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { contains, notTrashed, ownsOrFollows } from '../core/records';
 import { queryRows } from '../core/rows';
-import { storable } from '../core/text';
+import { plain, storable } from '../core/text';
 import { ancestors, lineage, within } from '../transcript/lineage';
 
 const table = schema.messageText;
@@ -64,15 +64,6 @@ function segments(headline: string): Segment[] {
       ];
     })
     .filter(({ text }) => text.length > 0);
-}
-
-export function plain(text: string) {
-  return text
-    .replace(/\[([^[\]]+)\]\([^)[]*\)/g, '$1')
-    .replace(
-      /\*\*|__|`+|^#+\s+|^[ \t]*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/gm,
-      ''
-    );
 }
 
 function markedSnippet(snippet: readonly Segment[]) {

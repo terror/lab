@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { plain } from './message-search';
+import { plain } from './text';
 
 function strips(text: string, expected: string) {
   expect(plain(text)).toBe(expected);

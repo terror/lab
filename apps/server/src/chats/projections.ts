@@ -17,10 +17,10 @@ import { sharedSince } from '../core/records';
 import { report } from '../core/report';
 import { storable } from '../core/text';
 import { inOrder } from '../core/turns';
-import { settleRuns, settlesRun, unreported } from '../schedules/runs';
 import { entryPages } from '../transcript/entries';
 import { isMessage, messageSchedule } from '../transcript/message-entry';
 import { observe } from '../transcript/pipeline';
+import { settleRuns, settlesRun, unreported } from '../transcript/runs';
 
 type Columns = Partial<
   Omit<typeof schema.conversation.$inferInsert, 'id' | 'ownerId'>

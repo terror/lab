@@ -13,8 +13,8 @@ import { and, asc, desc, eq, inArray, lt, ne } from 'drizzle-orm';
 
 import { type Transaction, db } from '../core/db';
 import { harness } from '../core/harness';
-import { plain } from '../history/message-search';
-import { latestMessage, messageSchedule } from '../transcript/message-entry';
+import { plain } from '../core/text';
+import { latestMessage, messageSchedule } from './message-entry';
 
 const table = schema.scheduledRun;
 

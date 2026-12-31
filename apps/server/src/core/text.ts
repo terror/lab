@@ -17,3 +17,12 @@ export function words(query: string) {
 export function storable(text: string) {
   return text.replaceAll('\0', '');
 }
+
+export function plain(text: string) {
+  return text
+    .replace(/\[([^[\]]+)\]\([^)[]*\)/g, '$1')
+    .replace(
+      /\*\*|__|`+|^#+\s+|^[ \t]*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/gm,
+      ''
+    );
+}

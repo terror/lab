@@ -7,7 +7,7 @@ import { HTTPException } from 'hono/http-exception';
 import { answeringModel } from '../chats/model';
 import { db } from '../core/db';
 import { report } from '../core/report';
-import { plain } from '../history/message-search';
+import { plain } from '../core/text';
 import { modelsFor } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
