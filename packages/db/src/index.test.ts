@@ -189,3 +189,37 @@ test('the workspace columns stay while there is a second workspace', async () =>
 
   await sql.close();
 });
+
+test('side chats that were shared, pinned or given a task stop being hidden', async () => {
+  const db = createDatabase(url.href);
+
+  const sql = db.$client;
+
+  await migrateBefore(db, 83);
+  await fill(sql, 1);
+
+  await sql.unsafe(`
+    insert into conversation
+      (id, owner_id, aside, opened_in_id, shared_at, pinned_at, deleted_at)
+      values
+        (2, 'foo1', true, 1, null, null, null),
+        (3, 'foo1', true, 1, now(), null, null),
+        (4, 'foo1', true, 1, null, now(), null),
+        (5, 'foo1', true, 1, null, null, null),
+        (6, 'foo1', true, 1, now(), null, now()),
+        (7, 'foo1', true, null, now(), now(), null);
+    insert into scheduled_task
+      (owner_id, conversation_id, title, prompt, cron, timezone, description)
+      values ('foo1', 5, 'foo', 'foo', 'foo', 'foo', 'foo');
+  `);
+
+  await applyMigrations(db);
+
+  const hidden = await sql.unsafe<{ id: number }[]>(
+    'select id from conversation where aside order by id'
+  );
+
+  await sql.close();
+
+  expect(hidden.map(({ id }) => id)).toEqual([2, 6, 7]);
+});
