@@ -13,6 +13,11 @@ pub(crate) enum Error {
     path: Utf8PathBuf,
     source: serde_json::Error,
   },
+  #[snafu(display("{question} Add `--yes` if you’re sure."))]
+  Unconfirmed {
+    backtrace: Option<Backtrace>,
+    question: String,
+  },
   #[snafu(display("Lab has a question. Answer it at {address}"))]
   AnswerAsking {
     address: String,

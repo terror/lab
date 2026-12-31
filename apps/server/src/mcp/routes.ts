@@ -19,6 +19,8 @@ import {
 } from './agents';
 import type { Caller } from './tool';
 import { tools } from './tools';
+import { listCommands } from '../http/commands';
+import { commandTools } from './command-tools';
 
 const ANSWER_SECONDS = 60;
 
@@ -30,8 +32,12 @@ async function respond(caller: Caller, request: Request) {
     { instructions: templates.mcp }
   );
 
-  for (const register of tools) {
-    register(server, caller);
+  const { default: app } = await import('../app');
+
+  const taken = new Set(['chat_list']);
+
+  for (const register of [...tools, ...commandTools(app as never, (await listCommands(app as never)).filter(({ name }) => !taken.has(name)))]) {
+    register(server, caller as never);
   }
 
   const transport = new WebStandardStreamableHTTPServerTransport({

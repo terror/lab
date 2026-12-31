@@ -15,7 +15,6 @@ mod people;
 mod providers;
 mod restart;
 mod restore;
-mod schedules;
 mod search;
 mod searxng;
 mod sign_in;
@@ -60,8 +59,6 @@ pub(crate) enum Subcommand {
   Restart,
   #[command(about = "Go back to a backup")]
   Restore(restore::Restore),
-  #[command(about = "See your scheduled tasks")]
-  Schedules(schedules::Schedules),
   #[command(about = "Search your chats")]
   Search(search::Search),
   #[command(about = "Search the web with your own SearXNG, update it or turn it off")]
@@ -104,7 +101,6 @@ impl Subcommand {
       Self::Providers(providers) => providers.run(Lab::find()?),
       Self::Restart => restart::run(Installation::load()?),
       Self::Restore(restore) => restore.run(Installation::load()?),
-      Self::Schedules(schedules) => schedules.run(Lab::find()?),
       Self::Search(search) => search.run(Lab::find()?),
       Self::Searxng(searxng) => searxng.run(Installation::load()?),
       Self::SignIn(sign_in) => sign_in.run(),

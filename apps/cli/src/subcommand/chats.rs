@@ -16,49 +16,12 @@ enum Command {
 pub(crate) struct Chats {
   #[command(subcommand)]
   command: Option<Command>,
-  #[arg(
-    default_value_t = 20,
-    help = "Show <COUNT> chats",
-    long,
-    value_name = "COUNT"
-  )]
-  limit: u32,
 }
 
 impl Chats {
-  fn list(&self, lab: &Lab) -> Result {
-    #[derive(Deserialize)]
-    struct Listing {
-      conversations: Vec<Chat>,
-    }
-
-    let listing = lab
-      .api()?
-      .get::<Listing>("conversations", &[("limit", &self.limit.to_string())])?;
-
-    println!(
-      "{}",
-      Table {
-        empty: "No chats yet",
-        headings: &["Chat", "Title", ""],
-        rows: listing
-          .conversations
-          .into_iter()
-          .map(|chat| {
-            vec![
-              chat.id.to_string(),
-              chat.title.as_deref().unwrap_or(Chat::UNTITLED).into(),
-              chat.state().into(),
-            ]
-          })
-          .collect(),
-      },
-    )
-  }
-
   pub(crate) fn run(self, lab: Lab) -> Result {
     match self.command {
-      None => self.list(&lab),
+      None => Subcommand::Help.run(),
       Some(Command::Delete(delete)) => delete.run(&lab),
       Some(Command::Read(read)) => read.run(&lab),
     }

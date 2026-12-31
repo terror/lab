@@ -25,6 +25,7 @@ import dictation from './dictation/routes';
 import { env } from './env';
 import uploads from './files/routes';
 import frame, { framePaths } from './frame';
+import { listCommands } from './http/commands';
 import { docsPage } from './http/docs';
 import { errorResponse, errorResponses, tagByResource } from './http/openapi';
 import { contentSecurityPolicy, docsSecurityPolicy } from './http/security';
@@ -207,6 +208,8 @@ app.get('/api/openapi.json', requireUser, async (c) =>
     )
   )
 );
+
+app.get('/api/commands', async (c) => c.json({ commands: await listCommands(app) }));
 
 app.get('/api/docs', requireUser, (c) => c.html(docsPage));
 

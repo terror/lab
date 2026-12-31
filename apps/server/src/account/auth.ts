@@ -225,6 +225,14 @@ export const requireUser = defineMiddleware<{
     });
   }
 
+  const caller = (c.env as { caller?: { user: User } } | undefined)?.caller;
+
+  if (caller) {
+    c.set('user', caller.user);
+    await next();
+    return;
+  }
+
   const session = await auth.api.getSession({ headers: c.req.raw.headers });
 
   if (!session) {

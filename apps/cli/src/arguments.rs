@@ -8,18 +8,25 @@ pub(crate) struct Arguments {
 }
 
 impl Arguments {
-  pub(crate) fn read() -> Self {
-    match Self::try_parse() {
-      Err(err) if err.kind() == ErrorKind::DisplayHelp && env::args_os().len() == 2 => {
-        Self { subcommand: None }
-      }
-      Err(err) => err.exit(),
-      Ok(arguments) => arguments,
-    }
-  }
+  pub(crate) fn run() -> Result {
+    let lab = Lab::find();
 
-  pub(crate) fn run(self) -> Result {
-    self.subcommand.unwrap_or(Subcommand::Help).run()
+    let operations = Operations::load(lab.as_ref().ok().map(Lab::server));
+
+    let matches = operations
+      .command(Self::command())
+      .try_get_matches()
+      .unwrap_or_else(|err| err.exit());
+
+    if let Some((operation, matches)) = operations.find(&matches) {
+      return operation.run(&lab?.api()?, matches);
+    }
+
+    Self::from_arg_matches(&matches)
+      .unwrap_or_else(|err| err.exit())
+      .subcommand
+      .unwrap_or(Subcommand::Help)
+      .run()
   }
 }
 

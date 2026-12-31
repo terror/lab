@@ -32,6 +32,8 @@ use {
     model::Model,
     model_key::ModelKey,
     model_key_error::ModelKeyError,
+    operation::Operation,
+    operations::Operations,
     origin::Origin,
     origin_error::OriginError,
     pair::Pair,
@@ -58,13 +60,13 @@ use {
   },
   base64::prelude::{BASE64_URL_SAFE_NO_PAD, Engine as _},
   camino::{Utf8Path, Utf8PathBuf},
-  clap::{CommandFactory, Parser, ValueEnum, error::ErrorKind},
+  clap::{ArgMatches, CommandFactory, FromArgMatches, Parser, ValueEnum, error::ErrorKind},
   jiff::{SignedDuration, Timestamp, ZonedDateTime, tz::TimeZone},
   serde::{
     Deserialize, Serialize,
     de::{DeserializeOwned, IgnoredAny},
   },
-  serde_json::{Value, json},
+  serde_json::{Map, Value, json},
   serde_with::{DeserializeFromStr, SerializeDisplay},
   sha2::{Digest, Sha256},
   snafu::{ErrorCompat, IntoError, OptionExt as _, ResultExt, Snafu, ensure},
@@ -132,6 +134,8 @@ mod lab;
 mod model;
 mod model_key;
 mod model_key_error;
+mod operation;
+mod operations;
 mod origin;
 mod origin_error;
 mod pair;
@@ -159,7 +163,7 @@ mod version_error;
 type Result<T = (), E = Error> = std::result::Result<T, E>;
 
 pub fn run() -> ExitCode {
-  match Arguments::read().run() {
+  match Arguments::run() {
     Err(err) => {
       err.report();
       ExitCode::FAILURE

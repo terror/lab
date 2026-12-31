@@ -27,6 +27,13 @@ impl Lab {
       .context(error::AccountMissing)
   }
 
+  pub(crate) fn server(&self) -> String {
+    match self {
+      Self::Elsewhere(account) => account.origin.to_string(),
+      Self::Here(installation) => installation.server(),
+    }
+  }
+
   pub(crate) fn origin(&self) -> Result<&str> {
     match self {
       Self::Elsewhere(account) => Ok(account.origin.as_ref()),

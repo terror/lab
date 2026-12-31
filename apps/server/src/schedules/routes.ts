@@ -21,8 +21,9 @@ import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
 import { changeUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
+import { command, columns } from '../http/command';
 import { rateLimit } from '../http/limits';
-import { idParam, plainText, validator } from '../http/validator';
+import { plainText, positiveId, validator } from '../http/validator';
 import { latestReports, listRuns } from './runs';
 import { runNow } from './scheduler';
 import {
@@ -68,9 +69,37 @@ const timezone = validator(
 
 const MISSING = 'Scheduled task not found';
 
+const idParam = validator(
+  'param',
+  z.object({ id: positiveId.describe('Number of the task, from `lab schedules`') })
+);
+
+const taskSchema = z.object({
+  description: z.string(),
+  id: z.number(),
+  nextRunAt: z.string().nullable(),
+  title: z.string(),
+});
+
+const takes = { id: 'task' };
+
+const answer = z.object({ task: taskSchema });
+
 const schedules = new Hono()
   .use(requireUser)
-  .get('/', async (c) => {
+  .get(
+    '/',
+    command(
+      { about: 'See your scheduled tasks', agents: 'read', name: 'schedule_list' },
+      z.object({ tasks: z.array(taskSchema) }),
+      ({ tasks }) =>
+        columns(
+          ['Task', 'Title', 'When', 'Next'],
+          tasks.map(({ description, id, nextRunAt, title }) => [String(id), title, description, nextRunAt ?? 'Paused']),
+          'No scheduled tasks yet'
+        )
+    ),
+    async (c) => {
     const ownerId = c.get('user').id;
 
     await flushProjections();
@@ -110,7 +139,18 @@ const schedules = new Hono()
 
     return c.body(null, 204);
   })
-  .patch('/:id', idParam, change, async (c) => {
+  .patch(
+    '/:id',
+    command(
+      [
+        { about: 'Pause a scheduled task', agents: 'change', name: 'schedule_pause', set: { enabled: false }, takes },
+        { about: 'Resume a paused task', agents: 'change', name: 'schedule_resume', set: { enabled: true }, takes },
+        { about: 'Rename a scheduled task', agents: 'change', name: 'schedule_rename', takes: { ...takes, title: 'title' } },
+      ],
+      answer,
+      ({ task }) => `${task.title} is ${task.nextRunAt ? `next on ${task.nextRunAt}` : 'paused'}`
+    ),
+    idParam, change, async (c) => {
     const result = await updateTask(
       c.get('user').id,
       c.req.valid('param').id,
@@ -142,7 +182,14 @@ const schedules = new Hono()
       await listRuns(found(task, MISSING).id, c.req.valid('query').before)
     );
   })
-  .post('/:id/run', rateLimit('messages'), idParam, async (c) => {
+  .post(
+    '/:id/run',
+    command(
+      { about: 'Run a scheduled task now', agents: 'never', name: 'schedule_run', takes },
+      answer,
+      ({ task }) => `Started ${task.title}`
+    ),
+    rateLimit('messages'), idParam, async (c) => {
     const task = await runNow(
       c.get('user').id,
       c.req.valid('param').id,
@@ -151,7 +198,14 @@ const schedules = new Hono()
 
     return c.json({ task: found(task, MISSING) });
   })
-  .delete('/:id', idParam, async (c) => {
+  .delete(
+    '/:id',
+    command(
+      { about: 'Delete a scheduled task', agents: 'never', asks: 'Delete this task? Its chat stays.', name: 'schedule_delete', takes },
+      z.undefined(),
+      () => 'Deleted the task'
+    ),
+    idParam, async (c) => {
     found(await deleteTask(c.get('user').id, c.req.valid('param').id), MISSING);
 
     return c.body(null, 204);

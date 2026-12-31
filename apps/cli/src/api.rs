@@ -46,6 +46,47 @@ impl Api {
     Ok(AnswerEvents::new(body.into_reader()))
   }
 
+  pub(crate) fn call(
+    &self,
+    method: &str,
+    path: &str,
+    query: &[(&str, &str)],
+    body: &Map<String, Value>,
+    json: bool,
+  ) -> Result<String> {
+    let accept = if json { "application/json" } else { "text/plain" };
+
+    let url = self.url(path);
+
+    let request = |builder: RequestBuilder<ureq::typestate::WithoutBody>| {
+      self
+        .request(builder)
+        .header("accept", accept)
+        .query_pairs(query.iter().copied())
+        .call()
+    };
+
+    let response = match method {
+      "DELETE" => request(self.agent.delete(url)),
+      "GET" => request(self.agent.get(url)),
+      _ => {
+        let builder = match method {
+          "PATCH" => self.agent.patch(url),
+          "PUT" => self.agent.put(url),
+          _ => self.agent.post(url),
+        };
+
+        self
+          .request(builder)
+          .header("accept", accept)
+          .content_type("application/json")
+          .send(json!(body).to_string())
+      }
+    };
+
+    read(response)?.read_to_string().context(error::Request)
+  }
+
   pub(crate) fn delete(&self, path: &str) -> Result {
     read(self.request(self.agent.delete(self.url(path))).call())?;
 

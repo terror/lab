@@ -1,0 +1,254 @@
+{
+  "commands": [
+    {
+      "about": "See your latest chats",
+      "agents": "read",
+      "name": "chat_list",
+      "command": [
+        "chats"
+      ],
+      "method": "GET",
+      "parameters": [
+        {
+          "about": "",
+          "choices": [],
+          "default": 50,
+          "field": "limit",
+          "name": "limit",
+          "option": true,
+          "place": "query",
+          "schema": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "type": "integer"
+        }
+      ],
+      "path": "conversations",
+      "set": {}
+    },
+    {
+      "about": "Rename a chat",
+      "agents": "never",
+      "name": "chat_rename",
+      "command": [
+        "chats",
+        "rename"
+      ],
+      "method": "PATCH",
+      "parameters": [
+        {
+          "about": "",
+          "choices": [],
+          "default": null,
+          "field": "id",
+          "name": "chat",
+          "option": false,
+          "place": "path",
+          "schema": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": "integer"
+        },
+        {
+          "about": "",
+          "choices": [],
+          "default": null,
+          "field": "title",
+          "name": "title",
+          "option": false,
+          "place": "body",
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "type": "string"
+        }
+      ],
+      "path": "conversations/{id}",
+      "set": {}
+    },
+    {
+      "about": "Delete a scheduled task",
+      "agents": "never",
+      "asks": "Delete this task? Its chat stays.",
+      "name": "schedule_delete",
+      "command": [
+        "schedules",
+        "delete"
+      ],
+      "method": "DELETE",
+      "parameters": [
+        {
+          "about": "",
+          "choices": [],
+          "default": null,
+          "field": "id",
+          "name": "task",
+          "option": false,
+          "place": "path",
+          "schema": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": "integer"
+        }
+      ],
+      "path": "schedules/{id}",
+      "set": {}
+    },
+    {
+      "about": "See your scheduled tasks",
+      "agents": "read",
+      "name": "schedule_list",
+      "command": [
+        "schedules"
+      ],
+      "method": "GET",
+      "parameters": [],
+      "path": "schedules",
+      "set": {}
+    },
+    {
+      "about": "Pause a scheduled task",
+      "agents": "change",
+      "name": "schedule_pause",
+      "command": [
+        "schedules",
+        "pause"
+      ],
+      "method": "PATCH",
+      "parameters": [
+        {
+          "about": "",
+          "choices": [],
+          "default": null,
+          "field": "id",
+          "name": "task",
+          "option": false,
+          "place": "path",
+          "schema": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": "integer"
+        }
+      ],
+      "path": "schedules/{id}",
+      "set": {
+        "enabled": false
+      }
+    },
+    {
+      "about": "Rename a scheduled task",
+      "agents": "change",
+      "name": "schedule_rename",
+      "command": [
+        "schedules",
+        "rename"
+      ],
+      "method": "PATCH",
+      "parameters": [
+        {
+          "about": "",
+          "choices": [],
+          "default": null,
+          "field": "id",
+          "name": "task",
+          "option": false,
+          "place": "path",
+          "schema": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": "integer"
+        },
+        {
+          "about": "",
+          "choices": [],
+          "default": null,
+          "field": "title",
+          "name": "title",
+          "option": false,
+          "place": "body",
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "type": "string"
+        }
+      ],
+      "path": "schedules/{id}",
+      "set": {}
+    },
+    {
+      "about": "Resume a paused task",
+      "agents": "change",
+      "name": "schedule_resume",
+      "command": [
+        "schedules",
+        "resume"
+      ],
+      "method": "PATCH",
+      "parameters": [
+        {
+          "about": "",
+          "choices": [],
+          "default": null,
+          "field": "id",
+          "name": "task",
+          "option": false,
+          "place": "path",
+          "schema": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": "integer"
+        }
+      ],
+      "path": "schedules/{id}",
+      "set": {
+        "enabled": true
+      }
+    },
+    {
+      "about": "Run a scheduled task now",
+      "agents": "never",
+      "name": "schedule_run",
+      "command": [
+        "schedules",
+        "run"
+      ],
+      "method": "POST",
+      "parameters": [
+        {
+          "about": "",
+          "choices": [],
+          "default": null,
+          "field": "id",
+          "name": "task",
+          "option": false,
+          "place": "path",
+          "schema": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "type": "integer"
+        }
+      ],
+      "path": "schedules/{id}/run",
+      "set": {}
+    }
+  ]
+}

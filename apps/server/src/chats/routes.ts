@@ -12,6 +12,7 @@ import { arrangeHome, homeApps } from '../artifacts/home';
 import { listPins } from '../artifacts/pins';
 import { harness } from '../core/harness';
 import { found } from '../http/found';
+import { command, columns } from '../http/command';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
 import { chosenModel, modelChange } from '../models/models';
@@ -125,7 +126,11 @@ const update = validator(
 
 const conversations = new Hono()
   .use(requireUser)
-  .get('/', listQuery, async (c) =>
+  .get('/', command(
+      { about: 'See your latest chats', agents: 'read', name: 'chat_list', options: ['limit'] },
+      z.object({ conversations: z.array(z.object({ id: z.number(), title: z.string().nullable() })) }),
+      ({ conversations: chats }) => columns(['Chat', 'Title'], chats.map(({ id, title }) => [String(id), title ?? 'New chat']), 'No chats yet')
+    ), listQuery, async (c) =>
     c.json(await listConversations(c.get('user'), c.req.valid('query')))
   )
   .get('/active', async (c) =>
@@ -246,7 +251,11 @@ const conversations = new Hono()
 
     return c.body(null, 204);
   })
-  .patch('/:id', idParam, ownedChat, update, async (c) => {
+  .patch('/:id', command(
+      { about: 'Rename a chat', agents: 'never', name: 'chat_rename', takes: { id: 'chat', title: 'title' } },
+      z.undefined(),
+      () => 'Renamed the chat'
+    ), idParam, ownedChat, update, async (c) => {
     const { conversation } = c.var;
 
     const { aside, computer, pinned, projectId, title } = c.req.valid('json');
