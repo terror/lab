@@ -52,7 +52,7 @@ const model = {
   thinkingLevels: ['off'],
 };
 
-const returning = [{ id: 9, projectId: null, title: 'qux', unread: false }];
+const returning = [{ id: 9, projectId: null, title: 'qux' }];
 
 const question = {
   callId: 'corge',

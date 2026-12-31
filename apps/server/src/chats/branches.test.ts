@@ -168,9 +168,9 @@ test('a fork copies a chat up to an answer and waits for a message', async () =>
     entries: await entries(headers, forked),
     listed: (
       await call(headers, 'GET', '/conversations')
-    ).body.conversations.map((row: { id: number; unread: boolean }) => [
+    ).body.conversations.map((row: { activity: string; id: number }) => [
       row.id,
-      row.unread,
+      row.activity,
     ]),
   }).toEqual({
     busy: {
@@ -181,8 +181,8 @@ test('a fork copies a chat up to an answer and waits for a message', async () =>
     },
     entries: original,
     listed: [
-      [forked, false],
-      [id, true],
+      [forked, 'idle'],
+      [id, 'unread'],
     ],
   });
 });

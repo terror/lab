@@ -9,7 +9,14 @@ import { awaitsUser } from './tools';
 
 export type ChatActivity = 'asking' | 'idle' | 'running' | 'stalled';
 
-export type ListedActivity = 'idle' | 'running' | 'unread' | 'waiting';
+export const listedActivities = [
+  'idle',
+  'running',
+  'unread',
+  'waiting',
+] as const;
+
+export type ListedActivity = (typeof listedActivities)[number];
 
 export type LiveCall =
   | NonNullable<LiveState['nestedTools']>[number]
