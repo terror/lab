@@ -1,5 +1,6 @@
 import type { ToolName } from '@lab/protocol/details';
 import {
+  CHANGELOG_SEARCH_LIMIT,
   CHAT_LIST_LIMIT,
   CHAT_READ_LENGTH,
   FILE_READ_LENGTH,
@@ -25,6 +26,7 @@ import artifactStateUpdate from './tools/artifact_state_update.jinja' with { typ
 import artifactUpdate from './tools/artifact_update.jinja' with { type: 'text' };
 import artifactVersions from './tools/artifact_versions.jinja' with { type: 'text' };
 import askUser from './tools/ask_user.jinja' with { type: 'text' };
+import changelogSearch from './tools/changelog_search.jinja' with { type: 'text' };
 import chatDelete from './tools/chat_delete.jinja' with { type: 'text' };
 import chatFork from './tools/chat_fork.jinja' with { type: 'text' };
 import chatMove from './tools/chat_move.jinja' with { type: 'text' };
@@ -40,6 +42,7 @@ import connectorRemove from './tools/connector_remove.jinja' with { type: 'text'
 import connectorUpdate from './tools/connector_update.jinja' with { type: 'text' };
 import delegate from './tools/delegate.jinja' with { type: 'text' };
 import directions from './tools/directions.jinja' with { type: 'text' };
+import docsRead from './tools/docs_read.jinja' with { type: 'text' };
 import forget from './tools/forget.jinja' with { type: 'text' };
 import imageGenerate from './tools/image_generate.jinja' with { type: 'text' };
 import imageShow from './tools/image_show.jinja' with { type: 'text' };
@@ -111,6 +114,9 @@ export const descriptions = {
   artifact_update: fixed(artifactUpdate),
   artifact_versions: fixed(artifactVersions),
   ask_user: fixed(askUser),
+  changelog_search: template<{ limit: number }>(changelogSearch)({
+    limit: CHANGELOG_SEARCH_LIMIT,
+  }),
   chat_delete: fixed(chatDelete),
   chat_fork: fixed(chatFork),
   chat_move: fixed(chatMove),
@@ -130,6 +136,7 @@ export const descriptions = {
   connector_update: fixed(connectorUpdate),
   delegate: fixed(delegate),
   directions: fixed(directions),
+  docs_read: fixed(docsRead),
   forget: fixed(forget),
   image_generate: fixed(imageGenerate),
   image_show: fixed(imageShow),

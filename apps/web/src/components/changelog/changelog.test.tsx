@@ -1,8 +1,8 @@
 import { renderWithRouter } from '@/test/helpers';
+import type { Change } from '@lab/protocol/changelog';
 import { expect, test } from 'vitest';
 
 import { Changelog } from './changelog';
-import type { Change } from './changes';
 
 const changes: Change[] = [
   {

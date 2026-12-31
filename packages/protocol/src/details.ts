@@ -71,6 +71,12 @@ const approval = record(approvalFields);
 
 const scriptApproval = record({ ...approvalFields, callId: str() });
 
+const change = record({
+  date: str(),
+  number: int(),
+  title: str(),
+});
+
 const chat = record({ id: int(), pinned: bool(), title: nullable(str()) });
 
 const chatMatch = record({
@@ -257,6 +263,7 @@ const validators = {
     options: arr(str()),
     question: str(),
   }),
+  changelog_search: details({ changes: arr(change), count: int() }),
   chat_delete: details({ chat }),
   chat_fork: details({ chat }),
   chat_move: details({
@@ -311,6 +318,10 @@ const validators = {
     line: arr(arr(num())),
     mode: oneOf(travelModes),
     places: arr(place),
+  }),
+  docs_read: details({
+    pages: arr(record({ path: str(), title: str() })),
+    title: opt(str()),
   }),
   forget: details({ id: str(), text: opt(str()) }),
   image_generate: saved,
@@ -425,6 +436,7 @@ type ShownArgs = {
   artifact_share: 'shared';
   artifact_update: 'content' | 'id' | 'test' | 'title';
   ask_user: 'options' | 'question';
+  changelog_search: 'query';
   chat_pin: 'pinned';
   chat_search: 'query';
   chat_share: 'shared';

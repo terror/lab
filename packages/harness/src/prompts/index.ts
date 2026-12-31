@@ -28,6 +28,7 @@ import cards from './sections/cards.jinja' with { type: 'text' };
 import codemode from './sections/codemode.jinja' with { type: 'text' };
 import connector from './sections/connector.jinja' with { type: 'text' };
 import date from './sections/date.jinja' with { type: 'text' };
+import docs from './sections/docs.jinja' with { type: 'text' };
 import formatting from './sections/formatting.jinja' with { type: 'text' };
 import identity from './sections/identity.jinja' with { type: 'text' };
 import images from './sections/images.jinja' with { type: 'text' };
@@ -105,6 +106,7 @@ export const templates = {
     scripts: string;
   }>(connector),
   date: template<{ today: string }>(date),
+  docs: template<{ origin: string }>(docs),
   formatting: fixed(formatting),
   identity: fixed(identity),
   images: template<{ images: Named[]; searchable: boolean }>(images),

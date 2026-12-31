@@ -25,6 +25,7 @@ import { connectorSettings } from './connectors/tools';
 import { isShared } from './core/records';
 import { report } from './core/report';
 import { userTimezone } from './core/timezone';
+import { docs } from './docs/tools';
 import { images } from './images/tools';
 import { library } from './library/tools';
 import { memory } from './memory/tools';
@@ -69,6 +70,7 @@ export const grants: readonly Grant[] = [
   { extension: identity, tools: [] },
   { extension: answer, tools: [] },
   { extension: compact, tools: [] },
+  { extension: docs, tools: ['changelog_search', 'docs_read'] },
   { extension: history, tools: ['chat_read', 'chat_search'] },
   { extension: library, tools: ['library_read', 'library_search'] },
   { extension: output, tools: ['tool_output_read'] },
@@ -99,6 +101,7 @@ export const extensions: readonly Extension[] = [
   chats,
   codemode,
   connectorSettings,
+  docs,
   output,
   location,
   places,

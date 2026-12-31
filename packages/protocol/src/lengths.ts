@@ -10,6 +10,8 @@ export const ATTACHMENT_LIMIT = 8;
 
 export const ATTACHMENT_NAME_LENGTH = 200;
 
+export const CHANGELOG_SEARCH_LIMIT = 20;
+
 export const CHAT_LIST_LIMIT = 50;
 
 export const CHAT_READ_LENGTH = 100_000;

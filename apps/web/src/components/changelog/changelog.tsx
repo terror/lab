@@ -4,16 +4,11 @@ import { SearchField } from '@/components/ui/search-field';
 import { emptyCopy } from '@/lib/feel/voice';
 import { useHashScroll } from '@/lib/hash-scroll';
 import { usePageTitle } from '@/lib/page-title';
+import { type Change, matching } from '@lab/protocol/changelog';
 import { memo, useDeferredValue, useMemo, useState } from 'react';
 
 import { Calendar } from './calendar';
-import {
-  type Change,
-  type Month,
-  byMonth,
-  changelog,
-  matching,
-} from './changes';
+import { type Month, byMonth, changelog } from './changes';
 import { monthName, weekdayName } from './dates';
 import { Recording } from './recording';
 
