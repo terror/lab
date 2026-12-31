@@ -175,6 +175,7 @@ test('shared chats and subagents go without only these extensions', () => {
       'lab.sandbox',
       'lab.schedule',
       'lab.skills',
+      'lab.trash',
     ],
     subagents: [
       'codemode',
@@ -196,6 +197,7 @@ test('shared chats and subagents go without only these extensions', () => {
       'lab.schedule',
       'lab.skills',
       'lab.title',
+      'lab.trash',
     ],
   });
 });

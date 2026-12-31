@@ -11,5 +11,4 @@ export type Trashable = {
   list: (ownerId: string) => Promise<Trashed[]>;
   purge: (ownerId: string, id: number) => Promise<Purge>;
   restore: (ownerId: string, id: number) => Promise<boolean>;
-  trash: (ownerId: string, id: number) => Promise<ConversationId[] | undefined>;
 };

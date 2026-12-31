@@ -17,10 +17,14 @@ import {
   positiveId,
   validator,
 } from '../http/validator';
-import { moveToTrash } from '../trash/service';
 import { addFile, ownedFiles, removeFile } from './files';
 import { listOverviews } from './overview';
-import { createProject, projectLimitMessage, updateProject } from './service';
+import {
+  createProject,
+  projectLimitMessage,
+  trashProject,
+  updateProject,
+} from './service';
 
 const name = plainText.trim().min(1).max(PROJECT_NAME_LENGTH);
 
@@ -122,7 +126,7 @@ const projects = new Hono()
   })
   .delete('/:id', idParam, async (c) => {
     found(
-      await moveToTrash('project', c.get('user').id, c.req.valid('param').id),
+      await trashProject(c.get('user').id, c.req.valid('param').id),
       'Project not found'
     );
 

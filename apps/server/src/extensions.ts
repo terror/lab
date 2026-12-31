@@ -37,6 +37,7 @@ import { sandbox } from './sandbox/tools';
 import { schedule } from './schedules/tools';
 import { skills } from './skills/tools';
 import { requirePayer } from './transcript/payer';
+import { trash } from './trash/tools';
 import { recordHelperUsage } from './usage/helpers';
 import { checkSpend } from './usage/spend';
 import { web } from './web/tools';
@@ -100,6 +101,7 @@ export const extensions: readonly Extension[] = [
   identity,
   cards,
   chats,
+  trash,
   codemode,
   connectorSettings,
   docs,

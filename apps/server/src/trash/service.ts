@@ -1,9 +1,7 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
 import { type TrashKind, trashKinds } from '@lab/protocol/details';
 
-import { harness } from '../core/harness';
 import { report } from '../core/report';
 import { conversations } from './chats';
 import { projects } from './projects';
@@ -18,28 +16,6 @@ const trashables: Record<TrashKind, Trashable> = {
 
 function claimKey(kind: TrashKind, ownerId: string, id: number) {
   return `${ownerId}:${kind}:${id}`;
-}
-
-export async function moveToTrash(
-  kind: TrashKind,
-  ownerId: string,
-  id: number,
-  { running }: { running?: ConversationId } = {}
-) {
-  const chats = await trashables[kind].trash(ownerId, id);
-
-  for (const chat of chats ?? []) {
-    if (chat !== running) {
-      const conversation = await harness().conversation(
-        chat,
-        BACKGROUND_CONTEXT
-      );
-
-      await conversation?.abort(BACKGROUND_CONTEXT);
-    }
-  }
-
-  return chats;
 }
 
 async function claimed<T>(

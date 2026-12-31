@@ -4,6 +4,7 @@ import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { type Transaction, db, lockOwner } from '../core/db';
+import { abortChats } from '../core/harness';
 import {
   type Place,
   liveChatsOf,
@@ -161,17 +162,21 @@ export async function projectOf(
   return row;
 }
 
-export async function trashProject(ownerId: string, id: number) {
-  return db.transaction(async (tx) => {
+export async function trashProject(
+  ownerId: string,
+  id: number,
+  { running }: { running?: ConversationId } = {}
+) {
+  const trashed = await db.transaction(async (tx) => {
     const deletedAt = new Date();
 
-    const [trashed] = await tx
+    const [project] = await tx
       .update(table)
       .set({ deletedAt })
       .where(ownedProject(ownerId, id))
       .returning({ id: table.id });
 
-    if (!trashed) {
+    if (!project) {
       return undefined;
     }
 
@@ -183,6 +188,10 @@ export async function trashProject(ownerId: string, id: number) {
 
     return chats.map((chat) => chat.id);
   });
+
+  await abortChats(trashed ?? [], { except: running });
+
+  return trashed;
 }
 
 export async function restoreProject(ownerId: string, id: number) {
