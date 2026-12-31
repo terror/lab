@@ -22,6 +22,15 @@
       },
       "supportsTablet": false
     },
-    "plugins": ["expo-router", "expo-web-browser"]
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Lab finds places around you when you share where you are."
+        }
+      ],
+      "expo-router",
+      "expo-web-browser"
+    ]
   }
 }

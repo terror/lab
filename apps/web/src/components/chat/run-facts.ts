@@ -2,10 +2,10 @@ import { cheerFor } from '@/components/chat/cheer';
 import type { Backoff } from '@/components/chat/run-phase';
 import { type Step, worked } from '@/components/chat/spans';
 import { toolRenderer } from '@/components/tools';
-import { approvalsOf, undecided } from '@/lib/chat/approvals';
 import type { Call } from '@/lib/chat/parts';
 import type { Span } from '@/lib/chat/rows';
 import type { Progress, Results } from '@/lib/chat/tool-results';
+import { approvalsOf, undecided } from '@lab/protocol/approvals';
 import { type ScriptApproval, readArgs } from '@lab/protocol/details';
 import { asksQuestion } from '@lab/protocol/tools';
 

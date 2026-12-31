@@ -133,6 +133,45 @@ export function useSend(key: DraftKey) {
   });
 }
 
+type Answer = { answer: string; callId: string };
+
+export function useAnswers(id: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (answers: Answer[]) => {
+      await call(
+        client().conversations[':id'].answers.$post({
+          json: { answers },
+          param: { id: String(id) },
+        })
+      );
+    },
+    onError: ({ message }) => Alert.alert(message),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: chatKeys.list }),
+  });
+}
+
+export function useAlwaysApprove() {
+  return useMutation({
+    mutationFn: async ({
+      connector,
+      name,
+    }: {
+      connector: number;
+      name: string;
+    }) => {
+      await call(
+        client().connectors[':id'].tools.$put({
+          json: { choices: { [name]: 'allow' } },
+          param: { id: String(connector) },
+        })
+      );
+    },
+    onError: ({ message }) => Alert.alert(message),
+  });
+}
+
 export function useStop(id: number) {
   return useMutation({
     mutationFn: async () => {

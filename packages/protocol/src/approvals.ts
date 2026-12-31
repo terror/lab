@@ -1,8 +1,4 @@
-import {
-  type ScriptApproval,
-  readApproval,
-  readDetails,
-} from '@lab/protocol/details';
+import { type ScriptApproval, readApproval, readDetails } from './details';
 
 export function approvalsOf(
   { callId, name }: { callId: string; name: string },

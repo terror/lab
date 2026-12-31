@@ -69,7 +69,7 @@
     "import/no-unassigned-import": [
       "error",
       {
-        "allow": ["**/*.css"]
+        "allow": ["**/*.css", "core-js/**", "expo-router/entry"]
       }
     ],
     "react/forbid-elements": [

@@ -6,10 +6,13 @@ import {
   type TranscriptItem,
 } from '@earendil-works/pi-durable';
 import { runEndingTitles } from '@lab/protocol/alerts';
+import { approvalsOf } from '@lab/protocol/approvals';
 import { assertNever } from '@lab/protocol/assert';
+import { DENIED, readDetails } from '@lab/protocol/details';
 import { failureEnding } from '@lab/protocol/failure';
 import { type MessageData, parseMessage } from '@lab/protocol/messages';
 import { CONTINUE_PROMPT, MESSAGE_KIND } from '@lab/protocol/schemas';
+import { asksQuestion } from '@lab/protocol/tools';
 
 export type Gap = Extract<TranscriptItem, { kind: 'gap' }>;
 
@@ -33,9 +36,15 @@ export type Row =
       queued: boolean;
       text: string;
     }
+  | { answer: string; key: string; kind: 'receipt'; prompt: string }
   | { count: number; key: string; kind: 'steps' };
 
-type Content = string | readonly { text?: string; type: string }[] | undefined;
+type Content =
+  | string
+  | readonly { name?: string; text?: string; type: string }[]
+  | undefined;
+
+type Result = { details?: unknown; toolCallId: string; toolName: string };
 
 const messageKinds = new Set([MESSAGE_KIND, 'pi.user']);
 
@@ -86,6 +95,43 @@ function messageRow(
   ];
 }
 
+function receipts({ details, toolCallId, toolName }: Result) {
+  if (toolName === 'ask_user') {
+    const asked = readDetails(toolName, details);
+
+    return asked?.answer === undefined
+      ? []
+      : [{ answer: asked.answer, prompt: asked.question }];
+  }
+
+  if (toolName === 'location_ask') {
+    const asked = readDetails(toolName, details);
+
+    const answer = asked?.place?.address ?? asked?.answer;
+
+    return answer === undefined
+      ? []
+      : [
+          {
+            answer: answer === DENIED ? 'Not shared' : answer,
+            prompt: 'Location',
+          },
+        ];
+  }
+
+  return approvalsOf({ callId: toolCallId, name: toolName }, details).flatMap(
+    ({ action, decision }) =>
+      decision === undefined
+        ? []
+        : [
+            {
+              answer: decision === DENIED ? 'Denied' : 'Approved',
+              prompt: action,
+            },
+          ]
+  );
+}
+
 class Rows {
   #last = 0;
   readonly rows: Row[] = [];
@@ -111,7 +157,7 @@ class Rows {
           streaming: streaming && part === last,
           text: part.text,
         });
-      } else if (part.type === 'toolCall') {
+      } else if (part.type === 'toolCall' && !asksQuestion(part.name ?? '')) {
         this.#step(key);
       }
     }
@@ -123,6 +169,14 @@ class Rows {
 
     if (message?.role === 'assistant') {
       this.answer(message.content, false);
+    } else if (message?.role === 'toolResult') {
+      this.rows.push(
+        ...receipts(message).map((receipt, index) => ({
+          ...receipt,
+          key: `${key}-${index}`,
+          kind: 'receipt' as const,
+        }))
+      );
     } else if (entry.kind === CompactionEntry.kind) {
       this.finish();
       this.rows.push({

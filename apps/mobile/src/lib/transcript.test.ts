@@ -29,6 +29,14 @@ const asked = (id: number, words: string) =>
 const answered = (id: number, ...content: Part[]) =>
   entry(id, 'pi.assistant', {}, { content, role: 'assistant' });
 
+const result = (id: number, toolName: string, details: unknown) =>
+  entry(
+    id,
+    'pi.toolResult',
+    {},
+    { content: [], details, role: 'toolResult', toolCallId: 'a', toolName }
+  );
+
 const live = (state: unknown) => state as LiveState;
 
 const show = (items: TranscriptItem[], state?: LiveState, inbox?: InboxState) =>
@@ -48,6 +56,26 @@ test('tool calls in a row become one line', () => {
     { kind: 'answer', text: 'bar' },
     { count: 3, kind: 'steps' },
     { kind: 'answer', text: 'baz' },
+  ]);
+});
+
+test('what you answered stays in the chat', () => {
+  const approval = { action: 'foo', decision: 'approved', summary: [] };
+
+  expect(
+    show([
+      answered(1, { name: 'ask_user', type: 'toolCall' }),
+      result(2, 'ask_user', { answer: 'baz', options: [], question: 'bar' }),
+      result(3, 'location_ask', { answer: 'denied' }),
+      result(4, 'forget', { approval }),
+      result(5, 'forget', { approval: { ...approval, decision: 'denied' } }),
+      result(6, 'forget', { approval: { ...approval, decision: undefined } }),
+    ])
+  ).toMatchObject([
+    { answer: 'baz', kind: 'receipt', prompt: 'bar' },
+    { answer: 'Not shared', kind: 'receipt', prompt: 'Location' },
+    { answer: 'Approved', kind: 'receipt', prompt: 'foo' },
+    { answer: 'Denied', kind: 'receipt', prompt: 'foo' },
   ]);
 });
 

@@ -1,6 +1,8 @@
+import { answerHint, typedAnswer } from '@/lib/asks';
 import { useChat } from '@/lib/chat';
-import { chatQueryOptions, useSend, useStop } from '@/lib/chats';
+import { chatQueryOptions, useAnswers, useSend, useStop } from '@/lib/chats';
 import { useColors } from '@/lib/colors';
+import { returnToDraft } from '@/lib/drafts';
 import { openLink } from '@/lib/open-link';
 import type { Row } from '@/lib/transcript';
 import {
@@ -23,6 +25,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AboveKeyboard } from './above-keyboard';
+import { AskCard } from './ask-card';
 import { Composer, LINE_HEIGHT } from './composer';
 import { Loading, Notice } from './notice';
 import { ScrollToEnd } from './scroll-to-end';
@@ -41,11 +44,15 @@ const styles = StyleSheet.create({
 });
 
 function Progress({
-  chat: { activity, link, reconnect, rows, status },
+  answers,
+  chat: { activity, ask, link, reconnect, rows, status },
   id,
+  owned,
 }: {
+  answers: ReturnType<typeof useAnswers>;
   chat: ReturnType<typeof useChat>;
   id: number;
+  owned: boolean;
 }) {
   const colors = useColors();
 
@@ -63,6 +70,18 @@ function Progress({
         </Text>
       </Pressable>
     );
+  }
+
+  if (ask?.kind === 'approval' && !owned) {
+    return (
+      <Text style={style}>
+        Only the person who started this chat can answer this
+      </Text>
+    );
+  }
+
+  if (ask) {
+    return <AskCard key={ask.callId} answers={answers} ask={ask} />;
   }
 
   if (activity === 'asking') {
@@ -98,6 +117,7 @@ export function ChatView({ id }: { id: number }) {
   const { data: summary } = useQuery(chatQueryOptions(id));
   const send = useSend(id);
   const stop = useStop(id);
+  const answers = useAnswers(id);
   const peeking = useIsPreview();
   const colors = useColors();
   const extraHeight = useSharedValue(0);
@@ -115,7 +135,7 @@ export function ChatView({ id }: { id: number }) {
     listRef: list,
   });
 
-  const { fillGap, link, loadEarlier, ready, reconnect, rows } = chat;
+  const { ask, fillGap, link, loadEarlier, ready, reconnect, rows } = chat;
 
   const { mutate: onEarlier } = loadEarlier;
 
@@ -166,6 +186,12 @@ export function ChatView({ id }: { id: number }) {
     );
   }
 
+  const shared = Boolean(summary?.shared);
+
+  const placeholder = shared
+    ? 'Write a message, or ask @Lab…'
+    : answerHint(ask);
+
   const anchorIndex = rows.findIndex(({ key }) => key === anchor);
 
   const error = send.error ?? stop.error ?? loadEarlier.error ?? fillGap.error;
@@ -200,7 +226,12 @@ export function ChatView({ id }: { id: number }) {
         keyExtractor={({ key }) => key}
         ListFooterComponent={
           <View style={{ paddingBottom: composerHeight }}>
-            <Progress chat={chat} id={id} />
+            <Progress
+              answers={answers}
+              chat={chat}
+              id={id}
+              owned={summary?.owned !== false}
+            />
           </View>
         }
         ListHeaderComponent={
@@ -235,6 +266,16 @@ export function ChatView({ id }: { id: number }) {
               draftKey={id}
               error={error?.message}
               onSend={(content) => {
+                const answer = typedAnswer(ask, content, shared);
+
+                if (answer) {
+                  answers.mutate([answer], {
+                    onError: () => returnToDraft(id, [content]),
+                  });
+
+                  return;
+                }
+
                 sentAfter.current = { key: newest };
                 stop.reset();
                 loadEarlier.reset();
@@ -254,11 +295,9 @@ export function ChatView({ id }: { id: number }) {
                 });
               }}
               onStop={() => stop.mutate()}
-              placeholder={
-                summary?.shared ? 'Write a message, or ask @Lab…' : undefined
-              }
+              placeholder={placeholder}
               running={chat.running}
-              sending={send.isPending}
+              sending={send.isPending || answers.isPending}
               stopping={stop.isPending}
             />
           </View>

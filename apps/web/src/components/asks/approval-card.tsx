@@ -5,11 +5,11 @@ import {
 } from '@/components/asks/approval-prompt';
 import { ApprovalRequests } from '@/components/asks/approval-requests';
 import { Button } from '@/components/ui/button';
-import { undecided } from '@/lib/chat/approvals';
 import { ReadOnly } from '@/lib/chat/read-only';
 import { useDecisions } from '@/lib/data/chat-requests';
 import { chooseTools, useConnectorsUpdate } from '@/lib/data/connectors';
 import { undoToast } from '@/lib/feel/notify';
+import { undecided } from '@lab/protocol/approvals';
 import {
   APPROVED,
   type Approval,

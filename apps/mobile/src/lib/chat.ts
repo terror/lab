@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused, useIsPreview } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { pendingAsk } from './asks';
 import { chatKeys, markRead } from './chats';
 import { call, client } from './client';
 import { type Listeners, followEvents } from './event-stream';
@@ -166,6 +167,8 @@ export function useChat(id: number) {
     [inbox, live, saved]
   );
 
+  const ask = useMemo(() => pendingAsk(live), [live]);
+
   const loadEarlier = useMutation({
     mutationFn: async () =>
       show(await kept.transcript.loadEarlier(BACKGROUND_CONTEXT)),
@@ -199,6 +202,7 @@ export function useChat(id: number) {
 
   return {
     activity,
+    ask,
     fillGap,
     link,
     loadEarlier,
