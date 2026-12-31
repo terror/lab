@@ -88,11 +88,21 @@ export function useOptimisticMutation<T, Data>({
     mutationFn,
     mutationKey: queryKey,
     onMutate: async (value) => {
-      queryClient.setQueryData<Data>(queryKey, (current) =>
+      const alone = queryClient.isMutating({ mutationKey: queryKey }) === 1;
+      const previous = queryClient.getQueryData<Data>(queryKey);
+
+      const written = queryClient.setQueryData<Data>(queryKey, (current) =>
         update(current, value)
       );
 
       await queryClient.cancelQueries({ queryKey });
+
+      return alone ? { previous, written } : undefined;
+    },
+    onError: (_error, _value, change) => {
+      if (change && queryClient.getQueryData(queryKey) === change.written) {
+        queryClient.setQueryData<Data>(queryKey, change.previous);
+      }
     },
     onSettled: () =>
       queryClient.isMutating({ mutationKey: queryKey }) === 1

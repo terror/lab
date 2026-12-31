@@ -15,7 +15,7 @@ import type { ReactNode } from 'react';
 import { expect, test, vi } from 'vitest';
 
 import { call, client } from './client';
-import { useRefreshMutation } from './mutations';
+import { useOptimisticMutation, useRefreshMutation } from './mutations';
 import { createQueryClient } from './query-client';
 import { useStartChat } from './start-chat';
 
@@ -77,6 +77,57 @@ test('changes to the same list are saved in order', async () => {
   await saved;
 
   expect(queryClient.getQueryData(options.queryKey)).toEqual(['foo', 'bar']);
+});
+
+test('a change that fails to save is taken back, unless another followed it', async () => {
+  const options = queryOptions({
+    queryFn: () => Promise.reject<string[]>(new Error('foo')),
+    queryKey: ['foo'],
+  });
+
+  const queryClient = createQueryClient();
+
+  queryClient.setQueryData(options.queryKey, []);
+
+  const first = Promise.withResolvers<void>();
+  const last = Promise.withResolvers<void>();
+
+  const save = vi
+    .fn<(value: string) => Promise<void>>()
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce()
+    .mockReturnValueOnce(last.promise);
+
+  const { result } = await renderHookWithQuery(
+    () =>
+      useOptimisticMutation({
+        mutationFn: save,
+        queryKey: options.queryKey,
+        update: (current, value) => [...(current ?? []), value],
+      }),
+    queryClient
+  );
+
+  const shown = () => queryClient.getQueryData(options.queryKey);
+
+  result.current.mutate('bar');
+  result.current.mutate('baz');
+
+  await expect.poll(() => queryClient.isMutating()).toBe(1);
+
+  first.reject(new Error('foo'));
+
+  await expect.poll(() => queryClient.isMutating()).toBe(0);
+
+  expect(shown()).toEqual(['bar', 'baz']);
+
+  result.current.mutate('qux');
+
+  await expect.poll(shown).toEqual(['bar', 'baz', 'qux']);
+
+  last.reject(new Error('foo'));
+
+  await expect.poll(shown).toEqual(['bar', 'baz']);
 });
 
 function Save() {
