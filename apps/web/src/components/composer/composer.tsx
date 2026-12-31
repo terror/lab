@@ -356,8 +356,8 @@ export function Composer({
               onLeave();
             }}
             onChange={(event) => {
-              if (dictation.listening) {
-                dictation.onType();
+              if (dictation.listening && !dictation.holding) {
+                dictation.cancel();
               }
 
               changeDraft(event.target.value);

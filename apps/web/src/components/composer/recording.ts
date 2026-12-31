@@ -189,7 +189,6 @@ export function useRecording(onDraftChange: Dispatch<SetStateAction<string>>) {
   return {
     cancel,
     holding: state.kind !== 'idle' && state.kind !== 'written',
-    onType: () => undefined,
     own: data?.own === true,
     start,
     state,
