@@ -1,4 +1,3 @@
-import { sealOAuthTokens } from './account/auth';
 import { admitEveryone } from './account/memberships';
 import { setupLink } from './account/passwords';
 import app from './app';
@@ -68,4 +67,3 @@ if (import.meta.main) {
 
 backfillAll();
 void resealSecrets().catch(report);
-void sealOAuthTokens().catch(report);
