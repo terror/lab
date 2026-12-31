@@ -1,7 +1,7 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { afterEach, expect, spyOn, test } from 'bun:test';
+import { afterEach, expect, onTestFinished, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signInAdmin } from '../../test/auth';
@@ -18,11 +18,13 @@ import { serveBrokenMcp, serveExpiringMcp, serveMcp } from '../../test/mcp';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
+import * as reports from '../core/report';
 import { env } from '../env';
 import {
   type ConnectorState,
   connectorState,
   refreshConnector,
+  removeConnector,
   retryConnectors,
   startConnectors,
 } from './connections';
@@ -48,7 +50,7 @@ test('connectors keep being tried again when one breaks at startup', async () =>
     spyOn(globalThis, 'setInterval'),
   ];
 
-  await startConnectors(1_000);
+  onTestFinished(await startConnectors(1_000));
 
   const delays = timers.map(({ mock }) => mock.calls.map(([, delay]) => delay));
 
@@ -60,6 +62,45 @@ test('connectors keep being tried again when one breaks at startup', async () =>
     expect.arrayContaining([20_000]),
     expect.arrayContaining([300_000]),
   ]);
+});
+
+test('connectors connect later when the database fails as Lab starts', async () => {
+  const headers = await signInAdmin();
+
+  const { body } = await call(headers, 'POST', '/connectors', {
+    name: 'Foo',
+    url: mcp(),
+  });
+
+  const [{ id }] = body.connectors;
+
+  await removeConnector(id);
+
+  const reported = spyOn(reports, 'report').mockReturnValue(undefined);
+
+  const interval = spyOn(globalThis, 'setInterval');
+
+  spyOn(db, 'select').mockImplementationOnce(() => {
+    throw new Error('foo');
+  });
+
+  onTestFinished(await startConnectors(1_000));
+
+  const failed = connectorState(id);
+
+  await retryConnectors();
+
+  expect({
+    connected: connectorState(id).kind,
+    failed,
+    interval: interval.mock.calls.map(([, delay]) => delay),
+    reported: reported.mock.calls,
+  }).toEqual({
+    connected: 'connected',
+    failed: { kind: 'connecting' },
+    interval: [300_000],
+    reported: [[new Error('foo')]],
+  });
 });
 
 test('unreachable connectors report why', async () => {
@@ -357,7 +398,7 @@ test('a connector that doesn’t answer holds up starting only for a while', asy
     })
     .returning();
 
-  await startConnectors(10);
+  onTestFinished(await startConnectors(10));
 
   expect(connectorState(row!.id)).toEqual({ kind: 'connecting' });
 

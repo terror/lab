@@ -34,11 +34,12 @@ void exitOnFailure(harness().closed, (code) => process.exit(code));
 startPipelines();
 await startGateway().catch(report);
 
-await startConnectors(CONNECTORS_MS).catch(report);
+const stopConnectors = await startConnectors(CONNECTORS_MS);
 
 harness().resume();
 
 const jobs = [
+  stopConnectors,
   startBackups(),
   startNotifier(),
   startScheduler(),
