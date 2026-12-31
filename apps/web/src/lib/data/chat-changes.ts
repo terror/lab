@@ -6,7 +6,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { renameKey } from './chat-title';
 import { call, client } from './client';
 import { chatKeys } from './conversations';
-import { invalidateAll } from './mutations';
+import { invalidateAll, useRefreshMutation } from './mutations';
 import { movedToast, projectsQueryOptions } from './projects';
 
 async function updateConversation(
@@ -46,14 +46,10 @@ export function usePinChat(
 }
 
 export function useChatComputer(id: number, computer: ComputerPlace) {
-  const queryClient = useQueryClient();
-
-  const change = useMutation({
-    mutationFn: (next: ComputerPlace) =>
-      updateConversation(id, { computer: next }),
-    onSettled: () => invalidateAll(queryClient, [chatKeys.all]),
-    scope: { id: `composer:${id}` },
-  });
+  const change = useRefreshMutation(
+    (next: ComputerPlace) => updateConversation(id, { computer: next }),
+    { invalidate: [chatKeys.all], scope: `composer:${id}` }
+  );
 
   return {
     onChange: change.mutate,
@@ -62,14 +58,14 @@ export function useChatComputer(id: number, computer: ComputerPlace) {
 }
 
 export function useRenameChat(id: number) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationKey: renameKey(id),
-    mutationFn: (title: string) => updateConversation(id, { title }),
-    onSettled: () => invalidateAll(queryClient, [chatKeys.all]),
-    scope: { id: `chat:${id}` },
-  });
+  return useRefreshMutation(
+    (title: string) => updateConversation(id, { title }),
+    {
+      invalidate: [chatKeys.all],
+      mutationKey: renameKey(id),
+      scope: `chat:${id}`,
+    }
+  );
 }
 
 export function useMoveChat(id: number, onListed: () => void) {

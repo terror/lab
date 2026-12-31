@@ -36,17 +36,12 @@ export function usePin(conversationId: number, artifactId: string) {
   });
 }
 
-export function usePinUpdate(conversationId: number, artifactId: string) {
+export function usePinSeen(conversationId: number, artifactId: string) {
   const { param, route } = artifactApi(conversationId, artifactId);
 
-  const options = { invalidate: [pinsQueryOptions.queryKey] };
-
-  return {
-    see: useRefreshMutation(
-      () => call(route.pin.seen.$post({ param })),
-      options
-    ),
-  };
+  return useRefreshMutation(() => call(route.pin.seen.$post({ param })), {
+    invalidate: [pinsQueryOptions.queryKey],
+  });
 }
 
 export function useMoveApp(conversationId: number, artifactId: string) {

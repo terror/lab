@@ -1,14 +1,11 @@
 import { DialogForm } from '@/components/shared/dialog-form';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { fieldMessage } from '@/lib/data/client';
 import { type Person, setLimit, usePeopleUpdate } from '@/lib/data/people';
 import { budgetLevel } from '@/lib/data/usage';
 import { formatSpend } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
-
-const limitStatuses = [400];
 
 export function LimitForm({
   onClose,
@@ -19,7 +16,7 @@ export function LimitForm({
 }) {
   const [value, setValue] = useState(saved?.toString() ?? '');
 
-  const save = usePeopleUpdate(setLimit, limitStatuses);
+  const save = usePeopleUpdate(setLimit, { fields: { limit: [400] } });
 
   const limit = Number(value);
 
@@ -50,7 +47,7 @@ export function LimitForm({
           type='number'
           value={value}
         />
-        <FieldError>{fieldMessage(save.error, limitStatuses)}</FieldError>
+        <FieldError>{save.fieldError('limit')}</FieldError>
       </Field>
     </DialogForm>
   );

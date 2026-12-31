@@ -40,9 +40,9 @@ function setBudget(limit: number | null) {
   return call(client.usage.budget.$put({ json: { limit } }));
 }
 
-export function useBudgetSave(fieldStatuses?: readonly number[]) {
+export function useBudgetSave() {
   return useRefreshMutation(setBudget, {
-    fieldStatuses,
+    fields: { limit: [400] },
     set: budgetQueryOptions.queryKey,
   });
 }

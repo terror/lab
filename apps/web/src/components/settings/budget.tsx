@@ -4,7 +4,6 @@ import { Card } from '@/components/ui/card';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Meter } from '@/components/ui/meter';
-import { fieldMessage } from '@/lib/data/client';
 import {
   type Budget,
   budgetLevel,
@@ -26,8 +25,6 @@ const messages = {
   near: 'You’ve used over 80% of your monthly budget.',
   over: 'You’ve passed your monthly budget.',
 };
-
-const limitStatuses = [400];
 
 const pouredKey = 'lab:poured';
 
@@ -99,7 +96,7 @@ function BudgetForm({ budget }: { budget: Budget }) {
 
   const [draft, setDraft] = useState<string>();
 
-  const save = useBudgetSave(limitStatuses);
+  const save = useBudgetSave();
   const remove = useRemoveBudget();
 
   const value = draft ?? saved?.toString() ?? '';
@@ -149,9 +146,7 @@ function BudgetForm({ budget }: { budget: Budget }) {
           Remove
         </Button>
       )}
-      <FieldError className='w-full'>
-        {fieldMessage(save.error, limitStatuses)}
-      </FieldError>
+      <FieldError className='w-full'>{save.fieldError('limit')}</FieldError>
     </form>
   );
 }

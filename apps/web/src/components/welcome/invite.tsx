@@ -5,7 +5,6 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { copyWith } from '@/lib/clipboard';
-import { fieldMessage } from '@/lib/data/client';
 import {
   type Invite as Invited,
   invitePerson,
@@ -21,8 +20,6 @@ import { Link, Lock, Wallet } from 'lucide-react';
 import { type SubmitEvent, useState } from 'react';
 
 import { Continue, Facts, PanelCard, Step } from './shell';
-
-const emailStatuses = [400, 409];
 
 const facts = [
   {
@@ -132,7 +129,7 @@ function Invites() {
 
   const passwords = signIn.data?.passwords;
 
-  const add = usePeopleUpdate(invitePerson, emailStatuses);
+  const add = usePeopleUpdate(invitePerson, { fields: { email: [400, 409] } });
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -169,7 +166,7 @@ function Invites() {
               Invite
             </Button>
           </div>
-          <FieldError>{fieldMessage(add.error, emailStatuses)}</FieldError>
+          <FieldError>{add.fieldError('email')}</FieldError>
         </Field>
       </form>
       <ListStatus query={people} subject='people' />

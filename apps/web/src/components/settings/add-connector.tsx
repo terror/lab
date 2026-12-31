@@ -15,7 +15,6 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { SearchField } from '@/components/ui/search-field';
-import { fieldMessage } from '@/lib/data/client';
 import {
   type Connector,
   type ConnectorFields,
@@ -51,10 +50,6 @@ function keyService(url: string) {
   return keyServices.find((service) => service.url === url);
 }
 
-const nameStatuses = [409];
-
-const urlStatuses = [400];
-
 export const picking: Adding = {
   fields: { name: '', url: '' },
   kind: 'pick',
@@ -77,7 +72,7 @@ function ByUrl({
 }) {
   const create = useOneAtATime(
     useConnectorsUpdate(createConnector, {
-      fieldStatuses: [...nameStatuses, ...urlStatuses],
+      fields: { name: [409], url: [400] },
       onSaved: onAdded,
     })
   );
@@ -120,7 +115,7 @@ function ByUrl({
             onChange={(event) => edit('name')(event.target.value)}
             value={fields.name}
           />
-          <FieldError>{fieldMessage(create.error, nameStatuses)}</FieldError>
+          <FieldError>{create.fieldError('name')}</FieldError>
         </Field>
         <Field>
           <FieldLabel htmlFor='connector-url'>URL</FieldLabel>
@@ -133,7 +128,7 @@ function ByUrl({
             placeholder='https://example.com/mcp'
             value={fields.url}
           />
-          <FieldError>{fieldMessage(create.error, urlStatuses)}</FieldError>
+          <FieldError>{create.fieldError('url')}</FieldError>
         </Field>
         <KeyField
           focus={service !== undefined}
