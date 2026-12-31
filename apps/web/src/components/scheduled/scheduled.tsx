@@ -16,14 +16,14 @@ import { Page, PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { TaskClock } from '@/components/ui/task-clock';
 import { useSampleSupport } from '@/lib/data/capabilities';
-import { chatKeys, useUnreadChats } from '@/lib/data/conversations';
+import { useUnreadChats } from '@/lib/data/conversations';
 import { scheduledSamples } from '@/lib/data/samples';
 import {
   type ScheduledTask,
   changeTask,
   deleteTask,
-  runTask,
   schedulesQueryOptions,
+  useRunTask,
   useScheduleAction,
 } from '@/lib/data/schedules';
 import { useMoment } from '@/lib/feel/moment';
@@ -32,7 +32,7 @@ import { useCurrentPath } from '@/lib/location';
 import { untilRun } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { runEndingTitles } from '@lab/protocol/alerts';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { History } from 'lucide-react';
 import { type Ref, useRef, useState } from 'react';
@@ -147,15 +147,13 @@ function TaskRow({ now, task }: { now: number; task: ScheduledTask }) {
   const currentPath = useCurrentPath();
 
   const toggle = useScheduleAction(changeTask);
-  const queryClient = useQueryClient();
 
-  const run = useScheduleAction(runTask, async ({ task: ran }) => {
-    await queryClient.invalidateQueries({ queryKey: chatKeys.all });
-
+  const run = useRunTask(async ({ task: ran }) => {
     if (ran.conversationId !== null && currentPath() === '/scheduled') {
       await navigate({ params: { id: ran.conversationId }, to: '/c/$id' });
     }
   });
+
   const remove = useScheduleAction(deleteTask);
 
   const [open, setOpen] = useState<'delete' | 'edit' | 'runs'>();
