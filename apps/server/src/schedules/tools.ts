@@ -52,7 +52,7 @@ import {
   type ScheduleChange,
   type ScheduleInput,
   type ScheduleUpdate,
-  UNDESCRIBED,
+  checkEdit,
   createTask,
   cronError,
   deleteTask,
@@ -308,24 +308,13 @@ const scheduleUpdate = waitingTool({
       return failure(missing);
     }
 
-    const [nextCron, nextZone] = [
-      change.cron ?? task.cron,
-      change.timezone ?? task.timezone,
-    ];
+    const edit = checkEdit(task, change);
 
-    const invalid = cronError(nextCron, nextZone);
-
-    if (invalid) {
-      return failure(invalid);
+    if (edit.kind === 'invalid') {
+      return failure(edit.message);
     }
 
-    const words = scheduleWords(nextCron, nextZone);
-
-    const retimed = nextCron !== task.cron || nextZone !== task.timezone;
-
-    if (retimed && !words && change.description === undefined) {
-      return failure(UNDESCRIBED);
-    }
+    const { cron: nextCron, timezone: nextZone } = edit.next;
 
     return whenApproved(
       requestApproval(api, context, {
@@ -340,7 +329,7 @@ const scheduleUpdate = waitingTool({
             : `Description: ${change.description}`,
           change.cron === undefined && change.timezone === undefined
             ? ''
-            : `Schedule: ${words ?? `${nextCron}, ${nextZone}`}`,
+            : `Schedule: ${scheduleWords(nextCron, nextZone) ?? `${nextCron}, ${nextZone}`}`,
           change.quiet === undefined ? '' : tells(change.quiet),
           change.computer ? computerWords[change.computer] : '',
           change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
