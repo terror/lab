@@ -5,13 +5,17 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { byPerson } from '../actions/action';
 import { commands } from '../http/command';
 import { found } from '../http/found';
 import { table } from '../http/table';
 import { positiveId, validator } from '../http/validator';
-import { trashRestore } from './actions';
-import { emptyTrash, listTrash, purgeFromTrash } from './service';
+import { MISSING } from './actions';
+import {
+  emptyTrash,
+  listTrash,
+  purgeFromTrash,
+  restoreFromTrash,
+} from './service';
 
 const params = validator(
   'param',
@@ -119,7 +123,9 @@ const trash = new Hono()
     })
   )
   .post('/:kind/:id/restore', restoration, params, async (c) => {
-    await trashRestore.run(byPerson(c.get('user').id), c.req.valid('param'));
+    const { id, kind } = c.req.valid('param');
+
+    found(await restoreFromTrash(kind, c.get('user').id, id), MISSING);
 
     return c.body(null, 204);
   })
@@ -128,10 +134,7 @@ const trash = new Hono()
 
     const purge = await purgeFromTrash(kind, c.get('user').id, id);
 
-    const chats = found(
-      purge.status === 'purged' && purge.chats,
-      'Not in the Trash'
-    );
+    const chats = found(purge.status === 'purged' && purge.chats, MISSING);
 
     return c.json({ chats });
   })

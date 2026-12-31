@@ -46,15 +46,20 @@ export function toolInput<Input extends z.ZodObject>(input: Input) {
   return unsafe<z.input<Input>>({ ...schema, additionalProperties: false });
 }
 
-function withoutSpaces(args: unknown) {
-  return typeof args === 'object' && args !== null
-    ? Object.fromEntries(
-        Object.entries(args).map(([name, value]) => [
-          name,
-          typeof value === 'string' ? value.trim() : value,
-        ])
-      )
-    : args;
+function trimmed(input: z.ZodObject, args: object) {
+  const fields: Record<string, z.ZodType> = input.shape;
+
+  return Object.fromEntries(
+    Object.entries(args).map(([name, value]) => {
+      if (typeof value !== 'string') {
+        return [name, value];
+      }
+
+      const field = fields[name]?.safeParse(value);
+
+      return [name, field?.success ? field.data : value.trim()];
+    })
+  );
 }
 
 function missing(error: unknown) {
@@ -88,7 +93,7 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
     name,
     parameters: toolInput(input),
     prepareArguments: (args) =>
-      input.safeParse(args).success ? args : withoutSpaces(args),
+      typeof args === 'object' && args !== null ? trimmed(input, args) : args,
     execute: async (args, api, context) => {
       const parsed = input.safeParse(args);
 

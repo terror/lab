@@ -42,12 +42,6 @@ const purging = agentTool(trashPurge, {
   declined: 'The user declined to delete it.',
 });
 
-const restoring = agentTool(trashRestore, {
-  before: async ({ ownerId }, input) => ({
-    done: { item: await requireTrashed(ownerId, input) },
-  }),
-});
-
 const NAMED_ITEMS = 10;
 
 function itemNames(items: readonly TrashEntry[]) {
@@ -116,5 +110,5 @@ const trashEmpty = waitingTool({
 
 export const trash = defineExtension({
   name: 'lab.trash',
-  tools: [trashEmpty, agentTool(trashList), purging, restoring],
+  tools: [trashEmpty, agentTool(trashList), purging, agentTool(trashRestore)],
 });

@@ -8,7 +8,7 @@ import { dayFormat, ownerTimezone } from '../core/timezone';
 import { found } from '../http/found';
 import { listTrash, purgeFromTrash, restoreFromTrash } from './service';
 
-const MISSING = 'Not in the Trash';
+export const MISSING = 'Not in the Trash';
 
 const item = z.object({
   id: z.number().int().min(1).describe('The id from trash_list.'),

@@ -2,20 +2,25 @@ import { userDocs } from '@lab/harness';
 import { INSTRUCTIONS_LENGTH, MEMORY_LIMIT } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { byPerson } from '../actions/action';
+import { toConversationId } from '../core/ids';
 import { changeUserDoc, readUserDoc } from '../core/user-docs';
 import { commands } from '../http/command';
 import { found } from '../http/found';
 import { table } from '../http/table';
 import { positiveId, validator } from '../http/validator';
 import { findProject } from '../projects/service';
-import { FULL, factDetails, factText, memoryUpdate } from './actions';
 import {
-  addMemory,
+  FULL,
+  factDetails,
+  factText,
+  memoryAdd,
+  memoryUpdate,
+} from './actions';
+import {
   keepMerges,
   listMemories,
   listMerges,
@@ -145,32 +150,19 @@ const memory = new Hono()
     return c.json(await read(c.get('user').id));
   })
   .post('/', memoryAddition, addition, async (c) => {
-    const fields = c.req.valid('json');
+    const { id } = c.get('user');
 
-    if (fields.projectId !== undefined) {
-      found(
-        await findProject(c.get('user').id, fields.projectId),
-        'Project not found'
-      );
-    }
+    const { chatId, projectId, ...fact } = c.req.valid('json');
 
-    const entry = {
-      ...fields,
-      createdAt: Date.now(),
-      id: randomUUID().slice(0, 8),
-    };
-
-    const added = await changeUserDoc(
-      userDocs.memory,
-      c.get('user').id,
-      (doc) => addMemory(doc, entry)
+    await memoryAdd.run(
+      {
+        ...byPerson(id),
+        ...(chatId !== undefined && { chatId: toConversationId(chatId) }),
+      },
+      { ...fact, project_id: projectId }
     );
 
-    if (!added) {
-      throw new HTTPException(400, { message: FULL });
-    }
-
-    return c.json(await read(c.get('user').id), 201);
+    return c.json(await read(id), 201);
   })
   .post('/restore', restoration, async (c) => {
     const fields = c.req.valid('json');

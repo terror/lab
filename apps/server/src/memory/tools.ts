@@ -4,13 +4,13 @@ import { type MemoryState, userDocs, templates } from '@lab/harness';
 import { agentTool } from '../actions/agent-tool';
 import { requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
+import { requireProject } from '../projects/actions';
 import { projectOf } from '../projects/service';
 import {
   memoryAdd,
   memoryForget,
   memoryRead,
   memoryUpdate,
-  requireChatProject,
   requireMemory,
 } from './actions';
 import { tidy } from './tidy';
@@ -47,8 +47,11 @@ function render(
 }
 
 const remembering = agentTool(memoryAdd, {
-  before: async (by, { details, project: scoped, text }) => {
-    const project = scoped ? await requireChatProject(by) : undefined;
+  before: async ({ ownerId }, { details, project_id, text }) => {
+    const project =
+      project_id === undefined
+        ? undefined
+        : await requireProject(ownerId, project_id);
 
     return {
       approval: {

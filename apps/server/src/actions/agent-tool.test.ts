@@ -44,7 +44,7 @@ function removal(kept: Set<string>) {
 
   const definition = action({
     name: 'forget',
-    input: z.object({ id: z.string().trim().min(1, 'Pass an id') }),
+    input: z.object({ id: z.string().trim().min(1, 'Pass an id').max(3) }),
     run: async ({ key }, { id }) => {
       keys.push(key);
 
@@ -85,6 +85,16 @@ test('an action cut off by a restart is done once and still says so', async () =
     done,
     1,
   ]);
+});
+
+test('spaces around what an agent passes don’t count towards its length', () => {
+  const { tool } = removal(new Set());
+
+  const passed = ['foo  ', 'foo ba', ' '].map((id) =>
+    tool.prepareArguments?.({ id })
+  );
+
+  expect(passed).toEqual([{ id: 'foo' }, { id: 'foo ba' }, { id: '' }]);
 });
 
 test('an agent reads why an action was refused', async () => {

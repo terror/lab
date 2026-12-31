@@ -3,10 +3,10 @@ import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH } from '@lab/protocol/lengths';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { type By, action } from '../actions/action';
+import { action } from '../actions/action';
 import { changeUserDoc, readUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
-import { projectOf } from '../projects/service';
+import { requireProject } from '../projects/actions';
 import { addMemory, editMemory, removeMemory } from './service';
 
 const MISSING = 'Memory not found';
@@ -40,16 +40,6 @@ export async function requireMemory(ownerId: string, memoryId: string) {
   );
 }
 
-export async function requireChatProject({ chatId }: Pick<By, 'chatId'>) {
-  const project = chatId && (await projectOf(chatId));
-
-  if (!project) {
-    throw new HTTPException(400, { message: 'This chat is not in a project' });
-  }
-
-  return project;
-}
-
 export const memoryRead = action({
   name: 'memory_read',
   input: z.object({ id }),
@@ -66,16 +56,20 @@ export const memoryAdd = action({
   name: 'remember',
   input: z.object({
     details: factDetails,
-    project: z
-      .boolean()
+    project_id: z
+      .number()
+      .int()
+      .min(1)
       .optional()
       .describe(
-        "Pass true for a fact that only matters in this chat's project, such as a deadline or a decision. Leave it out for facts about the user."
+        'The id of the project the fact belongs to, for one that only matters there, such as a deadline or a decision. Leave it out for facts about the user.'
       ),
     text: factText,
   }),
-  run: async (by, { details, project: scoped, text }) => {
-    const project = scoped ? await requireChatProject(by) : undefined;
+  run: async (by, { details, project_id, text }) => {
+    if (project_id !== undefined) {
+      await requireProject(by.ownerId, project_id);
+    }
 
     const memoryId = by.key.slice(0, 8);
 
@@ -85,7 +79,7 @@ export const memoryAdd = action({
         createdAt: Date.now(),
         ...(details && { details }),
         id: memoryId,
-        ...(project && { projectId: project.id }),
+        ...(project_id !== undefined && { projectId: project_id }),
         text,
       })
     );
