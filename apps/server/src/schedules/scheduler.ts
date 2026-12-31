@@ -15,6 +15,7 @@ import { report } from '../core/report';
 import { every, inOrder } from '../core/turns';
 import { chosenChange } from '../models/models';
 import {
+  firstTry,
   moveRun,
   runRequest,
   skipRun,
@@ -186,7 +187,10 @@ async function runDue(row: Row, now: Date) {
     if (!(error instanceof HTTPException)) {
       report(error);
 
-      if (now.getTime() - dueAt.getTime() < RETRY_MS) {
+      const since =
+        (await firstTry(runRequest(row.id, dueAt.getTime()))) ?? dueAt;
+
+      if (Date.now() - since.getTime() < RETRY_MS) {
         return;
       }
     }
