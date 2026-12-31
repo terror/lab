@@ -55,7 +55,11 @@ function handlesItself(node: Element, { axis, sign }: Vector) {
   return sign === 1 ? position > 0 : position < room - 1;
 }
 
-function isFree(target: EventTarget | null, root: Element, vector: Vector) {
+export function isFree(
+  target: EventTarget | null,
+  root: Element,
+  direction: Direction
+) {
   if (document.getSelection()?.type === 'Range') {
     return false;
   }
@@ -63,7 +67,7 @@ function isFree(target: EventTarget | null, root: Element, vector: Vector) {
   let node = target instanceof Element ? target : null;
 
   while (node) {
-    if (handlesItself(node, vector)) {
+    if (handlesItself(node, vectors[direction])) {
       return false;
     }
 
@@ -115,7 +119,7 @@ export function watchSwipe(
     if (
       !touch ||
       event.touches.length > 1 ||
-      !isFree(event.target, element, vector)
+      !isFree(event.target, element, direction)
     ) {
       return;
     }
