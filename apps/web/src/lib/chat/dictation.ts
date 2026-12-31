@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 
-import { failures, idle } from './dictation-state';
+import { type DictationState, failures, idle } from './dictation-state';
 import { useRecording } from './recording';
 
 type Recognition = {
@@ -97,7 +97,7 @@ function dictated(draft: string, spoken: string, text: string) {
 }
 
 function useRecognition(onDraftChange: Dispatch<SetStateAction<string>>) {
-  const [state, setState] = useState(idle);
+  const [state, setState] = useState<DictationState>(idle);
   const recognition = useRef<Recognition>(undefined);
 
   useEffect(() => () => recognition.current?.abort(), []);
@@ -146,28 +146,32 @@ function useRecognition(onDraftChange: Dispatch<SetStateAction<string>>) {
       }
     });
 
+    const listen = () => {
+      current.start();
+      setState({ kind: 'listening', stop: () => current.stop() });
+    };
+
     recognition.current = current;
-    setState({ kind: 'listening' });
 
     if (!Recognizer.available) {
-      current.start();
+      listen();
 
       return;
     }
+
+    setState({ kind: 'opening' });
 
     const begin = async () => {
       const local = await onDevice(Recognizer);
 
       if (live()) {
         current.processLocally = local;
-        current.start();
+        listen();
       }
     };
 
     void begin();
   };
-
-  const stop = () => recognition.current?.stop();
 
   const cancel = () => {
     const current = recognition.current;
@@ -175,6 +179,16 @@ function useRecognition(onDraftChange: Dispatch<SetStateAction<string>>) {
     recognition.current = undefined;
     setState(idle);
     current?.abort();
+  };
+
+  const stop = () => {
+    if (state.kind === 'opening') {
+      cancel();
+    }
+
+    if (state.kind === 'listening') {
+      state.stop();
+    }
   };
 
   return {
@@ -195,7 +209,11 @@ export function useDictation(onDraftChange: Dispatch<SetStateAction<string>>) {
   const dictation =
     inHomeScreenApp() || recording.own ? recording : recognition;
 
-  useAwake(dictation.state.kind === 'listening');
+  const { kind } = dictation.state;
 
-  return dictation;
+  const listening = kind === 'opening' || kind === 'listening';
+
+  useAwake(listening);
+
+  return { ...dictation, listening };
 }

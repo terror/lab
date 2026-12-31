@@ -37,6 +37,10 @@ class FakeRecognition extends EventTarget {
   }
 
   stop() {
+    if (!this.listening) {
+      return;
+    }
+
     this.listening = false;
 
     setTimeout(() => {
@@ -154,6 +158,27 @@ test('dictation stays on the device once its language is there', async () => {
   }
 
   expect(local).toEqual([false, true]);
+});
+
+test('stopping before dictation starts keeps it from listening', async () => {
+  const status = Promise.withResolvers<string>();
+
+  class LocalRecognition extends FakeRecognition {
+    static override available = () => status.promise;
+  }
+
+  const screen = await render(LocalRecognition);
+
+  await screen.getByRole('button', { name: 'Dictate' }).click();
+  await screen.getByRole('button', { name: 'Stop dictation' }).click();
+
+  status.resolve('available');
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Dictate' }))
+    .toHaveAttribute('aria-pressed', 'false');
+
+  expect(FakeRecognition.current?.listening).toBe(false);
 });
 
 test('dictation explains why it stopped', async () => {
@@ -334,6 +359,46 @@ test('with your own speech server, every browser records what you say', async ()
   await expect.element(screen.getByLabelText('Message')).toHaveValue('foo bar');
 
   expect(bodies.length).toBe(1);
+});
+
+test('stopping or sending before the microphone opens records nothing', async () => {
+  const onSubmit = vi.fn<(content: string) => void>();
+
+  const { bodies, screen, stream } = await renderRecorder(
+    () => Response.json({ text: 'bar' }),
+    onSubmit
+  );
+
+  const microphones = vi.spyOn(navigator.mediaDevices, 'getUserMedia');
+
+  const tracks: MediaStreamTrack[] = [];
+
+  for (const name of ['Stop dictation', 'Send']) {
+    const microphone = stream.clone();
+    const opened = Promise.withResolvers<MediaStream>();
+
+    microphones.mockReturnValue(opened.promise);
+
+    await screen.getByRole('button', { name: 'Dictate' }).click();
+    await screen.getByRole('button', { name }).click();
+
+    opened.resolve(microphone);
+    tracks.push(...microphone.getTracks());
+
+    await expect
+      .element(screen.getByRole('button', { name: 'Dictate' }))
+      .toBeEnabled();
+  }
+
+  expect({
+    bodies,
+    sent: onSubmit.mock.calls,
+    tracks: tracks.map(({ readyState }) => readyState),
+  }).toEqual({
+    bodies: [],
+    sent: [['foo']],
+    tracks: ['ended', 'ended'],
+  });
 });
 
 test('sending while recording writes down what you said first', async () => {

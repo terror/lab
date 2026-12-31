@@ -216,7 +216,7 @@ export function Composer({
     skill === undefined &&
     !dictation.holding;
 
-  const listening = dictation.state.kind === 'listening';
+  const { listening } = dictation;
 
   const writing = dictation.state.kind === 'writing';
 
