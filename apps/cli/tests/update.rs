@@ -367,15 +367,8 @@ fn latest_is_installed() {
 
 #[test]
 fn older() {
-  let test = Test::new();
-
-  fs::write(
-    test.directory().join(".env"),
-    UPDATED.replace("bar", "0.10.0"),
-  )
-  .unwrap();
-
-  test
+  Test::new()
+    .installed(&UPDATED.replace("bar", "0.10.0"))
     .answer("curl", DOWNLOAD)
     .answer("docker compose --file compose.yaml.new --progress", SAVED)
     .args(["update", "0.9.0"])
@@ -394,17 +387,13 @@ Go back to the backup from just before you updated: find it with `./lab backups`
 
 #[test]
 fn older_failure() {
-  let test = Test::new();
-
-  fs::write(test.directory().join(".env"), "LAB_VERSION=0.10.0\n").unwrap();
-
-  test
+  Test::new()
+    .installed("LAB_VERSION=0.10.0\n")
     .answer(
       "curl",
       "printf '#!/bin/sh\necho foo >&2; exit 1\n' > lab.new",
     )
     .args(["update", "0.9.0"])
-    .settings("LAB_VERSION=0.10.0\n")
     .stderr("foo\n")
     .failure();
 }
