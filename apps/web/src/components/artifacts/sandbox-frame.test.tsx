@@ -1,5 +1,5 @@
 import { setStorageUser } from '@/lib/storage';
-import { openRunner } from '@/test/frame';
+import { addFrame, openFrame, openRunner } from '@/test/frame';
 import { captureFrame } from '@/test/helpers';
 import bridge from '@lab/app-kit/bridge.js?raw';
 import grabber from '@lab/app-kit/grabber.js?raw';
@@ -308,22 +308,17 @@ test('an app opens again at the height it had, hidden until it is drawn', async 
 });
 
 function settled(html: string) {
-  const frame = document.createElement('iframe');
+  const frame = addFrame(
+    `<script>${lab}${sources}${store}${picker}${bridge}startBridge({ messageLength: 1, settledMs: 500 })</script>${html}`
+  );
 
-  onTestFinished(() => frame.remove());
-
-  const blank = new Promise((resolve) => {
+  return new Promise((resolve) => {
     window.addEventListener('message', ({ data, source }) => {
       if (source === frame.contentWindow && data.type === 'settled') {
         resolve(data.blank);
       }
     });
   });
-
-  frame.srcdoc = `<script>${lab}${sources}${store}${picker}${bridge}startBridge({ messageLength: 1, settledMs: 500 })</script>${html}`;
-  document.body.append(frame);
-
-  return blank;
 }
 
 const canvas = (script: string, style = '') =>
@@ -439,14 +434,11 @@ test('a link in an app asks Lab to open it', async () => {
   document.body.append(outer);
 
   const place = outer.contentWindow;
-  const frame = document.createElement('iframe');
 
   const run = callScript([lab, sources, store, picker, bridge], 'startBridge', {
     messageLength: 1,
     settledMs: 0,
   });
-
-  frame.srcdoc = `${scriptElement(run)}<a href='https://foo.test/?a=1&amp;b=2'><b>foo</b></a>`;
 
   const opened: unknown[] = [];
 
@@ -456,13 +448,10 @@ test('a link in an app asks Lab to open it', async () => {
     }
   });
 
-  const loaded = new Promise((resolve) => {
-    frame.addEventListener('load', resolve, { once: true });
-  });
-
-  outer.contentDocument?.body.append(frame);
-
-  await loaded;
+  const frame = await openFrame(
+    `${scriptElement(run)}<a href='https://foo.test/?a=1&amp;b=2'><b>foo</b></a>`,
+    outer.contentDocument?.body
+  );
 
   frame.contentDocument?.querySelector('b')?.click();
 
@@ -476,24 +465,14 @@ function press(target: Element | null | undefined, pointerType: string) {
 }
 
 test('tapping a field with small text in an app doesn’t make phones zoom in', async () => {
-  const frame = document.createElement('iframe');
-
-  onTestFinished(() => frame.remove());
-
   const run = callScript([lab, sources, store, picker, bridge], 'startBridge', {
     messageLength: 1,
     settledMs: 0,
   });
 
-  frame.srcdoc = `${scriptElement(run)}<style>input{font-size:14px}</style><label><b>foo</b><input></label><input style="font-size:20px"><input>`;
-
-  const loaded = new Promise((resolve) => {
-    frame.addEventListener('load', resolve, { once: true });
-  });
-
-  document.body.append(frame);
-
-  await loaded;
+  const frame = await openFrame(
+    `${scriptElement(run)}<style>input{font-size:14px}</style><label><b>foo</b><input></label><input style="font-size:20px"><input>`
+  );
 
   const page = frame.contentDocument;
 
@@ -549,11 +528,8 @@ test('Lab opens only the links written in an app', async () => {
 });
 
 test('an app is tested step by step until one goes wrong', async () => {
-  const frame = document.createElement('iframe');
-
-  onTestFinished(() => frame.remove());
-
-  frame.srcdoc = `<script>${picker}${tester}</script>
+  const frame = await openFrame(
+    `<script>${picker}${tester}</script>
     <form onsubmit="event.preventDefault(); list.append(foo.value); foo.value = ''">
       <label>Foo <input id="foo"></label>
       <button>Add</button>
@@ -563,15 +539,8 @@ test('an app is tested step by step until one goes wrong', async () => {
     <form onsubmit="event.preventDefault(); list.append('garply')">
       <textarea aria-label="Grault"></textarea>
     </form>
-    <p id="list"></p>`;
-
-  const opened = new Promise((resolve) => {
-    frame.addEventListener('load', resolve, { once: true });
-  });
-
-  document.body.append(frame);
-
-  await opened;
+    <p id="list"></p>`
+  );
 
   const { startTest } = frame.contentWindow as Window & {
     startTest: (steps: AppTestStep[]) => Promise<string>;
@@ -616,22 +585,12 @@ test('an app is tested step by step until one goes wrong', async () => {
 });
 
 test('an app is grabbed by holding it or dragging what it does not use', async () => {
-  const frame = document.createElement('iframe');
-
-  onTestFinished(() => frame.remove());
-
   const sent: { phase: string; touch: boolean }[] = [];
   const used = vi.fn<() => void>();
 
-  frame.srcdoc = `<script>${grabber}</script><p>foo</p><button>bar</button><input>`;
-
-  const opened = new Promise((resolve) => {
-    frame.addEventListener('load', resolve, { once: true });
-  });
-
-  document.body.append(frame);
-
-  await opened;
+  const frame = await openFrame(
+    `<script>${grabber}</script><p>foo</p><button>bar</button><input>`
+  );
 
   const content = frame.contentWindow as Window &
     typeof globalThis & {
@@ -695,22 +654,12 @@ test('an app is grabbed by holding it or dragging what it does not use', async (
 });
 
 test('pointing at a part of an app picks it without using it', async () => {
-  const frame = document.createElement('iframe');
-
-  onTestFinished(() => frame.remove());
-
   const picked = vi.fn<(part: unknown) => void>();
   const used = vi.fn<() => void>();
 
-  frame.srcdoc = `<script>${picker}</script><main class='bar baz'><button id='qux'><svg><path></path></svg> foo  bar </button><canvas></canvas></main>`;
-
-  const opened = new Promise((resolve) => {
-    frame.addEventListener('load', resolve, { once: true });
-  });
-
-  document.body.append(frame);
-
-  await opened;
+  const frame = await openFrame(
+    `<script>${picker}</script><main class='bar baz'><button id='qux'><svg><path></path></svg> foo  bar </button><canvas></canvas></main>`
+  );
 
   const content = frame.contentWindow as Window & {
     createPicker: (
