@@ -162,6 +162,27 @@ test('a watcher hears a removed value and nothing after it stops', async () => {
   });
 });
 
+test('a watcher keeps hearing changes when an earlier one stops twice', async () => {
+  const lab = server();
+
+  const store = lab.open();
+
+  const { stop } = seen(store, 'foo');
+
+  stop();
+
+  const { values } = seen(store, 'foo');
+
+  await Bun.sleep(5);
+
+  stop();
+
+  await lab.open().set('foo', 'bar');
+  await Bun.sleep(5);
+
+  expect(values).toEqual([null, 'bar']);
+});
+
 test('a watcher hears a value that couldn’t be read at first', async () => {
   const lab = server();
 

@@ -111,7 +111,7 @@ function createStore(call, follow) {
     return () => {
       running.delete(run);
 
-      if (running.size === 0) {
+      if (running.size === 0 && watchers.get(key) === running) {
         watchers.delete(key);
       }
     };
