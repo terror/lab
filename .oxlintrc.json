@@ -205,6 +205,12 @@
       }
     },
     {
+      "files": ["apps/extension/src/components/frame.tsx"],
+      "rules": {
+        "react/iframe-missing-sandbox": "off"
+      }
+    },
+    {
       "files": ["apps/mobile/src/**"],
       "rules": {
         "jsx-a11y/no-autofocus": "off"
@@ -258,7 +264,7 @@
       }
     },
     {
-      "files": ["apps/web/src/components/ui/**"],
+      "files": ["apps/{extension,web}/src/components/ui/**"],
       "rules": {
         "jsx-a11y/click-events-have-key-events": "off",
         "jsx-a11y/no-noninteractive-element-interactions": "off",
@@ -269,7 +275,7 @@
       }
     },
     {
-      "files": ["apps/web/src/components/ui/**"],
+      "files": ["apps/{extension,web}/src/components/ui/**"],
       "rules": {
         "tailwindcss/no-restricted-classes": [
           "error",

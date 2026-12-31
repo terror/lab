@@ -1,4 +1,4 @@
-const THIS_COMPUTER = new Set(['127.0.0.1', '[::1]', 'localhost']);
+const THIS_COMPUTER = new Set(['127.0.0.1', 'localhost']);
 
 function parse(text: string) {
   try {

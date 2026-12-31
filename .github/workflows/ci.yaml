@@ -76,6 +76,9 @@ jobs:
       - name: Build
         run: bun run build
 
+      - name: Package the extension
+        run: bun run --filter @lab/extension package
+
       - name: Check the startup size
         working-directory: apps/web/dist
         shell: bash
