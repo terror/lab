@@ -74,7 +74,7 @@ export function HomeTile({
 }: {
   app: HomeApp;
   arranging: boolean;
-  dragged: RefObject<boolean>;
+  dragged: RefObject<string | undefined>;
   lifted: boolean;
   movesFor: () => readonly Direction[];
   grabber: RefObject<(place: string, grab: Grab) => void>;
@@ -116,7 +116,7 @@ export function HomeTile({
         )}
         data-slot='home-tile-bar'
         onClickCapture={(event) => {
-          if (dragged.current) {
+          if (dragged.current !== undefined) {
             event.preventDefault();
             event.stopPropagation();
           }
