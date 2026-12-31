@@ -125,6 +125,47 @@ export async function setPeople(
   }
 }
 
+export async function addToChat(
+  ownerId: string,
+  id: ConversationId,
+  people: readonly string[]
+) {
+  await checkPeople(ownerId, people);
+
+  await db.transaction(async (tx) => {
+    await lockChat(tx, id);
+    await addPeople(tx, id, people);
+  });
+}
+
+export async function removeFromChat(
+  id: ConversationId,
+  people: readonly string[]
+) {
+  await db.transaction(async (tx) => {
+    await lockChat(tx, id);
+
+    await tx
+      .delete(table)
+      .where(
+        and(eq(table.conversationId, id), inArray(table.userId, [...people]))
+      );
+  });
+
+  for (const userId of people) {
+    closeStreams(userId);
+  }
+}
+
+export async function chatMembers(id: ConversationId) {
+  return db
+    .select({ id: schema.user.id, name: schema.user.name })
+    .from(table)
+    .innerJoin(schema.user, eq(schema.user.id, table.userId))
+    .where(eq(table.conversationId, id))
+    .orderBy(schema.user.name, schema.user.id);
+}
+
 export async function leaveChat(userId: string, id: ConversationId) {
   const rows = await db
     .delete(table)

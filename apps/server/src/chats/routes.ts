@@ -38,7 +38,7 @@ import {
   checkAttachments,
 } from './messages';
 import { chatOrigin } from './origin';
-import { shareChat } from './share';
+import { shareChat, shareWithNamed } from './share';
 import {
   chatPeople,
   checkPeople,
@@ -77,6 +77,19 @@ const creation = validator(
 const listQuery = validator('query', listSchema);
 
 const sharedQuery = validator('query', sharedSchema);
+
+const sharingChange = validator(
+  'json',
+  z.object({
+    person: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .describe('Their name, or first name if nobody else has it'),
+    shared: z.boolean(),
+  })
+);
 
 const update = validator(
   'json',
@@ -205,6 +218,32 @@ const chatLeaving = commands('Leave a shared chat', z.undefined(), {
   show: (_, { id }) => `Left chat ${id}`,
   takes: chatTakes,
 });
+
+const names = new Intl.ListFormat('en');
+
+const chatSharing = commands(
+  'Share a chat with someone, or stop',
+  z.object({ people: z.array(z.string()) }),
+  {
+    about: 'Share a chat with someone who uses this Lab',
+    asks: 'They can read the whole chat, including what Lab looked up, and write in it. You can’t make it private again.',
+    name: 'chat_share',
+    set: { shared: true },
+    show: ({ people }, { id }) =>
+      `Chat ${id} is shared with ${names.format(people)}`,
+    takes: { ...chatTakes, person: 'person' },
+  },
+  {
+    about: 'Remove someone from a chat you share',
+    name: 'chat_unshare',
+    set: { shared: false },
+    show: ({ people }, { id }) =>
+      people.length > 0
+        ? `Chat ${id} is shared with ${names.format(people)}`
+        : `Nobody else is in chat ${id} now`,
+    takes: { ...chatTakes, person: 'person' },
+  }
+);
 
 const chatDeletion = commands('Move a chat to the trash', z.undefined(), {
   about: 'Move a chat to the trash',
@@ -343,6 +382,21 @@ const conversations = new Hono()
 
     return c.body(null, 204);
   })
+  .patch(
+    '/:id/people',
+    chatSharing,
+    chatParam,
+    ownedChat,
+    sharingChange,
+    async (c) =>
+      c.json({
+        people: await shareWithNamed(
+          c.get('user').id,
+          c.var.conversation,
+          c.req.valid('json')
+        ),
+      })
+  )
   .post('/:id/leave', chatLeaving, chatParam, readableChat, async (c) => {
     found(
       (await leaveChat(c.get('user').id, c.var.conversation.id)) || undefined,

@@ -1,7 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { assertNever } from '@lab/protocol/assert';
 import { ANSWER_LENGTH } from '@lab/protocol/details';
-import { modelSchema, planStepsSchema } from '@lab/protocol/schemas';
+import {
+  modelSchema,
+  planStepsSchema,
+  thinkingLevelSchema,
+} from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -29,7 +33,7 @@ import {
   stopAnswer,
   submitMessage,
 } from './messages';
-import { answeringModel } from './model';
+import { answeringModel, changeModel } from './model';
 import { changePlan } from './plan';
 import { retryAnswer } from './retry';
 import { requestTitle, startOnce } from './start';
@@ -74,6 +78,63 @@ const planning = validator(
 );
 
 const modelSelection = validator('json', modelSchema);
+
+const modelChoice = validator(
+  'json',
+  z
+    .object({
+      model: z
+        .string()
+        .regex(/^[^/]+\/./, 'Name a model the way `lab models` does')
+        .describe(
+          'Its provider and id, such as openai/gpt-5.5, from `lab models`'
+        )
+        .transform((key) => {
+          const [provider = '', ...id] = key.split('/');
+
+          return { id: id.join('/'), provider };
+        })
+        .optional(),
+      thinkingLevel: thinkingLevelSchema
+        .describe('off, minimal, low, medium, high, xhigh or max')
+        .optional(),
+    })
+    .refine(
+      ({ model, thinkingLevel }) => model || thinkingLevel,
+      'Choose a model or how much Lab thinks'
+    )
+);
+
+const modelChanging = commands(
+  'Change a chat’s model or how much it thinks',
+  z.object({ level: z.string().nullable(), model: z.string() }),
+  {
+    about: 'Choose the model a chat uses',
+    name: 'chat_model',
+    show: ({ level, model }, { id }) =>
+      `Chat ${id} now uses ${model}${level ? `, with thinking ${level}` : ''}`,
+    takes: { ...chatTakes, model: 'model' },
+  },
+  {
+    about: 'Choose how much Lab thinks in a chat',
+    name: 'chat_think',
+    show: ({ level, model }, { id }) =>
+      `Thinking in chat ${id} is now ${level}, with ${model}`,
+    takes: { ...chatTakes, thinkingLevel: 'level' },
+  }
+);
+
+const chatForking = commands(
+  'Go on from a message in a new chat',
+  z.object({ id: z.number() }),
+  {
+    about: 'Copy a chat into a new one, to go another way from here',
+    name: 'chat_fork',
+    set: { kind: 'fork' },
+    show: (copy, { id }) => `Copied chat ${id} into the new chat ${copy.id}`,
+    takes: chatTakes,
+  }
+);
 
 const retrying = validator('json', z.object({ model: modelSchema.optional() }));
 
@@ -152,6 +213,7 @@ const turns = new Hono()
   )
   .post(
     '/:id/branches',
+    chatForking,
     rateLimit('messages'),
     chatParam,
     ownedChat,
@@ -229,6 +291,15 @@ const turns = new Hono()
           return assertNever(result);
       }
     }
+  )
+  .patch(
+    '/:id/model',
+    modelChanging,
+    chatParam,
+    readableChat,
+    modelChoice,
+    async (c) =>
+      c.json(await changeModel(c.var.conversation, c.req.valid('json')))
   )
   .put('/:id/model', chatParam, readableChat, modelSelection, async (c) => {
     const { conversation } = c.var;

@@ -57,8 +57,12 @@ export const withheldCommands: Readonly<Record<string, readonly string[]>> = {
     'usage_remove_budget',
     'usage_set_budget',
   ],
+  'Only people decide who reads a chat': ['chat_share', 'chat_unshare'],
   'An agent would write the prompt, so its runs need the limits of the chats agents start':
     ['schedule_create'],
+  'A copy of a chat an agent started would look like one of the person’s own': [
+    'chat_fork',
+  ],
   'Only people decide what Lab may look at': ['memory_use_chats'],
   'Only people decide who uses Lab': [
     'person_limit',
@@ -76,6 +80,7 @@ export const withheldCommands: Readonly<Record<string, readonly string[]>> = {
   ],
   'Something an agent read could use it to send things out': [
     'connector_add',
+    'chat_model',
     'connector_turn_on',
     'setting_network',
   ],

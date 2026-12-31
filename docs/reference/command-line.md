@@ -102,26 +102,31 @@ End with `-` to add what you pipe in:
 cat notes.txt | ./lab ask "Summarize this" -
 ```
 
-| Command                   | What it does                                 |
-| ------------------------- | -------------------------------------------- |
-| `ask MESSAGE`             | Ask Lab something. `--model` picks the model |
-| `chats`                   | See your latest chats. `--limit 50` for more |
-| `chats read CHAT`         | Read a chat                                  |
-| `chats rename CHAT TITLE` | Rename a chat                                |
-| `chats delete CHAT`       | Move a chat to the trash                     |
-| `chats restore CHAT`      | Take a chat out of the Trash                 |
-| `chats purge CHAT`        | Delete a chat in the Trash forever           |
-| `chats pin CHAT`          | Pin a chat. `chats unpin` undoes it          |
-| `chats move CHAT PROJECT` | Move a chat into a project                   |
-| `chats take-out CHAT`     | Take a chat out of its project               |
-| `chats stop CHAT`         | Stop Lab while it answers                    |
-| `chats retry CHAT`        | Try again after an answer failed             |
-| `chats compact CHAT`      | Sum up a long chat, so Lab has less to read  |
-| `chats shared`            | See the chats you share with others          |
-| `chats leave CHAT`        | Leave a chat someone shared with you         |
-| `search WORDS`            | Search your chats                            |
-| `trash`                   | See what’s in your Trash                     |
-| `trash empty`             | Delete everything in it forever              |
+| Command                     | What it does                                            |
+| --------------------------- | ------------------------------------------------------- |
+| `ask MESSAGE`               | Ask Lab something. `--model` picks the model            |
+| `chats`                     | See your latest chats. `--limit 50` for more            |
+| `chats read CHAT`           | Read a chat                                             |
+| `chats rename CHAT TITLE`   | Rename a chat                                           |
+| `chats delete CHAT`         | Move a chat to the trash                                |
+| `chats restore CHAT`        | Take a chat out of the Trash                            |
+| `chats purge CHAT`          | Delete a chat in the Trash forever                      |
+| `chats pin CHAT`            | Pin a chat. `chats unpin` undoes it                     |
+| `chats move CHAT PROJECT`   | Move a chat into a project                              |
+| `chats take-out CHAT`       | Take a chat out of its project                          |
+| `chats stop CHAT`           | Stop Lab while it answers                               |
+| `chats retry CHAT`          | Try again after an answer failed                        |
+| `chats compact CHAT`        | Sum up a long chat, so Lab has less to read             |
+| `chats shared`              | See the chats you share with others                     |
+| `chats share CHAT PERSON`   | Share a chat with someone who uses this Lab             |
+| `chats unshare CHAT PERSON` | Remove someone from a chat you share                    |
+| `chats leave CHAT`          | Leave a chat someone shared with you                    |
+| `chats fork CHAT`           | Copy a chat into a new one, to go another way from here |
+| `chats model CHAT MODEL`    | Choose the model a chat uses                            |
+| `chats think CHAT LEVEL`    | Choose how much Lab thinks in a chat                    |
+| `search WORDS`              | Search your chats                                       |
+| `trash`                     | See what’s in your Trash                                |
+| `trash empty`               | Delete everything in it forever                         |
 
 ## Projects
 

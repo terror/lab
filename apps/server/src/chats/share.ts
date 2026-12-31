@@ -12,9 +12,19 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
+import { isShared } from '../core/records';
 import { HANDOFF_KIND } from '../transcript/message-entry';
 import { keepChat } from './changes';
-import { addPeople, checkPeople, setPeople, sharedAgent } from './sharing';
+import { type Person, nameList, namedPeople, pickPeople } from './named-people';
+import {
+  addPeople,
+  addToChat,
+  chatMembers,
+  checkPeople,
+  removeFromChat,
+  setPeople,
+  sharedAgent,
+} from './sharing';
 
 async function sharedStart(conversation: Conversation): Promise<EntryDraft> {
   const { entries, head } = await conversation.context(BACKGROUND_CONTEXT);
@@ -26,7 +36,7 @@ async function sharedStart(conversation: Conversation): Promise<EntryDraft> {
   };
 }
 
-export async function shareChat(
+async function openChat(
   ownerId: string,
   conversation: Conversation,
   people: readonly string[]
@@ -41,7 +51,7 @@ export async function shareChat(
 
   const entry = await sharedStart(conversation);
 
-  const shared = await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const table = schema.conversation;
 
     const sharedAt = new Date();
@@ -81,8 +91,68 @@ export async function shareChat(
 
     return true;
   });
+}
+
+export async function shareChat(
+  ownerId: string,
+  conversation: Conversation,
+  people: readonly string[]
+) {
+  if (!(await openChat(ownerId, conversation, people))) {
+    await setPeople(ownerId, conversation.id, people);
+  }
+}
+
+export async function shareWith(
+  ownerId: string,
+  conversation: Conversation,
+  { picked, shared }: { picked: readonly Person[]; shared: boolean }
+) {
+  const { id } = conversation;
+
+  const ids = picked.map((person) => person.id);
 
   if (!shared) {
-    await setPeople(ownerId, id, people);
+    await removeFromChat(id, ids);
+  } else if (
+    (await isShared(id)) ||
+    !(await openChat(ownerId, conversation, ids))
+  ) {
+    await addToChat(ownerId, id, ids);
   }
+
+  return (await chatMembers(id)).map(({ name }) => name);
+}
+
+export async function shareWithNamed(
+  ownerId: string,
+  conversation: Conversation,
+  { person, shared }: { person: string; shared: boolean }
+) {
+  const { id } = conversation;
+
+  if (!shared) {
+    const members = await chatMembers(id);
+
+    const { people: picked } = pickPeople(members, [person]);
+
+    if (!picked) {
+      throw new HTTPException(404, {
+        message:
+          members.length > 0
+            ? `You share this chat with ${nameList(members)}. None of them is the only one called “${person}”.`
+            : 'You don’t share this chat with anyone',
+      });
+    }
+
+    return shareWith(ownerId, conversation, { picked, shared });
+  }
+
+  const { people: picked, problem } = await namedPeople(ownerId, [person]);
+
+  if (!picked) {
+    throw new HTTPException(400, { message: problem });
+  }
+
+  return shareWith(ownerId, conversation, { picked, shared });
 }
