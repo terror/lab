@@ -52,6 +52,7 @@ use {
     table::Table,
     time::Time,
     toggle::Toggle,
+    toggle_argument::ToggleArgument,
     unfinished_update::UnfinishedUpdate,
     version::Version,
     version_error::VersionError,
@@ -154,6 +155,7 @@ mod subcommand;
 mod table;
 mod time;
 mod toggle;
+mod toggle_argument;
 mod unfinished_update;
 mod version;
 mod version_error;

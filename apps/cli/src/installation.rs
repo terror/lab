@@ -18,6 +18,22 @@ impl Installation {
   const SETUP_LINK: &str = "Open this link to set up Lab: ";
   const VOLUME: &str = "name=lab-server_postgres";
 
+  pub(crate) fn add(
+    &mut self,
+    profile: Profile,
+    name: &str,
+    change: impl FnOnce(&mut Settings),
+  ) -> Result {
+    self.pull(profile).context(error::Download { name })?;
+
+    self.change(|settings| {
+      settings.turn(profile, Toggle::On);
+      change(settings);
+    })?;
+
+    self.start_with(Some(profile))
+  }
+
   pub(crate) fn admin_link(&self) -> Result<String> {
     let output = self
       .inside()
@@ -77,6 +93,22 @@ impl Installation {
     command.arg("compose").current_dir(&self.directory);
 
     command
+  }
+
+  pub(crate) fn connect(&self, profile: Profile, address: &str) -> Result {
+    let api = Api::open(self)?;
+
+    Provider::find(&api, profile.name())?
+      .connect(&api, BTreeMap::from([("address", address.into())]))
+  }
+
+  pub(crate) fn disconnect(&mut self, profile: Profile) -> Result {
+    let api = Api::open(self)?;
+
+    Provider::find(&api, profile.name())?.disconnect(&api)?;
+
+    self.remove(profile)?;
+    self.change(|settings| settings.turn(profile, Toggle::Off))
   }
 
   pub(crate) fn exists() -> bool {
