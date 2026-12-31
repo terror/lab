@@ -258,3 +258,133 @@ test('a list pinned to a message stays still when the keyboard opens', async () 
   await stays(0);
   await stays(1000 - 64);
 });
+
+async function openKeyboard() {
+  await emulateTouch();
+
+  const full = document.documentElement.clientHeight;
+
+  const viewport = Object.assign(new EventTarget(), {
+    height: full,
+    offsetTop: 0,
+    scale: 1,
+  });
+
+  const resize = (height: number) => {
+    viewport.height = height;
+    viewport.dispatchEvent(new Event('resize'));
+  };
+
+  vi.stubGlobal('visualViewport', viewport);
+
+  watchKeyboard();
+  resize(300);
+
+  onTestFinished(() => resize(full));
+
+  return { close: () => resize(full), viewport };
+}
+
+function held(target: Element, x: number, y: number) {
+  let prevented = false;
+
+  const look = (event: Event) => {
+    prevented = event.defaultPrevented;
+  };
+
+  window.addEventListener('touchmove', look, { once: true });
+
+  swipe(target, [
+    [100, 100, 0],
+    [100 + x, 100 + y, 10],
+  ]).finish(20);
+
+  return prevented;
+}
+
+test('with the keyboard open, a swipe scrolls a list but never the page', async () => {
+  const { close } = await openKeyboard();
+
+  const screen = await render(
+    <>
+      <p>foo</p>
+      <div className='h-20 overflow-y-auto' data-testid='bar'>
+        <div className='h-100'>bar</div>
+      </div>
+      <input aria-label='baz' />
+    </>
+  );
+
+  const field = screen.getByLabelText('baz');
+  const list = screen.getByTestId('bar').element();
+  const page = screen.getByText('foo').element();
+
+  const open = {
+    across: held(page, 50, 0),
+    emptyField: held(field.element(), 0, -50),
+    listDownAtTop: held(list, 0, 50),
+    listUpAtTop: held(list, 0, -50),
+    page: held(page, 0, -50),
+  };
+
+  list.scrollTo(0, 1_000);
+
+  const listUpAtEnd = held(list, 0, -50);
+
+  await field.fill('qux');
+
+  const text = held(field.element(), 0, -50);
+
+  close();
+
+  expect({ ...open, closed: held(page, 0, -50), listUpAtEnd, text }).toEqual({
+    across: false,
+    closed: false,
+    emptyField: true,
+    listDownAtTop: true,
+    listUpAtEnd: true,
+    listUpAtTop: false,
+    page: true,
+    text: false,
+  });
+});
+
+test('a page that a finger moved goes back once, after it stops', async () => {
+  const { viewport } = await openKeyboard();
+
+  const screen = await render(<p>foo</p>);
+
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {
+    viewport.offsetTop = 0;
+  });
+
+  const move = (offsetTop: number) => {
+    viewport.offsetTop = offsetTop;
+    viewport.dispatchEvent(new Event('scroll'));
+  };
+
+  move(50);
+
+  const byItself = scrollTo.mock.calls.length;
+
+  const { finish } = swipe(screen.getByText('foo').element(), [
+    [100, 100, 0],
+    [100, 50, 10],
+  ]);
+
+  move(30);
+  move(60);
+  finish(20);
+  move(80);
+  move(90);
+
+  const whileMoving = scrollTo.mock.calls.length - byItself;
+
+  await expect.poll(() => viewport.offsetTop).toBe(0);
+
+  expect({
+    after: scrollTo.mock.calls.length - byItself,
+    byItself,
+    whileMoving,
+  }).toEqual({ after: 1, byItself: 1, whileMoving: 0 });
+});

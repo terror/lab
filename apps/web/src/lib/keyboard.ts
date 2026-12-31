@@ -1,13 +1,19 @@
+import { isFree } from './feel/swipe';
+
 const SMALLEST_KEYBOARD = 120;
 
 const PUT_AWAY = 24;
 
 const PEEK = 64;
 
+const STILL_MS = 100;
+
 const SLIDE = { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 
 const TEXT_FIELDS =
   'textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])';
+
+const began = { x: 0, y: 0 };
 
 const byTouch = () => window.matchMedia('(pointer: coarse)').matches;
 
@@ -18,18 +24,47 @@ export function openWithoutKeyboard(event: Event) {
   }
 }
 
+function hasText(target: EventTarget | null) {
+  return (
+    (target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement) &&
+    target === document.activeElement &&
+    target.value !== ''
+  );
+}
+
+function holdPage(event: TouchEvent) {
+  const { cancelable, target, touches } = event;
+  const [touch] = touches;
+
+  if (!touch || touches.length > 1 || !cancelable || hasText(target)) {
+    return;
+  }
+
+  const down = touch.clientY - began.y;
+
+  if (
+    Math.abs(down) > Math.abs(touch.clientX - began.x) &&
+    isFree(target, document.documentElement, down > 0 ? 'down' : 'up')
+  ) {
+    event.preventDefault();
+  }
+}
+
 function show(height: number | undefined) {
   const root = document.documentElement;
 
   if (height === undefined) {
     delete root.dataset.keyboard;
     root.style.removeProperty('--visible-height');
+    document.removeEventListener('touchmove', holdPage);
 
     return;
   }
 
   root.dataset.keyboard = 'open';
   root.style.setProperty('--visible-height', `${height}px`);
+  document.addEventListener('touchmove', holdPage, { passive: false });
 }
 
 function pinned(list: HTMLElement) {
@@ -192,13 +227,11 @@ function watchFocus({
 }
 
 function watchPutAway() {
-  const from = { x: 0, y: 0 };
-
   document.addEventListener(
     'touchstart',
     ({ touches: [touch] }) => {
       if (touch) {
-        Object.assign(from, { x: touch.clientX, y: touch.clientY });
+        Object.assign(began, { x: touch.clientX, y: touch.clientY });
       }
     },
     { passive: true }
@@ -218,14 +251,55 @@ function watchPutAway() {
         return;
       }
 
-      const down = touch.clientY - from.y;
+      const down = touch.clientY - began.y;
 
-      if (down > PUT_AWAY && down > Math.abs(touch.clientX - from.x)) {
+      if (down > PUT_AWAY && down > Math.abs(touch.clientX - began.x)) {
         activeElement.blur();
       }
     },
     { passive: true }
   );
+}
+
+function putBackWhenStill(moved: () => boolean) {
+  let dragged = false;
+  let touching = false;
+  let still: ReturnType<typeof setTimeout> | undefined;
+
+  const putBack = () => {
+    if (moved()) {
+      window.scrollTo(0, 0);
+    }
+  };
+
+  const wait = () => {
+    clearTimeout(still);
+
+    still = setTimeout(() => {
+      if (!touching) {
+        dragged = false;
+        putBack();
+      }
+    }, STILL_MS);
+  };
+
+  document.addEventListener(
+    'touchmove',
+    () => {
+      dragged = true;
+      touching = true;
+    },
+    { passive: true }
+  );
+
+  for (const type of ['touchend', 'touchcancel'] as const) {
+    document.addEventListener(type, ({ touches }) => {
+      touching = touches.length > 0;
+      wait();
+    });
+  }
+
+  return () => (dragged ? wait() : putBack());
 }
 
 export function watchKeyboard() {
@@ -275,11 +349,10 @@ export function watchKeyboard() {
 
   viewport.addEventListener('resize', follow);
 
-  viewport.addEventListener('scroll', () => {
-    if (covered() && viewport.offsetTop > 0) {
-      window.scrollTo(0, 0);
-    }
-  });
+  viewport.addEventListener(
+    'scroll',
+    putBackWhenStill(() => covered() && viewport.offsetTop > 0)
+  );
 
   watchPutAway();
   watchFocus({ onLeave: () => slide(undefined), onReturn: follow });
