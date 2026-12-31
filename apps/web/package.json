@@ -23,7 +23,7 @@
     "@shadcn/react": "^0.3.1",
     "@streamdown/code": "^2.0.2",
     "@streamdown/math": "^1.1.0",
-    "@tanstack/react-query": "^5.108.10",
+    "@tanstack/react-query": "^5.109.0",
     "@tanstack/react-router": "1.172.1",
     "@tanstack/react-store": "^0.11.4",
     "better-auth": "1.7.32",
