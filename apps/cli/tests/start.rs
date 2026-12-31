@@ -23,7 +23,7 @@ fn setup_link() {
     .answer("docker inspect", "echo bar")
     .answer(
       "docker compose logs",
-      "echo 'Open this link to set up Lab: foo'; echo 'Open this link to set up Lab: bar'; echo baz",
+      "echo 'Open this link to set up Lab: foo'; printf '\\033[2K%s\\n' 'Open this link to set up Lab: bar'; echo baz",
     )
     .args(["start"])
     .commands(
