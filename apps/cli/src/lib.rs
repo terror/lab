@@ -13,7 +13,6 @@ use {
     check::Check,
     command_error::CommandError,
     command_ext::CommandExt,
-    count::Count,
     date::Date,
     disk::Disk,
     docker::Docker,
@@ -118,7 +117,6 @@ mod chat_match;
 mod check;
 mod command_error;
 mod command_ext;
-mod count;
 mod date;
 mod disk;
 mod docker;

@@ -116,10 +116,10 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     email: String,
   },
-  #[snafu(display("Found {count}"))]
+  #[snafu(display("Found {count} problem{}", if *count == 1 { "" } else { "s" }))]
   Problems {
     backtrace: Option<Backtrace>,
-    count: Count,
+    count: usize,
   },
   #[snafu(display(
     "{profile} isn’t running. Run `./lab start` to start it, or `./lab {} off` to do without it.",
@@ -375,5 +375,21 @@ impl Error {
 
   pub(crate) fn warn(&self) {
     self.print("warning");
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn problems() {
+    #[track_caller]
+    fn case(count: usize, expected: &str) {
+      assert_eq!(error::Problems { count }.build().to_string(), expected);
+    }
+
+    case(1, "Found 1 problem");
+    case(2, "Found 2 problems");
   }
 }
