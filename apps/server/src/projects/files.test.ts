@@ -7,7 +7,7 @@ import { eq } from 'drizzle-orm';
 import { signIn } from '../../test/auth';
 import { answered, call, chat, toolOutputs, upload } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
-import { person } from '../../test/people';
+import { blocked, person } from '../../test/people';
 import { db, lockOwner } from '../core/db';
 import { env } from '../env';
 import { pruneUploads } from '../files/storage';
@@ -264,24 +264,22 @@ test('a file can be added while its owner is locked', async () => {
 
   const id = await project(headers);
 
-  const { added } = await db.transaction(async (tx) => {
-    await lockOwner(tx, ownerId);
-
-    const pending = call(headers, 'POST', `/projects/${id}/files`, {
-      name: 'foo',
-      text: 'bar',
-    });
-
-    await Bun.sleep(100);
-
-    await tx
-      .select({ id: schema.project.id })
-      .from(schema.project)
-      .where(eq(schema.project.id, id))
-      .for('update');
-
-    return { added: pending };
-  });
-
-  expect((await added).status).toBe(201);
+  expect(
+    await blocked(
+      (tx) => lockOwner(tx, ownerId),
+      [
+        () =>
+          call(headers, 'POST', `/projects/${id}/files`, {
+            name: 'foo',
+            text: 'bar',
+          }),
+      ],
+      (tx) =>
+        tx
+          .select({ id: schema.project.id })
+          .from(schema.project)
+          .where(eq(schema.project.id, id))
+          .for('update')
+    )
+  ).toEqual([201]);
 });

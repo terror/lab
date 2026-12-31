@@ -167,30 +167,22 @@ test('a chat can’t move into a project that is being deleted', async () => {
 
   const id = await chat(headers, { content: 'bar' });
 
-  const { moved } = await db.transaction(async (tx) => {
-    await tx
-      .update(schema.project)
-      .set({ deletedAt: new Date() })
-      .where(eq(schema.project.id, projectId));
-
-    const pending = call(headers, 'PATCH', `/conversations/${id}`, {
-      projectId,
-    });
-
-    await Bun.sleep(100);
-
-    return { moved: pending };
-  });
-
-  const { status } = await moved;
+  const moved = await blocked(
+    (tx) =>
+      tx
+        .update(schema.project)
+        .set({ deletedAt: new Date() })
+        .where(eq(schema.project.id, projectId)),
+    [() => call(headers, 'PATCH', `/conversations/${id}`, { projectId })]
+  );
 
   expect([
-    status,
+    moved,
     await db
       .select({ projectId: schema.conversation.projectId })
       .from(schema.conversation)
       .where(eq(schema.conversation.id, id)),
-  ]).toEqual([404, [{ projectId: null }]]);
+  ]).toEqual([[404], [{ projectId: null }]]);
 });
 
 test('a project can be restored while its owner is locked', async () => {
@@ -202,23 +194,13 @@ test('a project can be restored while its owner is locked', async () => {
 
   await call(headers, 'DELETE', `/projects/${id}`);
 
-  const { restored } = await db.transaction(async (tx) => {
-    await lockOwner(tx, ownerId);
-
-    const pending = call(headers, 'POST', `/trash/project/${id}/restore`);
-
-    await Bun.sleep(100);
-
-    await tx
-      .select({ id: schema.project.id })
-      .from(schema.project)
-      .where(eq(schema.project.id, id))
-      .for('update');
-
-    return { restored: pending };
-  });
-
-  expect((await restored).status).toBe(204);
+  expect(
+    await blocked(
+      (tx) => lockOwner(tx, ownerId),
+      [() => call(headers, 'POST', `/trash/project/${id}/restore`)],
+      (tx) => lockProject(tx, id)
+    )
+  ).toEqual([204]);
 });
 
 function lockChat(tx: Transaction, id: number) {
@@ -244,27 +226,6 @@ test('chats and projects can change while their owner is locked', async () => {
     (await call(headers, 'POST', '/projects', { name: 'foo' })).body.project
       .id as number;
 
-  const during = async (
-    request: () => ReturnType<typeof call>,
-    before: (tx: Transaction) => Promise<unknown>,
-    after: (tx: Transaction) => Promise<unknown>
-  ) => {
-    const { pending } = await db.transaction(async (tx) => {
-      await lockOwner(tx, ownerId);
-      await before(tx);
-
-      const started = request();
-
-      await Bun.sleep(100);
-
-      await after(tx);
-
-      return { pending: started };
-    });
-
-    return (await pending).status;
-  };
-
   const moved = await chat(headers, { content: 'bar' });
 
   const target = await project();
@@ -278,25 +239,33 @@ test('chats and projects can change while their owner is locked', async () => {
   await call(headers, 'DELETE', `/conversations/${purged}`);
 
   expect([
-    await during(
-      () =>
-        call(headers, 'PATCH', `/conversations/${moved}`, {
-          projectId: target,
-        }),
-      (tx) => lockChat(tx, moved),
+    await blocked(
+      async (tx) => {
+        await lockOwner(tx, ownerId);
+        await lockChat(tx, moved);
+      },
+      [
+        () =>
+          call(headers, 'PATCH', `/conversations/${moved}`, {
+            projectId: target,
+          }),
+      ],
       (tx) => lockProject(tx, target)
     ),
-    await during(
-      () => call(headers, 'DELETE', `/projects/${trashed}`),
-      (tx) => lockChat(tx, inside),
+    await blocked(
+      async (tx) => {
+        await lockOwner(tx, ownerId);
+        await lockChat(tx, inside);
+      },
+      [() => call(headers, 'DELETE', `/projects/${trashed}`)],
       (tx) => lockProject(tx, trashed)
     ),
-    await during(
-      () => call(headers, 'DELETE', `/trash/conversation/${purged}`),
-      async () => undefined,
+    await blocked(
+      (tx) => lockOwner(tx, ownerId),
+      [() => call(headers, 'DELETE', `/trash/conversation/${purged}`)],
       (tx) => lockChat(tx, purged)
     ),
-  ]).toEqual([204, 204, 200]);
+  ]).toEqual([[204], [204], [200]]);
 });
 
 test('a chat with a side chat can be restored while its owner’s account is deleted', async () => {
@@ -368,30 +337,26 @@ test('a chat can be deleted forever while its messages are saved', async () => {
 
   await call(headers, 'DELETE', `/conversations/${id}`);
 
-  const { purged } = await db.transaction(async (tx) => {
-    await tx
-      .select({ id: schema.conversation.id })
-      .from(schema.conversation)
-      .where(eq(schema.conversation.id, id))
-      .for('key share');
-
-    const pending = call(headers, 'DELETE', `/trash/conversation/${id}`);
-
-    await Bun.sleep(100);
-
-    await tx.insert(schema.messageText).values({
-      conversationId: id,
-      createdAt: new Date(),
-      entryId: toEntryId(1_000_000),
-      ownerId,
-      role: 'user',
-      text: 'bar',
-    });
-
-    return { purged: pending };
-  });
-
-  expect((await purged).status).toBe(200);
+  expect(
+    await blocked(
+      (tx) =>
+        tx
+          .select({ id: schema.conversation.id })
+          .from(schema.conversation)
+          .where(eq(schema.conversation.id, id))
+          .for('key share'),
+      [() => call(headers, 'DELETE', `/trash/conversation/${id}`)],
+      (tx) =>
+        tx.insert(schema.messageText).values({
+          conversationId: id,
+          createdAt: new Date(),
+          entryId: toEntryId(1_000_000),
+          ownerId,
+          role: 'user',
+          text: 'bar',
+        })
+    )
+  ).toEqual([200]);
 });
 
 test('a chat deleted forever keeps only what its branches show', async () => {
@@ -571,32 +536,25 @@ test('restoring waits for a delete that is finishing', async () => {
 
   const { conversation, conversationDeletion, project: projects } = schema;
 
-  const restoring = await db.transaction(async (tx) => {
-    await tx
-      .update(conversation)
-      .set({ projectId: null })
-      .where(eq(conversation.id, id));
+  expect(
+    await blocked(
+      async (tx) => {
+        await tx
+          .update(conversation)
+          .set({ projectId: null })
+          .where(eq(conversation.id, id));
 
-    await tx.delete(projects).where(eq(projects.id, project));
-
-    const pending = [`conversation/${id}`, `project/${project}`].map((path) =>
-      call(headers, 'POST', `/trash/${path}/restore`)
-    );
-
-    await Bun.sleep(100);
-
-    await tx
-      .insert(conversationDeletion)
-      .values({ id, workspaceId: FIRST_WORKSPACE });
-
-    return { pending };
-  });
-
-  const statuses = (await Promise.all(restoring.pending)).map(
-    ({ status }) => status
-  );
-
-  expect(statuses).toEqual([404, 404]);
+        await tx.delete(projects).where(eq(projects.id, project));
+      },
+      [`conversation/${id}`, `project/${project}`].map(
+        (path) => () => call(headers, 'POST', `/trash/${path}/restore`)
+      ),
+      (tx) =>
+        tx
+          .insert(conversationDeletion)
+          .values({ id, workspaceId: FIRST_WORKSPACE })
+    )
+  ).toEqual([404, 404]);
 });
 
 test('emptying the trash goes on past a chat it can’t delete', async () => {

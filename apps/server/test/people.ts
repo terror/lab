@@ -89,9 +89,12 @@ export async function status(
   return response.status;
 }
 
+type Step = (tx: Transaction) => Promise<unknown>;
+
 export async function blocked(
-  hold: (tx: Transaction) => Promise<unknown>,
-  requests: (() => ReturnType<typeof call>)[]
+  hold: Step,
+  requests: (() => ReturnType<typeof call>)[],
+  after?: Step
 ) {
   const waiting = sql`
     not granted and pid in (
@@ -101,24 +104,26 @@ export async function blocked(
     )
   `;
 
-  const { responses } = await db.transaction(async (tx) => {
+  const { started } = await db.transaction(async (tx) => {
     await hold(tx);
 
-    const started: ReturnType<typeof call>[] = [];
+    const pending: ReturnType<typeof call>[] = [];
 
     for (const request of requests) {
-      started.push(request());
+      pending.push(request());
 
       await until(
-        `request ${started.length} to wait for the lock`,
-        async () => (await tx.$count(sql`pg_locks`, waiting)) >= started.length
+        `request ${pending.length} to wait for the lock`,
+        async () => (await tx.$count(sql`pg_locks`, waiting)) >= pending.length
       );
     }
 
-    return { responses: started };
+    await after?.(tx);
+
+    return { started: pending };
   });
 
-  return (await Promise.all(responses)).map((response) => response.status);
+  return (await Promise.all(started)).map((response) => response.status);
 }
 
 export async function news({ headers }: Person) {

@@ -15,11 +15,11 @@ import {
 } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
 import { withoutOldKeys } from '../../test/old-keys';
-import { person, say, secondWorkspaceOf } from '../../test/people';
+import { blocked, person, say, secondWorkspaceOf } from '../../test/people';
 import { db } from '../core/db';
 import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
-import { blocked } from '../extensions';
+import { blocked as overspent } from '../extensions';
 import { workspaceModels } from '../models/models';
 import { usagePipeline } from './events';
 import { charge } from './helpers';
@@ -232,31 +232,19 @@ test('a budget set twice at once is saved once', async () => {
 
   const table = schema.spendBudget;
 
-  const statuses = new Set<number>();
+  await db.delete(table);
 
-  for (let round = 0; round < 8; round += 1) {
-    await db.delete(table);
-
-    const { runs } = await db.transaction(async (tx) => {
-      await tx.execute('lock table spend_budget in exclusive mode');
-
-      const started = Array.from({ length: 8 }, () =>
-        call(headers, 'PUT', '/usage/budget', { limit: 2 })
-      );
-
-      await Bun.sleep(50);
-
-      return { runs: started };
-    });
-
-    for (const { status } of await Promise.all(runs)) {
-      statuses.add(status);
-    }
-  }
+  const statuses = await blocked(
+    (tx) => tx.execute('lock table spend_budget in exclusive mode'),
+    Array.from(
+      { length: 8 },
+      () => () => call(headers, 'PUT', '/usage/budget', { limit: 2 })
+    )
+  );
 
   expect({
     limits: await db.select({ limit: table.monthlyLimit }).from(table),
-    statuses,
+    statuses: new Set(statuses),
   }).toEqual({ limits: [{ limit: 2 }], statuses: new Set([200]) });
 });
 
@@ -438,7 +426,7 @@ test('a run stops when its owner can’t use Lab', async () => {
   await settle();
   await db.delete(schema.workspaceMember);
 
-  expect(await blocked(id)).toBe(true);
+  expect(await overspent(id)).toBe(true);
 });
 
 test('a run stops once it reaches the monthly limit', async () => {
