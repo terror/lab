@@ -15,6 +15,7 @@ import { every, inOrder } from '../core/turns';
 import { chosenChange } from '../models/models';
 import {
   firstTry,
+  giveUpUnsent,
   moveRun,
   runRequest,
   skipRun,
@@ -211,5 +212,14 @@ export async function runDueTasks(now = new Date()) {
 }
 
 export function startScheduler() {
-  return every(POLL_MS, runDueTasks, { immediately: true });
+  const cleared = giveUpUnsent(new Date()).catch(report);
+
+  return every(
+    POLL_MS,
+    async () => {
+      await cleared;
+      await runDueTasks();
+    },
+    { immediately: true }
+  );
 }
