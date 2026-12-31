@@ -146,10 +146,7 @@ impl Installation {
 
     self.compose().args(["stop", "lab"]).guard()?;
 
-    self
-      .compose()
-      .args(["up", "--detach", "--quiet-pull", "--wait", "postgres"])
-      .guard()?;
+    self.start_database()?;
 
     let restored = self.outside().args(["restore", backup.as_ref()]).guard();
 
@@ -226,5 +223,12 @@ impl Installation {
     }
 
     Ok(())
+  }
+
+  pub(crate) fn start_database(&self) -> Result<(), CommandError> {
+    self
+      .compose()
+      .args(["up", "--detach", "--quiet-pull", "--wait", "postgres"])
+      .guard()
   }
 }
