@@ -88,7 +88,7 @@ export function Library() {
     void navigate({
       replace: !opening,
       search: (current) => ({ ...current, ...change }),
-      state: opening ? { covered: true } : true,
+      state: opening ? { covered: 'address' } : true,
       to: '/library',
     });
 

@@ -181,7 +181,9 @@ function ArrowKeys({
 }
 
 function ItemDetails({ item }: { item: LibraryItem }) {
-  const covered = useLocation({ select: ({ state }) => state.covered });
+  const covered = useLocation({
+    select: ({ state }) => state.covered !== undefined,
+  });
 
   return (
     <>
