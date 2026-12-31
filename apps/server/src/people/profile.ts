@@ -4,7 +4,6 @@ import { and, eq } from 'drizzle-orm';
 import { access } from '../account/access';
 import { db } from '../core/db';
 import { report } from '../core/report';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { pruneUploads } from '../files/storage';
 
 export async function inviter(userId: string) {
@@ -21,7 +20,6 @@ export async function inviter(userId: string) {
     .innerJoin(user, eq(user.id, workspaceMember.invitedBy))
     .where(
       and(
-        eq(workspaceMember.workspaceId, LEGACY_PATH_WORKSPACE),
         eq(workspaceMember.userId, userId),
         eq(workspaceMember.allowedByServer, false)
       )

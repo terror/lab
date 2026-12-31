@@ -7,7 +7,6 @@ import { listConnectors } from '../connectors/service';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { purged } from '../core/records';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { flushAll } from '../pipelines';
 import { listTasks } from '../schedules/service';
 import { unshown } from '../transcript/lineage';
@@ -243,12 +242,7 @@ async function ownedRows(ownerId: string) {
     spendBudget: await db
       .select({ limit: schema.spendBudget.monthlyLimit })
       .from(schema.spendBudget)
-      .where(
-        and(
-          eq(schema.spendBudget.ownerId, ownerId),
-          eq(schema.spendBudget.workspaceId, LEGACY_PATH_WORKSPACE)
-        )
-      ),
+      .where(eq(schema.spendBudget.ownerId, ownerId)),
     upload: await db
       .select({
         createdAt: schema.upload.createdAt,

@@ -10,23 +10,17 @@ import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
 import { report } from '../core/report';
-import {
-  type Access,
-  type Identity,
-  type Seat,
-  isAdmin,
-} from '../core/standing';
+import { type Identity, isAdmin } from '../core/standing';
 import { changeUserDoc } from '../core/user-docs';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
-import { access, refusals, seat, unfinished } from './access';
+import { access, accountAccess, refusals, unfinished } from './access';
 import { agentApproval, agentSignIn } from './agent-sign-in';
 import { handoff } from './handoff';
-import { enrol } from './memberships';
+import { saveMember } from './memberships';
 import { passwords } from './passwords';
 
 export async function allowed(user: Identity & { id: string }) {
-  return (await seat(user, LEGACY_PATH_WORKSPACE)).access === 'active';
+  return (await accountAccess(user)) === 'active';
 }
 
 const origin = new URL(env.LAB_ORIGIN).origin;
@@ -59,7 +53,7 @@ async function admit(userId: string) {
   const current = await access(user ?? {});
 
   if (user && current === 'active') {
-    await enrol(user);
+    await saveMember(user);
   }
 
   return current;
@@ -186,64 +180,40 @@ export async function sealOAuthTokens() {
   }
 }
 
-function onlyAdmin() {
-  return new HTTPException(403, { message: 'Only the admin can do this' });
-}
+export const requireAdmin = defineMiddleware<{ Variables: { user: User } }>(
+  async (c, next) => {
+    if (!isAdmin(c.get('user'))) {
+      throw new HTTPException(403, { message: 'Only the admin can do this' });
+    }
 
-export const requireServerAdmin = defineMiddleware<{
-  Variables: { user: User };
-}>(async (c, next) => {
-  if (!isAdmin(c.get('user'))) {
-    throw onlyAdmin();
+    await next();
   }
-
-  await next();
-});
-
-export const requireWorkspaceAdmin = defineMiddleware<{
-  Variables: { seat: Seat };
-}>(async (c, next) => {
-  if (c.get('seat').role !== 'admin') {
-    throw onlyAdmin();
-  }
-
-  await next();
-});
-
-export function refused(current: Exclude<Access, 'active'>) {
-  return new HTTPException(403, {
-    message: refusals[current].errorDescription,
-  });
-}
+);
 
 export async function requireAccess(user: Identity & { id: string }) {
-  const { access: current } = await seat(user, LEGACY_PATH_WORKSPACE);
+  const current = await accountAccess(user);
 
   if (current !== 'active') {
-    throw refused(current);
-  }
-}
-
-export async function signedIn(request: Request) {
-  if (fromElsewhere(request)) {
     throw new HTTPException(403, {
-      message: 'This request came from another site',
+      message: refusals[current].errorDescription,
     });
   }
-
-  const session = await auth.api.getSession({ headers: request.headers });
-
-  if (!session) {
-    throw new HTTPException(401, { message: 'Sign in to use Lab' });
-  }
-
-  return session;
 }
 
 export const requireUser = defineMiddleware<{
   Variables: { sessionId: string; user: User };
 }>(async (c, next) => {
-  const session = await signedIn(c.req.raw);
+  if (fromElsewhere(c.req.raw)) {
+    throw new HTTPException(403, {
+      message: 'This request came from another site',
+    });
+  }
+
+  const session = await auth.api.getSession({ headers: c.req.raw.headers });
+
+  if (!session) {
+    throw new HTTPException(401, { message: 'Sign in to use Lab' });
+  }
 
   await requireAccess(session.user);
 

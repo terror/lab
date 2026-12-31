@@ -15,7 +15,6 @@ import {
 
 import { type HelperUsage, completeHelper, helperModels } from '../helper';
 import { templates } from '../prompts';
-import type { ModelsFor } from '../routing';
 import { conversationDoc } from './docs';
 
 const MESSAGE_LIMIT = 2_000;
@@ -56,7 +55,7 @@ async function unfinished(tx: Tx, id: TaskId | undefined) {
   return task && task.state.status !== 'terminal' ? task.id : undefined;
 }
 
-function generateTitle(modelsFor: ModelsFor, onHelperUsage: HelperUsage) {
+function generateTitle(onHelperUsage: HelperUsage) {
   return defineTask<
     Record<string, never>,
     { phase: 'claim' } | { after?: EntryId; phase: 'generate' },
@@ -117,9 +116,7 @@ function generateTitle(modelsFor: ModelsFor, onHelperUsage: HelperUsage) {
 
         const agent = await runtime.agent(context);
 
-        const models = await modelsFor(runtime.conversationId);
-
-        const candidates = helperModels(models, agent.model);
+        const candidates = helperModels(runtime.models, agent.model);
 
         if (candidates.length === 0) {
           return finish('');
@@ -141,7 +138,7 @@ function generateTitle(modelsFor: ModelsFor, onHelperUsage: HelperUsage) {
           )
           .join('\n\n');
 
-        const answer = await completeHelper(models, candidates, {
+        const answer = await completeHelper(runtime.models, candidates, {
           conversationId: runtime.conversationId,
           input: transcript,
           maxTokens: 32,
@@ -169,8 +166,8 @@ function generateTitle(modelsFor: ModelsFor, onHelperUsage: HelperUsage) {
   });
 }
 
-export function title(modelsFor: ModelsFor, onHelperUsage: HelperUsage) {
-  const GenerateTitle = generateTitle(modelsFor, onHelperUsage);
+export function title(onHelperUsage: HelperUsage) {
+  const GenerateTitle = generateTitle(onHelperUsage);
 
   return defineExtension({
     name: 'lab.title',

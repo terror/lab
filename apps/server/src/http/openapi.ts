@@ -23,9 +23,7 @@ export const errorResponses = {
 };
 
 function resource(path: string) {
-  const [, , first = 'api', , last = first] = path.split('/');
-
-  const segment = first === 'w' ? last : first;
+  const segment = path.split('/')[2] ?? 'api';
 
   return segment.charAt(0).toUpperCase() + segment.slice(1);
 }

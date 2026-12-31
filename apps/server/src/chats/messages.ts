@@ -31,7 +31,7 @@ import { z } from 'zod';
 
 import { connectorsExtensionName } from '../connectors/names';
 import { harness } from '../core/harness';
-import { requireChat } from '../core/records';
+import { requireOwner } from '../core/records';
 import { checkStorage } from '../files/storage';
 import { BODY_BYTES } from '../http/validator';
 import { acceptsImages } from '../models/models';
@@ -387,7 +387,7 @@ export async function submitMessage(
     throw new HTTPException(400, { message: 'This message is too long' });
   }
 
-  const { ownerId, workspaceId } = await requireChat(conversation.id);
+  const ownerId = await requireOwner(conversation.id);
 
   const { files, pointers: given } = splitAttachments(draft.attachments);
 
@@ -400,7 +400,7 @@ export async function submitMessage(
   const asked = !author || asksLab(draft.content);
 
   if (asked) {
-    await checkSpend({ userId: author?.id ?? ownerId, workspaceId });
+    await checkSpend(author?.id ?? ownerId);
   }
 
   await checkStorage(ownerId, attachmentBytes(files), author?.id);

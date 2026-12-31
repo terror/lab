@@ -12,7 +12,6 @@ import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite
 import { toolErrors } from './extensions/errors';
 import { installExtension } from './extensions/output';
 import { type HiddenTools, offering } from './offering';
-import { type ModelsFor, routing } from './routing';
 import { smallModels } from './window';
 
 export * from './extensions';
@@ -27,32 +26,27 @@ export { pages } from './pages';
 export { mcpDescriptions, templates } from './prompts';
 export { purgeConversations } from './purge';
 export type { HiddenTools } from './offering';
-export type { ModelsFor } from './routing';
 export { createRegistry } from '@earendil-works/pi-durable';
 
 const MAX_RETRIES = 6;
 
 export type HarnessOptions = {
-  catalog: Models;
   extensions: readonly Extension[];
   hiddenTools: HiddenTools;
-  modelsFor: ModelsFor;
+  models: Models;
   onReport?: (report: Report) => void;
   path: string;
   registry?: Registry;
 };
 
 export async function openHarness({
-  catalog,
   extensions,
   hiddenTools,
-  modelsFor,
+  models,
   onReport,
   path,
   registry = createRegistry(),
 }: HarnessOptions): Promise<Harness> {
-  const { hooks, models } = routing(catalog, modelsFor, () => opened);
-
   const errors = toolErrors(registry);
 
   const offered = offering(hiddenTools);
@@ -61,32 +55,30 @@ export async function openHarness({
     ...extensions,
     {
       ...errors,
-      hooks: [...(errors.hooks ?? []), ...offered.hooks, ...hooks],
+      hooks: [...(errors.hooks ?? []), ...offered.hooks],
       wraps: offered.wraps,
     },
   ].map((extension) => installExtension(registry, extension));
 
   const storage = await openNodeSqliteStorage(path);
 
-  const opened = Harness.open(
-    storage,
-    {
-      models,
-      onReport,
-      registry,
-      settings: {
-        get compaction() {
-          return { modelOverrides: smallModels(catalog) };
-        },
-        extensions: builtins,
-        retry: { maxRetries: MAX_RETRIES },
-      },
-    },
-    BACKGROUND_CONTEXT
-  );
-
   try {
-    return await opened;
+    return await Harness.open(
+      storage,
+      {
+        models,
+        onReport,
+        registry,
+        settings: {
+          get compaction() {
+            return { modelOverrides: smallModels(models) };
+          },
+          extensions: builtins,
+          retry: { maxRetries: MAX_RETRIES },
+        },
+      },
+      BACKGROUND_CONTEXT
+    );
   } catch (error) {
     await storage.close(BACKGROUND_CONTEXT).catch(() => {});
     throw error;

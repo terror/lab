@@ -148,10 +148,9 @@ const stateUpdate = labTool({
 
     return withArtifact(api, context, { chat, id }, async (artifact) => {
       const { ownerId, title } = artifact;
-      const { userId } = await requirePayer(api.conversationId);
 
       const result = await changeValue(
-        { ownerId, userId },
+        { ownerId, userId: await requirePayer(api.conversationId) },
         artifact.id,
         id,
         key,
@@ -197,9 +196,7 @@ const list = readTool({
 
     const apps = found.slice(0, LIST_LIMIT);
 
-    const { userId } = await requirePayer(api.conversationId);
-
-    const kept = await onHome(userId);
+    const kept = await onHome(await requirePayer(api.conversationId));
 
     return {
       details: {
@@ -275,9 +272,7 @@ const arrange = labTool({
       );
     }
 
-    const { userId } = await requirePayer(api.conversationId);
-
-    await orderHome(userId, places);
+    await orderHome(await requirePayer(api.conversationId), places);
 
     return {
       details: {
@@ -304,7 +299,7 @@ const home = labTool({
   execute: ({ chat, id, shown, size: chosen }, api, context) =>
     withArtifact(api, context, { chat, id }, async (artifact) => {
       const { title } = artifact;
-      const { userId } = await requirePayer(api.conversationId);
+      const userId = await requirePayer(api.conversationId);
 
       if (shown) {
         await addToHome(userId, artifact.id, id);

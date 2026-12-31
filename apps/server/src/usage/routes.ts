@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { requireMember } from '../account/members';
+import { requireUser } from '../account/auth';
 import { validator } from '../http/validator';
 import { flushUsage } from './events';
 import { readBudget, setBudget, usageReport } from './service';
@@ -18,25 +18,25 @@ const budgetBody = validator(
 );
 
 const usage = new Hono()
-  .use(requireMember)
+  .use(requireUser)
   .get('/budget', async (c) => {
     await flushUsage();
 
-    return c.json(await readBudget(c.get('seat')));
+    return c.json(await readBudget(c.get('user').id));
   })
   .put('/budget', budgetBody, async (c) => {
-    const seat = c.get('seat');
+    const { id } = c.get('user');
 
     const { limit } = c.req.valid('json');
 
-    await setBudget(seat, limit);
+    await setBudget(id, limit);
 
-    return c.json(await readBudget(seat));
+    return c.json(await readBudget(id));
   })
   .get('/', range, async (c) => {
     const { days } = c.req.valid('query');
 
-    return c.json(await usageReport(c.get('seat'), days));
+    return c.json(await usageReport(c.get('user').id, days));
   });
 
 export default usage;

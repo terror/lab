@@ -13,7 +13,7 @@ import { report } from './core/report';
 import { env } from './env';
 import { extensions } from './extensions';
 import { endStreams } from './http/live-stream';
-import { models, modelsFor } from './models/models';
+import { models } from './models/models';
 import { flushAll } from './pipelines';
 import { hiddenTools, readServiceKeys } from './services';
 
@@ -52,10 +52,9 @@ export async function openLabHarness() {
   await purgeDeleted(env.LAB_STORAGE_PATH);
 
   const opened = await openHarness({
-    catalog: models,
     extensions,
     hiddenTools,
-    modelsFor,
+    models,
     onReport: ({ error, kind }) =>
       report(error, `Chat engine: ${kind}`, { kind }),
     path: env.LAB_STORAGE_PATH,

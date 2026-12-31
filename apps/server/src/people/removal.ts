@@ -7,14 +7,11 @@ import { db } from '../core/db';
 import { report } from '../core/report';
 import { emailAllowed, isAdmin } from '../core/standing';
 import { every } from '../core/turns';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { found } from '../http/found';
 import { deleteAccount } from './deletion';
 
 const table = schema.workspaceMember;
-
-const here = eq(table.workspaceId, LEGACY_PATH_WORKSPACE);
 
 const DAY_MS = 86_400_000;
 
@@ -29,7 +26,7 @@ async function erase(id: string, before: Date) {
     .select({ email: table.email })
     .from(table)
     .innerJoin(schema.user, sql`lower(${schema.user.email}) = ${table.email}`)
-    .where(and(here, eq(schema.user.id, id), lte(table.removedAt, before)));
+    .where(and(eq(schema.user.id, id), lte(table.removedAt, before)));
 
   if (!person || isAdmin(person)) {
     return undefined;
@@ -38,7 +35,7 @@ async function erase(id: string, before: Date) {
   await deleteAccount({ email: person.email, id });
 
   if (!emailAllowed(person.email, env.LAB_ALLOWED_EMAILS)) {
-    await db.delete(table).where(and(here, eq(table.email, person.email)));
+    await db.delete(table).where(eq(table.email, person.email));
   }
 
   return person;
@@ -50,14 +47,13 @@ export function eraseSelf({ email, id }: { email: string; id: string }) {
   return deleteAccount({ email, id }, async (tx) => {
     await removeLink(tx, address);
 
-    await tx.delete(table).where(and(here, eq(table.email, address)));
+    await tx.delete(table).where(eq(table.email, address));
 
     if (emailAllowed(address, env.LAB_ALLOWED_EMAILS)) {
       await tx.insert(table).values({
         allowedByServer: true,
         email: address,
         removedAt: new Date(),
-        workspaceId: LEGACY_PATH_WORKSPACE,
       });
     }
   });
@@ -74,7 +70,7 @@ export async function eraseDue(now = new Date()) {
     .select({ id: schema.user.id })
     .from(table)
     .innerJoin(schema.user, sql`lower(${schema.user.email}) = ${table.email}`)
-    .where(and(here, lte(table.removedAt, before)));
+    .where(lte(table.removedAt, before));
 
   for (const { id } of due) {
     await erase(id, before).catch(report);
