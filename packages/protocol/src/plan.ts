@@ -8,8 +8,6 @@ export type PlanStatus = (typeof PLAN_STATUSES)[number];
 
 export type PlanStep = { status: PlanStatus; text: string };
 
-export type Plan = {
-  author: 'agent' | 'user';
-  callId: string | null;
-  steps: PlanStep[];
-};
+export type Plan =
+  | { author: 'agent'; callId: null; steps: [] }
+  | { author: 'agent' | 'user'; callId: string; steps: PlanStep[] };
