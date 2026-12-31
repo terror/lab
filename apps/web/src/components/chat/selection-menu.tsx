@@ -75,6 +75,20 @@ function useSelected() {
   return [selected, () => setSelected(undefined)] as const;
 }
 
+function clearOfPhoneMenu({ range, root }: Selected) {
+  const chat = root.closest('[data-chat]') ?? root;
+
+  const { bottom, height, left, top, width } = chat.getBoundingClientRect();
+
+  const selection = range.getBoundingClientRect();
+
+  const low = selection.top + selection.height / 2 > top + height / 2;
+
+  return low
+    ? { rect: new DOMRect(left, top, width, 0), side: 'bottom' as const }
+    : { rect: new DOMRect(left, bottom, width, 0), side: 'top' as const };
+}
+
 export function SelectionMenu({
   chat = 'main',
   onQuote,
@@ -92,10 +106,13 @@ export function SelectionMenu({
       selected && {
         current: {
           contextElement: selected.root,
-          getBoundingClientRect: () => selected.range.getBoundingClientRect(),
+          getBoundingClientRect: () =>
+            touch
+              ? clearOfPhoneMenu(selected).rect
+              : selected.range.getBoundingClientRect(),
         },
       },
-    [selected]
+    [selected, touch]
   );
 
   if (!selected || !anchor) {
@@ -125,12 +142,12 @@ export function SelectionMenu({
           aria-label='Selected text'
           className='z-50 flex animate-in rounded-menu bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-base ease-out fade-in-0 zoom-in-95'
           collisionPadding={8}
-          hideWhenDetached
+          hideWhenDetached={!touch}
           onCloseAutoFocus={(event) => event.preventDefault()}
           onMouseDown={(event) => event.preventDefault()}
           onOpenAutoFocus={(event) => event.preventDefault()}
           role='toolbar'
-          side={touch ? 'bottom' : 'top'}
+          side={touch ? clearOfPhoneMenu(selected).side : 'top'}
           sideOffset={6}
           updatePositionStrategy='always'
         >

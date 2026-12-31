@@ -1,4 +1,5 @@
 import {
+  emulateTouch,
   FakeEventSource,
   renderWithRouter,
   requestUrl,
@@ -6,10 +7,12 @@ import {
   stubRequestId,
 } from '@/test/helpers';
 import { expect, test } from 'vitest';
+import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 import '@/index.css';
 
 import { Conversation } from './conversation';
+import { SelectionMenu } from './selection-menu';
 
 test('text selected in a reply can be quoted in the next message', async () => {
   const fetch = stubChat();
@@ -69,4 +72,50 @@ test('text selected in a reply can be quoted in the next message', async () => {
   await expect
     .element(screen.getByRole('list', { name: 'Quotes' }))
     .not.toBeInTheDocument();
+});
+
+test('on a touch screen the menu shows at the other end of the chat, clear of the phone’s own', async () => {
+  await emulateTouch();
+
+  const screen = await render(
+    <>
+      <div
+        className='fixed inset-x-0 top-20 flex h-100 flex-col justify-between'
+        data-chat='main'
+      >
+        <p data-quotable>foo</p>
+        <p data-quotable>bar</p>
+      </div>
+      <SelectionMenu onQuote={() => undefined} />
+    </>
+  );
+
+  const select = (text: string) =>
+    window.getSelection()?.selectAllChildren(screen.getByText(text).element());
+
+  const gaps = () => {
+    const menu = document.querySelector('[role=toolbar]');
+
+    const chat = screen.container.querySelector('[data-chat]');
+
+    if (!chat || !menu) {
+      return undefined;
+    }
+
+    const outer = chat.getBoundingClientRect();
+    const inner = menu.getBoundingClientRect();
+
+    return {
+      above: Math.round(inner.top - outer.top),
+      below: Math.round(outer.bottom - inner.bottom),
+    };
+  };
+
+  select('foo');
+
+  await expect.poll(gaps).toMatchObject({ below: 6 });
+
+  select('bar');
+
+  await expect.poll(gaps).toMatchObject({ above: 6 });
 });
