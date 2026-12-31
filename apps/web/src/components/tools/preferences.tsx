@@ -4,7 +4,7 @@ import type { Setting } from '@lab/protocol/preferences';
 import { SlidersHorizontal } from 'lucide-react';
 
 import { text } from './format';
-import { PreviewList } from './previews';
+import { listPreview } from './previews';
 import type { ToolRenderers } from './types';
 
 function labelOf(
@@ -37,18 +37,16 @@ export const preferencesRenderers = {
         return undefined;
       }
 
-      return (
-        <PreviewList
-          items={Object.entries(details.change).flatMap(([key, value]) => {
-            if (!isPreference(key)) {
-              return [];
-            }
+      return listPreview(
+        Object.entries(details.change).flatMap(([key, value]) => {
+          if (!isPreference(key)) {
+            return [];
+          }
 
-            const [name, shown] = labels[key](value);
+          const [name, shown] = labels[key](value);
 
-            return [{ key, label: name, meta: shown }];
-          })}
-        />
+          return [{ key, label: name, meta: shown }];
+        })
       );
     },
     title: ({ active }) =>

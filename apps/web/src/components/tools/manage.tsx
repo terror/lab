@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 import { text } from './format';
-import { PreviewList } from './previews';
+import { listPreview } from './previews';
 import type { ToolRenderers, TypedView } from './types';
 
 const names = new Intl.ListFormat('en-US');
@@ -31,18 +31,14 @@ function chatPreview(meta: string, linked: boolean) {
 
     const { id, title } = details.chat;
 
-    return (
-      <PreviewList
-        items={[
-          {
-            chatId: linked ? id : undefined,
-            key: String(id),
-            label: conversationTitle(text(title)),
-            meta,
-          },
-        ]}
-      />
-    );
+    return listPreview([
+      {
+        chatId: linked ? id : undefined,
+        key: String(id),
+        label: conversationTitle(text(title)),
+        meta,
+      },
+    ]);
   };
 }
 
@@ -57,7 +53,7 @@ function trashItem({ deletedAt, id, kind, title }: TrashEntry) {
 }
 
 function itemPreview({ details }: TypedView<'trash_purge' | 'trash_restore'>) {
-  return details && <PreviewList items={[trashItem(details.item)]} />;
+  return listPreview(details && [trashItem(details.item)]);
 }
 
 export const manageRenderers = {
@@ -101,20 +97,18 @@ export const manageRenderers = {
   chat_share: {
     icon: UserPlus,
     preview: ({ details }) =>
-      details && (
-        <PreviewList
-          items={[
-            {
-              chatId: details.chat.id,
-              key: String(details.chat.id),
-              label: conversationTitle(text(details.chat.title)),
-              meta:
-                details.people.length > 0
-                  ? `Shared with ${names.format(details.people)}`
-                  : 'Nobody else is in it',
-            },
-          ]}
-        />
+      listPreview(
+        details && [
+          {
+            chatId: details.chat.id,
+            key: String(details.chat.id),
+            label: conversationTitle(text(details.chat.title)),
+            meta:
+              details.people.length > 0
+                ? `Shared with ${names.format(details.people)}`
+                : 'Nobody else is in it',
+          },
+        ]
       ),
     title: ({ active, args }) => {
       if (args.shared === false) {
@@ -129,16 +123,14 @@ export const manageRenderers = {
   },
   trash_empty: {
     icon: Trash2,
-    preview: ({ details }) =>
-      details && <PreviewList items={details.items.map(trashItem)} />,
+    preview: ({ details }) => listPreview(details?.items.map(trashItem)),
     title: ({ active }) =>
       active ? 'Emptying the Trash' : 'Emptied the Trash',
     work: 'thinking',
   },
   trash_list: {
     icon: Trash2,
-    preview: ({ details }) =>
-      details && <PreviewList items={details.items.map(trashItem)} />,
+    preview: ({ details }) => listPreview(details?.items.map(trashItem)),
     title: ({ active }) =>
       active ? 'Checking the Trash' : 'Checked the Trash',
     work: 'thinking',
