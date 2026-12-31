@@ -383,6 +383,41 @@
     "set": {}
   },
   {
+    "about": "Schedule something for Lab to do",
+    "asks": null,
+    "command": ["schedules", "create"],
+    "method": "POST",
+    "name": "schedule_create",
+    "parameters": [
+      {
+        "about": "A short name for the task",
+        "default": null,
+        "field": "title",
+        "kind": "string",
+        "name": "title",
+        "place": "body"
+      },
+      {
+        "about": "When to do it: a date and time like 2027-01-31T09:00, or a cron expression like \"0 9 * * *\" to repeat it",
+        "default": null,
+        "field": "cron",
+        "kind": "string",
+        "name": "when",
+        "place": "body"
+      },
+      {
+        "about": "What to ask Lab each time",
+        "default": null,
+        "field": "prompt",
+        "kind": "string",
+        "name": "prompt",
+        "place": "body"
+      }
+    ],
+    "path": "schedules",
+    "set": {}
+  },
+  {
     "about": "Delete a scheduled task",
     "asks": "This can’t be undone. To stop it for a while, pause it instead.",
     "command": ["schedules", "delete"],

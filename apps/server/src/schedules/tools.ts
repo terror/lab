@@ -15,20 +15,16 @@ import {
   labTool,
   readTool,
   listing,
-  once,
-  requestApproval,
   text,
-  waitingTool,
-  whenApproved,
   templates,
 } from '@lab/harness';
 import type { ComputerPlace } from '@lab/protocol/details';
-import { onceAt, scheduleWords } from '@lab/protocol/schedules';
+import { scheduleWords } from '@lab/protocol/schedules';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 import { cut } from '@lab/protocol/text';
 import { HTTPException } from 'hono/http-exception';
 
-import { agentTool, toolInput } from '../actions/agent-tool';
+import { agentTool } from '../actions/agent-tool';
 import { flushProjections } from '../chats/projections';
 import { requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
@@ -37,8 +33,9 @@ import { referencesChats } from '../history/tools';
 import { listRuns, noteRun, quietRun } from '../transcript/runs';
 import {
   MISSING,
-  line,
+  planned,
   requireTask,
+  scheduleCreate,
   scheduleDelete,
   scheduleFields,
   scheduleList,
@@ -46,7 +43,7 @@ import {
   scheduleUpdate,
 } from './actions';
 import { runTasks, shortenRuns } from './earlier-runs';
-import { UNDESCRIBED, createTask, cronError, findTask } from './service';
+import { UNDESCRIBED, cronError, findTask } from './service';
 
 const computerWords: Record<ComputerPlace, string> = {
   cloud: 'Runs on Lab’s computer',
@@ -59,51 +56,36 @@ function tells(changed: boolean) {
   return changed ? quietWords : 'Tells you about every run';
 }
 
-const scheduleCreate = waitingTool({
-  name: 'schedule_create',
-  parameters: toolInput(scheduleFields),
-  execute: async (args, api, context) => {
-    const zone =
-      args.timezone ?? (await userTimezone(api.conversationId, api, context));
+const creating = agentTool(
+  { ...scheduleCreate, input: scheduleFields },
+  {
+    before: async ({ ownerId }, input) => {
+      const task = await planned(ownerId, input);
 
-    const invalid = cronError(args.cron, zone);
+      const { computer, cron, description, prompt, quiet, timezone, title } =
+        task;
 
-    if (invalid) {
-      return failure(invalid);
-    }
-
-    const words = scheduleWords(args.cron, zone);
-
-    const task = {
-      ...args,
-      description: (onceAt(args.cron) && words) ?? args.description,
-      timezone: zone,
-    };
-
-    return whenApproved(
-      requestApproval(api, context, {
-        action: `Schedule “${args.title}”`,
-        summary: [
-          words ?? `${args.description} (${args.cron}, ${zone})`,
-          ...(args.quiet ? [quietWords] : []),
-          ...(args.computer === 'mac' ? [computerWords.mac] : []),
-          args.prompt,
-        ],
-      }),
-      'The user declined to schedule this task.',
-      async () => {
-        const created = await once(api, 'task', context, () =>
-          createTask(api.conversationId, task)
-        );
-
-        return {
-          details: { task: created },
-          output: text(`Scheduled ${line(created)}.`),
-        };
-      }
-    );
-  },
-});
+      return {
+        approval: {
+          request: {
+            action: `Schedule “${title}”`,
+            summary: [
+              scheduleWords(cron, timezone) ??
+                `${description} (${cron}, ${timezone})`,
+              ...(quiet ? [quietWords] : []),
+              ...(computer === 'mac' ? [computerWords.mac] : []),
+              prompt,
+            ],
+          },
+          when: 'always',
+        },
+        given: task,
+      };
+    },
+    declined: 'The user declined to schedule this task.',
+    note: 'The user must approve it first.',
+  }
+);
 
 const RUN_LENGTH = 400;
 
@@ -344,7 +326,7 @@ export const schedule = defineExtension({
     ),
   ],
   tools: [
-    scheduleCreate,
+    creating,
     deleting,
     agentTool(scheduleList),
     running,

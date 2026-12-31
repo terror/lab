@@ -6,16 +6,19 @@ import {
   SCHEDULE_TITLE_LENGTH,
   TIMEZONE_LENGTH,
 } from '@lab/protocol/lengths';
-import { onceAt } from '@lab/protocol/schedules';
+import { onceAt, scheduleWords } from '@lab/protocol/schedules';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { action } from '../actions/action';
+import { ownerTimezone } from '../core/timezone';
 import { found } from '../http/found';
 import { plainText } from '../http/validator';
 import { runNow } from './scheduler';
 import {
   type ScheduleInput,
+  createTask,
+  cronError,
   deleteTask,
   findTask,
   listTasks,
@@ -70,6 +73,8 @@ export const scheduleFields = z.object({
     .describe('A short name for the task.'),
 } satisfies Record<keyof ScheduleInput, z.ZodType>);
 
+const creation = scheduleFields.partial({ description: true });
+
 export const MISSING = 'Scheduled task not found';
 
 export async function requireTask(ownerId: string, taskId: number) {
@@ -103,6 +108,41 @@ export const scheduleList = action({
     return { count: tasks.length, tasks };
   },
   say: ({ tasks }) => tasks.map(line).join('\n') || 'No scheduled tasks.',
+});
+
+export async function planned(
+  ownerId: string,
+  { description, timezone, ...task }: z.output<typeof creation>
+) {
+  const zone = timezone ?? (await ownerTimezone(ownerId));
+
+  const invalid = cronError(task.cron, zone);
+
+  if (invalid) {
+    throw new HTTPException(400, { message: invalid });
+  }
+
+  const words = scheduleWords(task.cron, zone);
+
+  return {
+    ...task,
+    description:
+      (onceAt(task.cron) ? words : undefined) ??
+      description ??
+      words ??
+      `On the schedule ${task.cron}`,
+    timezone: zone,
+  };
+}
+
+export const scheduleCreate = action({
+  effect: 'change',
+  name: 'schedule_create',
+  input: creation,
+  run: async (by, input) => ({
+    task: await createTask(by, await planned(by.ownerId, input)),
+  }),
+  say: ({ task }) => `Scheduled ${line(task)}.`,
 });
 
 export const scheduleUpdate = action({

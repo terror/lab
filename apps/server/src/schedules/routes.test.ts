@@ -15,6 +15,7 @@ import { z } from 'zod';
 
 import { signIn } from '../../test/auth';
 import {
+  answer as respond,
   answered,
   branch,
   call,
@@ -26,6 +27,7 @@ import {
   settle,
   toolDetails,
   toolOutputs,
+  untilAsked,
 } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { connect, share } from '../../test/mac';
@@ -1789,6 +1791,11 @@ test('commands get an answer to read, and everyone else gets JSON', async () => 
     await say('schedule_delete', 'DELETE', path),
     await say('schedule_delete', 'DELETE', path),
     await say('schedule_list', 'GET', '/schedules'),
+    await say('schedule_create', 'POST', '/schedules', {
+      cron: '2126-01-31T09:00',
+      prompt: 'bar',
+      title: 'foo',
+    }),
   ]).toEqual([
     table(
       ['Task', 'Title', 'When', 'Next'],
@@ -1807,6 +1814,9 @@ test('commands get an answer to read, and everyone else gets JSON', async () => 
     'Deleted the task',
     '{"error":"Scheduled task not found"}',
     'No scheduled tasks yet',
+    expect.stringMatching(
+      /^Scheduled foo as task \d+\. Next run: Jan 31, 2126, 9:00 AM$/
+    ),
   ]);
 });
 
@@ -1821,11 +1831,16 @@ test('a task made in a side chat tells you when it runs', async () => {
     kind: 'side',
   });
 
-  const created = await createTask(side, {
-    ...task,
-    computer: null,
-    quiet: false,
-  });
+  const ownerId = (await conversationOwner(side)) ?? '';
+
+  const created = await createTask(
+    { chatId: side, ownerId },
+    {
+      ...task,
+      computer: null,
+      quiet: false,
+    }
+  );
 
   await db
     .update(schema.conversation)
@@ -1842,4 +1857,91 @@ test('a task made in a side chat tells you when it runs', async () => {
     scheduled: body.chats.find((item: { id: number }) => item.id === side)
       ?.scheduled,
   }).toEqual({ asides: [], scheduled: true });
+});
+
+test('people schedule a task, which gets a chat once it runs', async () => {
+  const headers = await signIn();
+
+  await call(headers, 'PUT', '/schedules/timezone', {
+    timezone: 'Asia/Tokyo',
+  });
+
+  const schedule = (body: object) =>
+    call(headers, 'POST', '/schedules', {
+      prompt: 'bar',
+      title: 'foo',
+      ...body,
+    });
+
+  const once = await schedule({ cron: '2126-01-31T09:00' });
+
+  const odd = await schedule({ cron: '1-5 9 * * *' });
+
+  const { id } = once.body.task;
+
+  script(fauxAssistantMessage('baz'));
+
+  const chatOf = async () =>
+    (await call(headers, 'GET', '/schedules')).body.tasks.find(
+      (listed: { id: number }) => listed.id === id
+    ).conversationId;
+
+  const before = await chatOf();
+
+  await call(headers, 'POST', `/schedules/${id}/run`);
+
+  const chatId = await chatOf();
+
+  await settle(chatId);
+
+  expect({
+    before,
+    odd: odd.body.task.description,
+    once: [once.status, once.body.task],
+    past: await schedule({ cron: '2020-01-31T09:00' }),
+    ran: (await call(headers, 'GET', `/conversations/${chatId}`)).status,
+    unnamed: (await schedule({ cron: '0 9 * * *', title: ' ' })).status,
+  }).toMatchObject({
+    before: null,
+    odd: 'On the schedule 1-5 9 * * *',
+    once: [
+      201,
+      { nextRunAt: '2126-01-31T00:00:00.000Z', timezone: 'Asia/Tokyo' },
+    ],
+    past: {
+      body: { error: 'Pick a time that hasn’t passed yet' },
+      status: 400,
+    },
+    ran: 200,
+    unnamed: 400,
+  });
+});
+
+test('a task keeps the timezone you approved it in', async () => {
+  const headers = await signIn();
+
+  const live = (timezone: string) =>
+    call(headers, 'PUT', '/schedules/timezone', { timezone });
+
+  await live('Asia/Tokyo');
+
+  const { timezone: _, ...fields } = task;
+
+  script(
+    toolCall('schedule_create', fields, 'foo'),
+    fauxAssistantMessage('baz')
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await untilAsked(headers, body.id, 'foo');
+  await live('America/New_York');
+  await respond(headers, body.id, 'foo', 'approved');
+  await settle(body.id);
+
+  const [created] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  expect(created.timezone).toBe('Asia/Tokyo');
 });
