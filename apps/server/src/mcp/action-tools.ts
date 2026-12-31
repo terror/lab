@@ -2,13 +2,9 @@ import { descriptions, mcpDescriptions, userDocs } from '@lab/harness';
 import type { ToolDetails } from '@lab/protocol/details';
 import { z } from 'zod';
 
-import {
-  type Action,
-  type ActionName,
-  type Effect,
-  byPerson,
-} from '../actions/action';
+import { type Action, type ActionName, byPerson } from '../actions/action';
 import { chatDelete, chatMove, chatPin, chatRename } from '../chats/actions';
+import type { Bucket } from '../core/rate';
 import { readUserDoc } from '../core/user-docs';
 import { checkRate } from '../http/limits';
 import {
@@ -40,29 +36,19 @@ import {
   skillUpdate,
 } from '../skills/actions';
 import { trashList, trashPurge, trashRestore } from '../trash/actions';
-import { strictTool } from './tool';
-
-const hints: Record<
-  Effect,
-  { destructiveHint: boolean; readOnlyHint: boolean }
-> = {
-  change: { destructiveHint: false, readOnlyHint: false },
-  read: { destructiveHint: false, readOnlyHint: true },
-  remove: { destructiveHint: true, readOnlyHint: false },
-  replace: { destructiveHint: true, readOnlyHint: false },
-};
+import { tool } from './tool';
 
 function actionTool<
   Name extends ActionName,
   Input extends z.ZodObject,
   Details extends ToolDetails<Name>,
 >(
-  { effect, input, limit, name, run, say }: Action<Name, Input, Details>,
-  about = descriptions[name]
+  { effect, input, name, run, say }: Action<Name, Input, Details>,
+  { about = descriptions[name], limit }: { about?: string; limit?: Bucket } = {}
 ) {
-  return strictTool({
-    annotations: hints[effect],
+  return tool({
     description: effect === 'remove' ? `${about} Ask the user first.` : about,
+    effect,
     input,
     name,
     run: async ({ user }, given) => {
@@ -77,8 +63,8 @@ function actionTool<
   });
 }
 
-const memoryList = strictTool({
-  annotations: hints.read,
+const memoryList = tool({
+  effect: 'read',
   description: mcpDescriptions.memoryList,
   input: z.object({}),
   name: 'memory_list',
@@ -104,8 +90,8 @@ const memoryList = strictTool({
   },
 });
 
-const projectRead = strictTool({
-  annotations: hints.read,
+const projectRead = tool({
+  effect: 'read',
   description: mcpDescriptions.projectRead,
   input: projectDelete.input,
   name: 'project_read',
@@ -124,8 +110,8 @@ const projectRead = strictTool({
   },
 });
 
-const skillList = strictTool({
-  annotations: hints.read,
+const skillList = tool({
+  effect: 'read',
   description: mcpDescriptions.skillList,
   input: z.object({}),
   name: 'skill_list',
@@ -161,7 +147,7 @@ export const actionTools = [
   actionTool(projectUpdate),
   actionTool(scheduleDelete),
   actionTool(scheduleList),
-  actionTool({ ...scheduleRun, limit: 'agentMessages' }),
+  actionTool(scheduleRun, { limit: 'agentMessages' }),
   actionTool(
     {
       ...scheduleUpdate,
@@ -172,7 +158,7 @@ export const actionTools = [
         title: true,
       }),
     },
-    mcpDescriptions.scheduleUpdate
+    { about: mcpDescriptions.scheduleUpdate }
   ),
   actionTool(skillCreate),
   actionTool(skillDelete),

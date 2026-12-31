@@ -29,7 +29,7 @@ import { checkRate } from '../http/limits';
 import { plainText } from '../http/validator';
 import { chosenChange, listModels, sameModel } from '../models/models';
 import { latestMessage } from '../transcript/message-entry';
-import { changingTool, readOnlyTool } from './tool';
+import { tool } from './tool';
 
 const ANSWER_SHOWN = 40_000;
 
@@ -214,7 +214,8 @@ async function progress(conversation: Conversation) {
     .join('\n\n');
 }
 
-const modelList = readOnlyTool({
+const modelList = tool({
+  effect: 'read',
   name: 'model_list',
   description: mcpDescriptions.modelList,
   input: z.object({}),
@@ -235,7 +236,8 @@ const modelList = readOnlyTool({
   },
 });
 
-const chatStart = changingTool({
+const chatStart = tool({
+  effect: 'change',
   name: 'chat_start',
   description: mcpDescriptions.chatStart,
   input: z.object({ message, model }),
@@ -258,7 +260,8 @@ const chatStart = changingTool({
   },
 });
 
-const chatSend = changingTool({
+const chatSend = tool({
+  effect: 'change',
   name: 'chat_send',
   description: mcpDescriptions.chatSend,
   input: z.object({
@@ -286,14 +289,16 @@ const chatSend = changingTool({
   },
 });
 
-const chatWait = readOnlyTool({
+const chatWait = tool({
+  effect: 'read',
   name: 'chat_wait',
   description: mcpDescriptions.chatWait({ seconds: WAIT_SECONDS }),
   input: z.object({ chat }),
-  run: async (user, { chat: id }) => progress(await agentChat(user.id, id)),
+  run: async ({ user }, { chat: id }) => progress(await agentChat(user.id, id)),
 });
 
-const chatAnswer = changingTool({
+const chatAnswer = tool({
+  effect: 'change',
   name: 'chat_answer',
   description: mcpDescriptions.chatAnswer,
   input: z.object({
@@ -327,7 +332,8 @@ const chatAnswer = changingTool({
   },
 });
 
-const chatStop = changingTool({
+const chatStop = tool({
+  effect: 'change',
   name: 'chat_stop',
   description: mcpDescriptions.chatStop,
   input: z.object({ chat }),
@@ -342,7 +348,8 @@ const chatStop = changingTool({
   },
 });
 
-const chatRetry = changingTool({
+const chatRetry = tool({
+  effect: 'change',
   name: 'chat_retry',
   description: mcpDescriptions.chatRetry,
   input: z.object({ chat, model }),

@@ -2,8 +2,6 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import type { ShownArg, ToolDetails, ToolName } from '@lab/protocol/details';
 import type { z } from 'zod';
 
-import type { Bucket } from '../core/rate';
-
 export type ActionName = Exclude<ToolName, 'codemode'>;
 
 export type Effect = 'change' | 'read' | 'remove' | 'replace';
@@ -17,7 +15,6 @@ export type Action<
 > = {
   effect: Effect;
   input: Input;
-  limit?: Bucket;
   name: Name;
   run: (by: By, input: z.output<Input>) => Promise<Details>;
   say: (details: ToolDetails<Name>, by: By) => Promise<string> | string;

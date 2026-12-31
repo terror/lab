@@ -17,7 +17,7 @@ import { found } from '../http/found';
 import { searchText } from '../http/validator';
 import { flushUsage } from '../usage/events';
 import { chatSpends } from '../usage/spend';
-import { readOnlyTool } from './tool';
+import { tool } from './tool';
 
 const LISTED_CHATS = 50;
 
@@ -114,14 +114,15 @@ function joined(blocks: readonly (string | false)[]) {
   return blocks.filter(Boolean).join('\n\n');
 }
 
-const chatList = readOnlyTool({
+const chatList = tool({
+  effect: 'read',
   name: 'chat_list',
   description: mcpDescriptions.chatList({ limit: LISTED_CHATS }),
   input: z.object({
     ...days,
     query: searchText.optional().describe('Words or a phrase to look for.'),
   }),
-  run: async (user, input) => {
+  run: async ({ user }, input) => {
     const { chats, more } = await newestChats(user.id, {
       ...input,
       limit: LISTED_CHATS,
@@ -146,11 +147,12 @@ const chatList = readOnlyTool({
   },
 });
 
-const traceFailures = readOnlyTool({
+const traceFailures = tool({
+  effect: 'read',
   name: 'trace_failures',
   description: mcpDescriptions.traceFailures({ chats: CHECKED_CHATS }),
   input: z.object(days),
-  run: async (user, input) => {
+  run: async ({ user }, input) => {
     const { chats, more } = await newestChats(user.id, {
       ...input,
       limit: CHECKED_CHATS,
@@ -184,7 +186,8 @@ const traceFailures = readOnlyTool({
   },
 });
 
-const traceRead = readOnlyTool({
+const traceRead = tool({
+  effect: 'read',
   name: 'trace_read',
   description: mcpDescriptions.traceRead({ steps: STEPS }),
   input: z.object({
@@ -192,7 +195,7 @@ const traceRead = readOnlyTool({
     failed: z.boolean().default(false).describe('Only steps that failed.'),
     offset: z.number().int().min(0).default(0).describe('Steps to skip.'),
   }),
-  run: async (user, { chat, failed, offset }) => {
+  run: async ({ user }, { chat, failed, offset }) => {
     const steps = (await requireTrace(user.id, chat)).filter(
       (step) => !failed || step.failed
     );
@@ -207,7 +210,8 @@ const traceRead = readOnlyTool({
   },
 });
 
-const traceStep = readOnlyTool({
+const traceStep = tool({
+  effect: 'read',
   name: 'trace_step',
   description: mcpDescriptions.traceStep({ length: STEP_LENGTH }),
   input: z.object({
@@ -215,7 +219,7 @@ const traceStep = readOnlyTool({
     offset: z.number().int().min(0).default(0).describe('Characters to skip.'),
     step: givenId.describe('The step’s id from trace_read.'),
   }),
-  run: async (user, { chat, offset, step: stepId }) => {
+  run: async ({ user }, { chat, offset, step: stepId }) => {
     const step = found(
       (await requireTrace(user.id, chat)).find(
         (made) => made.id === toEntryId(stepId)

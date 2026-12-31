@@ -10,7 +10,7 @@ import { env } from '../env';
 import { COMMAND_HEADER } from '../http/command';
 import { found } from '../http/found';
 import { offeredCommands } from '../http/offered';
-import { strictTool } from './tool';
+import { tool } from './tool';
 
 const PATH_LENGTH = 200;
 
@@ -268,8 +268,8 @@ async function run(user: User, name: string, values: Values) {
   return name === 'chat_retry' ? reword(text) : text;
 }
 
-const commandList = strictTool({
-  annotations: { destructiveHint: false, readOnlyHint: true },
+const commandList = tool({
+  effect: 'read',
   description: mcpDescriptions.commandList,
   input: z.object({}),
   name: 'command_list',
@@ -280,8 +280,8 @@ const commandList = strictTool({
   },
 });
 
-const commandRun = strictTool({
-  annotations: { destructiveHint: true, readOnlyHint: false },
+const commandRun = tool({
+  effect: 'remove',
   description: mcpDescriptions.commandRun,
   input: z.object({
     command: z.string().describe('Its name, such as app_rename.'),
