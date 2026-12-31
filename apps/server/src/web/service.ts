@@ -6,7 +6,7 @@ import { type Field, addressField, keyField } from '../core/fields';
 import { within } from '../core/requests';
 import { EXA_FREE, SEARXNG } from '../core/server-only';
 import { workspaceOf } from '../core/workspaces';
-import { EXA, NOT_CONFIGURED, readWithExa, searchExa } from './exa';
+import { EXA, readWithExa, searchExa } from './exa';
 import { searchExaFree } from './exa-free';
 import { readPage } from './page-reader';
 import {
@@ -85,7 +85,9 @@ export async function fetchPage(
   options: PageOptions,
   signal: AbortSignal | undefined
 ): Promise<WebPage> {
-  if (!(await apiKey(await workspaceOf(conversationId), EXA))) {
+  const key = await apiKey(await workspaceOf(conversationId), EXA);
+
+  if (!key) {
     return readPage(options, signal);
   }
 
@@ -100,14 +102,16 @@ export async function fetchPage(
       throw direct.reason;
     }
 
-    return readWithExa(conversationId, options, signal);
+    return readWithExa(conversationId, options, signal, key);
   }
 
   if (direct.value.text.length >= THIN_PAGE) {
     return direct.value;
   }
 
-  return readWithExa(conversationId, options, signal).catch(() => direct.value);
+  return readWithExa(conversationId, options, signal, key).catch(
+    () => direct.value
+  );
 }
 
 export async function searchWeb(
@@ -118,7 +122,9 @@ export async function searchWeb(
   const provider = await connected(await workspaceOf(conversationId));
 
   if (!provider) {
-    throw new Error(NOT_CONFIGURED);
+    throw new Error(
+      "Web search isn't set up. The user can add a search provider in Settings → Providers."
+    );
   }
 
   return provider.search(conversationId, options, signal, provider.connection);

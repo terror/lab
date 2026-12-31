@@ -1,9 +1,7 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { z } from 'zod';
 
-import { apiKey } from '../core/credentials';
 import { checkKey, within } from '../core/requests';
-import { workspaceOf } from '../core/workspaces';
 import { requirePayer } from '../transcript/payer';
 import { charge, recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
@@ -80,9 +78,6 @@ const contentsSchema = z.object({
     .optional(),
 });
 
-export const NOT_CONFIGURED =
-  "Web search isn't set up. The user can add a search provider in Settings → Providers.";
-
 const costSchema = z.object({
   costDollars: z.object({ total: z.number() }).optional(),
 });
@@ -109,14 +104,9 @@ async function exa(
   conversationId: ConversationId,
   path: string,
   body: object,
-  signal: AbortSignal | undefined
+  signal: AbortSignal | undefined,
+  key: string
 ) {
-  const key = await apiKey(await workspaceOf(conversationId), EXA);
-
-  if (!key) {
-    throw new Error(NOT_CONFIGURED);
-  }
-
   await checkSpend(await requirePayer(conversationId));
 
   const response = await fetch(`${EXA_URL}${path}`, {
@@ -148,7 +138,8 @@ function isWebAddress(url: string) {
 export async function readWithExa(
   conversationId: ConversationId,
   { fresh, images, links, url }: PageOptions,
-  signal: AbortSignal | undefined
+  signal: AbortSignal | undefined,
+  key: string
 ): Promise<WebPage> {
   const { results, statuses } = contentsSchema.parse(
     await exa(
@@ -163,7 +154,8 @@ export async function readWithExa(
         urls: [url],
         ...(images && { extras: { richImageLinks: PAGE_IMAGES } }),
       },
-      signal
+      signal,
+      key
     )
   );
 
@@ -210,7 +202,8 @@ export function exaResults({
 export async function searchExa(
   conversationId: ConversationId,
   { domains, limit = RESULTS, query, recency }: SearchOptions,
-  signal: AbortSignal | undefined
+  signal: AbortSignal | undefined,
+  key: string
 ) {
   const found = searchSchema.parse(
     await exa(
@@ -224,7 +217,8 @@ export async function searchExa(
         ...(domains?.length && { includeDomains: domains }),
         ...(recency && { startPublishedDate: publishedSince(recency) }),
       },
-      signal
+      signal,
+      key
     )
   );
 
