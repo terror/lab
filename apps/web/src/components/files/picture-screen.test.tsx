@@ -1,3 +1,4 @@
+import { usePath, useSkipClosed } from '@/lib/location';
 import { emulateTouch, renderWithRouter, swipe } from '@/test/helpers';
 import '@/index.css';
 import { StrictMode } from 'react';
@@ -80,6 +81,45 @@ test('going back closes a picture on a phone, and closing it leaves nothing to g
   await picture.click();
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect.element(dialog).not.toBeInTheDocument();
+
+  router.history.back();
+
+  await expect.poll(() => router.state.location.href).toBe('/foo');
+});
+
+function Page() {
+  useSkipClosed();
+
+  return usePath() === '/bar' && <ImageCard name='foo' src={src} />;
+}
+
+test('going back skips a picture that closed when you left the page', async () => {
+  await emulateTouch();
+  await page.viewport(400, 700);
+
+  const { router, screen } = await renderWithRouter(
+    () => (
+      <StrictMode>
+        <Page />
+      </StrictMode>
+    ),
+    { path: '/foo' }
+  );
+
+  router.history.push('/bar');
+
+  await screen.getByRole('button', { name: 'Open foo' }).click();
+  await expect
+    .element(screen.getByRole('dialog', { name: 'foo' }))
+    .toBeVisible();
+
+  router.history.push('/baz');
+
+  await expect.poll(() => router.state.location.href).toBe('/baz');
+
+  router.history.back();
+
+  await expect.poll(() => router.state.location.href).toBe('/bar');
 
   router.history.back();
 
