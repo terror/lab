@@ -1,4 +1,8 @@
-import { QueuedMessage, UserMessage } from '@/components/chat/user-message';
+import {
+  type QueueState,
+  QueuedMessage,
+  UserMessage,
+} from '@/components/chat/user-message';
 import { queuedMessages } from '@/lib/chat/bubbles';
 import { type SpeakerOf, senderSpeaker } from '@/lib/chat/speakers';
 import { cancelSubmission } from '@/lib/data/chat-requests';
@@ -26,6 +30,22 @@ function CancelableMessage({
       }
     />
   );
+}
+
+function queueState(
+  { bubble, mode }: ReturnType<typeof queuedMessages>[number],
+  first: boolean,
+  stalled: boolean
+): QueueState {
+  if (stalled) {
+    return 'unsent';
+  }
+
+  if (mode === 'steer') {
+    return 'steering';
+  }
+
+  return first && bubble.sender.kind === 'person' ? 'next' : 'queued';
 }
 
 export function QueuedMessages({
@@ -56,10 +76,8 @@ export function QueuedMessages({
 
     const props = {
       bubble,
-      next: message === first,
       speaker: senderSpeaker(bubble.sender, speakerOf),
-      stalled,
-      steering: mode === 'steer',
+      state: queueState(message, message === first, stalled),
     };
 
     if (speaker) {

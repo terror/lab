@@ -106,6 +106,27 @@ test('what others write shows as sent, and what they ask can’t be canceled', a
   });
 });
 
+test('a message that steers the answer says so, even when it is next', async () => {
+  const { screen } = await open([user, reply]);
+
+  const data = { asked: true, author: { id: 'baz', name: 'qux' }, text: 'one' };
+
+  emitDoc('inbox', {
+    items: [
+      {
+        content: 'one',
+        entry: { data, kind: 'lab.message' },
+        id: 4,
+        mode: 'steer',
+      },
+    ],
+  });
+
+  await expect.element(screen.getByText('Steering')).toBeVisible();
+
+  expect(screen.getByText('Lab will answer qux next').query()).toBeNull();
+});
+
 test('each queued message can only be canceled once', async () => {
   const { fetch, screen } = await open([user, reply]);
 

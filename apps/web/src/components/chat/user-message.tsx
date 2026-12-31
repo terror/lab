@@ -447,36 +447,27 @@ export function UserMessage({
   );
 }
 
-function waitingLabel(stalled: boolean, steering: boolean) {
-  if (stalled) {
-    return 'Not sent';
-  }
+const queueLabels = {
+  queued: 'Queued',
+  steering: 'Steering',
+  unsent: 'Not sent',
+};
 
-  return steering ? 'Steering' : 'Queued';
-}
+export type QueueState = 'next' | keyof typeof queueLabels;
 
 export function QueuedMessage({
   bubble,
-  next = false,
   onCancel,
   onSend,
   speaker,
-  stalled = false,
-  steering = false,
+  state,
 }: {
   bubble: UserBubble;
-  next?: boolean;
   onCancel?: () => void;
   onSend?: () => void;
   speaker?: Speaker;
-  stalled?: boolean;
-  steering?: boolean;
+  state: QueueState;
 }) {
-  const upcoming =
-    next && !stalled && !steering && bubble.sender.kind === 'person';
-
-  const waiting = waitingLabel(stalled, steering);
-
   return (
     <div
       className={cn(
@@ -493,11 +484,11 @@ export function QueuedMessage({
           speaker && 'pl-10'
         )}
       >
-        {upcoming && <LabMark className='size-3.5' />}
-        {upcoming
+        {state === 'next' && <LabMark className='size-3.5' />}
+        {state === 'next'
           ? `Lab will answer ${speaker?.label ?? speaker?.name ?? 'you'} next`
-          : waiting}
-        {stalled && onSend && (
+          : queueLabels[state]}
+        {state === 'unsent' && onSend && (
           <Button onClick={onSend} size='sm' variant='ghost'>
             Send
           </Button>
