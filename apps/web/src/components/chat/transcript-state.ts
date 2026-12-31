@@ -1,5 +1,5 @@
 import { quietEnding } from '@/components/chat/run-failure';
-import { liveRun, runPhase } from '@/components/chat/run-phase';
+import { liveRun } from '@/components/chat/run-phase';
 import {
   foldChecks,
   itemsAfter,
@@ -84,11 +84,6 @@ export function useTranscript(
 
   const keyed = useMemo(() => keyRows(committed), [committed]);
 
-  const phase = useMemo(
-    () => runPhase(live, visible(partial)),
-    [live, partial]
-  );
-
   const state = chatActivity(live, inboxState(view));
 
   const running = state === 'asking' || state === 'running';
@@ -132,8 +127,8 @@ export function useTranscript(
   );
 
   const run = useMemo(
-    () => liveRun(clock, phase, status),
-    [clock, phase, status]
+    () => liveRun(clock, live, visible(partial), status),
+    [clock, live, partial, status]
   );
 
   const last = rows.at(-1)?.row;
