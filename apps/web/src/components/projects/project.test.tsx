@@ -64,12 +64,14 @@ test('a project lists a chat under Now or under Chats, never both', async () => 
     )
     .toEqual(['/c/2']);
 
-  expect(
-    screen
-      .getByRole('link')
-      .elements()
-      .filter((link) => link.getAttribute('href') === '/c/1')
-  ).toHaveLength(1);
+  await expect
+    .poll(() =>
+      screen
+        .getByRole('link')
+        .elements()
+        .filter((link) => link.getAttribute('href') === '/c/1')
+    )
+    .toHaveLength(1);
 });
 
 test('a project is renamed from its menu', async () => {
