@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/sheet';
 import { usePreference } from '@/lib/data/preferences';
 import { traceQueryOptions } from '@/lib/data/trace';
+import { useCloseOnLeave } from '@/lib/location';
 import { usePhone } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
@@ -75,6 +76,8 @@ function ChatTrace({
 export function useTraceMenu({ id, owned }: { id: number; owned: boolean }) {
   const [developerMode] = usePreference('developerMode');
   const [open, setOpen] = useState(false);
+
+  useCloseOnLeave(open, () => setOpen(false));
 
   if (!developerMode || !owned) {
     return { items: {}, sheet: undefined };

@@ -120,3 +120,31 @@ test('the desktop menu runs the same commands as the shortcuts', async () => {
 
   await expect.poll(() => router.state.location.pathname).toBe('/');
 });
+
+test('a new project closes when a new chat starts, also from home, and when you go back', async () => {
+  const router = await openLab();
+
+  const dialog = page.getByRole('dialog', { name: 'New project' });
+
+  const create = async () => {
+    await userEvent.keyboard('{Control>}k{/Control}');
+    await page.getByRole('combobox', { name: 'Search Lab' }).fill('new pro');
+    await page.getByRole('option', { name: /^New project/ }).click();
+    await expect.element(dialog).toBeVisible();
+  };
+
+  for (const _ of [1, 2]) {
+    await create();
+    await userEvent.keyboard('{Control>}{Shift>}O{/Shift}{/Control}');
+    await expect.element(dialog).not.toBeInTheDocument();
+  }
+
+  expect(router.state.location.pathname).toBe('/');
+
+  await create();
+  router.history.back();
+
+  await expect.element(dialog).not.toBeInTheDocument();
+
+  expect(router.state.location.pathname).toBe('/foo');
+});

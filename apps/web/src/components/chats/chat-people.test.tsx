@@ -217,3 +217,18 @@ test('the owner of a private chat shares it with the people chosen', async () =>
 
   expect(router.state.location.pathname).toBe('/c/1');
 });
+
+test('sharing a chat stops when you leave the page', async () => {
+  const { router, screen } = await open(true, null);
+
+  await screen.getByRole('button', { name: 'Options for qux' }).click();
+  await screen.getByRole('menuitem', { name: 'Share' }).click();
+
+  const dialog = screen.getByRole('dialog', { name: 'Share this chat' });
+
+  await expect.element(dialog).toBeVisible();
+
+  router.history.push('/foo');
+
+  await expect.element(dialog).not.toBeInTheDocument();
+});
