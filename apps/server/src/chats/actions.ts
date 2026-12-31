@@ -8,7 +8,13 @@ import { toConversationId } from '../core/ids';
 import { found } from '../http/found';
 import { requireProject } from '../projects/actions';
 import { moveChat } from '../projects/service';
-import { chatSummary, pinChat, renameChat, trashChat } from './changes';
+import {
+  chatSummary,
+  keepChat,
+  pinChat,
+  renameChat,
+  trashChat,
+} from './changes';
 
 const MISSING = 'Chat not found';
 
@@ -109,6 +115,10 @@ export const chatMove = action({
     const moved =
       (await moveChat(ownerId, chat, project_id ?? null)) &&
       (await chatSummary(ownerId, chat));
+
+    if (moved) {
+      await keepChat(chat);
+    }
 
     const { id: movedId, title } = found(moved, MISSING);
 
