@@ -1,3 +1,5 @@
+export const PAGE_IMAGES = 30;
+
 export type WebRecency = 'day' | 'month' | 'week' | 'year';
 
 export type WebImage = { alt: string; url: string };

@@ -12,6 +12,10 @@ import { z } from 'zod';
 
 export const BODY_BYTES = 1_000_000;
 
+export function megabytes(bytes: number) {
+  return `${bytes / 1_000_000} MB`;
+}
+
 export function limitBody(maxSize: number) {
   return bodyLimit({
     maxSize,

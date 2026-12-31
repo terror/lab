@@ -7,12 +7,13 @@ import { workspaceOf } from '../core/workspaces';
 import { requirePayer } from '../transcript/payer';
 import { charge, recordUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
-import type {
-  PageOptions,
-  SearchOptions,
-  WebPage,
-  WebRecency,
-  WebResult,
+import {
+  PAGE_IMAGES,
+  type PageOptions,
+  type SearchOptions,
+  type WebPage,
+  type WebRecency,
+  type WebResult,
 } from './types';
 
 export const EXA = 'exa';
@@ -26,8 +27,6 @@ export const SNIPPET_LENGTH = 4_000;
 const DAY = 86_400_000;
 
 const PAGE_AGE_HOURS = 24;
-
-const PAGE_IMAGES = 30;
 
 export const RESULTS = 5;
 

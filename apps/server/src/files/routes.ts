@@ -7,7 +7,7 @@ import type { User } from '../account/auth';
 import { requireMember } from '../account/members';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
-import { BODY_BYTES, uuidParam, validator } from '../http/validator';
+import { BODY_BYTES, megabytes, uuidParam, validator } from '../http/validator';
 import { fileHeaders } from './headers';
 import { isZip, officeTypes, uploadPage, uploadThumbnail } from './previews';
 import {
@@ -42,13 +42,13 @@ const form = validator(
       .instanceof(File)
       .refine(
         isDocument,
-        'Upload a PDF, Word, Excel or PowerPoint file up to 20 MB'
+        `Upload a PDF, Word, Excel or PowerPoint file up to ${megabytes(DOCUMENT_BYTES)}`
       ),
     thumbnail: z
       .instanceof(File)
       .refine(
         ({ size, type }) => type === 'image/png' && size <= MAX_THUMBNAIL_BYTES,
-        'Thumbnails must be PNG images up to 1 MB'
+        `Thumbnails must be PNG images up to ${megabytes(MAX_THUMBNAIL_BYTES)}`
       )
       .optional(),
   }),

@@ -1,6 +1,7 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { completeHelper, helperModels, templates } from '@lab/harness';
+import { TAKEAWAY_LENGTH } from '@lab/protocol/lengths';
 import { and, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
@@ -12,8 +13,6 @@ import { workspaceOf } from '../core/workspaces';
 import { modelsFor } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
-
-const BRIEF_LENGTH = 150;
 
 const REPLY_LENGTH = 8_000;
 
@@ -77,7 +76,7 @@ export async function takeaway(
 
     const text = oneLine(reply.text);
 
-    return text.length > BRIEF_LENGTH
+    return text.length > TAKEAWAY_LENGTH
       ? await sumUp(id, reply.text, userId)
       : text;
   } catch (error) {

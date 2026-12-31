@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { requireMember } from '../account/members';
 import { rateLimit } from '../http/limits';
-import { BODY_BYTES, validator } from '../http/validator';
+import { BODY_BYTES, megabytes, validator } from '../http/validator';
 import { dictationStatus, transcribe } from './service';
 
 const recording = validator(
@@ -14,7 +14,7 @@ const recording = validator(
       .instanceof(File)
       .refine(
         ({ size }) => size <= DICTATION_BYTES,
-        'Recordings must be up to 10 MB'
+        `Recordings must be up to ${megabytes(DICTATION_BYTES)}`
       ),
     type: z
       .string()

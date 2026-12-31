@@ -2,9 +2,12 @@ import { Defuddle } from 'defuddle/node';
 import { parseHTML } from 'linkedom';
 import { parentPort, workerData } from 'node:worker_threads';
 
-import type { ParsedPage, UnparsedPage, WebImage } from './types';
-
-const PAGE_IMAGES = 30;
+import {
+  PAGE_IMAGES,
+  type ParsedPage,
+  type UnparsedPage,
+  type WebImage,
+} from './types';
 
 const LINK =
   /(!?)\[((?:\\.|[^\]\\]){0,1000})\]\((?:\([^()]{0,1000}\)|[^()]){0,4000}\)/g;
