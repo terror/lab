@@ -435,7 +435,9 @@ test('opening the documentation while signed out never shows an error', async ()
 
   await screen.getByRole('link', { name: 'Documentation' }).first().click();
 
-  await expect.element(screen.getByRole('main')).toBeVisible();
+  await expect
+    .element(screen.getByRole('heading', { level: 1 }))
+    .toHaveTextContent('Documentation');
 
   observer.disconnect();
 
