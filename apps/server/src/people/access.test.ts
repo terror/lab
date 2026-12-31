@@ -93,7 +93,10 @@ test('suspending someone locks them out and stops their work until restored', as
     access: await access(person),
     chats: (await call(headers, 'GET', '/conversations')).status,
     connector: connectorState(connector?.id ?? 0),
-    spend: await checkSpend(ownerId).catch(String),
+    spend: await checkSpend({
+      userId: ownerId,
+      workspaceId: FIRST_WORKSPACE,
+    }).catch(String),
     stopped: signal?.aborted,
     suspended,
   };
@@ -153,6 +156,8 @@ test('each person has their own monthly limit', async () => {
 
   await spent(conversationId, 25);
 
+  const payer = { userId: ownerId, workspaceId: FIRST_WORKSPACE };
+
   const listed = async (method: string, change?: object) => {
     const path = method === 'GET' ? '/people' : `/people/${ownerId}`;
 
@@ -161,7 +166,7 @@ test('each person has their own monthly limit', async () => {
     );
 
     return {
-      blocked: await checkSpend(ownerId).then(() => false, String),
+      blocked: await checkSpend(payer).then(() => false, String),
       limit: found.limit,
       spent: found.spent,
     };

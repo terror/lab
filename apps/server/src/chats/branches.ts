@@ -152,7 +152,10 @@ async function regenerate(
   return {
     change: model && (await chosenChange(await workspaceOf(source.id), model)),
     start: async (conversation: Conversation) => {
-      await checkSpend(ownerId);
+      await checkSpend({
+        userId: ownerId,
+        workspaceId: await workspaceOf(source.id),
+      });
       await settleModel(conversation);
 
       await conversation.submit(

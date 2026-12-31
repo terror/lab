@@ -5,7 +5,8 @@ import type { LiveCall } from '@lab/protocol/activity';
 import { DENIED, readApproval, readDetails } from '@lab/protocol/details';
 import { HTTPException } from 'hono/http-exception';
 
-import { requirePayer } from '../transcript/payer';
+import { requireChat } from '../core/records';
+import { chatPayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
 import { chatState } from './activity';
 
@@ -108,7 +109,11 @@ export async function answerAsks(
   });
 
   if (given.some(({ answer }) => answer !== DENIED)) {
-    await checkSpend(await requirePayer(conversation.id));
+    const payer = await chatPayer(await requireChat(conversation.id));
+
+    if (payer) {
+      await checkSpend(payer);
+    }
   }
 
   await settle(conversation, answers);

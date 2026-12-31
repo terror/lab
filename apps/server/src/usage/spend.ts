@@ -5,7 +5,8 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { db } from '../core/db';
-import { policy } from '../core/policy';
+import { allowance } from '../core/policy';
+import type { Payer } from '../core/standing';
 
 const table = schema.usageEvent;
 
@@ -15,11 +16,11 @@ const thisMonth = gte(table.createdAt, sql`date_trunc('month', now())`);
 
 const spent = sql`coalesce(sum(${table.cost}), 0)`.mapWith(Number);
 
-export async function monthSpends() {
+export async function monthSpends(workspaceId: number) {
   const rows = await db
     .select({ ownerId: table.ownerId, spent })
     .from(table)
-    .where(thisMonth)
+    .where(and(eq(table.workspaceId, workspaceId), thisMonth))
     .groupBy(table.ownerId);
 
   return new Map(rows.map((row) => [row.ownerId, row.spent]));
@@ -35,11 +36,17 @@ export async function chatSpends(ids: readonly ConversationId[]) {
   return new Map(rows.map((row) => [row.id, row.spent]));
 }
 
-export async function monthSpend(ownerId: string) {
+export async function monthSpend({ userId, workspaceId }: Payer) {
   const [month] = await db
     .select({ spent })
     .from(table)
-    .where(and(eq(table.ownerId, ownerId), thisMonth));
+    .where(
+      and(
+        eq(table.ownerId, userId),
+        eq(table.workspaceId, workspaceId),
+        thisMonth
+      )
+    );
 
   return month?.spent ?? 0;
 }
@@ -49,14 +56,14 @@ const dollars = new Intl.NumberFormat('en-US', {
   style: 'currency',
 });
 
-export async function checkSpend(ownerId: string) {
-  const { active, spendLimit: limit } = await policy(ownerId);
+export async function checkSpend(payer: Payer) {
+  const { active, limit } = await allowance(payer);
 
   if (!active) {
     throw new HTTPException(403, { message: 'This account can’t use Lab' });
   }
 
-  if (limit !== undefined && (await monthSpend(ownerId)) >= limit) {
+  if (limit !== undefined && (await monthSpend(payer)) >= limit) {
     throw new HTTPException(402, {
       message: `You’ve used this month’s ${dollars.format(limit)} limit. Ask the admin to raise it.`,
     });

@@ -25,7 +25,7 @@ import {
 } from '../test/client';
 import { prompts, script, toolCall } from '../test/models';
 import { withoutOldKeys } from '../test/old-keys';
-import { person, say } from '../test/people';
+import { join, person, say, secondWorkspaceOf } from '../test/people';
 import { credentials } from './core/credentials';
 import * as secrets from './core/credentials';
 import { db } from './core/db';
@@ -126,6 +126,8 @@ test('chats are offered and told about the tools their own workspace has keys fo
   });
 
   const [owner, member] = await Promise.all([person(), person()]);
+
+  await join(owner.id);
 
   const seen: string[][] = [];
 
@@ -320,8 +322,6 @@ test('a failed lookup is reported', async () => {
 test('each tool that needs a key checks the one of its own workspace', async () => {
   await withoutOldKeys();
 
-  const workspaceId = await anotherWorkspace();
-
   const first = credentials(1);
 
   const connected = ['exa', 'exa-free', 'geoapify', 'vercel-ai-gateway'];
@@ -338,19 +338,13 @@ test('each tool that needs a key checks the one of its own workspace', async () 
 
   const owner = await person();
 
-  const [project] = await db
-    .insert(schema.project)
-    .values({ name: 'foo', ownerId: owner.id, workspaceId })
-    .returning();
+  const projectId = await secondWorkspaceOf(owner);
 
   const fetched = spyOn(globalThis, 'fetch').mockRejectedValue(
     new Error('bar')
   );
 
-  const id = await chat(owner.headers, {
-    content: 'foo',
-    projectId: project!.id,
-  });
+  const id = await chat(owner.headers, { content: 'foo', projectId });
 
   const api = {
     conversationId: id,

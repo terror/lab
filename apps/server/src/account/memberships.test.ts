@@ -6,7 +6,7 @@ import { signIn, signInAdmin } from '../../test/auth';
 import { anotherWorkspace, call } from '../../test/client';
 import { withoutOldKeys } from '../../test/old-keys';
 import { db } from '../core/db';
-import { policy } from '../core/policy';
+import { allowance, policy } from '../core/policy';
 import * as reports from '../core/report';
 import type { Access } from '../core/standing';
 import { FIRST_WORKSPACE } from '../core/workspaces';
@@ -547,7 +547,7 @@ test('being in another workspace does not count here', async () => {
 
   await call(admin, 'POST', '/people/invites', { email });
 
-  const { active, spendLimit } = await policy(id);
+  const here = await allowance({ userId: id, workspaceId: FIRST_WORKSPACE });
 
   for (const removed of [true, false, true]) {
     await call(admin, 'PATCH', `/people/${id}`, { removed });
@@ -566,8 +566,8 @@ test('being in another workspace does not count here', async () => {
     workspaceId,
   };
 
-  expect({ here: { active, spendLimit }, out, rows: await others() }).toEqual({
-    here: { active: true, spendLimit: 20 },
+  expect({ here, out, rows: await others() }).toEqual({
+    here: { active: true, limit: 20 },
     out: {
       access: 'uninvited',
       canceled: { body: { error: 'Invite not found' }, status: 404 },

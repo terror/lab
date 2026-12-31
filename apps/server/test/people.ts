@@ -1,4 +1,5 @@
 import { schema } from '@lab/db';
+import { onTestFinished } from 'bun:test';
 import { and, eq, sql } from 'drizzle-orm';
 
 import { type Transaction, db } from '../src/core/db';
@@ -25,12 +26,31 @@ export type Person = Awaited<ReturnType<typeof person>>;
 type Member = typeof schema.workspaceMember.$inferInsert;
 
 export async function join(userId: string, values: Partial<Member> = {}) {
-  await db.insert(schema.workspaceMember).values({
-    email: `${userId}@bar.test`,
+  const { workspaceMember } = schema;
+
+  const email = `${userId}@bar.test`;
+
+  await db.insert(workspaceMember).values({
+    email,
     userId,
     workspaceId: await anotherWorkspace(),
     ...values,
   });
+
+  onTestFinished(async () => {
+    await db.delete(workspaceMember).where(eq(workspaceMember.email, email));
+  });
+}
+
+export async function secondWorkspaceOf({ id: ownerId }: Person) {
+  await join(ownerId);
+
+  const [project] = await db
+    .insert(schema.project)
+    .values({ name: 'foo', ownerId, workspaceId: await anotherWorkspace() })
+    .returning({ id: schema.project.id });
+
+  return project!.id;
 }
 
 export function leaveFirst(userId: string) {

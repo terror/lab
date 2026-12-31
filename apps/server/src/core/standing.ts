@@ -32,6 +32,8 @@ export type Seat = {
   workspaceId: number;
 };
 
+export type Payer = Pick<Seat, 'userId' | 'workspaceId'>;
+
 export function standing(
   { email, emailVerified }: Identity,
   member: Membership | null | undefined

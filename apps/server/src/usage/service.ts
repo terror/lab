@@ -2,43 +2,43 @@ import { schema } from '@lab/db';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 
 import { db } from '../core/db';
-import { policy } from '../core/policy';
+import { allowance } from '../core/policy';
 import { openChats } from '../core/records';
 import { queryRows } from '../core/rows';
+import type { Payer } from '../core/standing';
 import { ownerTimezone } from '../core/timezone';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { modelMaker, plainName } from '../models/maker';
-import { models as catalog } from '../models/models';
+import { workspaceModels } from '../models/models';
 import { flushUsage } from './events';
 import { monthSpend } from './spend';
 
 const table = schema.usageEvent;
 
-function ownBudget(ownerId: string) {
+function ownBudget({ userId, workspaceId }: Payer) {
   return and(
-    eq(schema.spendBudget.ownerId, ownerId),
-    eq(schema.spendBudget.workspaceId, LEGACY_PATH_WORKSPACE)
+    eq(schema.spendBudget.ownerId, userId),
+    eq(schema.spendBudget.workspaceId, workspaceId)
   );
 }
 
-export async function readBudget(ownerId: string) {
+export async function readBudget(payer: Payer) {
   const [row] = await db
     .select({ limit: schema.spendBudget.monthlyLimit })
     .from(schema.spendBudget)
-    .where(ownBudget(ownerId));
+    .where(ownBudget(payer));
 
-  const { spendLimit } = await policy(ownerId);
+  const { limit: cap } = await allowance(payer);
 
   return {
-    cap: spendLimit ?? null,
+    cap: cap ?? null,
     limit: row?.limit ?? null,
-    spent: await monthSpend(ownerId),
+    spent: await monthSpend(payer),
   };
 }
 
-export async function setBudget(ownerId: string, limit: number | null) {
+export async function setBudget(payer: Payer, limit: number | null) {
   if (limit === null) {
-    await db.delete(schema.spendBudget).where(ownBudget(ownerId));
+    await db.delete(schema.spendBudget).where(ownBudget(payer));
     return;
   }
 
@@ -46,31 +46,32 @@ export async function setBudget(ownerId: string, limit: number | null) {
     .insert(schema.spendBudget)
     .values({
       monthlyLimit: limit,
-      ownerId,
-      workspaceId: LEGACY_PATH_WORKSPACE,
+      ownerId: payer.userId,
+      workspaceId: payer.workspaceId,
     })
     .onConflictDoNothing();
 
   await db
     .update(schema.spendBudget)
     .set({ monthlyLimit: limit })
-    .where(ownBudget(ownerId));
+    .where(ownBudget(payer));
 }
 
-export function recentlyUsedModels() {
+export function recentlyUsedModels(workspaceId: number) {
   return db
     .selectDistinct({ id: table.model, provider: table.provider })
     .from(table)
     .where(
       and(
+        eq(table.workspaceId, workspaceId),
         eq(table.kind, 'response'),
         gte(table.createdAt, sql`now() - interval '30 days'`)
       )
     );
 }
 
-function modelName(provider: string, id: string) {
-  const known = catalog.getModel(provider, id);
+function modelName(workspaceId: number, provider: string, id: string) {
+  const known = workspaceModels(workspaceId).getModel(provider, id);
 
   if (known) {
     return plainName(known.name);
@@ -91,17 +92,24 @@ function total<T>(expression: ReturnType<typeof sql<T>>) {
   return sql`coalesce(sum(${expression}), 0)`.mapWith(Number);
 }
 
-export async function usageReport(ownerId: string, days: number) {
+export async function usageReport(
+  { userId, workspaceId }: Payer,
+  days: number
+) {
   await flushUsage();
 
-  const zone = await ownerTimezone(ownerId);
+  const zone = await ownerTimezone(userId);
 
   const today = sql`date_trunc('day', now() at time zone ${zone})`;
   const first = sql`${today} - make_interval(days => ${days - 1})`;
   const since = sql`(${first}) at time zone ${zone} at time zone 'UTC'`;
   const local = sql`date_trunc('day', ${table.createdAt} at time zone 'UTC' at time zone ${zone})`;
 
-  const scope = and(eq(table.ownerId, ownerId), gte(table.createdAt, since));
+  const scope = and(
+    eq(table.ownerId, userId),
+    eq(table.workspaceId, workspaceId),
+    gte(table.createdAt, since)
+  );
 
   const totals = {
     cost: total(sql`${table.cost}`),
@@ -127,8 +135,7 @@ export async function usageReport(ownerId: string, days: number) {
     from generate_series(${first}, ${today}, interval '1 day') as day
     left join ${table}
       on ${local} = day
-      and ${table.ownerId} = ${ownerId}
-      and ${gte(table.createdAt, since)}
+      and ${scope}
     group by day
     order by day
   `
@@ -157,7 +164,7 @@ export async function usageReport(ownerId: string, days: number) {
     .from(table)
     .innerJoin(
       schema.conversation,
-      and(eq(schema.conversation.id, table.conversationId), openChats(ownerId))
+      and(eq(schema.conversation.id, table.conversationId), openChats(userId))
     )
     .where(scope)
     .groupBy(schema.conversation.id, schema.conversation.title)
@@ -169,7 +176,7 @@ export async function usageReport(ownerId: string, days: number) {
     daily,
     models: models.map((row) => {
       const { model: id, provider } = row;
-      const name = modelName(provider, id);
+      const name = modelName(workspaceId, provider, id);
 
       return { ...row, maker: modelMaker({ id, name, provider }), name };
     }),

@@ -25,7 +25,7 @@ import {
 } from '../../test/client';
 import { clearConnectors, mcp } from '../../test/connectors';
 import { script, toolCall } from '../../test/models';
-import { person } from '../../test/people';
+import { join, person } from '../../test/people';
 import { appPipeline } from '../artifacts/apps';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
@@ -320,6 +320,8 @@ test('a chat cut off while it starts is made again only without its message', as
 test('everything made from a chat stays in its workspace', async () => {
   const { headers, id: ownerId } = await person();
 
+  await join(ownerId);
+
   const workspaceId = await anotherWorkspace();
 
   script(
@@ -418,6 +420,10 @@ test('everything made from a chat stays in its workspace', async () => {
 
 test('a connector added in a chat goes to its workspace', async () => {
   const headers = await signInAdmin();
+
+  const { body } = await call(headers, 'GET', '/auth/get-session');
+
+  await join(body.user.id, { role: 'admin' });
 
   const workspaceId = await anotherWorkspace();
 

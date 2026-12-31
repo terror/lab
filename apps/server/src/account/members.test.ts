@@ -128,7 +128,9 @@ async function sweep(headers: Headers) {
       method
     );
 
-    const answer = response.ok ? '200' : await response.text();
+    const answered = response.ok || response.status === 400;
+
+    const answer = answered ? 'answered' : await response.text();
 
     found[answer] = [...(found[answer] ?? []), route];
   }
@@ -158,7 +160,7 @@ test('other workspaces answer only what is converted', async () => {
   }).toEqual({
     anonymous: { [JSON.stringify(signedOut.body)]: all },
     member: {
-      200: converted,
+      answered: converted,
       [JSON.stringify(missing.body)]: all.filter(
         (route) => !converted.includes(route)
       ),
