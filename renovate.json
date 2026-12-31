@@ -24,6 +24,10 @@
       "matchPackageNames": ["@earendil-works/**"]
     },
     {
+      "allowedVersions": "<18",
+      "matchPackageNames": ["postgres"]
+    },
+    {
       "allowedVersions": "<4",
       "matchPackageNames": ["@vercel/sandbox"]
     }
