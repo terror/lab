@@ -230,6 +230,39 @@ test('side chats that were shared, pinned or given a task stop being hidden', as
   expect(hidden.map(({ id }) => id)).toEqual([2, 6, 7]);
 });
 
+test('side chats that were moved into another project stop being hidden', async () => {
+  const db = createDatabase(url.href);
+
+  const sql = db.$client;
+
+  await migrateBefore(db, 87);
+  await fill(sql, 1);
+
+  await sql.unsafe(`
+    insert into project (owner_id, name) values ('foo1', 'bar');
+    insert into conversation
+      (id, owner_id, project_id, aside, opened_in_id, deleted_at)
+      values
+        (2, 'foo1', null, false, null, null),
+        (3, 'foo1', 1, true, 1, null),
+        (4, 'foo1', 2, true, 1, null),
+        (5, 'foo1', 2, true, 1, now()),
+        (6, 'foo1', null, true, 1, null),
+        (7, 'foo1', null, true, 2, null),
+        (8, 'foo1', 1, true, 2, null);
+  `);
+
+  await applyMigrations(db);
+
+  const hidden = await sql.unsafe<{ id: number }[]>(
+    'select id from conversation where aside order by id'
+  );
+
+  await sql.close();
+
+  expect(hidden.map(({ id }) => id)).toEqual([3, 5, 6, 7]);
+});
+
 test('edited documents left behind by deleted chats go with their versions', async () => {
   const db = createDatabase(url.href);
 
