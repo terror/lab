@@ -92,26 +92,30 @@ async function renderBoard() {
   return { part, saves, screen };
 }
 
-function pull(element: HTMLElement | null, across: number, down: number) {
+function pointer(element: HTMLElement | null, pointerId: number) {
   const { x = 0, y = 0 } = element?.getBoundingClientRect() ?? {};
 
   if (element) {
     element.setPointerCapture = () => undefined;
   }
 
-  const send = (type: string, clientX: number, clientY: number) =>
-    element?.dispatchEvent(
-      new PointerEvent(type, {
+  return (phase: 'down' | 'move' | 'up', across = 0, down = 0) =>
+    (element?.isConnected ? element : window).dispatchEvent(
+      new PointerEvent(`pointer${phase}`, {
         bubbles: true,
-        clientX,
-        clientY,
-        pointerId: 1,
+        clientX: x + 5 + across,
+        clientY: y + 5 + down,
+        pointerId,
       })
     );
+}
 
-  send('pointerdown', x + 5, y + 5);
-  send('pointermove', x + 5 + across, y + 5 + down);
-  send('pointerup', x + 5 + across, y + 5 + down);
+function pull(element: HTMLElement | null, across: number, down: number) {
+  const send = pointer(element, 1);
+
+  send('down');
+  send('move', across, down);
+  send('up', across, down);
 }
 
 test('an app is dragged by its name and resized by its corner or menu', async () => {
@@ -263,6 +267,61 @@ test('an unfinished drag ends when another starts or the board goes away', async
   seen.push(await scrolls());
 
   expect(seen).toEqual([true, false, true, false]);
+});
+
+test('a drag by an app’s name ends unsaved when another starts or the board goes away', async () => {
+  await page.viewport(1400, 1000);
+
+  const { saves, screen } = await renderBoard();
+
+  const [first, second] = [
+    ...screen.container.querySelectorAll<HTMLElement>(
+      '[data-slot=home-tile-bar]'
+    ),
+  ].map((bar, index) => pointer(bar, index));
+
+  first?.('down');
+  first?.('move', 30, 401);
+  second?.('down');
+  second?.('move', 0, 900);
+  first?.('up', 30, 401);
+  second?.('up', 0, 900);
+
+  await expect.poll(() => saves).toHaveLength(1);
+
+  expect(saves[0]).toMatchObject({ 1: { x: 0, y: 0 }, 2: { y: 900 } });
+
+  first?.('down');
+  first?.('move', 30, 401);
+
+  await screen.unmount();
+
+  first?.('up', 30, 401);
+
+  await pause();
+
+  expect(saves).toHaveLength(1);
+});
+
+test('a drag goes on when another app is touched', async () => {
+  await page.viewport(1400, 1000);
+
+  const { saves, screen } = await renderBoard();
+
+  const [first, second] = [
+    ...screen.container.querySelectorAll<HTMLElement>(
+      '[data-slot=home-tile-bar]'
+    ),
+  ].map((bar, index) => pointer(bar, index));
+
+  first?.('down');
+  first?.('move', 0, 900);
+  second?.('down');
+  second?.('up');
+  first?.('move', 0, 901);
+  first?.('up', 0, 901);
+
+  await expect.poll(() => saves).toHaveLength(1);
 });
 
 test('apps stay below the message box unless one is dragged', async () => {
