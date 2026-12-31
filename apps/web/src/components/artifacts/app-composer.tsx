@@ -46,6 +46,7 @@ export function AppComposer({
         model={undefined}
         onSubmit={(content) => send({ attachments, content, quotes, skill })}
         onSkillChange={shared ? undefined : onSkillChange}
+        othersHere={shared}
         placeholder={`Change ${title}…`}
         running={running}
         skill={skill}

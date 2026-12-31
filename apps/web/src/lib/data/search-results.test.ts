@@ -57,6 +57,7 @@ test('each kind of result becomes a row that opens it', () => {
           entryId: 3,
           id: 4,
           projectId: 1,
+          readable: true,
           snippet: [{ match: true, text: 'baz' }],
           title: null,
           updatedAt: at,

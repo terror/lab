@@ -12,15 +12,18 @@ import {
   configure,
 } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
-import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
-import { asksLab, mentioned } from '@lab/protocol/mentions';
+import { ATTACHMENT_LIMIT, POINTER_LIMIT } from '@lab/protocol/lengths';
+import { asksLab, mentioned, named } from '@lab/protocol/mentions';
 import {
+  type AttachedFile,
   type Attachment,
   MAX_ATTACHMENT_TEXT,
   MAX_IMAGE_DATA,
   MESSAGE_KIND,
+  type Pointer,
   attachmentSchema,
   attachmentTextLimit,
+  splitAttachments,
 } from '@lab/protocol/schemas';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -57,14 +60,26 @@ export const DRAFT_BYTES =
   ATTACHMENT_LIMIT * MAX_IMAGE_DATA;
 
 export const draftSchema = z.object({
-  attachments: z.array(attachmentSchema).max(ATTACHMENT_LIMIT).default([]),
+  attachments: z
+    .array(attachmentSchema)
+    .refine((attachments) => {
+      const { files, pointers } = splitAttachments(attachments);
+
+      return (
+        files.length <= ATTACHMENT_LIMIT && pointers.length <= POINTER_LIMIT
+      );
+    }, 'This message has too many attachments')
+    .default([]),
   content: z.string().trim(),
 });
 
 type Draft = z.infer<typeof draftSchema>;
 
 export function nonEmpty(draft: Draft) {
-  return draft.content.length > 0 || draft.attachments.length > 0;
+  return (
+    draft.content.length > 0 ||
+    splitAttachments(draft.attachments).files.length > 0
+  );
 }
 
 export const emptyMessage = {
@@ -83,10 +98,34 @@ export function signed(name: string, text: string) {
   return `<message from="${escape(name)}">\n${text.replace(/<(?=\/?message\b)/gi, '&lt;')}\n</message>`;
 }
 
+function meaning(pointer: Pointer) {
+  switch (pointer.kind) {
+    case 'app':
+      return `The app with the artifact id "${escape(pointer.id)}" in chat ${pointer.chat}.`;
+    case 'chat':
+      return `The chat with the id ${pointer.id}. Read it with chat_read.`;
+    case 'connector':
+      return 'A connected service. Look there first.';
+    case 'project':
+      return `The project with the id ${pointer.id}.`;
+    default:
+      return assertNever(pointer);
+  }
+}
+
 function prompt(
-  { attachments, content }: Draft,
+  {
+    attachments,
+    content,
+    pointers,
+  }: { attachments: AttachedFile[]; content: string; pointers: Pointer[] },
   author: { name: string } | undefined
 ) {
+  const things = pointers.map(
+    (pointer) =>
+      `<mentioned name="${escape(pointer.name)}">\n${meaning(pointer)}\n</mentioned>`
+  );
+
   const files = attachments
     .filter((attachment) => attachment.type === 'file')
     .map(({ name, text }) => `<file name="${escape(name)}">\n${text}\n</file>`);
@@ -95,7 +134,7 @@ function prompt(
     .filter((attachment) => attachment.type === 'image')
     .map(({ data, mimeType }) => ({ data, mimeType, type: 'image' as const }));
 
-  const body = [content, ...files].filter(Boolean).join('\n\n');
+  const body = [content, ...things, ...files].filter(Boolean).join('\n\n');
 
   const text = author ? signed(author.name, body) : body;
 
@@ -130,7 +169,7 @@ export function checkAttachments(
   }
 }
 
-function entryFile(attachment: Attachment): MessageData['files'][number] {
+function entryFile(attachment: AttachedFile): MessageData['files'][number] {
   switch (attachment.type) {
     case 'file':
       return {
@@ -170,10 +209,15 @@ function draftAttachments(
 export function entryAttachments(entry: EntryRecord) {
   const message = entry.model?.[0];
 
-  return draftAttachments(
-    messageData(entry)?.files ?? [],
-    message?.role === 'user' ? message.content : undefined
-  );
+  const data = messageData(entry);
+
+  return [
+    ...draftAttachments(
+      data?.files ?? [],
+      message?.role === 'user' ? message.content : undefined
+    ),
+    ...(data?.pointers ?? []),
+  ];
 }
 
 async function queuedInputs(id: ConversationId) {
@@ -221,7 +265,10 @@ function queuedDrafts(items: readonly QueuedInput[]) {
     return data && data.sender.kind !== 'schedule'
       ? [
           {
-            attachments: draftAttachments(data.files, item.content),
+            attachments: [
+              ...draftAttachments(data.files, item.content),
+              ...data.pointers,
+            ],
             content: data.text,
           },
         ]
@@ -280,7 +327,7 @@ export async function stopAnswer(userId: string, conversation: Conversation) {
   ]);
 }
 
-function attachmentBytes(attachments: readonly Attachment[]) {
+function attachmentBytes(attachments: readonly AttachedFile[]) {
   return attachments.reduce((total, attachment) => {
     switch (attachment.type) {
       case 'file':
@@ -343,6 +390,10 @@ export async function submitMessage(
 
   const ownerId = await requireOwner(conversation.id);
 
+  const { files, pointers: given } = splitAttachments(draft.attachments);
+
+  const pointers = named(draft.content, given);
+
   const { writer } = draft;
 
   const author = writer.kind === 'person' ? writer : undefined;
@@ -353,7 +404,7 @@ export async function submitMessage(
     await checkSpend(author?.id ?? ownerId);
   }
 
-  await checkStorage(ownerId, attachmentBytes(draft.attachments), author?.id);
+  await checkStorage(ownerId, attachmentBytes(files), author?.id);
 
   if (asked) {
     await settleModel(conversation);
@@ -368,14 +419,18 @@ export async function submitMessage(
     conversation.id
   );
 
-  const content = prompt(draft, author);
+  const content = prompt(
+    { attachments: files, content: draft.content, pointers },
+    author
+  );
 
   const entry = {
     kind: MESSAGE_KIND,
     data: {
       ...storedSender(writer, asked),
-      files: draft.attachments.map(entryFile),
+      files: files.map(entryFile),
       ...(mentions.length > 0 && { mentions }),
+      ...(pointers.length > 0 && { pointers }),
       text: draft.content,
     } satisfies MessageData,
   };

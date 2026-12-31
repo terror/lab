@@ -1,6 +1,6 @@
 import { textLimit, tooManyPages } from '@/lib/data/attachment-limits';
 import {
-  type Attachment,
+  type AttachedFile,
   readAttachment,
   readLibraryItem,
 } from '@/lib/data/attachments';
@@ -45,13 +45,13 @@ function pastedText(data: DataTransfer, files: File[]) {
 }
 
 export type Reading = { id: number; name: string } & (
-  | { attachments: Attachment[]; kind: 'attached'; pour: number }
+  | { attachments: AttachedFile[]; kind: 'attached'; pour: number }
   | { kind: 'reading'; libraryId?: number; progress?: ReadProgress }
 );
 
-type Group = { attachments: Attachment[]; name: string };
+type Group = { attachments: AttachedFile[]; name: string };
 
-function addGroups(current: Attachment[], groups: Group[]) {
+function addGroups(current: AttachedFile[], groups: Group[]) {
   return groups.reduce(
     (all, { attachments }) =>
       all.length + attachments.length > ATTACHMENT_LIMIT
@@ -89,9 +89,9 @@ export function useAttachmentIntake({
   model,
   onAttachmentsChange,
 }: {
-  attachments: Attachment[];
+  attachments: AttachedFile[];
   model: ModelChoice | undefined;
-  onAttachmentsChange: Dispatch<SetStateAction<Attachment[]>>;
+  onAttachmentsChange: Dispatch<SetStateAction<AttachedFile[]>>;
 }) {
   const catalog = useQuery(modelsQueryOptions).data?.models;
 
@@ -118,7 +118,7 @@ export function useAttachmentIntake({
     read: (
       source: T,
       onProgress: (progress: ReadProgress) => void
-    ) => Promise<Attachment[]>
+    ) => Promise<AttachedFile[]>
   ) => {
     const started = sources.slice(0, room).map((source) => {
       nextId.current += 1;

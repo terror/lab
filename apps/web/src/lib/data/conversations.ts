@@ -55,7 +55,7 @@ export const pinned: ChatScope = { filter: 'pinned' };
 
 export const recent: ChatScope = { filter: 'recent' };
 
-const everything: ChatScope = { filter: 'all' };
+export const everything: ChatScope = { filter: 'all' };
 
 function scopeQuery(scope: ChatScope) {
   return 'project' in scope

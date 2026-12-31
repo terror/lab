@@ -1,70 +1,241 @@
 import { type CaretState, typeInto } from '@/components/composer/caret';
 import { OptionMenu, useOptionMenu } from '@/components/composer/option-menu';
 import { LabMark } from '@/components/ui/lab-mark';
+import { Sigil } from '@/components/ui/sigil';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import type { Speaker } from '@/lib/chat/speakers';
+import { matchGroups, typedMention } from '@/lib/chat/typed-menu';
+import type { LibraryItem } from '@/lib/data/library';
+import {
+  type Thing,
+  type ThingKind,
+  thingKinds,
+  useThings,
+} from '@/lib/data/things';
+import type { Pointer } from '@lab/protocol/schemas';
+import { ChevronLeft } from 'lucide-react';
+import { type KeyboardEvent, useState } from 'react';
 
-type Mentionable = { label: string; person?: Speaker };
+type MentionOption = {
+  detail?: string;
+  icon?: Thing['icon'];
+  id: string;
+  name: string;
+  person?: Speaker;
+  run: () => void;
+  words?: readonly string[];
+};
 
-const LIMIT = 8;
+const RECENT_FILES = 5;
 
-const lab: Mentionable = { label: 'Lab' };
-
-const typing = /(?<![\p{L}\p{N}_@.+-])@([\p{L}\p{N}_-]*)$/u;
-
-function matchMentions(query: string, people: readonly Speaker[]) {
-  const all = [
-    lab,
-    ...people.map((person) => ({ label: person.label ?? person.name, person })),
-  ];
-
-  const wanted = query.toLowerCase();
-
-  if (all.some(({ label }) => label.toLowerCase() === wanted)) {
-    return [];
-  }
-
-  return all
-    .filter(({ label, person }) =>
-      (person?.name ?? label)
-        .toLowerCase()
-        .split(/\s+/)
-        .some((word) => word.startsWith(wanted))
-    )
-    .slice(0, LIMIT);
+function recentThings({ apps, chats, files }: Record<ThingKind, Thing[]>) {
+  return [...files.slice(0, 2), ...chats.slice(0, 2), ...apps.slice(0, 1)];
 }
 
-export function useMentionMenu(
-  draft: string,
-  caret: CaretState,
-  people: readonly Speaker[] | undefined
-) {
-  const typed = caret && people ? draft.slice(0, caret.at) : '';
+export function useMentionMenu({
+  caret,
+  chatId,
+  draft,
+  known,
+  onFile,
+  onPointer,
+  people,
+  shared,
+}: {
+  caret: CaretState;
+  chatId: number | undefined;
+  draft: string;
+  known: readonly string[];
+  onFile: (item: LibraryItem) => void;
+  onPointer: (pointer: Pointer) => void;
+  people: readonly Speaker[] | undefined;
+  shared: boolean;
+}) {
+  const typed = caret && typedMention(draft, caret.at, known);
 
-  const query = typing.exec(typed)?.[1];
+  const at = typed?.at;
 
-  const options =
-    people && query !== undefined ? matchMentions(query, people) : [];
+  const query = typed?.query ?? '';
 
-  const at = query === undefined ? undefined : typed.length - query.length - 1;
+  const [browsing, setBrowsing] = useState<{ at: number; kind: ThingKind }>();
 
-  return useOptionMenu<Mentionable>({
-    at,
-    draft,
-    groups: options.length > 0 ? [{ label: 'People', options }] : [],
-    keyOf: ({ person }) => person?.id ?? 'lab',
-    onRun: ({ label }) => {
-      if (caret && at !== undefined) {
-        typeInto(
-          caret.field,
-          `@${label} `,
-          at,
-          draft[caret.at] === ' ' ? caret.at + 1 : caret.at
-        );
+  if (browsing && browsing.at !== at) {
+    setBrowsing(undefined);
+  }
+
+  const { pending, things } = useThings({
+    chatId,
+    enabled: typed !== undefined,
+    filesOnly: shared,
+    query,
+  });
+
+  const insert = (name: string) => {
+    if (caret && at !== undefined) {
+      typeInto(
+        caret.field,
+        `@${name} `,
+        at,
+        draft[caret.at] === ' ' ? caret.at + 1 : caret.at
+      );
+    }
+  };
+
+  const optionFor = ({ target, ...thing }: Thing): MentionOption => ({
+    ...thing,
+    run: () => {
+      insert(thing.name);
+
+      if ('type' in target) {
+        onPointer(target);
+      } else {
+        onFile(target);
       }
     },
-    query: query ?? '',
   });
+
+  const everyone: MentionOption[] = people
+    ? [
+        {
+          detail: 'Answers in this chat',
+          id: 'lab',
+          name: 'Lab',
+          run: () => insert('Lab'),
+        },
+        ...people.map((person) => {
+          const name = person.label ?? person.name;
+
+          return {
+            detail: 'Gets a notification',
+            id: person.id,
+            name,
+            person,
+            run: () => insert(name),
+            words: person.name.toLowerCase().split(/\s+/),
+          };
+        }),
+      ]
+    : [];
+
+  const kinds = thingKinds.filter(({ id }) => things[id].length > 0);
+
+  const opened =
+    query === '' ? kinds.find(({ id }) => id === browsing?.kind) : undefined;
+
+  const grouped = () => {
+    if (shared) {
+      return [
+        { label: 'People', options: everyone },
+        {
+          label: 'Files · everyone here can open them',
+          options: (query === ''
+            ? things.files.slice(0, RECENT_FILES)
+            : things.files
+          ).map(optionFor),
+        },
+      ];
+    }
+
+    if (opened) {
+      return [
+        {
+          label: opened.label,
+          options: [
+            {
+              icon: ChevronLeft,
+              id: 'back',
+              name: 'Back',
+              run: () => setBrowsing(undefined),
+            },
+            ...things[opened.id].map(optionFor),
+          ],
+        },
+      ];
+    }
+
+    if (query !== '') {
+      return kinds.map(({ id, label }) => ({
+        label,
+        options: things[id].map(optionFor),
+      }));
+    }
+
+    return [
+      { label: 'Recent', options: recentThings(things).map(optionFor) },
+      {
+        label: 'Browse',
+        options: kinds.map(({ icon, id, label }) => ({
+          icon,
+          id: `browse:${id}`,
+          name: label,
+          run: () => at !== undefined && setBrowsing({ at, kind: id }),
+        })),
+      },
+    ];
+  };
+
+  const { groups, sure } = matchGroups<MentionOption>(grouped(), query);
+
+  const missed = !pending && query !== '' && !/\s/.test(query);
+
+  const menu = useOptionMenu<MentionOption>({
+    at,
+    draft,
+    first: opened ? 1 : 0,
+    groups,
+    keyOf: ({ id }) => id,
+    note: missed
+      ? `Nothing called “${query}”. Enter sends it as you typed it.`
+      : undefined,
+    onRun: ({ run }) => run(),
+    query: `${opened?.id ?? ''}:${query}`,
+    sure,
+  });
+
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (opened && menu.open && event.key === 'Backspace') {
+      event.preventDefault();
+      setBrowsing(undefined);
+
+      return true;
+    }
+
+    return menu.onKeyDown(event);
+  };
+
+  return { ...menu, onKeyDown };
+}
+
+function MentionIcon({
+  icon: Icon,
+  person,
+}: Pick<MentionOption, 'icon' | 'person'>) {
+  if (person) {
+    return (
+      <UserAvatar className='size-5' tone={person.tone?.wash} user={person} />
+    );
+  }
+
+  if (Icon === undefined) {
+    return <LabMark className='size-5' />;
+  }
+
+  if (typeof Icon === 'string') {
+    return (
+      <Sigil
+        className='shrink-0 text-muted-foreground'
+        kind='app'
+        seed={Icon}
+      />
+    );
+  }
+
+  return (
+    <Icon
+      aria-hidden='true'
+      className='size-4 shrink-0 text-muted-foreground'
+    />
+  );
 }
 
 export function MentionMenu({
@@ -76,21 +247,11 @@ export function MentionMenu({
 }) {
   return (
     <OptionMenu label='Mention' menu={menu} room={caret?.room}>
-      {({ label, person }) => (
+      {({ detail, icon, name, person }) => (
         <>
-          {person ? (
-            <UserAvatar
-              className='size-5'
-              tone={person.tone?.wash}
-              user={person}
-            />
-          ) : (
-            <LabMark className='size-5' />
-          )}
-          <span className='shrink-0 font-medium'>{label}</span>
-          <span className='truncate text-muted-foreground'>
-            {person ? 'Gets a notification' : 'Answers in this chat'}
-          </span>
+          <MentionIcon icon={icon} person={person} />
+          <span className='max-w-full truncate font-medium'>{name}</span>
+          <span className='shrink-0 text-muted-foreground'>{detail}</span>
         </>
       )}
     </OptionMenu>

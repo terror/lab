@@ -1,5 +1,6 @@
 import '@/index.css';
 import { Toaster } from '@/components/ui/sonner';
+import type { Attachment } from '@/lib/data/attachments';
 import { reloadWindow } from '@/lib/reload';
 import { composer, files, paste } from '@/test/composer';
 import {
@@ -145,7 +146,9 @@ test('the mark behind a mention stays with the text as a long draft scrolls', as
 });
 
 test('typing @ offers Lab and the people in the chat, and adds the one chosen at the caret', async () => {
-  stubFetch(() => Response.json({ default: null, models: [] }));
+  stubFetch(() =>
+    Response.json({ default: null, items: [], models: [], next: null })
+  );
 
   const { screen } = await renderWithQuery(<SharedDraft initial='foo ' />);
 
@@ -187,6 +190,159 @@ test('typing @ offers Lab and the people in the chat, and adds the one chosen at
     ],
     text: 'foo @baz @lab',
   });
+});
+
+const at = new Date(0).toISOString();
+
+const library = {
+  conversation: { id: 1, title: 'foo' },
+  createdAt: at,
+  id: 1,
+  kind: 'file',
+  mimeType: 'text/plain',
+  name: 'bar.txt',
+  preview: null,
+  size: 3,
+  upload: null,
+};
+
+function stubThings() {
+  const replies: Record<string, unknown> = {
+    '/api/connectors': {
+      connectors: [
+        { enabled: true, id: 5, name: 'Bob', state: { kind: 'connected' } },
+        { enabled: false, id: 6, name: 'Baz', state: { kind: 'off' } },
+      ],
+    },
+    '/api/conversations': {
+      conversations: [
+        { id: 2, shared: false, title: 'Bar plans' },
+        { id: 3, shared: true, title: 'Bar shared' },
+        { id: 7, shared: false, title: 'Bar here' },
+      ],
+      next: null,
+    },
+    '/api/library': { items: [library], next: null },
+    '/api/library/apps': {
+      apps: [
+        { artifactId: 'baz', conversationId: 4, title: 'Qux', updatedAt: at },
+      ],
+    },
+    '/api/models': { default: null, models: [] },
+    '/api/projects': { projects: [{ chats: 1, id: 8, name: 'Foo' }] },
+    '/api/search': {
+      apps: [],
+      chats: [
+        { id: 9, readable: true, title: 'Old bar', updatedAt: at },
+        { id: 10, readable: false, title: 'Bar shut', updatedAt: at },
+      ],
+      files: [],
+      projects: [],
+      schedules: [],
+    },
+  };
+
+  stubFetch(({ pathname }) =>
+    pathname === '/api/library/1'
+      ? new Response('foo')
+      : Response.json(replies[pathname] ?? {})
+  );
+}
+
+function Pointing({
+  onSend,
+  ...props
+}: Parameters<typeof composer>[0] & {
+  onSend?: (attachments: Attachment[]) => void;
+}) {
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [draft, setDraft] = useState('');
+
+  return composer({
+    attachments,
+    commandContext: { conversationId: 7 },
+    draft,
+    onAttachmentsChange: setAttachments,
+    onDraftChange: setDraft,
+    onSubmit: () => onSend?.(attachments),
+    ...props,
+  });
+}
+
+function optionNames() {
+  return [...document.querySelectorAll('[role=option]')].map(
+    (option) => option.querySelector('.font-medium')?.textContent
+  );
+}
+
+test('typing @ points at a chat from the list or a search, until its name is deleted', async () => {
+  stubThings();
+
+  const onSend = vi.fn();
+
+  const { screen } = await renderWithQuery(<Pointing onSend={onSend} />);
+
+  const message = screen.getByLabelText('Message');
+
+  await message.click();
+  await userEvent.keyboard('@');
+
+  await expect
+    .poll(optionNames)
+    .toEqual([
+      'bar.txt',
+      'Bar plans',
+      'Qux',
+      'Files',
+      'Chats',
+      'Apps',
+      'Projects',
+      'Connected',
+    ]);
+
+  await screen.getByRole('option', { name: 'Chats' }).click();
+  await expect.poll(optionNames).toEqual(['Back', 'Bar plans']);
+  await userEvent.keyboard('{Backspace}');
+  await expect.poll(() => optionNames().length).toBe(8);
+
+  await userEvent.keyboard('old');
+  await expect.poll(optionNames).toEqual(['Old bar']);
+  await userEvent.keyboard('{Enter}@bar p');
+  await expect.poll(optionNames).toEqual(['Bar plans']);
+  await userEvent.keyboard('{Enter}');
+
+  await expect.element(message).toHaveValue('@Old bar @Bar plans ');
+
+  expect(
+    [...screen.container.querySelectorAll('[data-slot=draft-marks] span')].map(
+      ({ textContent }) => textContent
+    )
+  ).toEqual(['@Old bar', '@Bar plans']);
+
+  await userEvent.keyboard('{Backspace}{Backspace}{Escape}{Enter}');
+
+  expect(onSend.mock.calls).toEqual([
+    [[{ id: 9, kind: 'chat', name: 'Old bar', type: 'pointer' }]],
+  ]);
+});
+
+test('pointing at a file attaches it, and others here are only offered files', async () => {
+  stubThings();
+
+  const { screen } = await renderWithQuery(<Pointing othersHere />);
+
+  await screen.getByLabelText('Message').click();
+  await userEvent.keyboard('@');
+  await expect.poll(optionNames).toEqual(['bar.txt']);
+  await userEvent.keyboard('{Enter}');
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove bar.txt' }))
+    .toBeVisible();
+
+  await expect
+    .element(screen.getByLabelText('Message'))
+    .toHaveValue('@bar.txt ');
 });
 
 function Slashing({

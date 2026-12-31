@@ -34,6 +34,7 @@ import { lazyPage } from '@/lib/lazy-page';
 import { usePhone } from '@/lib/media';
 import { useQuery } from '@tanstack/react-query';
 import {
+  AtSign,
   Camera,
   File,
   Images,
@@ -44,14 +45,22 @@ import {
   SendHorizontal,
   Slash,
 } from 'lucide-react';
-import { type ReactNode, Suspense, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  Suspense,
+  useRef,
+  useState,
+} from 'react';
 
 const LibraryPicker = lazyPage(
   () => import('@/components/composer/library-picker'),
   'LibraryPicker'
 );
 
-export const slashLabel = 'Use a skill or action';
+const mentionLabel = 'Point at something';
+
+const slashLabel = 'Use a skill or action';
 
 type Action = { icon: LucideIcon; label: string; run: () => void };
 
@@ -63,9 +72,9 @@ type MenuProps = {
   background: Background | undefined;
   blank: boolean;
   full: boolean;
-  locked: boolean;
   onCloseAutoFocus: (event: Event) => void;
   onLibrary: () => void;
+  onMention: () => void;
   onOpenChange: (open: boolean) => void;
   onSlash: (() => void) | undefined;
   onStarter: ((prompt: string) => void) | undefined;
@@ -74,7 +83,7 @@ type MenuProps = {
   picks: Picks;
 };
 
-function MenuButton(props: { disabled: boolean }) {
+function MenuButton(props: ComponentProps<'button'>) {
   return (
     <IconButton className='rounded-full' label='Add to your message' {...props}>
       <Plus aria-hidden='true' />
@@ -135,9 +144,9 @@ function AttachDropdown({
   background,
   blank,
   full,
-  locked,
   onCloseAutoFocus,
   onLibrary,
+  onMention,
   onOpenChange,
   onSlash,
   onStarter,
@@ -148,7 +157,7 @@ function AttachDropdown({
   return (
     <DropdownMenu onOpenChange={onOpenChange} open={open}>
       <DropdownMenuTrigger asChild>
-        <MenuButton disabled={locked} />
+        <MenuButton />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align='start'
@@ -164,6 +173,11 @@ function AttachDropdown({
         <DropdownMenuItem disabled={full} onSelect={onLibrary}>
           <LibraryBig aria-hidden='true' />
           Add from library
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onMention}>
+          <AtSign aria-hidden='true' />
+          {mentionLabel}
+          <DropdownMenuShortcut>@</DropdownMenuShortcut>
         </DropdownMenuItem>
         {onSlash && (
           <WithSkills blank={blank}>
@@ -258,12 +272,13 @@ function AttachSheetBody({
   blank,
   full,
   onLibrary,
+  onMention,
   onOpenChange,
   onSlash,
   onStarter,
   onUpload,
   picks,
-}: Omit<MenuProps, 'locked' | 'onCloseAutoFocus' | 'open'>) {
+}: Omit<MenuProps, 'onCloseAutoFocus' | 'open'>) {
   const choose = (run: () => void) => () => {
     onOpenChange(false);
     run();
@@ -308,6 +323,11 @@ function AttachSheetBody({
           label='Add from library'
           run={choose(onLibrary)}
         />
+        <SheetAction
+          icon={AtSign}
+          label={mentionLabel}
+          run={choose(onMention)}
+        />
         {onSlash && (
           <WithSkills blank={blank}>
             <SheetAction
@@ -338,11 +358,11 @@ function AttachSheetBody({
   );
 }
 
-function AttachSheet({ locked, onCloseAutoFocus, open, ...props }: MenuProps) {
+function AttachSheet({ onCloseAutoFocus, open, ...props }: MenuProps) {
   return (
     <Sheet onOpenChange={props.onOpenChange} open={open}>
       <SheetTrigger asChild>
-        <MenuButton disabled={locked} />
+        <MenuButton />
       </SheetTrigger>
       <SheetContent
         className='gap-0 rounded-t-dialog'
@@ -360,12 +380,14 @@ export function AttachMenu({
   background,
   blank,
   intake,
+  onMention,
   onSlash,
   onStarter,
 }: {
   background?: Background;
   blank: boolean;
   intake: ReturnType<typeof useAttachmentIntake>;
+  onMention: () => void;
   onSlash?: () => void;
   onStarter?: (prompt: string) => void;
 }) {
@@ -448,7 +470,6 @@ export function AttachMenu({
         background={background}
         blank={blank}
         full={full}
-        locked={full && !background && !onSlash}
         onCloseAutoFocus={(event) => {
           const next = afterClose.current;
 
@@ -459,6 +480,9 @@ export function AttachMenu({
           }
         }}
         onLibrary={openPicker}
+        onMention={() => {
+          afterClose.current = onMention;
+        }}
         onOpenChange={changeOpen}
         onSlash={
           onSlash &&

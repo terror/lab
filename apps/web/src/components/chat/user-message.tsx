@@ -24,7 +24,11 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import type { BubbleFile, UserBubble } from '@/lib/chat/bubbles';
 import { quotePreview, splitQuotes } from '@/lib/chat/quotes';
 import { splitSkill } from '@/lib/chat/skill';
-import { type Speaker, useSpeakersIn } from '@/lib/chat/speakers';
+import {
+  type Speaker,
+  mentionLabels,
+  useSpeakersIn,
+} from '@/lib/chat/speakers';
 import { ToolConversation } from '@/lib/chat/tool-history';
 import { copyText } from '@/lib/clipboard';
 import { useUnsentEdit } from '@/lib/data/branches';
@@ -197,16 +201,22 @@ function SpeakerName({ sent, speaker }: { sent?: number; speaker: Speaker }) {
   );
 }
 
-function SharedText({ text }: { text: string }) {
+function MentionText({
+  names = [],
+  shared,
+  text,
+}: {
+  names: string[] | undefined;
+  shared: boolean;
+  text: string;
+}) {
   const speakers = useSpeakersIn(useContext(ToolConversation));
 
-  const washes = new Map(
-    speakers.map(({ label, name, tone }) => [label ?? name, tone?.wash])
-  );
+  const labels = mentionLabels(names, shared ? speakers : undefined);
 
-  return splitMentions(text, [...washes.keys()]).map((part, index) =>
-    part.name ? (
-      <Mention key={index} className={washes.get(part.name)}>
+  return splitMentions(text, [...labels.keys()]).map((part, index) =>
+    part.name !== undefined && labels.has(part.name) ? (
+      <Mention key={index} className={labels.get(part.name)}>
         {part.text}
       </Mention>
     ) : (
@@ -389,7 +399,11 @@ export function UserMessage({
                   )}
                   {text && (
                     <div>
-                      {bubble.author ? <SharedText text={text} /> : text}
+                      <MentionText
+                        names={bubble.names}
+                        shared={bubble.author !== undefined}
+                        text={text}
+                      />
                     </div>
                   )}
                 </BubbleContent>

@@ -2,7 +2,7 @@ import type { ReadProgress } from '@/lib/pdf';
 import { type UnsentKey, changeUnsent, useUnsent } from '@/lib/storage';
 import { assertNever } from '@lab/protocol/assert';
 import { ATTACHMENT_NAME_LENGTH, DOCUMENT_BYTES } from '@lab/protocol/lengths';
-import type { Attachment } from '@lab/protocol/schemas';
+import type { AttachedFile, Attachment } from '@lab/protocol/schemas';
 
 import { isHeic, isImageType, readImage } from './attachment-images';
 import {
@@ -20,7 +20,7 @@ import {
   libraryOriginalUrl,
 } from './library';
 
-export type { Attachment };
+export type { AttachedFile, Attachment };
 
 function shortenName(file: File) {
   if (file.name.length <= ATTACHMENT_NAME_LENGTH) {
@@ -51,7 +51,7 @@ export async function readAttachment(
   limit: TextLimit,
   onProgress?: (progress: ReadProgress) => void,
   room?: number
-): Promise<Attachment[]> {
+): Promise<AttachedFile[]> {
   const file = shortenName(original);
 
   if (isImageType(file.type) || isHeic(file)) {
@@ -126,7 +126,7 @@ export async function readLibraryItem(
   limit: TextLimit,
   onProgress?: (progress: ReadProgress) => void,
   room?: number
-): Promise<Attachment[]> {
+): Promise<AttachedFile[]> {
   const response = await fetchItem(libraryItemUrl(item.id), item.name);
 
   switch (item.kind) {

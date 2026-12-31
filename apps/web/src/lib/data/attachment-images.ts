@@ -1,5 +1,5 @@
 import { readDataUrl } from '@/lib/data-url';
-import { type Attachment, imageTypes } from '@lab/protocol/schemas';
+import { type AttachedFile, imageTypes } from '@lab/protocol/schemas';
 
 type ImageType = (typeof imageTypes)[number];
 
@@ -71,7 +71,7 @@ async function shrink(file: File) {
   return blob.size < jpeg.size ? blob : jpeg;
 }
 
-export async function readImage(file: File): Promise<Attachment> {
+export async function readImage(file: File): Promise<AttachedFile> {
   const blob = await shrink(file).catch(() => undefined);
 
   if (!blob || !isImageType(blob.type)) {

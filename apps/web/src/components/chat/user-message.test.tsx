@@ -34,6 +34,20 @@ test('a queued message says so after its text and can be cancelled', async () =>
   }).toEqual({ cancels: 1, text: 'barQueued' });
 });
 
+test('what a message points at is marked, and Lab only in a shared chat', async () => {
+  const { screen } = await renderWithQuery(
+    <UserMessage
+      bubble={{ ...bubble, names: ['foo bar'], text: '@Lab @foo bar @baz' }}
+    />
+  );
+
+  expect(
+    [...screen.container.querySelectorAll('[data-slot=mention]')].map(
+      ({ textContent }) => textContent
+    )
+  ).toEqual(['@foo bar']);
+});
+
 test('a quote shows apart from the message under it', async () => {
   const { screen } = await renderWithQuery(
     <QueuedMessage bubble={{ ...bubble, text: '> **bar**\n\nbaz' }} />

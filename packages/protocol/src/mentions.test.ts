@@ -1,6 +1,12 @@
 import { expect, test } from 'bun:test';
 
-import { asksLab, mentioned, splitMentions, toggleLab } from './mentions';
+import {
+  asksLab,
+  mentioned,
+  named,
+  splitMentions,
+  toggleLab,
+} from './mentions';
 
 test('only a message that names Lab itself asks Lab', () => {
   const asks = ['@Lab foo', 'foo, @lab?', 'foo\n@LAB.', '> bar\n\n@Lab foo'];
@@ -45,6 +51,12 @@ test('people are mentioned by first name unless someone else here has it too', (
       names
     )
   ).toEqual([['foo bar', 'José (qux)'], [], ['foo baz'], []]);
+});
+
+test('things are named only by their whole name', () => {
+  const things = ['foo', 'foo bar', 'baz'].map((name) => ({ name }));
+
+  expect(named('@Foo bar, @bazz', things)).toEqual([{ name: 'foo bar' }]);
 });
 
 test('toggling adds a mention in front, or takes out every one', () => {
