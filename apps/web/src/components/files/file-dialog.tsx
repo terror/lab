@@ -11,12 +11,14 @@ import { Download } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export function FileDialog({
+  action,
   children,
   name,
   onOpenChange,
   open,
   uploadId,
 }: {
+  action?: ReactNode;
   children: ReactNode;
   name: string;
   onOpenChange: (open: boolean) => void;
@@ -31,6 +33,7 @@ export function FileDialog({
         </DialogHeader>
         {children}
         <DialogFooter>
+          {action}
           <Button asChild>
             <a download={name} href={uploadUrl(uploadId)}>
               <Download aria-hidden='true' />

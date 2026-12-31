@@ -2,11 +2,15 @@ import { FileDialog } from '@/components/files/file-dialog';
 import { NoPreview } from '@/components/files/no-preview';
 import { OfficePages } from '@/components/files/office-pages';
 import { PdfPages } from '@/components/files/pdf-pages';
+import { Button } from '@/components/ui/button';
+import { ToolConversation } from '@/lib/chat/tool-history';
+import { useEditedDocument } from '@/lib/data/chat-documents';
 import type { DocumentKind } from '@/lib/data/documents';
 import { uploadThumbnailUrl, uploadUrl } from '@/lib/data/uploads';
 import { cn } from '@/lib/utils';
-import { FileText } from 'lucide-react';
-import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { FileText, Pencil } from 'lucide-react';
+import { useContext, useState } from 'react';
 
 export function DocumentThumbnail({
   className,
@@ -55,6 +59,15 @@ export function DocumentCard({
 }) {
   const [open, setOpen] = useState(false);
 
+  const conversationId = useContext(ToolConversation);
+
+  const edited = useEditedDocument(
+    kind === 'pdf' ? undefined : conversationId,
+    uploadId
+  );
+
+  const shown = edited?.uploadId ?? uploadId;
+
   return (
     <>
       <button
@@ -67,8 +80,9 @@ export function DocumentCard({
         type='button'
       >
         <DocumentThumbnail
+          key={shown}
           className='flex size-full items-center justify-center bg-white object-cover object-top-left transition-transform duration-base group-hover:scale-102 motion-reduce:transition-none'
-          uploadId={uploadId}
+          uploadId={shown}
         />
         <span className='absolute top-2 right-2 rounded-md bg-background px-1.5 py-0.5 text-xs font-medium text-muted-foreground'>
           {kind.toUpperCase()}
@@ -78,18 +92,33 @@ export function DocumentCard({
         </span>
       </button>
       <FileDialog
+        action={
+          kind === 'docx' &&
+          conversationId !== undefined && (
+            <Button asChild variant='outline'>
+              <Link
+                params={{ conversationId, uploadId }}
+                to='/documents/$conversationId/$uploadId'
+              >
+                <Pencil aria-hidden='true' />
+                Edit
+              </Link>
+            </Button>
+          )
+        }
         name={name}
         onOpenChange={setOpen}
         open={open}
-        uploadId={uploadId}
+        uploadId={shown}
       >
         {kind === 'pdf' ? (
-          <PdfPages url={uploadUrl(uploadId)} />
+          <PdfPages url={uploadUrl(shown)} />
         ) : (
           <OfficePages
+            key={shown}
             fallback={<NoPreview />}
             name={name}
-            uploadId={uploadId}
+            uploadId={shown}
           />
         )}
       </FileDialog>

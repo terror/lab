@@ -74,6 +74,17 @@ test('each editing session saves one version, and a stale save is refused', asyn
 
   const { path, uploadId } = await attach(headers);
 
+  const file = async () =>
+    (await call(headers, 'GET', `${path}/${uploadId}`)).body;
+
+  const { id, versions: original } = await file();
+
+  expect([id, original.length, original[0].uploadId]).toEqual([
+    null,
+    1,
+    uploadId,
+  ]);
+
   const session = randomUUID();
 
   const { body: created } = await send(headers, 'POST', path, {
@@ -87,7 +98,10 @@ test('each editing session saves one version, and a stale save is refused', asyn
     send(headers, 'PUT', document, { base, session: during });
 
   const { body: again } = await save(created.uploadId, session);
-  const { body: later } = await save(again.uploadId, randomUUID());
+
+  const next = randomUUID();
+
+  const { body: later } = await save(again.uploadId, next);
 
   const refused = {
     body: {
@@ -102,6 +116,12 @@ test('each editing session saves one version, and a stale save is refused', asyn
     await send(headers, 'POST', path, { session, uploadId }),
   ]).toEqual([refused, refused]);
 
+  const { body: apart } = await send(headers, 'PUT', document, {
+    apart: 'true',
+    base: later.uploadId,
+    session: next,
+  });
+
   const { body: restored } = await call(
     headers,
     'POST',
@@ -111,18 +131,25 @@ test('each editing session saves one version, and a stale save is refused', asyn
     }
   );
 
-  expect(restored).toEqual({ uploadId, version: 4 });
+  expect(restored).toEqual({
+    savedAt: expect.any(String),
+    uploadId,
+    version: 5,
+  });
 
   expect(await versions(headers, created.id)).toEqual([
-    [4, uploadId],
+    [5, uploadId],
+    [4, apart.uploadId],
     [3, later.uploadId],
     [2, again.uploadId],
     [1, uploadId],
   ]);
 
   expect((await call(headers, 'GET', path)).body).toEqual({
-    documents: [{ id: created.id, original: uploadId, uploadId, version: 4 }],
+    documents: [{ id: created.id, original: uploadId, uploadId, version: 5 }],
   });
+
+  expect((await file()).id).toBe(created.id);
 
   expect(await status(headers, `/uploads/${created.uploadId}`)).toBe(404);
 });

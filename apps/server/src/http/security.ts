@@ -16,6 +16,7 @@ export function contentSecurityPolicy(html: string) {
     connectSrc: [
       "'self'",
       'blob:',
+      'data:',
       'https://o4512444599631872.ingest.us.sentry.io',
       'https://tiles.openfreemap.org',
     ],

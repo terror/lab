@@ -508,6 +508,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
           key: 'foo',
           name: 'foo',
           submissionId: submission.id,
+          uploadId: uploaded.id,
           version: 1,
         },
       ],

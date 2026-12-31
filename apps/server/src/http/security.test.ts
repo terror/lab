@@ -39,6 +39,7 @@ test('the page connects only to Lab, Sentry and the map’s host', async () => {
   expect(contentSecurityPolicy('').connectSrc).toEqual([
     "'self'",
     'blob:',
+    'data:',
     new URL(dsn).origin,
     'https://tiles.openfreemap.org',
   ]);

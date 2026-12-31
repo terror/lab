@@ -19,6 +19,7 @@ import {
   canOpenDocument,
   chatDocuments,
   createDocument,
+  readChatDocument,
   readDocument,
   restoreDocument,
   saveDocument,
@@ -42,8 +43,20 @@ const creating = validator(
 
 const saving = validator(
   'form',
-  z.object({ ...edit, base: z.uuid() }),
+  z.object({
+    ...edit,
+    apart: z
+      .literal('true')
+      .optional()
+      .transform((value) => value !== undefined),
+    base: z.uuid(),
+  }),
   DOCUMENT_BYTES + BODY_BYTES
+);
+
+const fileParam = validator(
+  'param',
+  z.object({ id: positiveId, uploadId: z.uuid() })
 );
 
 const restoring = validator('json', z.object({ version: positiveId }));
@@ -67,6 +80,14 @@ export const chatDocumentRoutes = new Hono()
   .use(requireUser)
   .get('/', idParam, readableChat, async (c) =>
     c.json({ documents: await chatDocuments(c.var.conversation.id) })
+  )
+  .get('/:uploadId', fileParam, readableChat, async (c) =>
+    c.json(
+      await readChatDocument(
+        c.var.conversation.id,
+        c.req.valid('param').uploadId
+      )
+    )
   )
   .post(
     '/',
