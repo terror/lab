@@ -1,14 +1,14 @@
+import { Button } from '@/components/ui/button';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import type { ReactNode } from 'react';
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { type ReactNode, useRef } from 'react';
 
 export function ConfirmDialog({
   action,
@@ -29,21 +29,43 @@ export function ConfirmDialog({
   title: string;
   variant?: 'default' | 'destructive';
 }) {
+  const cancel = useRef<HTMLButtonElement>(null);
+
   return (
-    <AlertDialog onOpenChange={onOpenChange} open={open}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
+    <Dialog onOpenChange={onOpenChange} open={open}>
+      <DialogContent
+        className='max-w-xs sm:max-w-xs'
+        data-slot='confirm-dialog'
+        onInteractOutside={(event) => event.preventDefault()}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          cancel.current?.focus({ preventScroll: true });
+        }}
+        role='alertdialog'
+        showCloseButton={false}
+      >
+        <DialogHeader className='gap-1.5'>
+          <DialogTitle className='leading-normal wrap-anywhere'>
+            {title}
+          </DialogTitle>
+          <DialogDescription className='text-balance wrap-anywhere md:text-pretty'>
+            {description}
+          </DialogDescription>
+        </DialogHeader>
         {children}
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} variant={variant}>
-            {action}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button ref={cancel} variant='outline'>
+              Cancel
+            </Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button onClick={onConfirm} variant={variant}>
+              {action}
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

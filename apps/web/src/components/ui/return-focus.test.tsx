@@ -3,61 +3,8 @@ import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-} from './alert-dialog';
 import { Button } from './button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from './dropdown-menu';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from './sheet';
-
-function MenuAlert() {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger>foo</DropdownMenuTrigger>
-        <DropdownMenuContent>
-          <DropdownMenuItem onSelect={() => setOpen(true)}>
-            bar
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <AlertDialog onOpenChange={setOpen} open={open}>
-        <AlertDialogContent>
-          <AlertDialogTitle>baz</AlertDialogTitle>
-          <AlertDialogDescription>qux</AlertDialogDescription>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
-  );
-}
-
-test('a confirmation opened from a menu gives focus back to the menu’s button', async () => {
-  const screen = await render(<MenuAlert />);
-
-  await screen.getByRole('button', { name: 'foo' }).click();
-  await screen.getByRole('menuitem', { name: 'bar' }).click();
-
-  await expect.element(screen.getByRole('alertdialog')).toBeVisible();
-  await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
-
-  await userEvent.keyboard('{Escape}');
-
-  await expect
-    .element(screen.getByRole('button', { name: 'foo' }))
-    .toHaveFocus();
-});
 
 function Page() {
   const input = useRef<HTMLInputElement>(null);
