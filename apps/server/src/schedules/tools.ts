@@ -46,7 +46,7 @@ import { flushHistory } from '../history/pipeline';
 import { referencesChats } from '../history/tools';
 import { refused } from '../http/refused';
 import { approve } from '../transcript/outside';
-import { listRuns, noteRun, quietRun } from './runs';
+import { listRuns, noteRun, quietRun } from '../transcript/runs';
 import { runNow } from './scheduler';
 import {
   type ScheduleChange,

@@ -20,7 +20,7 @@ import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { liveChatsOf, openChats } from '../core/records';
-import { plain } from '../history/message-search';
+import { plain } from '../core/text';
 import { flushHistory } from '../history/pipeline';
 import { messageData, recentMessages } from '../transcript/message-entry';
 import { askedBy } from '../transcript/payer';

@@ -23,7 +23,7 @@ import { flushHistory } from '../history/pipeline';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, plainText, validator } from '../http/validator';
-import { latestReports, listRuns } from './runs';
+import { latestReports, listRuns } from '../transcript/runs';
 import { runNow } from './scheduler';
 import {
   type ScheduleChange,
