@@ -97,6 +97,45 @@ test('a new tool result renders only the reply it belongs to', async () => {
   expect(rendered()).not.toContainEqual(['a', 'baz']);
 });
 
+test('a gap that can’t be loaded leaves earlier messages loading', async () => {
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const earlier = Promise.withResolvers<Response>();
+
+  stubFetch(({ pathname, searchParams }) => {
+    if (!pathname.endsWith('/entries')) {
+      return Response.json({ models: [] });
+    }
+
+    return searchParams.has('minEntryId')
+      ? Response.json({ error: 'foo' }, { status: 500 })
+      : earlier.promise;
+  });
+
+  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+
+  await expect.poll(() => FakeEventSource.current).toBeDefined();
+
+  for (const id of [5, 10]) {
+    FakeEventSource.current?.emit('value', {
+      before: id - 1,
+      conversation: { id: 1 },
+      docs: {},
+      entries: [reply(id, 'foo')],
+    });
+  }
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Load missing messages' }))
+    .toBeInTheDocument();
+
+  expect(
+    screen.getByRole('button', { name: 'Load earlier messages' }).query()
+  ).toBeNull();
+
+  earlier.resolve(Response.json({ items: [] }));
+});
+
 function reply(id: number, text: string) {
   return {
     conversationId: 1,
