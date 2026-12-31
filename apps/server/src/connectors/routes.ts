@@ -1,4 +1,5 @@
 import { assertNever } from '@lab/protocol/assert';
+import { TOOL_CHOICES, type ToolChoice } from '@lab/protocol/connectors';
 import { auth } from '@modelcontextprotocol/sdk/client/auth.js';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -35,6 +36,7 @@ import {
   deleteConnector,
   existing,
   listConnectors,
+  listTools,
   toolChange,
   updateConnector,
 } from './service';
@@ -69,6 +71,18 @@ const place = validator(
 const key = validator('json', z.object({ apiKey: connectorKeyField }));
 
 const tools = validator('json', toolChange);
+
+const oneTool = validator(
+  'json',
+  z.object({
+    choice: z.enum(TOOL_CHOICES),
+    tool: z
+      .string()
+      .min(1)
+      .max(200)
+      .describe('Name of the tool, from `lab connectors tools`'),
+  })
+);
 
 const addresses: Record<SignInPlace, string> = {
   settings: '/settings?section=connectors',
@@ -160,6 +174,79 @@ const connectorList = commands('See your connectors', listed, {
   show: shown,
 });
 
+const serviceList = commands(
+  'See services you can connect',
+  z.object({
+    services: z.array(
+      z.object({ about: z.string(), name: z.string(), url: z.string() })
+    ),
+  }),
+  {
+    about: 'See services Lab knows how to connect to',
+    name: 'connector_services',
+    show: ({ services }) =>
+      table(
+        ['Name', 'Address', 'What it does'],
+        services.map(({ about, name, url }) => [name, url, about]),
+        'No services yet'
+      ),
+  }
+);
+
+const toolChoices: Record<ToolChoice, string> = {
+  allow: 'Lab uses it without asking',
+  ask: 'Lab asks first',
+  off: 'Off',
+};
+
+const toolList = commands(
+  'See what a connector can do',
+  z.object({
+    tools: z.array(
+      z.object({ choice: z.enum(TOOL_CHOICES), name: z.string() })
+    ),
+  }),
+  {
+    about: 'See what Lab can do with a connector',
+    name: 'connector_tools',
+    show: ({ tools: rows }) =>
+      table(
+        ['Tool', 'Use'],
+        rows.map(({ choice, name }) => [name, toolChoices[choice]]),
+        'This connector has no tools'
+      ),
+    takes,
+  }
+);
+
+const toolTakes = { ...takes, tool: 'tool' };
+
+const toolChoosing = commands(
+  'Choose when Lab uses a tool',
+  z.undefined(),
+  {
+    about: 'Let Lab use a tool without asking you',
+    name: 'connector_allow',
+    set: { choice: 'allow' },
+    show: () => toolChoices.allow,
+    takes: toolTakes,
+  },
+  {
+    about: 'Have Lab ask you before it uses a tool',
+    name: 'connector_ask',
+    set: { choice: 'ask' },
+    show: () => toolChoices.ask,
+    takes: toolTakes,
+  },
+  {
+    about: 'Stop Lab from using a tool',
+    name: 'connector_block',
+    set: { choice: 'off' },
+    show: () => 'Lab can’t use it any more',
+    takes: toolTakes,
+  }
+);
+
 const connectorCreation = commands('Add a connector', listed, {
   about: 'Connect Lab to a service',
   name: 'connector_add',
@@ -212,7 +299,7 @@ const connectors = new Hono()
   .get('/', connectorList, async (c) =>
     c.json(await listConnectors(c.get('user').id))
   )
-  .get('/services', (c) => c.json({ services: listServices() }))
+  .get('/services', serviceList, (c) => c.json({ services: listServices() }))
   .post(
     '/',
     connectorCreation,
@@ -247,6 +334,20 @@ const connectors = new Hono()
     );
 
     return c.json(await listConnectors(user.id));
+  })
+  .get('/:id/tools', toolList, idParam, async (c) =>
+    c.json({
+      tools: await listTools(c.get('user').id, c.req.valid('param').id),
+    })
+  )
+  .patch('/:id/tools', toolChoosing, idParam, oneTool, async (c) => {
+    const { choice, tool } = c.req.valid('json');
+
+    await chooseTools(c.get('user').id, c.req.valid('param').id, {
+      choices: { [tool]: choice },
+    });
+
+    return c.body(null, 204);
   })
   .put('/:id/tools', idParam, tools, async (c) => {
     const user = c.get('user');

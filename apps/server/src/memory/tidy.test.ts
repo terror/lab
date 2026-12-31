@@ -3,7 +3,7 @@ import type { MemoryState } from '@lab/harness';
 import { expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { call, chat } from '../../test/client';
+import { call, chat, saying } from '../../test/client';
 import { models } from '../models/models';
 import {
   changedAt,
@@ -63,18 +63,30 @@ test('a run tidies memories once enough have changed', async () => {
 
   const tidied = await texts();
 
-  const undone = await call(headers, 'POST', '/memory/merges/undo');
+  const say = saying(headers);
+
+  const shown = await say('memory_list', 'GET', '/memory');
+
+  const said = await say('memory_undo_merged', 'POST', '/memory/merges/undo');
+
+  const undone = await call(headers, 'GET', '/memory');
 
   expect({
+    kept: await say('memory_keep_merged', 'DELETE', '/memory/merges'),
     merges,
     requests: requests.map((input) =>
       [...input.matchAll(/\d{4}-\d\d-\d\d/g)].flat()
     ),
+    said,
+    shown: shown.split('\n').find((line) => line.includes('→')),
     tidied,
     undone: [undone.body.merges, await texts()],
   }).toEqual({
+    kept: '{"error":"Lab hasn’t merged any memories"}',
     merges: [{ from: ['a', 'b'], id: expect.any(String), text: 'foo' }],
     requests: [Array(9).fill('2030-01-02')],
+    said: 'Brought back the memories from before Lab merged them',
+    shown: 'a + b → foo',
     tidied: ['c', 'd', 'e', 'f', 'g', 'h', 'foo'],
     undone: [[], ['c', 'd', 'e', 'f', 'g', 'h', 'a', 'b']],
   });

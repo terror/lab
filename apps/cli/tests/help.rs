@@ -40,6 +40,7 @@ Add to it
 Chats
   ask <MESSAGE>...                                   Ask Lab something
   chats                                              See your latest chats
+  chats answer <CHAT> <ANSWER>                       Answer what Lab asks you in a chat
   chats compact <CHAT>                               Sum up a long chat, so Lab has less to read
   chats delete <CHAT>                                Move a chat to the trash
   chats fork <CHAT>                                  Copy a chat into a new one, to go another way from here
@@ -48,6 +49,7 @@ Chats
   chats move <CHAT> <PROJECT>                        Move a chat into a project
   chats pin <CHAT>                                   Pin a chat to the top of your list
   chats purge <CHAT>                                 Delete a chat in the Trash forever
+  chats question <CHAT>                              See what Lab asks you in a chat
   chats read <CHAT>                                  Read a chat
   chats rename <CHAT> <TITLE>                        Rename a chat
   chats restore <CHAT>                               Take a chat out of the Trash
@@ -65,6 +67,7 @@ Chats
 
 Projects
   projects                                           See your projects
+  projects add-file <PROJECT> <NAME> <TEXT>          Add a file with some text to a project
   projects create <NAME>                             Create a project
   projects delete <PROJECT>                          Move a project and its chats to the Trash
   projects delete-file <PROJECT> <FILE>              Delete a file from a project
@@ -89,6 +92,9 @@ Apps and files
   apps take-out <CHAT> <APP>                         Take an app out of its project
   apps unshare <CHAT> <APP> <PERSON>                 Stop sharing an app with someone
   apps versions <CHAT> <APP>                         See earlier versions of an app
+  documents <CHAT>                                   See the documents edited in a chat
+  documents go-back <DOCUMENT> <VERSION>             Go back to an earlier version of a document
+  documents versions <DOCUMENT>                      See earlier versions of a document
   library                                            See the latest files and pictures in your chats
   library search <WORDS>...                          Find a file or picture by its name
 
@@ -100,6 +106,8 @@ What Lab knows
   memory forget <MEMORY>                             Have Lab forget something
   memory ignore-chats                                Stop Lab from looking at your other chats
   memory instruct <INSTRUCTIONS>                     Set what Lab should know in every chat
+  memory keep-merged                                 Keep the memories Lab merged
+  memory undo-merged                                 Bring back the memories Lab merged
   memory use-chats                                   Let Lab look at your other chats
   skills                                             See your skills
   skills create <NAME> <DESCRIPTION> <INSTRUCTIONS>  Teach Lab a skill
@@ -109,9 +117,14 @@ What Lab knows
   skills rename <SKILL> <NAME>                       Rename a skill
   connectors                                         See the services Lab is connected to
   connectors add <NAME> <URL>                        Connect Lab to a service
+  connectors allow <CONNECTOR> <TOOL>                Let Lab use a tool without asking you
+  connectors ask <CONNECTOR> <TOOL>                  Have Lab ask you before it uses a tool
+  connectors block <CONNECTOR> <TOOL>                Stop Lab from using a tool
   connectors delete <CONNECTOR>                      Disconnect Lab from a service
   connectors reconnect <CONNECTOR>                   Try to connect to a service again
   connectors rename <CONNECTOR> <NAME>               Rename a connector
+  connectors services                                See services Lab knows how to connect to
+  connectors tools <CONNECTOR>                       See what Lab can do with a connector
   connectors turn-off <CONNECTOR>                    Stop using a connector for now
   connectors turn-on <CONNECTOR>                     Use a connector again
 

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { type User, actAs } from '../account/auth';
 import { toConversationId } from '../core/ids';
 import { isShared } from '../core/records';
+import { isInSharedChat } from '../documents/service';
 import { env } from '../env';
 import { COMMAND_HEADER } from '../http/command';
 import { found } from '../http/found';
@@ -15,11 +16,13 @@ import { tool } from './tool';
 const PATH_LENGTH = 200;
 
 export const coveredCommands: Readonly<Record<string, string>> = {
+  chat_answer: 'chat_answer',
   chat_delete: 'chat_delete',
   chat_list: 'chat_list',
   chat_move: 'chat_move',
   chat_pin: 'chat_pin',
   chat_purge: 'trash_purge',
+  chat_question: 'chat_wait',
   chat_rename: 'chat_rename',
   chat_restore: 'trash_restore',
   chat_take_out: 'chat_move',
@@ -92,6 +95,8 @@ export const withheldCommands: Readonly<Record<string, readonly string[]>> = {
   ],
   'Something an agent read could use it to send things out': [
     'connector_add',
+    'connector_allow',
+    'connector_ask',
     'chat_model',
     'connector_turn_on',
     'setting_network',
@@ -248,6 +253,24 @@ function requestFor(command: Command, values: Values) {
 
 const refusal = z.object({ error: z.string() });
 
+async function checkPrivate(name: string, values: Values) {
+  const chat = Number(values.chat);
+
+  if (
+    /^(chat|document)_/.test(name) &&
+    Number.isSafeInteger(chat) &&
+    (await isShared(toConversationId(chat)))
+  ) {
+    throw new HTTPException(404, { message: 'Chat not found' });
+  }
+
+  const document = z.uuid().safeParse(values.document);
+
+  if (document.success && (await isInSharedChat(document.data))) {
+    throw new HTTPException(404, { message: 'Document not found' });
+  }
+}
+
 async function run(user: User, name: string, values: Values) {
   const { app, commands, reword } = await runnable();
 
@@ -256,15 +279,7 @@ async function run(user: User, name: string, values: Values) {
     'There is no such command. Call command_list to see them.'
   );
 
-  const chat = Number(values.chat);
-
-  if (
-    name.startsWith('chat_') &&
-    Number.isSafeInteger(chat) &&
-    (await isShared(toConversationId(chat)))
-  ) {
-    throw new HTTPException(404, { message: 'Chat not found' });
-  }
+  await checkPrivate(name, values);
 
   const response = await app.fetch(actAs(user, requestFor(command, values)));
 

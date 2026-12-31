@@ -29,6 +29,7 @@ const groups: Readonly<Record<string, string>> = {
   app: 'apps',
   chat: 'chats',
   connector: 'connectors',
+  document: 'documents',
   library: 'library',
   memory: 'memory',
   model: 'models',

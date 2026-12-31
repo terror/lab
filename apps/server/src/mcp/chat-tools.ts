@@ -11,7 +11,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { chatState, running } from '../chats/activity';
-import { answerAsks, ask } from '../chats/asks';
+import { answerAsks, type ask, asksIn } from '../chats/asks';
 import { chatFailure } from '../chats/ending';
 import { stopAnswer, submitMessage } from '../chats/messages';
 import { planStep, readPlan } from '../chats/plan';
@@ -82,12 +82,6 @@ async function agentChat(ownerId: string, id: number): Promise<Conversation> {
 
 function address(id: ConversationId) {
   return new URL(`/c/${id}`, env.LAB_ORIGIN).href;
-}
-
-async function asksIn(id: ConversationId) {
-  const { unanswered } = await chatState(id);
-
-  return unanswered.flatMap((call) => ask(call) ?? []);
 }
 
 async function busy(id: ConversationId) {

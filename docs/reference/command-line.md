@@ -107,6 +107,8 @@ cat notes.txt | ./lab ask "Summarize this" -
 | `ask MESSAGE`               | Ask Lab something. `--model` picks the model            |
 | `chats`                     | See your latest chats. `--limit 50` for more            |
 | `chats read CHAT`           | Read a chat                                             |
+| `chats question CHAT`       | See what Lab asks you in a chat                         |
+| `chats answer CHAT ANSWER`  | Answer it. Approvals need the app                       |
 | `chats rename CHAT TITLE`   | Rename a chat                                           |
 | `chats delete CHAT`         | Move a chat to the trash                                |
 | `chats restore CHAT`        | Take a chat out of the Trash                            |
@@ -137,6 +139,7 @@ cat notes.txt | ./lab ask "Summarize this" -
 | `projects rename PROJECT NAME`           | Rename one                                |
 | `projects instruct PROJECT INSTRUCTIONS` | Set what Lab should know in its chats     |
 | `projects files PROJECT`                 | See its files                             |
+| `projects add-file PROJECT NAME TEXT`    | Add a file with some text                 |
 | `projects delete-file PROJECT FILE`      | Delete one of its files                   |
 | `projects delete PROJECT`                | Move one and its chats to the Trash       |
 | `projects restore PROJECT`               | Take one out of the Trash, with its chats |
@@ -144,50 +147,57 @@ cat notes.txt | ./lab ask "Summarize this" -
 
 ## Apps and files
 
-| Command                         | What it does                                            |
-| ------------------------------- | ------------------------------------------------------- |
-| `apps`                          | See the apps you can open                               |
-| `apps rename CHAT APP TITLE`    | Rename one                                              |
-| `apps add-home CHAT APP`        | Add one to your home screen. `remove-home` takes it off |
-| `apps versions CHAT APP`        | See its earlier versions                                |
-| `apps go-back CHAT APP VERSION` | Go back to an earlier version                           |
-| `apps copy CHAT APP`            | Copy one into a new chat of yours                       |
-| `apps people CHAT APP`          | See who you share one with, without its chat            |
-| `apps share CHAT APP PERSON`    | Share one without its chat. `unshare` stops             |
-| `apps move CHAT APP PROJECT`    | Put one in a project. `take-out` takes it out           |
-| `apps leave CHAT APP`           | Leave one someone shared with you                       |
-| `apps delete CHAT APP`          | Delete one, with everything saved in it                 |
-| `library`                       | See the latest files and pictures in your chats         |
-| `library search WORDS`          | Find one by its name                                    |
+| Command                              | What it does                                              |
+| ------------------------------------ | --------------------------------------------------------- |
+| `apps`                               | See the apps you can open                                 |
+| `apps rename CHAT APP TITLE`         | Rename one                                                |
+| `apps add-home CHAT APP`             | Add one to your home screen. `remove-home` takes it off   |
+| `apps versions CHAT APP`             | See its earlier versions                                  |
+| `apps go-back CHAT APP VERSION`      | Go back to an earlier version                             |
+| `apps copy CHAT APP`                 | Copy one into a new chat of yours                         |
+| `apps people CHAT APP`               | See who you share one with, without its chat              |
+| `apps share CHAT APP PERSON`         | Share one without its chat. `unshare` stops               |
+| `apps move CHAT APP PROJECT`         | Put one in a project. `take-out` takes it out             |
+| `apps leave CHAT APP`                | Leave one someone shared with you                         |
+| `apps delete CHAT APP`               | Delete one, with everything saved in it                   |
+| `library`                            | See the latest files and pictures in your chats           |
+| `library search WORDS`               | Find one by its name                                      |
+| `documents CHAT`                     | See the Word, Excel and PowerPoint files edited in a chat |
+| `documents versions DOCUMENT`        | See earlier versions of one                               |
+| `documents go-back DOCUMENT VERSION` | Go back to an earlier version                             |
 
 ## Connectors
 
-| Command                            | What it does                                                    |
-| ---------------------------------- | --------------------------------------------------------------- |
-| `connectors`                       | See the services Lab is connected to                            |
-| `connectors add NAME URL`          | Connect to one. If it needs you to sign in, do that in Settings |
-| `connectors rename CONNECTOR NAME` | Rename one                                                      |
-| `connectors turn-off CONNECTOR`    | Stop using one for now. `turn-on` undoes it                     |
-| `connectors reconnect CONNECTOR`   | Try to connect to one again                                     |
-| `connectors delete CONNECTOR`      | Disconnect from one                                             |
+| Command                            | What it does                                                          |
+| ---------------------------------- | --------------------------------------------------------------------- |
+| `connectors`                       | See the services Lab is connected to                                  |
+| `connectors services`              | See services Lab knows how to connect to                              |
+| `connectors add NAME URL`          | Connect to one. If it needs you to sign in, do that in Settings       |
+| `connectors rename CONNECTOR NAME` | Rename one                                                            |
+| `connectors turn-off CONNECTOR`    | Stop using one for now. `turn-on` undoes it                           |
+| `connectors tools CONNECTOR`       | See what Lab can do with one                                          |
+| `connectors allow CONNECTOR TOOL`  | Let Lab use a tool without asking. `ask` has it ask, `block` stops it |
+| `connectors reconnect CONNECTOR`   | Try to connect to one again                                           |
+| `connectors delete CONNECTOR`      | Disconnect from one                                                   |
 
 ## What Lab knows
 
-| Command                                       | What it does                                              |
-| --------------------------------------------- | --------------------------------------------------------- |
-| `memory`                                      | See what Lab remembers about you                          |
-| `memory add TEXT`                             | Have Lab remember something                               |
-| `memory edit MEMORY TEXT`                     | Change what a memory says                                 |
-| `memory forget MEMORY`                        | Have Lab forget something                                 |
-| `memory instruct INSTRUCTIONS`                | Set what Lab should know in every chat                    |
-| `memory clear-instructions`                   | Clear that                                                |
-| `memory use-chats`                            | Let Lab look at your other chats. `ignore-chats` stops it |
-| `skills`                                      | See your skills                                           |
-| `skills create NAME DESCRIPTION INSTRUCTIONS` | Teach Lab a skill                                         |
-| `skills delete SKILL`                         | Delete a skill                                            |
-| `skills edit SKILL INSTRUCTIONS`              | Change what a skill says                                  |
-| `skills describe SKILL DESCRIPTION`           | Change when Lab uses a skill                              |
-| `skills rename SKILL NAME`                    | Rename a skill                                            |
+| Command                                       | What it does                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------- |
+| `memory`                                      | See what Lab remembers about you                                     |
+| `memory add TEXT`                             | Have Lab remember something                                          |
+| `memory edit MEMORY TEXT`                     | Change what a memory says                                            |
+| `memory forget MEMORY`                        | Have Lab forget something                                            |
+| `memory keep-merged`                          | Keep the memories Lab merged. `undo-merged` brings the old ones back |
+| `memory instruct INSTRUCTIONS`                | Set what Lab should know in every chat                               |
+| `memory clear-instructions`                   | Clear that                                                           |
+| `memory use-chats`                            | Let Lab look at your other chats. `ignore-chats` stops it            |
+| `skills`                                      | See your skills                                                      |
+| `skills create NAME DESCRIPTION INSTRUCTIONS` | Teach Lab a skill                                                    |
+| `skills delete SKILL`                         | Delete a skill                                                       |
+| `skills edit SKILL INSTRUCTIONS`              | Change what a skill says                                             |
+| `skills describe SKILL DESCRIPTION`           | Change when Lab uses a skill                                         |
+| `skills rename SKILL NAME`                    | Rename a skill                                                       |
 
 Lab asks before it deletes something for good. Add `--yes` to not be asked.
 

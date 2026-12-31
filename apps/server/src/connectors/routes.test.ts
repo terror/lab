@@ -163,6 +163,78 @@ test('commands add, rename, turn off and delete connectors', async () => {
   ]);
 });
 
+test('commands choose when Lab uses a tool of a connector', async () => {
+  const headers = await signInAdmin();
+
+  await call(headers, 'POST', '/connectors', { name: 'Foo', url: mcp() });
+
+  const { body } = await call(headers, 'GET', '/connectors');
+
+  const path = `/connectors/${body.connectors[0].id}`;
+
+  const say = saying(headers);
+
+  const tools = async () => {
+    const shown = await say('connector_tools', 'GET', `${path}/tools`);
+
+    return shown.split('\n').find((line) => line.startsWith('write'));
+  };
+
+  const choose = async (name: string, choice: string, tool = 'write') =>
+    say(name, 'PATCH', `${path}/tools`, { choice, tool });
+
+  const before = await tools();
+
+  const allowed = [await choose('connector_allow', 'allow'), await tools()];
+
+  const blocked = [await choose('connector_block', 'off'), await tools()];
+
+  const asking = [await choose('connector_ask', 'ask'), await tools()];
+
+  const missing = await choose('connector_allow', 'allow', 'qux');
+
+  const other = await saying(await signInAdmin())(
+    'connector_tools',
+    'GET',
+    '/connectors/2000000000/tools'
+  );
+
+  await call(headers, 'PATCH', path, { enabled: false });
+
+  expect({
+    allowed,
+    asking,
+    before,
+    blocked,
+    missing,
+    off: [
+      await say('connector_tools', 'GET', `${path}/tools`),
+      await choose('connector_block', 'off'),
+    ],
+    other,
+  }).toEqual({
+    allowed: [
+      'Lab uses it without asking',
+      expect.stringMatching(/^write +Lab uses it without asking$/),
+    ],
+    asking: [
+      'Lab asks first',
+      expect.stringMatching(/^write +Lab asks first$/),
+    ],
+    before: expect.stringMatching(/^write +Lab asks first$/),
+    blocked: [
+      'Lab can’t use it any more',
+      expect.stringMatching(/^write +Off$/),
+    ],
+    missing: '{"error":"Tool not found"}',
+    off: [
+      '{"error":"This connector isn’t connected"}',
+      '{"error":"This connector isn’t connected"}',
+    ],
+    other: '{"error":"Connector not found"}',
+  });
+});
+
 test('commands say what a connector needs', async () => {
   const headers = await signInAdmin();
 

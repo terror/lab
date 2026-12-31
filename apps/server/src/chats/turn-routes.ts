@@ -20,7 +20,7 @@ import { chosenChange } from '../models/models';
 import { ownedChat, readableChat } from '../transcript/gates';
 import { requirePayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
-import { answerAsks } from './asks';
+import { answerAsks, asksIn } from './asks';
 import { branchChat, branchSchema } from './branches';
 import { readChat } from './changes';
 import { chatParam, chatTakes } from './chat-param';
@@ -72,6 +72,68 @@ const answering = validator(
     answered.transform((answer) => ({ answers: [answer] })),
   ])
 );
+
+const reply = validator(
+  'json',
+  z.object({
+    answer: answered.shape.answer.describe('What to answer'),
+  })
+);
+
+const question = commands(
+  'See what Lab asks in a chat',
+  z.object({
+    asks: z.array(
+      z.discriminatedUnion('kind', [
+        z.object({
+          action: z.string(),
+          kind: z.literal('approval'),
+          summary: z.array(z.string()),
+        }),
+        z.object({ kind: z.literal('location') }),
+        z.object({
+          kind: z.literal('question'),
+          options: z.array(z.string()),
+          question: z.string(),
+        }),
+      ])
+    ),
+  }),
+  {
+    about: 'See what Lab asks you in a chat',
+    name: 'chat_question',
+    show: ({ asks }, { id }) =>
+      asks
+        .map((asked) => {
+          switch (asked.kind) {
+            case 'approval':
+              return [
+                `Lab needs your approval: ${asked.action}`,
+                ...asked.summary,
+                'Open the chat in Lab to approve or decline it',
+              ].join('\n');
+            case 'location':
+              return 'Lab asks where you are. Open the chat in Lab to answer';
+            case 'question':
+              return [
+                asked.question,
+                ...asked.options.map((option) => `- ${option}`),
+              ].join('\n');
+            default:
+              return assertNever(asked);
+          }
+        })
+        .join('\n\n') || `Lab isn’t asking anything in chat ${id}`,
+    takes: chatTakes,
+  }
+);
+
+const questionAnswer = commands('Answer Lab’s question', z.undefined(), {
+  about: 'Answer what Lab asks you in a chat',
+  name: 'chat_answer',
+  show: (_, { id }) => `Answered in chat ${id}`,
+  takes: { ...chatTakes, answer: 'answer' },
+});
 
 const planning = validator(
   'json',
@@ -301,6 +363,48 @@ const turns = new Hono()
 
     return c.body(null, 204);
   })
+  .get('/:id/answers', question, chatParam, readableChat, async (c) =>
+    c.json({ asks: await asksIn(c.var.conversation.id) })
+  )
+  .patch(
+    '/:id/answers',
+    questionAnswer,
+    rateLimit('messages'),
+    chatParam,
+    readableChat,
+    reply,
+    async (c) => {
+      // Someone else may answer first, and then this would answer what Lab
+      // asks next.
+      if (c.var.shared) {
+        throw new HTTPException(409, {
+          message: 'Others can answer in this chat too, so open it in Lab',
+        });
+      }
+
+      const asks = await asksIn(c.var.conversation.id);
+
+      const asked = asks.find(({ kind }) => kind === 'question');
+
+      if (!asked) {
+        throw new HTTPException(409, {
+          message:
+            asks.length > 0
+              ? 'Open the chat in Lab to answer this'
+              : 'Lab isn’t asking anything in this chat',
+        });
+      }
+
+      await answerAsks(
+        c.get('user'),
+        c.var.conversation,
+        [{ answer: c.req.valid('json').answer, callId: asked.callId }],
+        c.var
+      );
+
+      return c.body(null, 204);
+    }
+  )
   .post(
     '/:id/answers',
     rateLimit('messages'),
