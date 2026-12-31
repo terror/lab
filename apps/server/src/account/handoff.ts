@@ -1,3 +1,4 @@
+import { schema } from '@lab/db';
 import type { BetterAuthPlugin } from 'better-auth';
 import {
   APIError,
@@ -7,8 +8,12 @@ import {
 } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
 import { generateRandomString } from 'better-auth/crypto';
+import { and, eq, gt } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+
+import { db } from '../core/db';
+import { accessTurn } from './access';
 
 const LIFETIME_MS = 2 * 60_000;
 
@@ -16,6 +21,7 @@ const digestSchema = z.string().regex(/^[\w-]{43}$/);
 
 const handoffSchema = z.object({
   challenge: digestSchema,
+  sessionId: z.string(),
   userId: z.string(),
 });
 
@@ -31,6 +37,20 @@ function expired() {
   return new APIError('BAD_REQUEST', {
     message: 'This sign-in expired. Try again.',
   });
+}
+
+async function lasts(sessionId: string) {
+  const rows = await db
+    .select({ id: schema.session.id })
+    .from(schema.session)
+    .where(
+      and(
+        eq(schema.session.id, sessionId),
+        gt(schema.session.expiresAt, new Date())
+      )
+    );
+
+  return rows.length > 0;
 }
 
 export function handoff() {
@@ -54,19 +74,26 @@ export function handoff() {
 
           const offer =
             stored && stored.expiresAt > new Date()
-              ? handoffSchema.parse(JSON.parse(stored.value))
+              ? handoffSchema.safeParse(JSON.parse(stored.value)).data
               : undefined;
 
-          const user =
-            offer?.challenge === digest(verifier)
-              ? await internalAdapter.findUserById(offer.userId)
-              : null;
+          if (offer?.challenge !== digest(verifier)) {
+            throw expired();
+          }
+
+          const user = await internalAdapter.findUserById(offer.userId);
 
           if (!user) {
             throw expired();
           }
 
-          const session = await internalAdapter.createSession(user.id);
+          const session = await accessTurn(user.email, async () => {
+            if (!(await lasts(offer.sessionId))) {
+              throw expired();
+            }
+
+            return internalAdapter.createSession(user.id);
+          });
 
           await setSessionCookie(ctx, { session, user });
 
@@ -83,13 +110,14 @@ export function handoff() {
         async (ctx) => {
           const token = generateRandomString(32, 'a-z', 'A-Z', '0-9');
 
-          const { user } = ctx.context.session;
+          const { session, user } = ctx.context.session;
 
           await ctx.context.internalAdapter.createVerificationValue({
             expiresAt: new Date(Date.now() + LIFETIME_MS),
             identifier: identifier(token),
             value: JSON.stringify({
               challenge: ctx.body.challenge,
+              sessionId: session.id,
               userId: user.id,
             }),
           });
