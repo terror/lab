@@ -11,6 +11,7 @@ pub(crate) struct Test {
   arguments: Vec<String>,
   commands: Option<String>,
   elsewhere: bool,
+  installed: String,
   settings: Option<String>,
   stderr: String,
   stdout: String,
@@ -80,6 +81,12 @@ impl Test {
     fs::set_permissions(&path, Permissions::from_mode(0o755)).unwrap();
   }
 
+  pub(crate) fn installed(mut self, settings: &str) -> Self {
+    fs::write(self.directory().join(".env"), settings).unwrap();
+    self.installed = settings.into();
+    self
+  }
+
   pub(crate) fn interrupted(self, started: bool, undoing: bool) -> Self {
     let directory = self.directory();
 
@@ -129,6 +136,7 @@ impl Test {
       arguments: Vec::new(),
       commands: None,
       elsewhere: false,
+      installed: SETTINGS.into(),
       settings: None,
       stderr: String::new(),
       stdout: String::new(),
@@ -196,7 +204,7 @@ impl Test {
     if !self.elsewhere {
       assert_eq!(
         self.read(".env"),
-        self.settings.as_deref().unwrap_or(SETTINGS)
+        self.settings.as_deref().unwrap_or(&self.installed)
       );
     }
 
