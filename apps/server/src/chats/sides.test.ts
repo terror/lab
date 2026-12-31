@@ -3,6 +3,7 @@ import { expect, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import { branch, call, create, entries, failTitle } from '../../test/client';
+import { person } from '../../test/people';
 import { harness } from '../core/harness';
 import { models } from '../models/models';
 
@@ -213,4 +214,29 @@ test('side chats follow their chat into projects and the trash', async () => {
     await trash(),
     (await call(headers, 'POST', `/trash/conversation/${side}/restore`)).status,
   ]).toEqual([{ chats: [side, id] }, [], 404]);
+});
+
+test('a side chat that is shared or pinned stays when its chat goes to the trash', async () => {
+  const [shared, pinned] = [await started(), await started()];
+
+  const member = await person();
+
+  await call(shared.headers, 'PUT', `/conversations/${shared.side}/people`, {
+    people: [member.id],
+  });
+
+  await call(pinned.headers, 'PATCH', `/conversations/${pinned.side}`, {
+    pinned: true,
+  });
+
+  for (const { headers, id } of [shared, pinned]) {
+    await call(headers, 'DELETE', `/conversations/${id}`);
+    await call(headers, 'DELETE', `/trash/conversation/${id}`);
+  }
+
+  expect([
+    await listedIn(shared.headers),
+    (await call(member.headers, 'GET', `/conversations/${shared.side}`)).status,
+    await listedIn(pinned.headers),
+  ]).toEqual([[shared.side], 200, [pinned.side]]);
 });
