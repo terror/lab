@@ -31,6 +31,47 @@ Lab is running at http://localhost:3000
 }
 
 #[test]
+fn backup_failure_is_shown_when_lab_does_not_start_either() {
+  #[track_caller]
+  fn case(test: Test, stdout: &str) {
+    test
+      .answer("curl", DOWNLOAD)
+      .answer("docker compose --file compose.yaml.new --progress", "exit 1")
+      .answer(
+        "docker compose up --detach --quiet-pull --remove-orphans",
+        "exit 1",
+      )
+      .stderr(
+        "
+error: Could not back Lab up, so it wasn’t updated. The reason is above.
+  `docker compose --file compose.yaml.new --progress quiet run --rm --no-deps -T lab lab backup` failed: exit status: 1
+error: Lab did not start. The end of its log is above.
+  `docker compose up --detach --quiet-pull --remove-orphans --wait lab` failed: exit status: 1
+",
+      )
+      .stdout(stdout)
+      .failure();
+  }
+
+  case(
+    Test::new().args(["update", "bar"]),
+    "\
+Updating Lab from foo to bar
+Backing Lab up first. It’s off until the update is done, which can take a few minutes.
+",
+  );
+
+  case(
+    Test::new().args(["start"]).interrupted(false, false),
+    "\
+Finishing the update to Lab bar
+Backing Lab up first. It’s off until the update is done, which can take a few minutes.
+Going back to Lab foo
+",
+  );
+}
+
+#[test]
 fn backup_missing() {
   Test::new()
     .answer("curl", DOWNLOAD)
