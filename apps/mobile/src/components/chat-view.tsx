@@ -12,12 +12,18 @@ import { useQuery } from '@tanstack/react-query';
 import { useIsPreview } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Composer } from './composer';
+import { AboveKeyboard } from './above-keyboard';
+import { Composer, LINE_HEIGHT } from './composer';
 import { Loading, Notice } from './notice';
 import { ScrollToEnd } from './scroll-to-end';
 import { TranscriptRow } from './transcript-row';
@@ -95,7 +101,12 @@ export function ChatView({ id }: { id: number }) {
   const peeking = useIsPreview();
   const colors = useColors();
   const extraHeight = useSharedValue(0);
-  const composerHeight = peeking ? 0 : COMPOSER_HEIGHT + insets.bottom;
+  const { fontScale } = useWindowDimensions();
+  const composerHeight = peeking
+    ? 0
+    : COMPOSER_HEIGHT +
+      Math.max(0, fontScale - 1) * LINE_HEIGHT +
+      insets.bottom;
   const list = useRef<LegendListRef>(null);
 
   const [anchor, setAnchor] = useState<string>();
@@ -172,6 +183,10 @@ export function ChatView({ id }: { id: number }) {
                 onReady: showAnchor,
               }
         }
+        contentContainerStyle={{
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        }}
         contentInsetAdjustmentBehavior='never'
         contentInsetEndAdjustment={extraHeight}
         data={rows}
@@ -197,11 +212,7 @@ export function ChatView({ id }: { id: number }) {
         scrollIndicatorInsets={{ top: headerHeight }}
       />
       {!peeking && (
-        <KeyboardStickyView
-          pointerEvents='box-none'
-          offset={{ closed: 0, opened: insets.bottom }}
-          style={styles.composer}
-        >
+        <AboveKeyboard style={styles.composer}>
           <View pointerEvents='box-none' style={styles.scroll}>
             <ScrollToEnd
               list={list}
@@ -215,6 +226,8 @@ export function ChatView({ id }: { id: number }) {
             style={{
               experimental_backgroundImage: `linear-gradient(to bottom, ${colors.background}00, ${colors.background} 70%)`,
               paddingBottom: insets.bottom + 8,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
             }}
           >
             <Composer
@@ -249,7 +262,7 @@ export function ChatView({ id }: { id: number }) {
               stopping={stop.isPending}
             />
           </View>
-        </KeyboardStickyView>
+        </AboveKeyboard>
       )}
     </View>
   );
