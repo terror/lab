@@ -2,6 +2,7 @@ import { schema } from '@lab/db';
 import { beforeEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 import { DrizzleQueryError, eq, ilike } from 'drizzle-orm';
 
+import { approve, connect, newAgent } from '../../test/agent';
 import { signIn, signInAdmin } from '../../test/auth';
 import { call, create } from '../../test/client';
 import app from '../app';
@@ -50,6 +51,13 @@ function tokenOf(link: string) {
 
 async function status(headers: Headers) {
   return (await call(headers, 'GET', '/models')).status;
+}
+
+async function reaches({ open }: Awaited<ReturnType<typeof connect>>) {
+  return open().connected.then(
+    () => true,
+    () => false
+  );
 }
 
 const expired = {
@@ -112,9 +120,9 @@ test('a sign-in that can’t be saved says so without logging who it was', async
 
   const token = tokenOf(await passwordLink(email));
 
-  spyOn(db, 'transaction').mockRejectedValue(
-    new DrizzleQueryError('foo', [email], new Error('bar'))
-  );
+  spyOn(db, 'transaction')
+    .mockResolvedValueOnce(true)
+    .mockRejectedValue(new DrizzleQueryError('foo', [email], new Error('bar')));
 
   const logged = spyOn(console, 'error').mockImplementation(() => undefined);
 
@@ -167,6 +175,95 @@ test('a new link replaces the last one, and using it ends other sessions', async
     old: old.body,
     sessions: [await status(headers), await status(set.headers)],
   }).toEqual({ late: expired, old: expired, sessions: [401, 200] });
+});
+
+test('a new password disconnects only that person’s agents, connected or connecting', async () => {
+  const email = 'agents@foo.com';
+
+  const headers = await signIn({ email, emailVerified: true });
+
+  const connected = await connect(headers, 'foo');
+
+  const other = await connect(await signIn(), 'bar');
+
+  const connecting = newAgent('baz');
+
+  const opened = connecting.open();
+
+  await opened.connected.catch(() => undefined);
+
+  const answered = await approve(
+    headers,
+    connecting.saved.url ?? new URL('http://foo')
+  );
+
+  await post('/password/set', {
+    name: 'foo',
+    password,
+    token: tokenOf(await passwordLink(email)),
+  });
+
+  const { headers: again } = await post('/sign-in/email', { email, password });
+
+  const refused = await opened.transport
+    .finishAuth(answered.searchParams.get('code') ?? '')
+    .catch((error: unknown) => String(error));
+
+  const [user] = await accounts(email);
+
+  const held = [
+    schema.oauthAccessToken,
+    schema.oauthConsent,
+    schema.oauthRefreshToken,
+  ].map((table) => db.$count(table, eq(table.userId, user?.id ?? '')));
+
+  expect({
+    agents: (await call(again, 'GET', '/mcp/agents')).body,
+    connected: await reaches(connected),
+    held: await Promise.all(held),
+    other: await reaches(other),
+    refused,
+  }).toEqual({
+    agents: { agents: [] },
+    connected: false,
+    held: [0, 0, 0],
+    other: true,
+    refused: 'InvalidRequestError: session no longer exists',
+  });
+});
+
+test('a link still works after agents couldn’t be disconnected', async () => {
+  const email = 'retried@foo.com';
+
+  const agent = await connect(await signIn({ email, emailVerified: true }));
+
+  const token = tokenOf(await passwordLink(email));
+
+  const set = () => post('/password/set', { name: 'foo', password, token });
+
+  spyOn(console, 'error').mockImplementation(() => undefined);
+  spyOn(db, 'transaction').mockRejectedValueOnce(new Error('bar'));
+
+  const failed = await set();
+
+  const { status: retried } = await set();
+
+  const { body: used } = await set();
+
+  expect({
+    agent: await reaches(agent),
+    failed: { body: failed.body, status: failed.status },
+    retried,
+    used,
+  }).toEqual({
+    agent: false,
+    failed: {
+      body: { message: 'Couldn’t finish that. Try again.' },
+      status: 500,
+    },
+    retried: 200,
+    used: expired,
+  });
 });
 
 async function spell(email: string, stored: string) {

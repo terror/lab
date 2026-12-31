@@ -105,6 +105,42 @@ test('a token stops working once its agent is no longer approved', async () => {
   expect(await ping(saved.tokens?.access_token ?? '')).toEqual(refused);
 });
 
+test('renewing leaves nothing behind once an agent is no longer approved', async () => {
+  const { saved } = await connect(await signIn());
+
+  const id = saved.client?.client_id ?? '';
+
+  await db
+    .delete(schema.oauthConsent)
+    .where(eq(schema.oauthConsent.clientId, id));
+
+  const response = await app.request('/api/auth/oauth2/token', {
+    body: new URLSearchParams({
+      client_id: id,
+      grant_type: 'refresh_token',
+      refresh_token: saved.tokens?.refresh_token ?? '',
+    }),
+    method: 'POST',
+  });
+
+  const left = [schema.oauthAccessToken, schema.oauthRefreshToken].map(
+    (table) => db.$count(table, eq(table.clientId, id))
+  );
+
+  expect({
+    body: await response.json(),
+    left: await Promise.all(left),
+    status: response.status,
+  }).toEqual({
+    body: {
+      error: 'invalid_grant',
+      error_description: 'This agent is no longer connected',
+    },
+    left: [0, 0],
+    status: 400,
+  });
+});
+
 test('an agent that names no resource connects', async () => {
   const { saved } = await connect(await signIn(), 'foo', {
     validateResourceURL: async () => undefined,

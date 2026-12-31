@@ -23,7 +23,8 @@ Make a new link for them. Leave out the email to make one for yourself.
 ./lab people link
 ```
 
-A new password signs them out everywhere else.
+A new password signs them out everywhere else and disconnects their coding
+agents.
 
 ## Limits
 

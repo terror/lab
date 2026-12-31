@@ -21,7 +21,8 @@ import { z } from 'zod';
 import { db } from '../core/db';
 import { takeAll, tooOften } from '../core/rate';
 import { env } from '../env';
-import { access, accessTurn, refusals } from './access';
+import { access, accessTurn, refusals, unfinished } from './access';
+import { disconnectAgents } from './agent-sign-in';
 import { sameAddress } from './roster';
 
 const LIFETIME_MS = 7 * 24 * 60 * 60_000;
@@ -196,7 +197,7 @@ export function passwords() {
 
             const known = await accountFor(email);
 
-            current(await internalAdapter.consumeVerificationValue(link));
+            current(await internalAdapter.findVerificationValue(link));
 
             const password = await hasher.hash(ctx.body.password);
 
@@ -223,7 +224,11 @@ export function passwords() {
 
             await internalAdapter.deleteUserSessions(user.id);
 
+            await disconnectAgents(user.id).catch(unfinished);
+
             const session = await internalAdapter.createSession(user.id);
+
+            await internalAdapter.consumeVerificationValue(link);
 
             await setSessionCookie(ctx, { session, user });
           });
