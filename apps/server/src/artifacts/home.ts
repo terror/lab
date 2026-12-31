@@ -62,7 +62,12 @@ export async function removeFromHome(
   conversationId: ConversationId,
   artifactId: string
 ) {
-  await db.delete(table).where(placed(userId, { artifactId, conversationId }));
+  const [removed] = await db
+    .delete(table)
+    .where(placed(userId, { artifactId, conversationId }))
+    .returning({ id: table.artifactId });
+
+  return removed;
 }
 
 export async function onHome(userId: string) {

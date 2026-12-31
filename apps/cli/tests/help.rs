@@ -69,6 +69,16 @@ Projects
   projects rename <PROJECT> <NAME>                   Rename a project
   projects restore <PROJECT>                         Take a project out of the Trash, with its chats
 
+Apps and files
+  apps                                               See the apps you can open
+  apps add-home <CHAT> <APP>                         Add an app to your home screen
+  apps delete <CHAT> <APP>                           Delete an app
+  apps leave <CHAT> <APP>                            Leave an app someone shared with you
+  apps remove-home <CHAT> <APP>                      Take an app off your home screen
+  apps rename <CHAT> <APP> <TITLE>                   Rename an app
+  library                                            See the latest files and pictures in your chats
+  library search <WORDS>...                          Find a file or picture by its name
+
 What Lab knows
   memory                                             See what Lab remembers about you
   memory add <TEXT>                                  Have Lab remember something
@@ -80,6 +90,13 @@ What Lab knows
   skills describe <SKILL> <DESCRIPTION>              Change when Lab uses a skill
   skills edit <SKILL> <INSTRUCTIONS>                 Change what a skill says
   skills rename <SKILL> <NAME>                       Rename a skill
+  connectors                                         See the services Lab is connected to
+  connectors add <NAME> <URL>                        Connect Lab to a service
+  connectors delete <CONNECTOR>                      Disconnect Lab from a service
+  connectors reconnect <CONNECTOR>                   Try to connect to a service again
+  connectors rename <CONNECTOR> <NAME>               Rename a connector
+  connectors turn-off <CONNECTOR>                    Stop using a connector for now
+  connectors turn-on <CONNECTOR>                     Use a connector again
 
 Scheduled tasks
   schedules                                          See your scheduled tasks

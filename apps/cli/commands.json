@@ -1,5 +1,158 @@
 [
   {
+    "about": "Add an app to your home screen",
+    "asks": null,
+    "command": ["apps", "add-home"],
+    "method": "PUT",
+    "name": "app_add_home",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}/home",
+    "set": {}
+  },
+  {
+    "about": "Delete an app",
+    "asks": "Everything saved in it will be permanently deleted too, for everyone who uses it. This can’t be undone.",
+    "command": ["apps", "delete"],
+    "method": "DELETE",
+    "name": "app_delete",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}",
+    "set": {}
+  },
+  {
+    "about": "Leave an app someone shared with you",
+    "asks": "You can’t open it again unless they share it with you again.",
+    "command": ["apps", "leave"],
+    "method": "POST",
+    "name": "app_leave",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}/leave",
+    "set": {}
+  },
+  {
+    "about": "See the apps you can open",
+    "asks": null,
+    "command": ["apps"],
+    "method": "GET",
+    "name": "app_list",
+    "parameters": [],
+    "path": "library/apps",
+    "set": {}
+  },
+  {
+    "about": "Take an app off your home screen",
+    "asks": null,
+    "command": ["apps", "remove-home"],
+    "method": "DELETE",
+    "name": "app_remove_home",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}/home",
+    "set": {}
+  },
+  {
+    "about": "Rename an app",
+    "asks": null,
+    "command": ["apps", "rename"],
+    "method": "PATCH",
+    "name": "app_rename",
+    "parameters": [
+      {
+        "about": "Number of the chat it is in, from `lab apps`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Name of the app, from `lab apps`",
+        "default": null,
+        "field": "artifactId",
+        "kind": "string",
+        "name": "app",
+        "place": "path"
+      },
+      {
+        "about": "What the app is called",
+        "default": null,
+        "field": "title",
+        "kind": "string",
+        "name": "title",
+        "place": "body"
+      }
+    ],
+    "path": "conversations/{id}/artifacts/{artifactId}",
+    "set": {}
+  },
+  {
     "about": "Sum up a long chat, so Lab has less to read",
     "asks": null,
     "command": ["chats", "compact"],
@@ -296,6 +449,196 @@
     "set": {
       "pinned": false
     }
+  },
+  {
+    "about": "Connect Lab to a service",
+    "asks": null,
+    "command": ["connectors", "add"],
+    "method": "POST",
+    "name": "connector_add",
+    "parameters": [
+      {
+        "about": "What to call the connector",
+        "default": null,
+        "field": "name",
+        "kind": "string",
+        "name": "name",
+        "place": "body"
+      },
+      {
+        "about": "Address of its MCP server",
+        "default": null,
+        "field": "url",
+        "kind": "string",
+        "name": "url",
+        "place": "body"
+      }
+    ],
+    "path": "connectors",
+    "set": {}
+  },
+  {
+    "about": "Disconnect Lab from a service",
+    "asks": "Lab will disconnect from it and forget its sign-in or API key. This can’t be undone.",
+    "command": ["connectors", "delete"],
+    "method": "DELETE",
+    "name": "connector_delete",
+    "parameters": [
+      {
+        "about": "Number of the connector, from `lab connectors`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "connector",
+        "place": "path"
+      }
+    ],
+    "path": "connectors/{id}",
+    "set": {}
+  },
+  {
+    "about": "See the services Lab is connected to",
+    "asks": null,
+    "command": ["connectors"],
+    "method": "GET",
+    "name": "connector_list",
+    "parameters": [],
+    "path": "connectors",
+    "set": {}
+  },
+  {
+    "about": "Try to connect to a service again",
+    "asks": null,
+    "command": ["connectors", "reconnect"],
+    "method": "POST",
+    "name": "connector_reconnect",
+    "parameters": [
+      {
+        "about": "Number of the connector, from `lab connectors`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "connector",
+        "place": "path"
+      }
+    ],
+    "path": "connectors/{id}/reconnect",
+    "set": {}
+  },
+  {
+    "about": "Rename a connector",
+    "asks": null,
+    "command": ["connectors", "rename"],
+    "method": "PATCH",
+    "name": "connector_rename",
+    "parameters": [
+      {
+        "about": "Number of the connector, from `lab connectors`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "connector",
+        "place": "path"
+      },
+      {
+        "about": "What to call the connector",
+        "default": null,
+        "field": "name",
+        "kind": "string",
+        "name": "name",
+        "place": "body"
+      }
+    ],
+    "path": "connectors/{id}",
+    "set": {}
+  },
+  {
+    "about": "Stop using a connector for now",
+    "asks": null,
+    "command": ["connectors", "turn-off"],
+    "method": "PATCH",
+    "name": "connector_turn_off",
+    "parameters": [
+      {
+        "about": "Number of the connector, from `lab connectors`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "connector",
+        "place": "path"
+      }
+    ],
+    "path": "connectors/{id}",
+    "set": {
+      "enabled": false
+    }
+  },
+  {
+    "about": "Use a connector again",
+    "asks": null,
+    "command": ["connectors", "turn-on"],
+    "method": "PATCH",
+    "name": "connector_turn_on",
+    "parameters": [
+      {
+        "about": "Number of the connector, from `lab connectors`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "connector",
+        "place": "path"
+      }
+    ],
+    "path": "connectors/{id}",
+    "set": {
+      "enabled": true
+    }
+  },
+  {
+    "about": "See the latest files and pictures in your chats",
+    "asks": null,
+    "command": ["library"],
+    "method": "GET",
+    "name": "library_list",
+    "parameters": [
+      {
+        "about": "How many files to show, at most 100",
+        "default": 20,
+        "field": "limit",
+        "kind": "integer",
+        "name": "limit",
+        "place": "query"
+      }
+    ],
+    "path": "library",
+    "set": {}
+  },
+  {
+    "about": "Find a file or picture by its name",
+    "asks": null,
+    "command": ["library", "search"],
+    "method": "GET",
+    "name": "library_search",
+    "parameters": [
+      {
+        "about": "What to look for in their names",
+        "default": null,
+        "field": "search",
+        "kind": "string",
+        "name": "words",
+        "place": "query"
+      },
+      {
+        "about": "How many files to show, at most 100",
+        "default": 20,
+        "field": "limit",
+        "kind": "integer",
+        "name": "limit",
+        "place": "query"
+      }
+    ],
+    "path": "library",
+    "set": {}
   },
   {
     "about": "Have Lab remember something",

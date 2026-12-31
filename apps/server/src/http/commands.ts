@@ -26,7 +26,10 @@ type Operation = {
 };
 
 const groups: Readonly<Record<string, string>> = {
+  app: 'apps',
   chat: 'chats',
+  connector: 'connectors',
+  library: 'library',
   memory: 'memory',
   person: 'people',
   project: 'projects',

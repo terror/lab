@@ -62,7 +62,10 @@ export const appId = z
 
 export const appParams = validator(
   'param',
-  z.object({ artifactId: appId, id: positiveId })
+  z.object({
+    artifactId: appId.describe('Name of the app, from `lab apps`'),
+    id: positiveId.describe('Number of the chat it is in, from `lab apps`'),
+  })
 );
 
 export const uuidParam = validator('param', z.object({ id: z.uuid() }));

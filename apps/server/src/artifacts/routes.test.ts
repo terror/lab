@@ -9,10 +9,12 @@ import {
   call,
   chat,
   entries,
+  saying,
   settle,
   toolOutputs,
 } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
+import { table } from '../http/table';
 
 test('artifacts are shown once per id', async () => {
   const headers = await signIn();
@@ -30,6 +32,63 @@ test('artifacts are shown once per id', async () => {
   expect(await toolOutputs(headers, id)).toEqual([
     'Showed the artifact "Baz" (bar, version 1, 10 characters) to the user.',
     'An artifact with the id "bar" already exists.',
+  ]);
+});
+
+test('commands list, rename and delete apps', async () => {
+  const headers = await signIn();
+
+  const say = saying(headers);
+
+  const list = async () => say('app_list', 'GET', '/library/apps');
+
+  const empty = await list();
+
+  script(
+    toolCall('artifact_create', {
+      content: '<p>foo</p>',
+      id: 'bar',
+      title: 'Baz',
+    }),
+    fauxAssistantMessage('qux')
+  );
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const path = `/conversations/${id}/artifacts/bar`;
+
+  const home = async () => {
+    const { body } = await call(headers, 'GET', '/conversations/home');
+
+    return body.apps.length;
+  };
+
+  expect([
+    empty,
+    await say('app_rename', 'PATCH', path, { title: 'Quux' }),
+    await list(),
+    await say('app_add_home', 'PUT', `${path}/home`),
+    await home(),
+    await say('app_remove_home', 'DELETE', `${path}/home`),
+    await home(),
+    await say('app_remove_home', 'DELETE', `${path}/home`),
+    await say('app_leave', 'POST', `${path}/leave`),
+    await say('app_delete', 'DELETE', path),
+    await say('app_delete', 'DELETE', path),
+    await list(),
+  ]).toEqual([
+    'No apps yet',
+    'Renamed bar',
+    table(['Chat', 'App', 'Title', ''], [[String(id), 'bar', 'Quux', '']], ''),
+    'Added bar to your home screen',
+    1,
+    'Took bar off your home screen',
+    0,
+    '{"error":"This app isn’t on your home screen"}',
+    '{"error":"You can only leave an app someone shared with you on its own"}',
+    'Deleted bar',
+    '{"error":"App not found"}',
+    'No apps yet',
   ]);
 });
 

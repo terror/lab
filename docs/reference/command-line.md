@@ -135,6 +135,29 @@ cat notes.txt | ./lab ask "Summarize this" -
 | `projects restore PROJECT`               | Take one out of the Trash, with its chats |
 | `projects purge PROJECT`                 | Delete one in the Trash forever           |
 
+## Apps and files
+
+| Command                      | What it does                                            |
+| ---------------------------- | ------------------------------------------------------- |
+| `apps`                       | See the apps you can open                               |
+| `apps rename CHAT APP TITLE` | Rename one                                              |
+| `apps add-home CHAT APP`     | Add one to your home screen. `remove-home` takes it off |
+| `apps leave CHAT APP`        | Leave one someone shared with you                       |
+| `apps delete CHAT APP`       | Delete one, with everything saved in it                 |
+| `library`                    | See the latest files and pictures in your chats         |
+| `library search WORDS`       | Find one by its name                                    |
+
+## Connectors
+
+| Command                            | What it does                                                    |
+| ---------------------------------- | --------------------------------------------------------------- |
+| `connectors`                       | See the services Lab is connected to                            |
+| `connectors add NAME URL`          | Connect to one. If it needs you to sign in, do that in Settings |
+| `connectors rename CONNECTOR NAME` | Rename one                                                      |
+| `connectors turn-off CONNECTOR`    | Stop using one for now. `turn-on` undoes it                     |
+| `connectors reconnect CONNECTOR`   | Try to connect to one again                                     |
+| `connectors delete CONNECTOR`      | Disconnect from one                                             |
+
 ## What Lab knows
 
 | Command                                       | What it does                     |

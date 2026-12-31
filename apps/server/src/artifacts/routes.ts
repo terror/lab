@@ -11,6 +11,7 @@ import { requireUser } from '../account/auth';
 import { sharing } from '../chats/sharing';
 import { canOpen } from '../core/records';
 import { fileHeaders } from '../files/headers';
+import { commands } from '../http/command';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { appId, appParams, positiveId, validator } from '../http/validator';
@@ -52,7 +53,13 @@ const imageParams = validator(
 const changing = validator(
   'json',
   z.object({
-    title: z.string().trim().min(1).max(ARTIFACT_TITLE_LENGTH).optional(),
+    title: z
+      .string()
+      .trim()
+      .min(1)
+      .max(ARTIFACT_TITLE_LENGTH)
+      .optional()
+      .describe('What the app is called'),
     tweaks: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
   })
 );
@@ -78,6 +85,49 @@ const pinning = validator(
   'json',
   z.object({ projectId: z.number().int().positive().nullable() })
 );
+
+const takes = { id: 'chat', artifactId: 'app' };
+
+const homeAdding = commands('Add an app to your home screen', z.undefined(), {
+  about: 'Add an app to your home screen',
+  name: 'app_add_home',
+  show: (_, { artifactId }) => `Added ${artifactId} to your home screen`,
+  takes,
+});
+
+const homeRemoval = commands(
+  'Take an app off your home screen',
+  z.undefined(),
+  {
+    about: 'Take an app off your home screen',
+    name: 'app_remove_home',
+    show: (_, { artifactId }) => `Took ${artifactId} off your home screen`,
+    takes,
+  }
+);
+
+const appLeaving = commands('Leave a shared app', z.undefined(), {
+  about: 'Leave an app someone shared with you',
+  asks: 'You can’t open it again unless they share it with you again.',
+  name: 'app_leave',
+  show: (_, { artifactId }) => `Left ${artifactId}`,
+  takes,
+});
+
+const appChange = commands('Change an app', z.undefined(), {
+  about: 'Rename an app',
+  name: 'app_rename',
+  show: (_, { artifactId }) => `Renamed ${artifactId}`,
+  takes: { ...takes, title: 'title' },
+});
+
+const appDeletion = commands('Delete an app', z.undefined(), {
+  about: 'Delete an app',
+  asks: 'Everything saved in it will be permanently deleted too, for everyone who uses it. This can’t be undone.',
+  name: 'app_delete',
+  show: (_, { artifactId }) => `Deleted ${artifactId}`,
+  takes,
+});
 
 const artifacts = new Hono()
   .use(requireUser)
@@ -145,35 +195,55 @@ const artifacts = new Hono()
       return c.body(null, 204);
     }
   )
-  .put('/:artifactId/home', appParams, readableApp, artifact, async (c) => {
-    await addToHome(
-      c.get('user').id,
-      c.var.conversation.id,
-      c.req.valid('param').artifactId
-    );
+  .put(
+    '/:artifactId/home',
+    homeAdding,
+    appParams,
+    readableApp,
+    artifact,
+    async (c) => {
+      await addToHome(
+        c.get('user').id,
+        c.var.conversation.id,
+        c.req.valid('param').artifactId
+      );
 
-    return c.body(null, 204);
-  })
-  .delete('/:artifactId/home', appParams, readableApp, async (c) => {
-    await removeFromHome(
-      c.get('user').id,
-      c.var.conversation.id,
-      c.req.valid('param').artifactId
-    );
+      return c.body(null, 204);
+    }
+  )
+  .delete(
+    '/:artifactId/home',
+    homeRemoval,
+    appParams,
+    readableApp,
+    async (c) => {
+      found(
+        await removeFromHome(
+          c.get('user').id,
+          c.var.conversation.id,
+          c.req.valid('param').artifactId
+        ),
+        'This app isn’t on your home screen'
+      );
 
-    return c.body(null, 204);
-  })
-  .post('/:artifactId/leave', appParams, readableApp, async (c) => {
-    await leaveApp(
-      c.get('user').id,
-      c.var.conversation.id,
-      c.req.valid('param').artifactId
+      return c.body(null, 204);
+    }
+  )
+  .post('/:artifactId/leave', appLeaving, appParams, readableApp, async (c) => {
+    found(
+      await leaveApp(
+        c.get('user').id,
+        c.var.conversation.id,
+        c.req.valid('param').artifactId
+      ),
+      'You can only leave an app someone shared with you on its own'
     );
 
     return c.body(null, 204);
   })
   .patch(
     '/:artifactId',
+    appChange,
     appParams,
     changeableApp,
     artifact,
@@ -209,11 +279,18 @@ const artifacts = new Hono()
       return c.body(null, 204);
     }
   )
-  .delete('/:artifactId', appParams, changeableApp, artifact, async (c) => {
-    await deleteApp(c.var.conversation, c.req.valid('param').artifactId);
+  .delete(
+    '/:artifactId',
+    appDeletion,
+    appParams,
+    changeableApp,
+    artifact,
+    async (c) => {
+      await deleteApp(c.var.conversation, c.req.valid('param').artifactId);
 
-    return c.body(null, 204);
-  })
+      return c.body(null, 204);
+    }
+  )
   .post(
     '/:artifactId/copy',
     rateLimit('messages'),
