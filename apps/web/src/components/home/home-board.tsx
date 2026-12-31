@@ -408,7 +408,7 @@ export function HomeBoard({
     >
       {arranging && (
         <li className='sticky top-10 z-40 h-0'>
-          <Button className='absolute right-0 bottom-1' size='sm'>
+          <Button className='absolute bottom-1 left-0' size='sm'>
             Done
           </Button>
         </li>
