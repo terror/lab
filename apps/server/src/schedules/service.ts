@@ -18,8 +18,6 @@ import { latestMessage, messageSchedule } from '../transcript/message-entry';
 
 const table = schema.scheduledTask;
 
-export const UNDESCRIBED = 'Pass a description of the new schedule too.';
-
 type Row = typeof table.$inferSelect;
 
 export type ScheduleInput = Pick<
@@ -177,6 +175,39 @@ export async function taskFailure({ conversationId, id }: ScheduledTask) {
   return chatFailure(conversation.id);
 }
 
+export function checkEdit(
+  current: Pick<ScheduledTask, 'cron' | 'description' | 'enabled' | 'timezone'>,
+  change: ScheduleChange
+) {
+  const next = { ...current, ...change };
+
+  const rescheduled =
+    next.cron !== current.cron || next.timezone !== current.timezone;
+
+  const retimed = rescheduled || next.enabled !== current.enabled;
+
+  const invalid =
+    (rescheduled || (retimed && next.enabled)) &&
+    cronError(next.cron, next.timezone);
+
+  if (invalid) {
+    return { kind: 'invalid' as const, message: invalid };
+  }
+
+  const description =
+    change.description ??
+    (rescheduled
+      ? scheduleWords(next.cron, next.timezone)
+      : current.description);
+
+  return description === undefined
+    ? {
+        kind: 'invalid' as const,
+        message: 'Pass a description of the new schedule too.',
+      }
+    : { description, kind: 'valid' as const, next, retimed };
+}
+
 function transitioned(
   current: Row,
   transition: Transition,
@@ -184,30 +215,13 @@ function transitioned(
 ): Outcome {
   switch (transition.kind) {
     case 'edit': {
-      const next = { ...current, ...transition.change };
+      const edit = checkEdit(current, transition.change);
 
-      const rescheduled =
-        next.cron !== current.cron || next.timezone !== current.timezone;
-
-      const retimed = rescheduled || next.enabled !== current.enabled;
-
-      const invalid =
-        (rescheduled || (retimed && next.enabled)) &&
-        cronError(next.cron, next.timezone);
-
-      if (invalid) {
-        return { kind: 'invalid', message: invalid };
+      if (edit.kind === 'invalid') {
+        return edit;
       }
 
-      const description =
-        transition.change.description ??
-        (rescheduled
-          ? scheduleWords(next.cron, next.timezone)
-          : current.description);
-
-      if (description === undefined) {
-        return { kind: 'invalid', message: UNDESCRIBED };
-      }
+      const { description, next, retimed } = edit;
 
       return {
         change: {
