@@ -58,3 +58,29 @@ fn missing() {
     .stderr("error: There is no backup named 2026-01-02T03-04-05.678Z\n")
     .failure();
 }
+
+#[test]
+fn success() {
+  Test::new()
+    .args(["restore", "2026-01-02T03-04-05.678Z"])
+    .backup("2026-01-02T03-04-05.678Z")
+    .commands(
+      "\
+docker ps --format {{.Names}} --filter label=com.docker.compose.project=lab-server --filter label=com.docker.compose.oneoff=True
+docker compose --progress quiet rm --stop --force lab
+docker compose up --detach --quiet-pull --wait postgres
+docker compose --progress quiet run --rm --no-deps -T lab lab restore 2026-01-02T03-04-05.678Z
+docker compose up --detach --quiet-pull --remove-orphans --wait lab
+docker compose ps --quiet lab
+docker inspect --format {{.State.StartedAt}} 
+docker compose logs --no-log-prefix --since  lab
+",
+    )
+    .stdout(
+      "\
+Backing up what you have now, then going back to 2026-01-02T03-04-05.678Z. This can take a few minutes.
+Lab is running at http://localhost:3000
+",
+    )
+    .success();
+}
