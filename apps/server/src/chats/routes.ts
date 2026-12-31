@@ -28,6 +28,7 @@ import {
   listActive,
   listConversations,
   listSchema,
+  sharedSchema,
   listShared,
 } from './listing';
 import {
@@ -75,6 +76,8 @@ const creation = validator(
 );
 
 const listQuery = validator('query', listSchema);
+
+const sharedQuery = validator('query', sharedSchema);
 
 const update = validator(
   'json',
@@ -144,6 +147,7 @@ const sharedList = commands(
   {
     about: 'See the chats you share with others',
     name: 'chat_shared',
+    options: { limit: 100 },
     show: ({ chats }) =>
       table(
         ['Chat', 'Title', ''],
@@ -246,8 +250,8 @@ const conversations = new Hono()
       people: people.filter(({ id }) => id !== c.get('user').id),
     });
   })
-  .get('/shared', sharedList, async (c) =>
-    c.json({ chats: await listShared(c.get('user').id) })
+  .get('/shared', sharedList, sharedQuery, async (c) =>
+    c.json(await listShared(c.get('user').id, c.req.valid('query')))
   )
   .post('/', rateLimit('messages'), creation, async (c) => {
     const user = c.get('user');

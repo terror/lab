@@ -1,5 +1,7 @@
 import { NewSharedChat } from '@/components/chats/chat-people';
 import { CompactLoadError } from '@/components/shared/load-error';
+import { MorePages } from '@/components/shared/load-more';
+import { loadedItems } from '@/lib/data/paged-list';
 import { useSharedChats, useWorkspacePeople } from '@/lib/data/sharing';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -19,14 +21,14 @@ export function SharedSection({
 
   const [starting, setStarting] = useState(false);
 
-  const chats = shared.data?.chats ?? [];
+  const chats = loadedItems(shared);
   const inviting = (people.data?.people ?? []).length > 0;
 
-  if (shared.isLoadingError) {
+  if (shared.status === 'failed') {
     return (
       <CompactLoadError
         className='pl-2'
-        onRetry={() => shared.refetch()}
+        onRetry={shared.retry}
         subject='shared chats'
       />
     );
@@ -59,6 +61,7 @@ export function SharedSection({
         <ul className='flex flex-col gap-0.5'>
           <ChatRows chats={chats} onSelect={onSelect} selected={selected} />
         </ul>
+        <MorePages className='pl-2' list={shared} subject='more shared chats' />
       </SidebarSection>
       <NewSharedChat
         onClose={() => setStarting(false)}
