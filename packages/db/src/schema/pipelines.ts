@@ -1,5 +1,5 @@
 import type { EntryId } from '@earendil-works/pi-durable';
-import { integer, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
+import { index, integer, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 
 import { ownerId } from './auth';
 import { inConversation } from './conversations';
@@ -11,7 +11,10 @@ export const backfillCheckpoint = pgTable(
     conversationId: inConversation(),
     entryId: integer('entry_id').$type<EntryId>().notNull(),
   },
-  (table) => [primaryKey({ columns: [table.pipeline, table.conversationId] })]
+  (table) => [
+    primaryKey({ columns: [table.pipeline, table.conversationId] }),
+    index('backfill_checkpoint_conversationId_idx').on(table.conversationId),
+  ]
 );
 
 export const toolUse = pgTable(
