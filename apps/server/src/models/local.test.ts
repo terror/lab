@@ -116,6 +116,14 @@ test('each kind of server is asked what its models can do', async () => {
 
   await check(
     {
+      '/props': { chat_template: '{% if enable_thinking %}' },
+      '/v1/models': { data: [{ id: 'foo', meta: { n_ctx: 32_768 } }] },
+    },
+    [{ ...model, levels: ['off', 'high'] }]
+  );
+
+  await check(
+    {
       '/v1/models': {
         data: [
           {
