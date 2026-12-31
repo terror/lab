@@ -701,3 +701,45 @@ test('a part of an app you point at is quoted in the change you ask for', async 
   await expect.element(screen.getByRole('textbox')).toHaveFocus();
   await expect.element(button).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('looking at an earlier version stops pointing at a part', async () => {
+  const { rendered } = renderPage('bar', 2, false);
+
+  const { screen } = await rendered;
+
+  const button = screen.getByRole('button', { name: 'Point at a part' });
+
+  await button.click();
+  await screen.getByRole('button', { name: 'Version 2' }).click();
+  await screen.getByRole('menuitemradio', { name: /^Version 1/ }).click();
+  await screen.getByRole('button', { name: 'Back to latest' }).click();
+
+  await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('restoring a version leaves another one you opened since', async () => {
+  const { fetch, rendered } = renderPage('bar', 3, false);
+
+  const { screen } = await rendered;
+
+  const restore = screen.getByRole('button', { name: 'Restore' });
+
+  await screen.getByRole('button', { name: 'Version 3' }).click();
+  await screen.getByRole('menuitemradio', { name: /^Version 1/ }).click();
+  await expect.element(restore).toBeEnabled();
+
+  const held = Promise.withResolvers<Response>();
+
+  fetch.mockReturnValueOnce(held.promise);
+
+  await restore.click();
+  await screen.getByRole('button', { name: 'Version 1' }).click();
+  await screen.getByRole('menuitemradio', { name: /^Version 2/ }).click();
+
+  held.resolve(new Response(null, { status: 204 }));
+
+  await expect.element(restore).toBeEnabled();
+  await expect
+    .element(screen.getByText('You’re looking at version 2'))
+    .toBeVisible();
+});
