@@ -2,6 +2,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import type { AppTrial, TryApp } from '@lab/harness';
 
 import { isWatched } from '../chats/event-streams';
+import { appKey } from '../core/records';
 import { onAbort } from '../http/live-stream';
 
 const TRIAL_MS = 5000;
@@ -19,7 +20,7 @@ function trialKey(
   artifactId: string,
   version: number
 ) {
-  return `${conversationId}/${artifactId}/${version}`;
+  return `${appKey({ artifactId, conversationId })}/${version}`;
 }
 
 export function reportTrial(
@@ -77,7 +78,7 @@ export const tryApp: TryApp = async (
     return undefined;
   }
 
-  const app = `${conversationId}/${artifactId}`;
+  const app = appKey({ artifactId, conversationId });
   const failed = hasFailed(report);
   const tries = failed ? (failures.get(app) ?? 0) + 1 : 0;
 

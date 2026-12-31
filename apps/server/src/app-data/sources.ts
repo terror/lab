@@ -6,6 +6,7 @@ import { HTTPException } from 'hono/http-exception';
 
 import { limitResponses, publicFetch } from '../core/addresses';
 import { db } from '../core/db';
+import { type AppPlace, ofApp } from '../core/records';
 import { announceSave } from './saves';
 
 const table = schema.appSource;
@@ -25,17 +26,8 @@ const fetchPublic = limitResponses(publicFetch);
 
 type Source = typeof table.$inferSelect;
 
-type Place = { artifactId: string; conversationId: ConversationId };
-
-function ofApp({ artifactId, conversationId }: Place) {
-  return and(
-    eq(table.conversationId, conversationId),
-    eq(table.artifactId, artifactId)
-  );
-}
-
-function named(place: Place, name: string) {
-  return and(ofApp(place), eq(table.name, name));
+function named(place: AppPlace, name: string) {
+  return and(ofApp(table, place), eq(table.name, name));
 }
 
 function filled(address: string) {
@@ -98,7 +90,7 @@ function problem(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function listSources(place: Place) {
+export function listSources(place: AppPlace) {
   return db
     .select({
       error: table.error,
@@ -107,12 +99,12 @@ export function listSources(place: Place) {
       url: table.url,
     })
     .from(table)
-    .where(ofApp(place))
+    .where(ofApp(table, place))
     .orderBy(asc(table.name));
 }
 
 export async function addSource(
-  place: Place,
+  place: AppPlace,
   {
     minutes,
     name,
@@ -152,7 +144,7 @@ export async function addSource(
   return value;
 }
 
-export async function removeSource(place: Place, name: string) {
+export async function removeSource(place: AppPlace, name: string) {
   const [removed] = await db
     .delete(table)
     .where(named(place, name))
@@ -232,7 +224,7 @@ function refreshed(source: Source) {
   return running;
 }
 
-export async function readSource(place: Place, name: string) {
+export async function readSource(place: AppPlace, name: string) {
   const [kept] = await db.select().from(table).where(named(place, name));
 
   if (!kept) {

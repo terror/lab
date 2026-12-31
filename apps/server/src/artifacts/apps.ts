@@ -13,7 +13,14 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import { type Reader, db } from '../core/db';
 import { harness } from '../core/harness';
-import { contains, keepsApps, notTrashed, purged } from '../core/records';
+import {
+  appKey,
+  contains,
+  keepsApps,
+  notTrashed,
+  ofApp,
+  purged,
+} from '../core/records';
 import { storable } from '../core/text';
 import { entryPages } from '../transcript/entries';
 import { ancestors, clearNames } from '../transcript/lineage';
@@ -87,7 +94,7 @@ export const appPipeline = entryPipeline({
     const latest = new Map(
       rows
         .toSorted((a, b) => a.entryId - b.entryId)
-        .map((row) => [`${row.conversationId}/${row.artifactId}`, row])
+        .map((row) => [appKey(row), row])
     );
 
     return [...latest.values()];
@@ -181,9 +188,7 @@ export async function deleteApp(
     for (const held of appTables) {
       await tx
         .delete(held)
-        .where(
-          and(eq(held.conversationId, id), eq(held.artifactId, artifactId))
-        );
+        .where(ofApp(held, { artifactId, conversationId: id }));
     }
   });
 }
@@ -225,10 +230,7 @@ async function inheritedApps(ownerId: string) {
     )
     .orderBy(id, sql`ancestor.cutoff desc`);
 
-  const chains = Map.groupBy(
-    rows,
-    ({ artifactId, conversationId }) => `${conversationId}/${artifactId}`
-  );
+  const chains = Map.groupBy(rows, appKey);
 
   const apps = await Promise.all(
     [...chains.values()].map(async (chain) => {

@@ -25,6 +25,7 @@ import {
 
 import { listSources } from '../app-data/sources';
 import { changeValue, readValues } from '../app-data/state';
+import { appKey } from '../core/records';
 import { requirePayer } from '../transcript/payer';
 import { chatParameter, findArtifact, withArtifact } from './find-app';
 import {
@@ -214,7 +215,9 @@ const list = readTool({
             `chat ${chat}`,
             updatedAt.slice(0, 10),
             ...(from ? [`shared by ${from}`] : []),
-            ...(kept.has(`${chat}/${id}`) ? ['on the home page'] : []),
+            ...(kept.has(appKey({ artifactId: id, conversationId: chat }))
+              ? ['on the home page']
+              : []),
           ];
 
           return `"${title}" (${facts.join(', ')})`;

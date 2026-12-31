@@ -136,6 +136,22 @@ export async function canOpen(userId: string, id: ConversationId) {
   return (await db.$count(schema.conversation, openChat(userId, id))) > 0;
 }
 
+export type AppPlace = { artifactId: string; conversationId: ConversationId };
+
+export function appKey({ artifactId, conversationId }: AppPlace) {
+  return `${conversationId}/${artifactId}`;
+}
+
+export function ofApp(
+  table: { artifactId: AnyPgColumn; conversationId: AnyPgColumn },
+  { artifactId, conversationId }: AppPlace
+) {
+  return and(
+    eq(table.conversationId, conversationId),
+    eq(table.artifactId, artifactId)
+  );
+}
+
 function sharesApp(userId: string, artifactId: string | undefined) {
   const member = schema.appMember;
 
