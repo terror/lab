@@ -8,7 +8,6 @@ import { roster, sameAddress } from '../account/roster';
 import { db } from '../core/db';
 import { memberLimit } from '../core/policy';
 import { isAdmin } from '../core/standing';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
 import { flushUsage } from '../usage/events';
 import { monthSpends } from '../usage/spend';
@@ -30,14 +29,9 @@ export async function listPeople() {
     db
       .select()
       .from(table)
-      .where(
-        and(
-          eq(table.workspaceId, LEGACY_PATH_WORKSPACE),
-          eq(table.allowedByServer, false)
-        )
-      )
+      .where(eq(table.allowedByServer, false))
       .orderBy(asc(table.createdAt)),
-    monthSpends(LEGACY_PATH_WORKSPACE),
+    monthSpends(),
   ]);
 
   const emails = new Set(users.map(({ email }) => email.toLowerCase()));
@@ -105,7 +99,7 @@ export async function invite(invitedBy: string, email: string) {
 
   const added = await db
     .insert(table)
-    .values({ email, invitedBy, userId, workspaceId: LEGACY_PATH_WORKSPACE })
+    .values({ email, invitedBy, userId })
     .onConflictDoNothing()
     .returning({ id: table.id });
 
@@ -124,7 +118,6 @@ export async function invite(invitedBy: string, email: string) {
     })
     .where(
       and(
-        eq(table.workspaceId, LEGACY_PATH_WORKSPACE),
         eq(table.email, email),
         or(isNotNull(table.removedAt), eq(table.allowedByServer, true))
       )
@@ -157,7 +150,6 @@ export function signInLink(email: string) {
 function pending(id: number) {
   return and(
     eq(table.id, id),
-    eq(table.workspaceId, LEGACY_PATH_WORKSPACE),
     notExists(
       db
         .select({ id: schema.user.id })

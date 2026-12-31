@@ -4,9 +4,10 @@ import { z } from 'zod';
 import { credentials } from '../core/credentials';
 import { serverAddress, serverFetch } from '../core/own-servers';
 import { within } from '../core/requests';
-import { SEARXNG } from '../core/server-only';
 import { domain } from './addresses';
 import type { SearchOptions, WebResult } from './types';
+
+export const SEARXNG = 'searxng';
 
 export const SEARXNG_EXAMPLE = 'http://localhost:8080';
 
@@ -35,8 +36,8 @@ const searchSchema = z.object({
 
 const emptySchema = z.object({ error: z.string() });
 
-export async function searxngAddress(workspaceId: number) {
-  const credential = await credentials(workspaceId).read(SEARXNG);
+export async function searxngAddress() {
+  const credential = await credentials.read(SEARXNG);
 
   return credential?.type === 'api_key' ? credential.env?.address : undefined;
 }

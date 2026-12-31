@@ -8,7 +8,6 @@ import { z } from 'zod';
 
 import { harness } from '../core/harness';
 import { toSubmissionId } from '../core/ids';
-import { workspaceOf } from '../core/workspaces';
 import { rateLimit } from '../http/limits';
 import { idParam, positiveId, validator } from '../http/validator';
 import { chosenChange } from '../models/models';
@@ -203,10 +202,7 @@ const turns = new Hono()
     const { conversation } = c.var;
 
     await conversation.configure(
-      await chosenChange(
-        await workspaceOf(conversation.id),
-        c.req.valid('json')
-      ),
+      await chosenChange(c.req.valid('json')),
       BACKGROUND_CONTEXT
     );
 

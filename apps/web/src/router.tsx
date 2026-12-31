@@ -202,9 +202,12 @@ const newChatRoute = createRoute({
   loader: async ({ location }) => {
     const { people } = newChatSearchSchema.parse(location.search);
 
+    const { fetchFailureCount = 0 } =
+      queryClient.getQueryState(preferencesQueryOptions.queryKey) ?? {};
+
     await readySoon(
       [loadOnce(queryClient, preferencesQueryOptions)],
-      PREFERENCES_WAIT_MS
+      fetchFailureCount > 0 ? 0 : PREFERENCES_WAIT_MS
     );
 
     const welcome = people ? undefined : unseenWelcome(queryClient);

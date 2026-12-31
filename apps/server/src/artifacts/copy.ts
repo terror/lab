@@ -16,7 +16,7 @@ import { readChat } from '../chats/actions';
 import { startChat } from '../chats/start';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { isShared, requireChat } from '../core/records';
+import { isShared } from '../core/records';
 import { reserveStorage } from '../files/storage';
 import { reserveLibraryId } from '../library/service';
 import { chosenChange, models } from '../models/models';
@@ -200,7 +200,6 @@ export async function startAppChat(
     outside,
     reply,
     request,
-    workspaceId,
   }: {
     agent?: string;
     aside?: boolean;
@@ -212,10 +211,9 @@ export async function startAppChat(
     outside: boolean;
     reply: string;
     request: string;
-    workspaceId: number;
   }
 ) {
-  const { model, thinkingLevel } = chosen ?? (await chosenChange(workspaceId));
+  const { model, thinkingLevel } = chosen ?? (await chosenChange());
 
   const conversation = await harness().createConversation(
     {
@@ -236,87 +234,82 @@ export async function startAppChat(
     usage: free,
   };
 
-  return startChat(
-    userId,
-    conversation,
-    { agent, aside, title, workspaceId },
-    async () => {
-      const first = await conversation.commit(async (tx) => {
-        const shown = { ...(kit === undefined ? {} : { kit }), version };
+  return startChat(userId, conversation, { agent, aside, title }, async () => {
+    const first = await conversation.commit(async (tx) => {
+      const shown = { ...(kit === undefined ? {} : { kit }), version };
 
-        (await tx.doc(ArtifactsDoc, conversation.id)).artifacts = {
-          [id]: { content, kind: 'html', title, ...shown },
-        };
+      (await tx.doc(ArtifactsDoc, conversation.id)).artifacts = {
+        [id]: { content, kind: 'html', title, ...shown },
+      };
 
-        const versions: EntryRecord[] = [];
+      const versions: EntryRecord[] = [];
 
-        for (const { kind: _, ...change } of earlier) {
-          versions.push(
-            await tx.appendEntry(AppEntry, conversation.id, {
-              data: { ...change, id },
-            })
-          );
-        }
+      for (const { kind: _, ...change } of earlier) {
+        versions.push(
+          await tx.appendEntry(AppEntry, conversation.id, {
+            data: { ...change, id },
+          })
+        );
+      }
 
-        const asked = await tx.appendEntry(conversation.id, {
-          data: { files: [], text: request } satisfies MessageData,
-          kind: MESSAGE_KIND,
-          model: [{ content: request, role: 'user', timestamp: at }],
-        });
+      const asked = await tx.appendEntry(conversation.id, {
+        data: { files: [], text: request } satisfies MessageData,
+        kind: MESSAGE_KIND,
+        model: [{ content: request, role: 'user', timestamp: at }],
+      });
 
-        await tx.appendEntry(AssistantEntry, conversation.id, {
-          model: [
-            {
-              ...answer,
-              content: [
-                {
-                  arguments: { content, id, title },
-                  id: callId,
-                  name: 'artifact_create',
-                  type: 'toolCall',
-                },
-              ],
-              stopReason: 'toolUse',
-            },
-          ],
-        });
+      await tx.appendEntry(AssistantEntry, conversation.id, {
+        model: [
+          {
+            ...answer,
+            content: [
+              {
+                arguments: { content, id, title },
+                id: callId,
+                name: 'artifact_create',
+                type: 'toolCall',
+              },
+            ],
+            stopReason: 'toolUse',
+          },
+        ],
+      });
 
-        await tx.appendEntry(ToolResultEntry, conversation.id, {
-          data: { diagnostics: [] },
-          model: [
-            {
-              content: [
-                {
-                  text: `Showed a copy of the artifact "${title}" (${id}, version ${version}) to the user.`,
-                  type: 'text',
-                },
-              ],
-              details: { id, size: content.length, title, ...shown },
-              isError: false,
-              role: 'toolResult',
-              timestamp: at,
-              toolCallId: callId,
-              toolName: 'artifact_create',
-            },
-          ],
-        });
+      await tx.appendEntry(ToolResultEntry, conversation.id, {
+        data: { diagnostics: [] },
+        model: [
+          {
+            content: [
+              {
+                text: `Showed a copy of the artifact "${title}" (${id}, version ${version}) to the user.`,
+                type: 'text',
+              },
+            ],
+            details: { id, size: content.length, title, ...shown },
+            isError: false,
+            role: 'toolResult',
+            timestamp: at,
+            toolCallId: callId,
+            toolName: 'artifact_create',
+          },
+        ],
+      });
 
-        await tx.appendEntry(AssistantEntry, conversation.id, {
-          model: [
-            {
-              ...answer,
-              content: [{ text: reply, type: 'text' }],
-              stopReason: 'stop',
-            },
-          ],
-        });
+      await tx.appendEntry(AssistantEntry, conversation.id, {
+        model: [
+          {
+            ...answer,
+            content: [{ text: reply, type: 'text' }],
+            stopReason: 'stop',
+          },
+        ],
+      });
 
-        return versions[0] ?? asked;
-      }, BACKGROUND_CONTEXT);
+      return versions[0] ?? asked;
+    }, BACKGROUND_CONTEXT);
 
-      await saveImages(userId, first, images, limited);
-    }
-  );
+    await saveImages(userId, first, images, limited);
+  });
 }
 
 export async function copyArtifact(
@@ -343,7 +336,6 @@ export async function copyArtifact(
       outside: joint || (await readOutside(from, BACKGROUND_CONTEXT)),
       reply: 'Here’s your own copy. What would you like to change?',
       request: `Make my own copy of the app “${artifact.title}”.`,
-      workspaceId: (await requireChat(from)).workspaceId,
     }
   );
 

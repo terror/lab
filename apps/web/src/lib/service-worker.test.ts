@@ -160,16 +160,9 @@ test('everything Lab waits for to open is kept', async () => {
     '/api/dictation',
     '/api/models',
     '/api/projects',
-    '/api/w/2/conversations',
-    '/api/w/2/conversations/1/view',
-    '/api/w/2/conversations/people',
-    '/api/w/2/conversations/shared',
-    '/api/w/2/dictation',
-    '/api/w/2/models',
-    '/api/w/2/projects',
   ];
 
-  for (const path of [...paths, '/api/w/0/projects', '/api/w/2/preferences']) {
+  for (const path of paths) {
     await send(path);
   }
 
@@ -243,32 +236,17 @@ test('leaving, trashing or signing out removes what was kept, also what was stil
     await left('DELETE', '/api/projects/1'),
     await left('POST', '/api/conversations/1/leave'),
     await left('POST', '/api/auth/sign-out'),
-    await left('DELETE', '/api/w/2/conversations/1'),
-    await left('DELETE', '/api/w/2/projects/1'),
-    await left('POST', '/api/w/2/conversations/1/leave'),
-  ]).toEqual([[], [], [], [], [], [], []]);
+  ]).toEqual([[], [], [], []]);
 });
 
 function pause() {
   return new Promise((resolve) => setTimeout(resolve, 50));
 }
 
-function refusals() {
-  return Promise.all([send('/api/w/2/projects'), send('/api/w/3/projects')]);
-}
-
-function signOut() {
-  return send('/api/auth/sign-out', { method: 'POST' });
-}
-
-test('nothing is left of the last person, whatever happens while the session loads', async () => {
+test('nothing is left of the last person when they sign out while the session loads', async () => {
   const fetch = vi.spyOn(window, 'fetch');
 
-  const left = async (
-    meanwhile: () => Promise<unknown> | undefined,
-    during: boolean,
-    id?: string
-  ) => {
+  const left = async (during: boolean, id: string) => {
     await caches.delete('data');
 
     const data = await caches.open('data');
@@ -278,14 +256,7 @@ test('nothing is left of the last person, whatever happens while the session loa
       Response.json({ user: { id: 'foo' } })
     );
 
-    for (const path of [
-      '/api/conversations',
-      '/api/preferences',
-      '/api/w/1/conversations',
-      '/api/w/2/conversations',
-    ]) {
-      await data.put(path, new Response('foo'));
-    }
+    await data.put('/api/conversations', new Response('foo'));
 
     const late = Promise.withResolvers<Response>();
 
@@ -295,11 +266,7 @@ test('nothing is left of the last person, whatever happens while the session loa
 
     fetch
       .mockReturnValueOnce(late.promise)
-      .mockImplementation(async (request) =>
-        (request as Request).method === 'POST'
-          ? new Response()
-          : new Response('{}', { status: 403 })
-      );
+      .mockResolvedValueOnce(new Response());
 
     void send('/api/auth/get-session');
 
@@ -308,127 +275,23 @@ test('nothing is left of the last person, whatever happens while the session loa
       await pause();
     }
 
-    await meanwhile();
+    await send('/api/auth/sign-out', { method: 'POST' });
     await pause();
 
     late.resolve(loaded);
 
-    await Response.json(id ? { user: { id } } : null).body?.pipeTo(writable);
+    await Response.json({ user: { id } }).body?.pipeTo(writable);
     await pause();
 
-    const session = await caches.match('/api/auth/get-session');
-
-    return [await keptPaths(), await session?.json()];
+    return keptPaths();
   };
-
-  const nothing = [[], undefined];
-
-  const next = [['/api/auth/get-session'], { user: { id: 'bar' } }];
-
-  expect({
-    refused: [
-      await left(refusals, false, 'bar'),
-      await left(refusals, true, 'bar'),
-      await left(refusals, false),
-      await left(refusals, true),
-    ],
-    signedOut: [
-      await left(signOut, false, 'foo'),
-      await left(signOut, true, 'foo'),
-      await left(signOut, false, 'bar'),
-      await left(signOut, true, 'bar'),
-    ],
-  }).toEqual({
-    refused: [next, next, nothing, nothing],
-    signedOut: [nothing, nothing, nothing, nothing],
-  });
-});
-
-test('an answer being kept while its workspace is lost is removed', async () => {
-  const fetch = vi.spyOn(window, 'fetch');
-
-  const { readable, writable } = new TransformStream();
-
-  fetch
-    .mockResolvedValueOnce(new Response(readable))
-    .mockResolvedValueOnce(new Response('{}', { status: 403 }));
-
-  await send('/api/w/2/models');
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  await send('/api/w/2/projects');
-  await new Promise((resolve) => setTimeout(resolve, 50));
-
-  await writable.close();
-
-  await new Promise((resolve) => setTimeout(resolve, 50));
-
-  expect(await keptPaths()).toEqual([]);
-});
-
-test('losing a workspace removes only what was kept of it, also what was still loading', async () => {
-  const fetch = vi.spyOn(window, 'fetch');
-
-  const all = [
-    '/api/projects',
-    '/api/w/2/conversations/1/view',
-    '/api/w/2/projects',
-    '/api/w/21/projects',
-  ];
-
-  const answered = async (path: string, status: number) => {
-    const data = await caches.open('data');
-    const late = Promise.withResolvers<Response>();
-
-    for (const kept of all) {
-      await data.put(kept, new Response('foo'));
-    }
-
-    fetch
-      .mockReturnValueOnce(late.promise)
-      .mockResolvedValueOnce(new Response('{}', { status }));
-
-    const loading = send('/api/w/2/models');
-
-    await send(path);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
-    late.resolve(new Response('foo'));
-
-    await loading;
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
-    const paths = (await keptPaths()).toSorted();
-
-    await caches.delete('data');
-
-    return paths;
-  };
-
-  const others = ['/api/projects', '/api/w/21/projects'];
 
   expect([
-    await answered('/api/w/2/conversations/1/view', 403),
-    await answered('/api/w/2/projects', 404),
-    await answered('/api/w/2/conversations?foo', 404),
-    await answered('/api/w/2/conversations/1/view', 404),
-    await answered('/api/projects', 403),
-  ]).toEqual([
-    others,
-    others,
-    others,
-    [
-      '/api/projects',
-      '/api/w/2/models',
-      '/api/w/2/projects',
-      '/api/w/21/projects',
-    ],
-    [
-      '/api/w/2/conversations/1/view',
-      '/api/w/2/models',
-      '/api/w/2/projects',
-      '/api/w/21/projects',
-    ],
-  ]);
+    await left(false, 'foo'),
+    await left(true, 'foo'),
+    await left(false, 'bar'),
+    await left(true, 'bar'),
+  ]).toEqual([[], [], [], []]);
 });
 
 test('a page and an asset that arrive while something is cleared are kept', async () => {

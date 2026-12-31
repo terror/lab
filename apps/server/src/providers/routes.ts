@@ -4,12 +4,10 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { requireServerAdmin } from '../account/auth';
-import { requireMember } from '../account/members';
+import { requireAdmin, requireUser } from '../account/auth';
 import { credentials } from '../core/credentials';
 import { type Field, addressField, keyField } from '../core/fields';
 import { NO_KEY } from '../core/own-servers';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { speechProviders } from '../dictation/own-speech';
 import { found } from '../http/found';
 import type { BunServer } from '../http/live-stream';
@@ -111,13 +109,11 @@ function provider(id: string) {
 }
 
 const providers = new Hono()
-  .use(requireMember)
-  .use(requireServerAdmin)
+  .use(requireUser)
+  .use(requireAdmin)
   .get('/', async (c) => {
     const stored = new Set(
-      (await credentials(LEGACY_PATH_WORKSPACE).list()).map(
-        ({ providerId }) => providerId
-      )
+      (await credentials.list()).map(({ providerId }) => providerId)
     );
 
     const entries = await Promise.all(
@@ -167,7 +163,7 @@ const providers = new Hono()
       env.address = await check(env.address ?? '', apiKey ?? NO_KEY, env);
     }
 
-    await credentials(LEGACY_PATH_WORKSPACE).modify(id, async (stored) => {
+    await credentials.modify(id, async (stored) => {
       if (onlyNew && stored) {
         throw new HTTPException(409, {
           message: `${name} is already connected. Change it in Settings → Providers.`,
@@ -201,7 +197,7 @@ const providers = new Hono()
   .delete('/:id', keyParam, async (c) => {
     const { id } = provider(c.req.valid('param').id);
 
-    await credentials(LEGACY_PATH_WORKSPACE).delete(id);
+    await credentials.delete(id);
 
     return c.body(null, 204);
   });

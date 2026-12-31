@@ -12,14 +12,17 @@ import {
 import { type Welcome, defaultPreferences } from '@lab/protocol/preferences';
 import { RouterProvider } from '@tanstack/react-router';
 import { afterEach, expect, test, vi } from 'vitest';
+import { cleanup } from 'vitest-browser-react';
 import { page } from 'vitest/browser';
 
 import { router } from './router';
 
 vi.mock('@/components/markdown/load-markdown', { spy: true });
 
-afterEach(() => {
+afterEach(async () => {
   delete window.labDesktop;
+
+  await cleanup();
 });
 
 async function renderApp() {
@@ -110,7 +113,8 @@ test('coming back to the app while signing in keeps the sign-in going', async ()
 
 async function renderSignedIn(
   welcome: Welcome = 'none',
-  preferences = { missing: false }
+  preferences: { missing: boolean; status?: number } = { missing: false },
+  models?: Promise<Response>
 ) {
   vi.stubGlobal('EventSource', FakeEventSource);
 
@@ -124,12 +128,19 @@ async function renderSignedIn(
 
     if (pathname === '/api/preferences') {
       if (preferences.missing) {
-        return Response.json({ error: 'foo' }, { status: 404 });
+        return Response.json(
+          { error: 'foo' },
+          { status: preferences.status ?? 404 }
+        );
       }
 
       return init?.method === 'PATCH'
         ? Response.json({ error: 'foo' }, { status: 500 })
         : Response.json({ preferences: { ...defaultPreferences, welcome } });
+    }
+
+    if (models && pathname === '/api/models') {
+      return models;
     }
 
     return pathname.endsWith('/matches')
@@ -232,6 +243,43 @@ test('a new admin sets up Lab before the welcome', async () => {
   await router.navigate({ to: '/', viewTransition: false });
 
   expect(router.state.location.pathname).toBe('/');
+});
+
+test('skipping the welcome says Lab is opening while models load', async () => {
+  const models = Promise.withResolvers<Response>();
+
+  const { screen } = await renderSignedIn('none', undefined, models.promise);
+
+  await router.navigate({ to: '/welcome', viewTransition: false });
+
+  router.clearCache();
+
+  await screen.getByRole('button', { name: 'Skip' }).click();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Opening Lab…' }))
+    .toBeDisabled();
+
+  models.resolve(Response.json({ models: [] }));
+
+  await expect.element(screen.getByLabelText('Message')).toBeVisible();
+});
+
+test('a new chat doesn’t wait for preferences that keep failing', async () => {
+  const { screen } = await renderSignedIn('none', {
+    missing: true,
+    status: 500,
+  });
+
+  await router.navigate({ to: '/scheduled', viewTransition: false });
+
+  router.clearCache();
+
+  void router.navigate({ to: '/', viewTransition: false });
+
+  await expect
+    .element(screen.getByLabelText('Message'), { timeout: 1500 })
+    .toBeVisible();
 });
 
 test('a coding agent’s request reaches its page unchanged', async () => {

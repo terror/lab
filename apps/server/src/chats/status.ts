@@ -12,7 +12,7 @@ import { agentState, liveState } from '@lab/protocol/activity';
 import { HTTPException } from 'hono/http-exception';
 
 import { report } from '../core/report';
-import { modelsFor } from '../models/models';
+import { models } from '../models/models';
 import { requirePayer } from '../transcript/payer';
 import { recordHelperUsage } from '../usage/helpers';
 import { checkSpend } from '../usage/spend';
@@ -69,8 +69,6 @@ class StatusReporter {
 
     try {
       await checkSpend(await requirePayer(this.#id));
-
-      const models = await modelsFor(this.#id);
 
       const [model] = helperModels(models, chosen);
 

@@ -30,7 +30,6 @@ import {
 } from '@lab/protocol/details';
 import { positionSchema } from '@lab/protocol/schemas';
 
-import { workspaceOf } from '../core/workspaces';
 import { categories } from './categories';
 import {
   type Place,
@@ -114,7 +113,6 @@ const placeSearch = labTool({
 
       const found = await once(api, 'places', context, () =>
         searchPlaces(
-          api.conversationId,
           { ...search, limit: limit ?? DEFAULT_RESULTS },
           known,
           context.abortSignal
@@ -203,7 +201,7 @@ const mapShow = labTool({
   replay: 'safe',
   execute: ({ places: ids }, api, context) =>
     caught(async () => {
-      await requireMaps(api.conversationId);
+      await requireMaps();
 
       const places = await choosePlaces(api, [...new Set(ids)], context);
 
@@ -233,12 +231,12 @@ const directions = labTool({
   replay: 'safe',
   execute: ({ mode, places: ids }, api, context) =>
     caught(async () => {
-      await requireMaps(api.conversationId);
+      await requireMaps();
 
       const stops = await choosePlaces(api, ids, context);
 
       const { steps, ...route } = await once(api, 'route', context, () =>
-        findRoute(api.conversationId, stops, mode, context.abortSignal)
+        findRoute(stops, mode, context.abortSignal)
       );
 
       const lines = steps.map(
@@ -268,7 +266,7 @@ const locationAsk = waitingTool({
   execute: (_, api, context) =>
     caught<StoredDetails<'location_ask'>>(async () => {
       await once(api, 'ready', context, async () => {
-        await requireMaps(api.conversationId);
+        await requireMaps();
 
         return true;
       });
@@ -296,7 +294,7 @@ const locationAsk = waitingTool({
       }
 
       const here = await once(api, 'place', context, () =>
-        placeAt(api.conversationId, position, context.abortSignal)
+        placeAt(position, context.abortSignal)
       );
 
       return {
@@ -311,10 +309,8 @@ const locationAsk = waitingTool({
 export const location = defineExtension({
   name: 'lab.location',
   sections: [
-    section('location', async ({ conversationId }) =>
-      (await placesAvailable(await workspaceOf(conversationId)))
-        ? templates.location
-        : undefined
+    section('location', async () =>
+      (await placesAvailable()) ? templates.location : undefined
     ),
   ],
   tools: [locationAsk],
@@ -323,8 +319,8 @@ export const location = defineExtension({
 export const places = defineExtension({
   name: 'lab.places',
   sections: [
-    section('places', async ({ conversationId }) =>
-      (await placesAvailable(await workspaceOf(conversationId)))
+    section('places', async () =>
+      (await placesAvailable())
         ? templates.places
         : templates.missing({
             ability: 'look up places, show maps or give directions',

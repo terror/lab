@@ -9,7 +9,6 @@ import { assertNever } from '@lab/protocol/assert';
 
 import { type HelperUsage, completeHelper, helperModels } from '../helper';
 import { templates } from '../prompts';
-import type { ModelsFor } from '../routing';
 
 const TOOL_OUTPUT = 2_000;
 
@@ -65,7 +64,7 @@ function serialize(messages: readonly Message[]) {
     .join('\n\n');
 }
 
-export function compaction(modelsFor: ModelsFor, onHelperUsage: HelperUsage) {
+export function compaction(onHelperUsage: HelperUsage) {
   return defineExtension({
     name: 'lab.compaction',
     hooks: [
@@ -85,13 +84,11 @@ export function compaction(modelsFor: ModelsFor, onHelperUsage: HelperUsage) {
 
           const transcript = serialize(messages);
 
-          const models = await modelsFor(api.conversationId);
-
           const summarize = async (
             candidates: ReturnType<typeof helperModels>,
             maxTokens: number
           ) => {
-            const answer = await completeHelper(models, candidates, {
+            const answer = await completeHelper(api.models, candidates, {
               conversationId: api.conversationId,
               input: transcript,
               maxTokens,
@@ -108,7 +105,7 @@ export function compaction(modelsFor: ModelsFor, onHelperUsage: HelperUsage) {
             return answer?.message.stopReason === 'stop' ? answer.text : '';
           };
 
-          const candidates = helperModels(models, agent?.model);
+          const candidates = helperModels(api.models, agent?.model);
 
           const own = candidates.at(-1);
 

@@ -196,10 +196,20 @@ function Invites() {
   );
 }
 
-export function Invite({ onContinue }: { onContinue: () => void }) {
+export function Invite({
+  leaving,
+  onContinue,
+}: {
+  leaving: boolean;
+  onContinue: () => void;
+}) {
   return (
     <Step
-      actions={<Continue onClick={onContinue}>Start chatting</Continue>}
+      actions={
+        <Continue disabled={leaving} onClick={onContinue}>
+          Start chatting
+        </Continue>
+      }
       lead='They get their own chats and memory, and use your providers.'
       panel={<Invites />}
       panelFirst

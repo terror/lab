@@ -16,7 +16,12 @@ import { useAddressError } from '@/lib/location';
 import { cn } from '@/lib/utils';
 import { firstName } from '@lab/protocol/mentions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Navigate, useNavigate, useSearch } from '@tanstack/react-router';
+import {
+  Navigate,
+  useNavigate,
+  useRouterState,
+  useSearch,
+} from '@tanstack/react-router';
 import { Hand, Lock, Undo2 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 
@@ -116,9 +121,11 @@ const facts = [
 ];
 
 function Connect({
+  leaving,
   onBack,
   onContinue,
 }: {
+  leaving: boolean;
   onBack: () => void;
   onContinue: () => void;
 }) {
@@ -126,7 +133,7 @@ function Connect({
     <Step
       actions={
         <>
-          <Continue onClick={onContinue} />
+          <Continue disabled={leaving} onClick={onContinue} />
           <Button
             className='h-12 px-3.5 lg:h-11'
             onClick={onBack}
@@ -178,6 +185,10 @@ export function Welcome() {
   const elsewhere = useWelcomedElsewhere();
   const [editing, setEditing] = useState<string>();
 
+  const leaving = useRouterState({
+    select: ({ isLoading, location }) => isLoading && location.pathname === '/',
+  });
+
   const providers = useQuery({
     ...providersQueryOptions,
     enabled: shown === 'setup',
@@ -208,8 +219,10 @@ export function Welcome() {
   }
 
   const steps: Record<Shown, ReactNode> = {
-    connect: <Connect onBack={() => goTo()} onContinue={goHome} />,
-    invite: <Invite onContinue={goHome} />,
+    connect: (
+      <Connect leaving={leaving} onBack={() => goTo()} onContinue={goHome} />
+    ),
+    invite: <Invite leaving={leaving} onContinue={goHome} />,
     setup: (
       <Setup
         editing={editing}
@@ -227,6 +240,7 @@ export function Welcome() {
     <Shell
       filled={shown === 'setup' && !ready ? [] : filled}
       label={label}
+      leaving={leaving}
       onSkip={shown === 'setup' ? () => goTo() : goHome}
     >
       {steps[shown]}

@@ -33,8 +33,7 @@ export const usagePipeline = entryPipeline({
                 ...usageFields(message),
                 conversationId: chat.id,
                 entryId: entry.id,
-                ownerId: payer.userId,
-                workspaceId: payer.workspaceId,
+                ownerId: payer,
               },
             ]
           : [];

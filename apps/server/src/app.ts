@@ -10,12 +10,6 @@ import { fileURLToPath } from 'node:url';
 
 import { askFirst } from './account/agent-sign-in';
 import { auth, requireUser } from './account/auth';
-import {
-  WORKSPACE_PATH,
-  namedWorkspace,
-  oldAddress,
-  requireMember,
-} from './account/members';
 import { passwordsOn } from './account/passwords';
 import appData, { appEvents } from './app-data/routes';
 import { homeScreen, libraryApps, pinnedApps } from './artifacts/list-routes';
@@ -24,14 +18,14 @@ import capabilities from './capabilities/routes';
 import changelog from './changelog';
 import conversations from './chats/routes';
 import { clientMetadata, clientMetadataUrl } from './connectors/auth';
-import connectors, { connectorCallback } from './connectors/routes';
+import connectors from './connectors/routes';
 import { db } from './core/db';
 import { harness } from './core/harness';
 import { report } from './core/report';
 import dictation from './dictation/routes';
 import documents, { chatDocumentRoutes } from './documents/routes';
 import { env } from './env';
-import uploads, { profilePictures } from './files/routes';
+import uploads from './files/routes';
 import frame, { framePaths } from './frame';
 import { docsPage } from './http/docs';
 import { errorResponse, errorResponses, tagByResource } from './http/openapi';
@@ -50,13 +44,12 @@ import projects from './projects/routes';
 import providers from './providers/routes';
 import push from './push/routes';
 import computer from './sandbox/routes';
-import schedules, { timezone } from './schedules/routes';
+import schedules from './schedules/routes';
 import search from './search/routes';
 import { readPage, site } from './site';
 import skills from './skills/routes';
 import trash from './trash/routes';
 import usage from './usage/routes';
-import { find, workspaces } from './workspace/account-routes';
 import workspace from './workspace/routes';
 
 const AUTH_BODY_BYTES = 64 * 1024;
@@ -127,7 +120,7 @@ app.use(async (c, next) => {
   }
 });
 
-const account = new Hono()
+const api = new Hono()
   .get('/health', async (c) => {
     await ping(db);
 
@@ -143,28 +136,9 @@ const account = new Hono()
     auth.handler(askFirst(c.req.raw))
   )
   .route('/', changelog)
-  .get('/connectors/client-metadata.json', (c) =>
-    c.json({ ...clientMetadata, client_id: clientMetadataUrl })
-  )
-  .route('/connectors', connectorCallback)
-  .route('/find', find)
-  .route('/mcp', mcp)
-  .route('/milestones', milestones)
-  .route('/preferences', preferences)
-  .route('/presence', presence)
-  .route('/profile', timezone)
-  .route('/profile', profile)
-  .route('/push', push)
-  .route('/schedules', timezone)
-  .get('/sign-in', (c) => c.json({ passwords: passwordsOn() }))
-  .route('/workspaces', workspaces);
-
-const shared = new Hono()
   .route('/capabilities', capabilities)
-  .get('/models', requireMember, async (c) => {
-    const { workspaceId } = c.get('seat');
-
-    const fallback = await defaultModel(workspaceId);
+  .get('/models', requireUser, async (c) => {
+    const fallback = await defaultModel();
 
     return c.json({
       default: fallback
@@ -176,10 +150,13 @@ const shared = new Hono()
             }),
           }
         : null,
-      ...(await listModels(workspaceId)),
+      ...(await listModels()),
     });
   })
   .route('/computer', computer)
+  .get('/connectors/client-metadata.json', (c) =>
+    c.json({ ...clientMetadata, client_id: clientMetadataUrl })
+  )
   .route('/connectors', connectors)
   .route('/conversations/:id/app-events', appEvents)
   .route('/conversations/:id/artifacts', appData)
@@ -191,46 +168,33 @@ const shared = new Hono()
   .route('/dictation', dictation)
   .route('/documents', documents)
   .route('/people', people)
+  .route('/preferences', preferences)
+  .route('/presence', presence)
+  .route('/profile', profile)
   .route('/projects', projects)
   .route('/providers', providers)
+  .route('/push', push)
   .route('/library/apps', libraryApps)
   .route('/library', library)
+  .route('/mcp', mcp)
   .route('/memory', memory)
+  .route('/milestones', milestones)
   .route('/schedules', schedules)
   .route('/search', search)
+  .get('/sign-in', (c) => c.json({ passwords: passwordsOn() }))
   .route('/skills', skills)
   .route('/trash', trash)
   .route('/uploads', uploads)
   .route('/usage', usage)
   .route('/workspace', workspace);
 
-export type AccountType = typeof account;
+export type AppType = typeof api;
 
-export type WorkspaceType = typeof shared;
-
-app.route('/api', account);
-
-app.use(`${WORKSPACE_PATH}/*`, namedWorkspace);
-app.route(WORKSPACE_PATH, shared);
-
-for (const resource of new Set(
-  shared.routes.map(({ path }) => path.split('/')[1])
-)) {
-  app.use(`/api/${resource}/*`, oldAddress);
-}
-
-app.route('/api/uploads', profilePictures);
-app.route('/api', shared);
-
-const described = new Hono();
-
-described.route('/api', account);
-described.route(WORKSPACE_PATH, shared);
-
+app.route('/api', api);
 app.get('/api/openapi.json', requireUser, async (c) =>
   c.json(
     tagByResource(
-      await generateSpecs(described, {
+      await generateSpecs(app, {
         documentation: {
           info: {
             description: 'The HTTP API behind the Lab web app.',
@@ -241,7 +205,12 @@ app.get('/api/openapi.json', requireUser, async (c) =>
         defaultOptions: { ALL: { responses: errorResponses } },
         defaultValidationErrorResponse: errorResponse('Invalid request'),
         includeEmptyPaths: true,
-        exclude: [/^\/api\/auth\//],
+        exclude: [
+          '/api/openapi.json',
+          '/api/docs',
+          /^\/frame/,
+          /^\/api\/auth\//,
+        ],
       })
     )
   )

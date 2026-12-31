@@ -12,33 +12,19 @@ const limits = { assets: 400, data: 100, shell: 1 };
 
 const kept = [
   /^\/api\/auth\/get-session$/,
-  /^\/api\/preferences$/,
-  /^\/api(\/w\/[1-9]\d{0,8})?\/(dictation|models|projects)$/,
-  /^\/api(\/w\/[1-9]\d{0,8})?\/conversations(\/people|\/shared|\/\d+(\/view)?)?$/,
+  /^\/api\/(dictation|models|preferences|projects)$/,
+  /^\/api\/conversations(\/people|\/shared|\/\d+(\/view)?)?$/,
 ];
 
 const clearing = [
-  /^DELETE \/api(\/w\/[1-9]\d{0,8})?\/(conversations|projects)\/\d+$/,
+  /^DELETE \/api\/(conversations|projects)\/\d+$/,
   /^POST \/api\/auth\/sign-out$/,
-  /^POST \/api(\/w\/[1-9]\d{0,8})?\/conversations\/\d+\/leave$/,
+  /^POST \/api\/conversations\/\d+\/leave$/,
 ];
-
-const closing = {
-  403: /^\/api\/w\/\d+\//,
-  404: /^\/api\/w\/\d+\/(?=(conversations(\/people|\/shared)?|dictation|models|projects)(\?|$))/,
-};
-
-const losses = new Map();
 
 const openings = new Map();
 
 let era = 0;
-
-function eraOf(key) {
-  const [workspace] = /^\/api\/w\/\d+\//.exec(key) ?? [];
-
-  return `${era} ${losses.get(workspace) ?? 0}`;
-}
 
 async function store() {
   const cache = await caches.open('offline');
@@ -78,13 +64,13 @@ async function copyOf({ key, name }) {
 async function keep({ key, name }, response, at) {
   const cache = await caches.open(name);
 
-  if (at !== eraOf(key)) {
+  if (at !== era) {
     return;
   }
 
   await cache.put(key, response);
 
-  if (name === 'data' && at !== eraOf(key)) {
+  if (name === 'data' && at !== era) {
     await cache.delete(key);
 
     return;
@@ -103,20 +89,6 @@ async function forget() {
   await caches.delete('data');
 }
 
-async function forgetWorkspace(path) {
-  losses.set(path, (losses.get(path) ?? 0) + 1);
-
-  const cache = await caches.open('data');
-
-  const keys = await cache.keys();
-
-  await Promise.all(
-    keys
-      .filter(({ url }) => new URL(url).pathname.startsWith(path))
-      .map((key) => cache.delete(key))
-  );
-}
-
 async function userIn(response) {
   const session = await response?.json();
 
@@ -133,11 +105,11 @@ async function checkUser(response, at) {
     return at;
   }
 
-  const current = at === eraOf(SESSION);
+  const current = at === era;
 
   const forgotten = forget();
 
-  const next = eraOf(SESSION);
+  const next = era;
 
   await forgotten;
 
@@ -149,12 +121,6 @@ async function settle(place, response, at) {
     const cache = await caches.open(place.name);
 
     await cache.delete(place.key);
-
-    const [closed] = closing[response.status]?.exec(place.key) ?? [];
-
-    if (closed) {
-      await forgetWorkspace(closed);
-    }
 
     return;
   }
@@ -169,7 +135,7 @@ async function settle(place, response, at) {
     return;
   }
 
-  if (at === eraOf(SESSION)) {
+  if (at === era) {
     await keep(place, response, await checkUser(response.clone(), at));
   }
 }
@@ -233,7 +199,7 @@ async function reach(request) {
 }
 
 async function answer(event, place) {
-  const at = eraOf(place.key);
+  const at = era;
   const opening = openingOf(event);
   const live = reach(event.request);
 
@@ -284,7 +250,7 @@ async function load(event, place) {
 
   const response = await fetch(event.request);
 
-  event.waitUntil(settle(place, response.clone(), eraOf(place.key)));
+  event.waitUntil(settle(place, response.clone(), era));
 
   return response;
 }

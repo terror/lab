@@ -6,7 +6,6 @@ import { signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
 import { apiKey, credentials } from '../core/credentials';
 import { db } from '../core/db';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 
 async function groq(headers: Headers) {
   const { body } = await call(headers, 'GET', '/providers');
@@ -62,7 +61,7 @@ test('provider keys can be added and removed', async () => {
     status: 409,
   });
 
-  expect(await apiKey(FIRST_WORKSPACE, 'groq')).toBe('foo-bar-baz');
+  expect(await apiKey('groq')).toBe('foo-bar-baz');
 
   const [row] = await db
     .select()
@@ -106,7 +105,6 @@ test('keys that cannot be decrypted count as disconnected', async () => {
   await db.insert(schema.providerCredential).values({
     credential: 'Zm9v',
     providerId: 'mistral',
-    workspaceId: FIRST_WORKSPACE,
   });
 
   try {
@@ -152,7 +150,7 @@ test('providers with extra fields store them with the key', async () => {
     settings: { projectId: 'bar', teamId: 'baz' },
   });
 
-  const stored = await credentials(1).read('vercel-sandbox');
+  const stored = await credentials.read('vercel-sandbox');
 
   await call(headers, 'DELETE', '/providers/vercel-sandbox');
 

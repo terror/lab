@@ -15,11 +15,13 @@ export function Shell({
   children,
   filled,
   label,
+  leaving,
   onSkip,
 }: {
   children: ReactNode;
   filled: readonly MarkShape[];
   label: string;
+  leaving: boolean;
   onSkip: () => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -37,8 +39,13 @@ export function Shell({
     >
       <header className='flex h-14 shrink-0 items-center justify-between pr-3 pl-5 lg:h-18 lg:pr-5 lg:pl-7'>
         <StepMark filled={filled} label={`Lab, ${label}`} />
-        <Button className='h-11 px-3.5' onClick={onSkip} variant='quiet'>
-          Skip
+        <Button
+          className='h-11 px-3.5'
+          disabled={leaving}
+          onClick={onSkip}
+          variant='quiet'
+        >
+          {leaving ? 'Opening Lab…' : 'Skip'}
         </Button>
       </header>
       <main

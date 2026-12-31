@@ -10,7 +10,6 @@ import { access } from '../account/access';
 import { connectorState } from '../connectors/connections';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { checkSpend } from '../usage/spend';
 
 const person = { email: 'foo@quux.com', emailVerified: true };
@@ -51,7 +50,6 @@ test('suspending someone locks them out and stops their work until restored', as
       name: 'foo',
       ownerId,
       url: 'http://127.0.0.1:1',
-      workspaceId: FIRST_WORKSPACE,
     })
     .returning({ id: schema.connector.id });
 
@@ -63,7 +61,6 @@ test('suspending someone locks them out and stops their work until restored', as
     prompt: 'bar',
     timezone: 'UTC',
     title: 'baz',
-    workspaceId: FIRST_WORKSPACE,
   });
 
   const stream = await raw(headers, `/conversations/${created.body.id}/events`);
@@ -93,10 +90,7 @@ test('suspending someone locks them out and stops their work until restored', as
     access: await access(person),
     chats: (await call(headers, 'GET', '/conversations')).status,
     connector: connectorState(connector?.id ?? 0),
-    spend: await checkSpend({
-      userId: ownerId,
-      workspaceId: FIRST_WORKSPACE,
-    }).catch(String),
+    spend: await checkSpend(ownerId).catch(String),
     stopped: signal?.aborted,
     suspended,
   };
@@ -156,8 +150,6 @@ test('each person has their own monthly limit', async () => {
 
   await spent(conversationId, 25);
 
-  const payer = { userId: ownerId, workspaceId: FIRST_WORKSPACE };
-
   const listed = async (method: string, change?: object) => {
     const path = method === 'GET' ? '/people' : `/people/${ownerId}`;
 
@@ -166,7 +158,7 @@ test('each person has their own monthly limit', async () => {
     );
 
     return {
-      blocked: await checkSpend(payer).then(() => false, String),
+      blocked: await checkSpend(ownerId).then(() => false, String),
       limit: found.limit,
       spent: found.spent,
     };

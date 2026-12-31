@@ -86,7 +86,7 @@ function fill(sql: SQL, id: number) {
   `);
 }
 
-test('the version before workspaces writes to the first one, before and after', async () => {
+test('a version from before the workspace columns can still write, before and after they came', async () => {
   const db = createDatabase(url.href);
 
   const folder = await migrationsBefore(80);
@@ -152,55 +152,6 @@ test('the version before workspaces writes to the first one, before and after', 
     usage: [1, 1],
     workspaces: [{ id: 1, image_model: 'bar', name: 'Lab' }],
   });
-
-  await sql.unsafe(`
-    insert into workspace (id, name) values (2, 'foo');
-    insert into project (owner_id, name, workspace_id) values ('foo1', 'foo', 2);
-  `);
-
-  const refusal = (change: string) =>
-    sql.unsafe(change).then(
-      () => 'allowed',
-      (error: { constraint: string }) => error.constraint
-    );
-
-  expect(
-    await Promise.all(
-      [
-        `insert into conversation (id, owner_id, project_id, workspace_id)
-          values (3, 'foo1', 1, 2)`,
-        `insert into app
-          (conversation_id, artifact_id, owner_id, entry_id, title, updated_at,
-            workspace_id)
-          values (1, 'bar', 'foo1', 1, 'foo', now(), 2)`,
-        `insert into artifact_pin
-          (conversation_id, artifact_id, owner_id, workspace_id)
-          values (1, 'bar', 'foo1', 2)`,
-        `update artifact_pin set project_id = 3`,
-        `insert into scheduled_task
-          (owner_id, conversation_id, title, prompt, cron, timezone,
-            description, workspace_id)
-          values ('foo1', 1, 'foo', 'foo', 'foo', 'foo', 'foo', 2)`,
-      ].map(refusal)
-    )
-  ).toEqual([
-    'conversation_project_workspace_fk',
-    'app_conversation_workspace_fk',
-    'artifact_pin_conversation_workspace_fk',
-    'artifact_pin_project_workspace_fk',
-    'scheduled_task_conversation_workspace_fk',
-  ]);
-
-  await sql.unsafe('delete from conversation');
-
-  expect([
-    ...(await sql.unsafe(
-      'select conversation_id, workspace_id from scheduled_task'
-    )),
-  ]).toEqual([
-    { conversation_id: null, workspace_id: 1 },
-    { conversation_id: null, workspace_id: 1 },
-  ]);
 
   await sql.close();
 });

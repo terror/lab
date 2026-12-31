@@ -33,7 +33,7 @@ async function invite(passwords: boolean) {
   });
 
   const { client, screen } = await renderWithQuery(
-    <Invite onContinue={() => undefined} />
+    <Invite leaving={false} onContinue={() => undefined} />
   );
 
   await screen.getByLabelText('Email').fill('Baz@bar.com');
