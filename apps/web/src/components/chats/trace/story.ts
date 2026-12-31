@@ -13,12 +13,12 @@ import { runEndingTitles } from '@lab/protocol/alerts';
 import { assertNever } from '@lab/protocol/assert';
 import {
   type ToolName,
-  asksQuestion,
   readApproval,
   readDetails,
 } from '@lab/protocol/details';
 import { type ModelFailure, failureEnding } from '@lab/protocol/failure';
 import { type RunEnding, UNCHANGED_TOOL } from '@lab/protocol/schemas';
+import { asksQuestion } from '@lab/protocol/tools';
 
 import { actionTitle, callTitle } from './text';
 

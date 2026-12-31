@@ -5,7 +5,7 @@ import type {
   LiveState,
 } from '@earendil-works/pi-durable';
 
-import { awaitsUser } from './details';
+import { awaitsUser } from './tools';
 
 export type ChatActivity = 'asking' | 'idle' | 'running' | 'stalled';
 

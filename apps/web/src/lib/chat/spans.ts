@@ -1,4 +1,4 @@
-import { asksQuestion } from '@lab/protocol/details';
+import { asksQuestion } from '@lab/protocol/tools';
 
 import { approvalsOf } from './approvals';
 import type { Call, Part } from './parts';
