@@ -57,44 +57,47 @@ export async function newestEntry(
   return items[0];
 }
 
-export async function branchPoint(
+async function messageAt(
   conversation: Conversation,
   entryId: EntryId,
   role: 'assistant' | 'user'
-): Promise<{ entry: EntryRecord; relation: Descendant }> {
+) {
   const target = await newestEntry(conversation, {
     maxEntryId: entryId,
     minEntryId: entryId,
   });
 
-  const entry = found(
+  return found(
     target?.model?.[0]?.role === role && target,
     'Message not found'
   );
+}
 
+async function versionOf(
+  conversation: Conversation,
+  entry: EntryRecord
+): Promise<Descendant> {
   const previous = await newestEntry(conversation, {
-    maxEntryId: toEntryId(entryId - 1),
+    maxEntryId: toEntryId(entry.id - 1),
   });
 
   const relation = await relationOf(entry.conversationId);
 
   if (!previous) {
-    const parentId = startOf({ id: entry.conversationId, relation });
-
-    return { entry, relation: { kind: 'restart', parentId } };
+    return {
+      kind: 'restart',
+      parentId: startOf({ id: entry.conversationId, relation }),
+    };
   }
 
   if (previous.conversationId !== entry.conversationId && isBranch(relation)) {
-    return { entry, relation };
+    return relation;
   }
 
   return {
-    entry,
-    relation: {
-      kind: 'version',
-      parentEntryId: previous.id,
-      parentId: previous.conversationId,
-    },
+    kind: 'version',
+    parentEntryId: previous.id,
+    parentId: previous.conversationId,
   };
 }
 
@@ -144,13 +147,43 @@ async function resend(
   };
 }
 
+async function answeredWith(
+  source: Conversation,
+  { model }: EntryRecord
+): Promise<AgentChange | undefined> {
+  const message = model?.[0];
+
+  if (message?.role !== 'assistant') {
+    return undefined;
+  }
+
+  const agent = await currentAgent(source);
+
+  const kept =
+    agent?.model.modelId === message.model &&
+    agent.model.provider === message.provider
+      ? agent.thinkingLevel
+      : null;
+
+  const used =
+    message.thinkingLevel === 'off' ? undefined : message.thinkingLevel;
+
+  return {
+    model: { modelId: message.model, provider: message.provider },
+    thinkingLevel: used ?? kept,
+  };
+}
+
 async function regenerate(
   ownerId: string,
   source: Conversation,
+  entry: EntryRecord,
   { model, requestId }: Extract<BranchRequest, { kind: 'retry' }>
 ) {
   return {
-    change: model && (await chosenChange(await workspaceOf(source.id), model)),
+    change: model
+      ? await chosenChange(await workspaceOf(source.id), model)
+      : await answeredWith(source, entry),
     start: async (conversation: Conversation) => {
       await checkSpend({
         userId: ownerId,
@@ -257,7 +290,7 @@ async function startBranch(
 
 async function forkPoint(source: Conversation, entryId: EntryId | undefined) {
   if (entryId !== undefined) {
-    return (await branchPoint(source, entryId, 'assistant')).entry;
+    return messageAt(source, entryId, 'assistant');
   }
 
   if ((await running()).has(source.id)) {
@@ -281,7 +314,7 @@ async function startSide(
     requestId,
   }: Extract<BranchRequest, { kind: 'side' }>
 ) {
-  const { entry } = await branchPoint(source, entryId, 'assistant');
+  const entry = await messageAt(source, entryId, 'assistant');
 
   const chosen =
     model && (await findModel(await workspaceOf(source.id), model));
@@ -382,16 +415,14 @@ export async function branchChat(
     return startSide(ownerId, source, projectId, request);
   }
 
-  const { entry, relation } = await branchPoint(
-    source,
-    request.entryId,
-    roles[request.kind]
-  );
+  const entry = await messageAt(source, request.entryId, roles[request.kind]);
+
+  const relation = await versionOf(source, entry);
 
   const { change, start } =
     request.kind === 'edit'
       ? await resend(source, entry, request)
-      : await regenerate(ownerId, source, request);
+      : await regenerate(ownerId, source, entry, request);
 
   await keepChat(source.id);
 
