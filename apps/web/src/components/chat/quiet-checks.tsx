@@ -1,3 +1,4 @@
+import { TranscriptNote } from '@/components/chat/transcript-note';
 import { RunsSheet } from '@/components/scheduled/runs-sheet';
 import { Button } from '@/components/ui/button';
 import { ReadOnly } from '@/lib/chat/read-only';
@@ -31,21 +32,21 @@ export function QuietChecks({ row }: { row: Checks }) {
   const task = schedules.data?.tasks.find(({ id }) => id === row.task);
 
   return (
-    <div className='flex items-center gap-3 text-xs text-muted-foreground'>
-      <span className='h-px flex-1 bg-border' />
-      {task ? (
-        <Button
-          className='h-auto px-0 text-xs font-normal'
-          onClick={() => setOpen(true)}
-          size='sm'
-          variant='quiet'
-        >
-          {words(row)}
-        </Button>
-      ) : (
-        words(row)
-      )}
-      <span className='h-px flex-1 bg-border' />
+    <>
+      <TranscriptNote>
+        {task ? (
+          <Button
+            className='h-auto px-0 text-xs font-normal'
+            onClick={() => setOpen(true)}
+            size='sm'
+            variant='quiet'
+          >
+            {words(row)}
+          </Button>
+        ) : (
+          words(row)
+        )}
+      </TranscriptNote>
       {task && (
         <RunsSheet
           now={schedules.dataUpdatedAt}
@@ -54,6 +55,6 @@ export function QuietChecks({ row }: { row: Checks }) {
           task={task}
         />
       )}
-    </div>
+    </>
   );
 }

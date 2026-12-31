@@ -8,18 +8,19 @@ import type { ReactNode } from 'react';
 export type CallStatus = ToolResult['status'] | 'running';
 
 export type ToolView = {
-  active: boolean;
   args: Record<string, unknown>;
   callId: string;
   details: unknown;
   history: readonly ToolRecord[];
   output: string;
+  status: CallStatus;
 };
 
 export type TypedView<Name extends ToolName> = Omit<
   ToolView,
-  'args' | 'details'
+  'args' | 'details' | 'status'
 > & {
+  active: boolean;
   args: ToolArgs<Name>;
   details: ToolDetails<Name> | undefined;
 };

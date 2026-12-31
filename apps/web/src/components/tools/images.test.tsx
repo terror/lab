@@ -1,17 +1,11 @@
 import { renderWithQuery } from '@/test/helpers';
+import { toolViewOf } from '@/test/tools';
 import { expect, test } from 'vitest';
 
 import { toolRenderer } from './registry';
 
 function inline(details: unknown) {
-  return toolRenderer('mcp__foo__bar').inline?.({
-    active: false,
-    args: {},
-    callId: 'foo',
-    details,
-    history: [],
-    output: '',
-  });
+  return toolRenderer('mcp__foo__bar').inline?.(toolViewOf({ details }));
 }
 
 function image(name: string) {

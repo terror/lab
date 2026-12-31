@@ -3,7 +3,7 @@ import { Code } from 'lucide-react';
 
 import { counted, parse, text } from './format';
 import { Block } from './previews';
-import type { CallStatus, ToolRenderers, ToolView, TypedView } from './types';
+import type { ToolRenderers, ToolView, TypedView } from './types';
 
 const statuses = {
   cancelled: 'stopped',
@@ -12,7 +12,7 @@ const statuses = {
   running: 'running',
 } as const;
 
-type NestedTitle = (name: string, view: ToolView, status: CallStatus) => string;
+type NestedTitle = (name: string, view: ToolView) => string;
 
 function Script({
   args,
@@ -37,12 +37,12 @@ function Script({
             );
 
             const view = {
-              active: status === 'running',
               args: parse(call.args),
               callId: nestedId,
               details: approval && { approval },
               history: [],
               output: '',
+              status,
             };
 
             return (
@@ -50,7 +50,7 @@ function Script({
                 <span className='flex size-4 shrink-0 items-center justify-center'>
                   <StatusIcon status={status} />
                 </span>
-                {nestedTitle(call.name, view, status)}
+                {nestedTitle(call.name, view)}
                 {status === 'stopped' && ' · Stopped'}
               </li>
             );

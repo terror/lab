@@ -5,7 +5,7 @@ import { expect, test } from 'vitest';
 test('a script says which of its calls failed or stopped', async () => {
   const { screen } = await renderWithQuery(
     <ToolBody
-      active={false}
+      status='done'
       args={{}}
       callId='baz'
       details={{
@@ -38,7 +38,7 @@ test('a script says which of its calls failed or stopped', async () => {
 test('a script says which of its calls you declined', async () => {
   const { screen } = await renderWithQuery(
     <ToolBody
-      active={false}
+      status='done'
       args={{}}
       callId='foo'
       details={{

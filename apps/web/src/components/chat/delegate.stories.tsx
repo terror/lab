@@ -33,7 +33,7 @@ function Live() {
   return (
     <div key={Math.floor(step / 8)} className='w-96'>
       {toolRenderer('delegate').inline?.({
-        active: true,
+        status: 'running',
         args: {},
         callId: 'call-1',
         details: {
@@ -55,7 +55,7 @@ export const Failed = meta.story({
   render: () => (
     <div className='w-96'>
       {toolRenderer('delegate').inline?.({
-        active: false,
+        status: 'done',
         args: {},
         callId: 'call-2',
         details: {

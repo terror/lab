@@ -64,8 +64,9 @@ function typed<Name extends ToolName>(
 ): FallbackRenderer {
   const { approved, inline, preview, summary, title } = renderer;
 
-  const read = (view: ToolView) => ({
+  const read = ({ status, ...view }: ToolView) => ({
     ...view,
+    active: status === 'running',
     args: readArgs(name, view.args),
     details: readDetails(name, view.details),
   });
@@ -86,7 +87,8 @@ function fallback(name: string): FallbackRenderer {
   if (name === 'tool_search') {
     return {
       icon: PackageSearch,
-      title: ({ active }) => (active ? 'Finding tools' : 'Found tools'),
+      title: ({ status }) =>
+        status === 'running' ? 'Finding tools' : 'Found tools',
       work: 'thinking',
     };
   }
@@ -97,15 +99,16 @@ function fallback(name: string): FallbackRenderer {
     return {
       icon: Cable,
       inline: connectorImages,
-      title: ({ active }) =>
-        `${active ? 'Using' : 'Used'} ${tool} from ${connector}`,
+      title: ({ status }) =>
+        `${status === 'running' ? 'Using' : 'Used'} ${tool} from ${connector}`,
       work: 'thinking',
     };
   }
 
   return {
     icon: Wrench,
-    title: ({ active }) => `${active ? 'Running' : 'Ran'} ${name}`,
+    title: ({ status }) =>
+      `${status === 'running' ? 'Running' : 'Ran'} ${name}`,
     work: 'thinking',
   };
 }
@@ -114,21 +117,21 @@ export function toolRenderer(name: string): FallbackRenderer {
   return isToolName(name) ? typed(name, renderers) : fallback(name);
 }
 
-export function stepTitle(name: string, view: ToolView, status: CallStatus) {
+export function stepTitle(name: string, view: ToolView) {
   const renderer = toolRenderer(name);
 
-  const active = renderer.title({ ...view, active: true });
+  const active = renderer.title({ ...view, status: 'running' });
 
   if (readApproval(view.details)?.decision === 'denied') {
     return renderer.declined ?? declinedTitle(active);
   }
 
   const titles: Record<CallStatus, string> = {
-    done: renderer.title({ ...view, active: false }),
+    done: renderer.title({ ...view, status: 'done' }),
     failed: failedTitle(active),
     running: active,
     stopped: active,
   };
 
-  return titles[status];
+  return titles[view.status];
 }

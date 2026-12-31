@@ -10,7 +10,6 @@ import { type Step, worked } from '@/components/chat/spans';
 import { useSteady } from '@/components/chat/steady';
 import {
   approvalId,
-  callStatus,
   Pause,
   resultId,
   stepSummary,
@@ -151,8 +150,7 @@ export function useLive({
     call &&
     stepTitle(
       call.name,
-      toolView(call, undefined, results.get(call.id), true, history),
-      callStatus(results.get(call.id), true)
+      toolView(call, undefined, results.get(call.id), true, history)
     );
 
   const verbs = [
@@ -160,7 +158,7 @@ export function useLive({
     asking && 'Waiting for your answer',
     retrying && 'Retrying',
     past(settled),
-    current && view && stepTitle(current.name, view, 'running'),
+    current && view && stepTitle(current.name, view),
     writing && 'Writing',
   ];
 
@@ -293,7 +291,7 @@ function Receipt({
   const [only] = calls;
 
   if (single && only) {
-    const { status, ...view } = toolView(
+    const view = toolView(
       only,
       undefined,
       results.get(only.id),
@@ -301,14 +299,14 @@ function Receipt({
       history
     );
 
-    const summary = stepSummary(only.name, view, status);
+    const summary = stepSummary(only.name, view);
 
     return (
       <RunLine mark={mark}>
         <RunLineToggle
-          className={cn(status === 'failed' && 'text-destructive')}
+          className={cn(view.status === 'failed' && 'text-destructive')}
         >
-          {stepTitle(only.name, view, status)}
+          {stepTitle(only.name, view)}
         </RunLineToggle>
         {summary && <RunLineNote>{summary}</RunLineNote>}
         <RunLineChevron open={open} />
@@ -327,7 +325,7 @@ function Receipt({
 }
 
 function Detail({ call, results }: { call: Call; results: Results }) {
-  const { status: _, ...view } = toolView(
+  const view = toolView(
     call,
     undefined,
     results.get(call.id),
