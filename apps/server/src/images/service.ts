@@ -1,7 +1,5 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
-import { schema } from '@lab/db';
 import { type ImageType, imageTypes } from '@lab/protocol/schemas';
-import { getTableName, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
@@ -9,11 +7,10 @@ import { apiKey } from '../core/credentials';
 import { requireOwner } from '../core/records';
 import { report } from '../core/report';
 import { checkKey, within } from '../core/requests';
-import { queryRows } from '../core/rows';
 import { workspaceOf } from '../core/workspaces';
 import { env } from '../env';
 import { checkStorage, storeUpload } from '../files/storage';
-import { readLibrary } from '../library/service';
+import { readLibrary, reserveLibraryId } from '../library/service';
 import { saveWorkspace, workspaceSettings } from '../models/models';
 import { requirePayer } from '../transcript/payer';
 import { charge, recordUsage } from '../usage/helpers';
@@ -151,18 +148,6 @@ function decode(url: string | undefined) {
   const mimeType = z.enum(imageTypes).safeParse(type).data;
 
   return mimeType && data ? { data, mimeType } : undefined;
-}
-
-async function reserveLibraryId() {
-  const [reserved] = await queryRows<{ id: number }>(
-    sql`select nextval(pg_get_serial_sequence(${getTableName(schema.libraryItem)}, 'id'))::int as id`
-  );
-
-  if (!reserved) {
-    throw new Error('Unable to save the image');
-  }
-
-  return reserved.id;
 }
 
 async function source(conversationId: ConversationId, id: number) {

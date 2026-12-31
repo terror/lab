@@ -2,23 +2,28 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
   AssistantEntry,
   type ConversationId,
+  type EntryRecord,
   ToolResultEntry,
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { AppEntry, type Artifact, ArtifactsDoc } from '@lab/harness';
 import { LIBRARY_IMAGE } from '@lab/protocol/images';
 import { MESSAGE_KIND } from '@lab/protocol/schemas';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import { readChat, startChat } from '../chats/actions';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { isShared, requireChat } from '../core/records';
+import { reserveStorage } from '../files/storage';
+import { reserveLibraryId } from '../library/service';
 import { chosenChange, models } from '../models/models';
 import { lineage, within } from '../transcript/lineage';
 import type { MessageData } from '../transcript/message-entry';
 import { OUTSIDE_CALL_ID, readOutside } from '../transcript/outside';
 import { copySources } from './sources';
+
+const table = schema.libraryItem;
 
 const free = {
   cacheRead: 0,
@@ -31,9 +36,9 @@ const free = {
 
 export async function withChatImages(content: string, chatId: ConversationId) {
   const items = await db
-    .select({ id: schema.libraryItem.id })
-    .from(schema.libraryItem)
-    .where(within(await lineage(chatId), schema.libraryItem));
+    .select({ id: table.id })
+    .from(table)
+    .where(within(await lineage(chatId), table));
 
   const shown = new Set(items.map(({ id }) => id));
 
@@ -42,36 +47,106 @@ export async function withChatImages(content: string, chatId: ConversationId) {
   );
 }
 
-export async function appImage(
+function imagesIn(content: string) {
+  return Array.from(content.matchAll(LIBRARY_IMAGE), ([, id]) => Number(id));
+}
+
+async function openImages(
   ownerId: string,
   chatId: ConversationId,
-  content: string,
-  image: number
+  ids: number[]
 ) {
-  const shown = Array.from(content.matchAll(LIBRARY_IMAGE), ([, id]) =>
-    Number(id)
-  );
-
-  if (!shown.includes(image)) {
-    return undefined;
-  }
-
-  const table = schema.libraryItem;
-
-  const [item] = await db
-    .select({ content: table.content, mimeType: table.mimeType })
+  return db
+    .select({
+      content: table.content,
+      id: table.id,
+      kind: table.kind,
+      mimeType: table.mimeType,
+      name: table.name,
+      size: table.size,
+    })
     .from(table)
     .where(
       and(
-        eq(table.id, image),
+        inArray(table.id, ids),
         eq(table.kind, 'image'),
         (await isShared(chatId))
           ? within(await lineage(chatId), table)
           : eq(table.ownerId, ownerId)
       )
     );
+}
+
+export async function appImage(
+  ownerId: string,
+  chatId: ConversationId,
+  content: string,
+  image: number
+) {
+  if (!imagesIn(content).includes(image)) {
+    return undefined;
+  }
+
+  const [item] = await openImages(ownerId, chatId, [image]);
 
   return item;
+}
+
+async function copyImages(
+  ownerId: string,
+  chatId: ConversationId,
+  content: string
+) {
+  const images = await openImages(ownerId, chatId, imagesIn(content));
+
+  const copies = new Map(
+    await Promise.all(
+      images.map(
+        async ({ id, ...image }) =>
+          [id, { ...image, id: await reserveLibraryId() }] as const
+      )
+    )
+  );
+
+  return {
+    content: content.replaceAll(
+      LIBRARY_IMAGE,
+      (_, id: string) => `lab-image:${copies.get(Number(id))?.id ?? 0}`
+    ),
+    images: Array.from(copies.values()),
+  };
+}
+
+function saveImages(
+  ownerId: string,
+  { conversationId, id: entryId }: EntryRecord,
+  images: Awaited<ReturnType<typeof copyImages>>['images']
+) {
+  if (images.length === 0) {
+    return undefined;
+  }
+
+  return db.transaction(async (tx) => {
+    await reserveStorage(
+      tx,
+      ownerId,
+      images.reduce((total, { size }) => total + size, 0)
+    );
+
+    await tx
+      .insert(table)
+      .overridingSystemValue()
+      .values(
+        images.map((image, position) => ({
+          ...image,
+          conversationId,
+          createdAt: new Date(),
+          entryId,
+          ownerId,
+          position,
+        }))
+      );
+  });
 }
 
 type Version = Artifact & { at: number };
@@ -86,6 +161,7 @@ export async function startAppChat(
     at,
     chosen,
     earlier = [],
+    images = [],
     outside,
     reply,
     request,
@@ -96,6 +172,7 @@ export async function startAppChat(
     at: number;
     chosen?: Awaited<ReturnType<typeof chosenChange>>;
     earlier?: readonly Version[];
+    images?: Parameters<typeof saveImages>[2];
     outside: boolean;
     reply: string;
     request: string;
@@ -127,8 +204,8 @@ export async function startAppChat(
     userId,
     conversation,
     { agent, aside, title, workspaceId },
-    () =>
-      conversation.commit(async (tx) => {
+    async () => {
+      const entry = await conversation.commit(async (tx) => {
         const shown = { ...(kit === undefined ? {} : { kit }), version };
 
         (await tx.doc(ArtifactsDoc, conversation.id)).artifacts = {
@@ -141,7 +218,7 @@ export async function startAppChat(
           });
         }
 
-        await tx.appendEntry(conversation.id, {
+        const asked = await tx.appendEntry(conversation.id, {
           data: { files: [], text: request } satisfies MessageData,
           kind: MESSAGE_KIND,
           model: [{ content: request, role: 'user', timestamp: at }],
@@ -193,7 +270,12 @@ export async function startAppChat(
             },
           ],
         });
-      }, BACKGROUND_CONTEXT)
+
+        return asked;
+      }, BACKGROUND_CONTEXT);
+
+      await saveImages(userId, entry, images);
+    }
   );
 }
 
@@ -209,9 +291,7 @@ export async function copyArtifact(
 ) {
   const joint = shared || ownerId !== userId;
 
-  const content = joint
-    ? await withChatImages(artifact.content, from)
-    : artifact.content;
+  const { content, images } = await copyImages(ownerId, from, artifact.content);
 
   const conversationId = await startAppChat(
     userId,
@@ -219,6 +299,7 @@ export async function copyArtifact(
     { ...artifact, content, version: 1 },
     {
       at: Date.now(),
+      images,
       outside: joint || (await readOutside(from, BACKGROUND_CONTEXT)),
       reply: 'Here’s your own copy. What would you like to change?',
       request: `Make my own copy of the app “${artifact.title}”.`,
