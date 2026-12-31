@@ -175,6 +175,7 @@ export const sandboxRenderers = {
         />
       ) : undefined,
     title: moveTitle,
+    work: 'thinking',
   },
   sandbox_edit: {
     icon: FilePen,
@@ -185,6 +186,7 @@ export const sandboxRenderers = {
     },
     summary: writtenSize,
     title: placed(pathTitle('Editing a file', 'Edited')),
+    work: 'writing',
   },
   sandbox_exec: {
     icon: SquareTerminal,
@@ -208,6 +210,7 @@ export const sandboxRenderers = {
 
       return `${active ? 'Running' : 'Ran'} ${command}`;
     }),
+    work: 'running',
   },
   sandbox_list: {
     icon: FolderTree,
@@ -217,17 +220,20 @@ export const sandboxRenderers = {
       ({ active, args }) =>
         `${active ? 'Listing' : 'Listed'} ${text(args.path) ?? 'files'}`
     ),
+    work: 'searching',
   },
   sandbox_read: {
     icon: FileText,
     preview: passagePreview,
     summary: ({ details }) => readRange(details),
     title: placed(pathTitle('Reading a file', 'Read')),
+    work: 'searching',
   },
   sandbox_save: {
     icon: Download,
     inline: (view) => <SavedFile {...view} />,
     title: placed(savedTitle('Saving a file', 'Saved'), 'from'),
+    work: 'thinking',
   },
   sandbox_search: {
     icon: FileSearch,
@@ -238,6 +244,7 @@ export const sandboxRenderers = {
       ({ active, args }) =>
         `${active ? 'Searching' : 'Searched'} files${quoted(args.pattern ?? args.glob)}`
     ),
+    work: 'searching',
   },
   sandbox_upload: {
     icon: Upload,
@@ -245,6 +252,7 @@ export const sandboxRenderers = {
     title: placed(
       pathTitle('Copying a library file', 'Copied a library file to')
     ),
+    work: 'thinking',
   },
   sandbox_write: {
     icon: FilePen,
@@ -255,5 +263,6 @@ export const sandboxRenderers = {
     },
     summary: writtenSize,
     title: placed(pathTitle('Writing a file', 'Wrote')),
+    work: 'writing',
   },
 } satisfies Partial<ToolRenderers>;

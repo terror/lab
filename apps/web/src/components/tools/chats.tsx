@@ -17,6 +17,7 @@ export const chatRenderers = {
     preview: passagePreview,
     summary: ({ details }) => readRange(details),
     title: chatTitle('Reading a chat', 'Read'),
+    work: 'searching',
   },
   chat_search: {
     icon: MessagesSquare,
@@ -50,5 +51,6 @@ export const chatRenderers = {
 
       return `${active ? 'Searching' : 'Searched'} your chats${quoted(args.query)}`;
     },
+    work: 'searching',
   },
 } satisfies Partial<ToolRenderers>;

@@ -113,6 +113,7 @@ export const memoryRenderers = {
       return <MemoryNote forgotten text={note} />;
     },
     title: ({ active }) => (active ? 'Forgetting a memory' : 'Forgot a memory'),
+    work: 'thinking',
   },
   memory_read: {
     actions: manageMemories,
@@ -123,6 +124,7 @@ export const memoryRenderers = {
       return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
     },
     title: ({ active }) => (active ? 'Reading a memory' : 'Read a memory'),
+    work: 'thinking',
   },
   memory_update: {
     actions: manageMemories,
@@ -137,6 +139,7 @@ export const memoryRenderers = {
     },
     preview: savedPreview,
     title: ({ active }) => (active ? 'Updating a memory' : 'Updated a memory'),
+    work: 'thinking',
   },
   remember: {
     actions: manageMemories,
@@ -150,5 +153,6 @@ export const memoryRenderers = {
     },
     preview: savedPreview,
     title: ({ active }) => (active ? 'Saving a memory' : 'Saved a memory'),
+    work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

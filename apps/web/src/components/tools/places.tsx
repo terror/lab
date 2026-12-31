@@ -33,12 +33,14 @@ export const placeRenderers = {
     inline: ({ details }) =>
       details && <PlaceMap places={details.places} route={details} />,
     title: ({ active }) => (active ? 'Finding the way' : 'Found the way'),
+    work: 'searching',
   },
   location_ask: {
     icon: LocateFixed,
     inline: (view) => <AskLocation {...view} />,
     title: ({ active }) =>
       active ? 'Asking where you are' : 'Asked where you are',
+    work: 'thinking',
   },
   map_show: {
     icon: MapPinned,
@@ -47,6 +49,7 @@ export const placeRenderers = {
       active || !details
         ? 'Showing a map'
         : `Showed ${plural(details.places.length, 'place')} on a map`,
+    work: 'thinking',
   },
   place_search: {
     icon: MapPin,
@@ -63,5 +66,6 @@ export const placeRenderers = {
     summary: ({ details }) => counted(details?.count, 'place'),
     title: ({ active, args }) =>
       `${active ? 'Finding places' : 'Found places'}${quoted(args.query)}${around(args.near)}`,
+    work: 'searching',
   },
 } satisfies Partial<ToolRenderers>;

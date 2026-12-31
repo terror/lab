@@ -71,5 +71,6 @@ export const codemodeRenderers = (nestedTitle: NestedTitle) =>
       summary: ({ details }) =>
         counted(details?.calls?.length || undefined, 'tool call'),
       title: ({ active }) => (active ? 'Running a script' : 'Ran a script'),
+      work: 'running',
     },
   }) satisfies Partial<ToolRenderers>;

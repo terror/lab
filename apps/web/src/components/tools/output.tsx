@@ -15,5 +15,6 @@ export const outputRenderers = {
     summary: ({ details }) => readRange(details),
     title: ({ active }) =>
       active ? 'Reading more of a result' : 'Read more of a result',
+    work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

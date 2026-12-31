@@ -24,6 +24,8 @@ export type TypedView<Name extends ToolName> = Omit<
   details: ToolDetails<Name> | undefined;
 };
 
+type Work = 'painting' | 'running' | 'searching' | 'thinking' | 'writing';
+
 type Render<View> = (view: View) => ReactNode;
 
 type ToolLabel<View> = {
@@ -31,8 +33,10 @@ type ToolLabel<View> = {
   approved?: (view: View, live: boolean) => ApprovedAnswer | undefined;
   declined?: string;
   icon: LucideIcon;
+  quiet?: boolean;
   summary?: (view: View) => string | undefined;
   title: (view: View) => string;
+  work: Work;
 };
 
 export type FallbackRenderer = ToolLabel<ToolView> & {

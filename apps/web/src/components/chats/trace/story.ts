@@ -1,3 +1,4 @@
+import { toolRenderer } from '@/components/tools';
 import {
   type TraceAction,
   type TraceAgent,
@@ -11,11 +12,7 @@ import { capitalized, plural } from '@/lib/format';
 import { duration } from '@/lib/time';
 import { runEndingTitles } from '@lab/protocol/alerts';
 import { assertNever } from '@lab/protocol/assert';
-import {
-  type ToolName,
-  readApproval,
-  readDetails,
-} from '@lab/protocol/details';
+import { readApproval, readDetails } from '@lab/protocol/details';
 import { type ModelFailure, failureEnding } from '@lab/protocol/failure';
 import { type RunEnding, UNCHANGED_TOOL } from '@lab/protocol/schemas';
 import { asksQuestion } from '@lab/protocol/tools';
@@ -27,11 +24,6 @@ const LIMIT = 7;
 const SLOW_MS = 60_000;
 
 const UNFINISHED = 'Stopped before it finished';
-
-const quiet: ReadonlySet<string> = new Set<ToolName>([
-  'plan_update',
-  UNCHANGED_TOOL,
-]);
 
 const reasons: Record<ModelFailure, string> = {
   busy_provider: 'the provider is busy',
@@ -449,7 +441,7 @@ function stepLine(action: TraceAction, work: Work): Line {
 }
 
 function told(actions: readonly TraceAction[]) {
-  return actions.filter(({ call }) => call && !quiet.has(call.name));
+  return actions.filter(({ call }) => call && !toolRenderer(call.name).quiet);
 }
 
 function laneLine({ agent, key, reason, title }: Lane, work: Work): Line {

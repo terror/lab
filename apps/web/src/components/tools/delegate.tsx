@@ -157,5 +157,6 @@ export const delegateRenderers = {
     icon: Split,
     inline: (view) => <Subagents {...view} />,
     title: ({ active }) => (active ? 'Delegating work' : 'Delegated work'),
+    work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

@@ -16,6 +16,7 @@ export const webRenderers = {
     preview: passagePreview,
     summary: ({ details }) => text(details?.domain),
     title: pageTitle('Reading a page', 'Read'),
+    work: 'searching',
   },
   web_search: {
     icon: Globe,
@@ -40,5 +41,6 @@ export const webRenderers = {
     summary: ({ details }) => counted(details?.count, 'result'),
     title: ({ active, args }) =>
       `${active ? 'Searching' : 'Searched'} the web${quoted(args.query)}`,
+    work: 'searching',
   },
 } satisfies Partial<ToolRenderers>;

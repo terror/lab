@@ -34,6 +34,7 @@ export const docsRenderers = {
     summary: ({ details }) => counted(details?.count, 'change'),
     title: ({ active, args }) =>
       `${active ? 'Searching' : 'Searched'} Lab’s changelog${quoted(args.query)}`,
+    work: 'searching',
   },
   docs_read: {
     icon: BookOpen,
@@ -55,5 +56,6 @@ export const docsRenderers = {
       );
     },
     title: pageTitle('Reading the documentation', 'Read'),
+    work: 'searching',
   },
 } satisfies Partial<ToolRenderers>;

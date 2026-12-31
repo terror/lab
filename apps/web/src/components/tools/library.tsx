@@ -16,6 +16,7 @@ export const libraryRenderers = {
     icon: FileText,
     summary: ({ details }) => readRange(details),
     title: fileTitle('Reading a file', 'Read'),
+    work: 'searching',
   },
   library_search: {
     preview: ({ details }) => {
@@ -39,5 +40,6 @@ export const libraryRenderers = {
     summary: ({ details }) => counted(details?.count, 'file'),
     title: ({ active, args }) =>
       `${active ? 'Searching' : 'Searched'} your library${quoted(args.query)}`,
+    work: 'searching',
   },
 } satisfies Partial<ToolRenderers>;

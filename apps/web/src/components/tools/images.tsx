@@ -84,11 +84,13 @@ export const imageRenderers = {
     icon: ImagePlus,
     inline: (view) => <Generated {...view} />,
     title: (view) => titles[mode(view)](view),
+    work: 'painting',
   },
   image_show: {
     icon: Image,
     inline: (view) => <Shown {...view} />,
     summary: ({ details }) => details?.domain,
     title: imageTitle('Showing an image', 'Showed'),
+    work: 'searching',
   },
 } satisfies Partial<ToolRenderers>;

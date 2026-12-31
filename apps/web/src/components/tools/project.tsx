@@ -70,11 +70,13 @@ export const projectRenderers = {
         ? 'Moved a chat out of its project'
         : 'Moved a chat into a project';
     },
+    work: 'thinking',
   },
   project_create: {
     icon: Folder,
     preview: projectPreview,
     title: projectTitle('Creating a project', 'Created'),
+    work: 'thinking',
   },
   project_delete: {
     icon: Folder,
@@ -100,16 +102,19 @@ export const projectRenderers = {
     },
     title: ({ active }) =>
       active ? 'Deleting a project' : 'Moved a project to Trash',
+    work: 'thinking',
   },
   project_file_add: {
     icon: FileText,
     preview: projectPreview,
     title: changedTitle('Adding a project file', 'Added'),
+    work: 'thinking',
   },
   project_file_delete: {
     icon: FileText,
     preview: projectPreview,
     title: changedTitle('Deleting a project file', 'Deleted'),
+    work: 'thinking',
   },
   project_file_list: {
     icon: FileText,
@@ -125,12 +130,14 @@ export const projectRenderers = {
     summary: ({ details }) => counted(details?.count, 'file'),
     title: ({ active }) =>
       active ? 'Listing project files' : 'Listed project files',
+    work: 'searching',
   },
   project_file_read: {
     icon: FileText,
     preview: passagePreview,
     summary: ({ details }) => readRange(details),
     title: fileTitle('Reading a project file', 'Read'),
+    work: 'searching',
   },
   project_list: {
     icon: Folder,
@@ -138,11 +145,13 @@ export const projectRenderers = {
       details && <PreviewList items={details.projects.map(projectItem)} />,
     summary: ({ details }) => counted(details?.count, 'project'),
     title: ({ active }) => (active ? 'Listing projects' : 'Listed projects'),
+    work: 'thinking',
   },
   project_update: {
     declined: 'Didn’t change a project',
     icon: Folder,
     preview: projectPreview,
     title: projectTitle('Updating a project', 'Updated'),
+    work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

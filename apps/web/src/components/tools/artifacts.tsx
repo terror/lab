@@ -147,6 +147,7 @@ export const artifactRenderers = {
       ),
     title: ({ active }) =>
       active ? 'Arranging the home page' : 'Arranged the home page',
+    work: 'thinking',
   },
   artifact_copy: {
     icon: Copy,
@@ -159,17 +160,20 @@ export const artifactRenderers = {
         />
       ),
     title: ({ active }) => (active ? 'Copying an app' : 'Copied an app'),
+    work: 'writing',
   },
   artifact_create: {
     icon: LayoutTemplate,
     inline: artifactCard,
     title: writtenTitle('Building an app', 'Built'),
+    work: 'writing',
   },
   artifact_delete: {
     icon: Trash2,
     preview: ({ details }) =>
       details && appPreview(details.app.title, 'Deleted'),
     title: ({ active }) => (active ? 'Deleting an app' : 'Deleted an app'),
+    work: 'thinking',
   },
   artifact_home: {
     icon: House,
@@ -190,6 +194,7 @@ export const artifactRenderers = {
         ? 'Adding an app to the home page'
         : 'Added an app to the home page';
     },
+    work: 'thinking',
   },
   artifact_list: {
     icon: Search,
@@ -205,6 +210,7 @@ export const artifactRenderers = {
     summary: ({ details }) => counted(details?.count, 'app'),
     title: ({ active, args }) =>
       `${active ? 'Searching' : 'Searched'} your apps${quoted(args.query)}`,
+    work: 'searching',
   },
   artifact_move: {
     icon: Folder,
@@ -219,23 +225,27 @@ export const artifactRenderers = {
         ? 'Moved an app out of its project'
         : 'Moved an app into a project';
     },
+    work: 'thinking',
   },
   artifact_read: {
     icon: LayoutTemplate,
     preview: ({ details }) =>
       details && appPreview(details.title, `version ${details.version}`),
     title: appTitle('Reading an app', 'Read'),
+    work: 'searching',
   },
   artifact_rename: {
     icon: Pencil,
     preview: ({ details }) => details && appPreview(details.title, 'Renamed'),
     title: ({ active }) => (active ? 'Renaming an app' : 'Renamed an app'),
+    work: 'thinking',
   },
   artifact_restore: {
     icon: History,
     preview: ({ details }) =>
       details && appPreview(details.title, `version ${details.version}`),
     title: ({ active }) => (active ? 'Restoring an app' : 'Restored an app'),
+    work: 'writing',
   },
   artifact_share: {
     icon: UserPlus,
@@ -256,6 +266,7 @@ export const artifactRenderers = {
 
       return active ? 'Sharing an app' : 'Shared an app';
     },
+    work: 'thinking',
   },
   artifact_source_add: {
     icon: Rss,
@@ -263,6 +274,7 @@ export const artifactRenderers = {
       details?.source && appPreview(details.source.app, details.source.host),
     title: ({ active }) =>
       active ? 'Connecting live data' : 'Connected live data',
+    work: 'searching',
   },
   artifact_source_remove: {
     icon: Rss,
@@ -270,22 +282,26 @@ export const artifactRenderers = {
       details && appPreview(details.title, details.name),
     title: ({ active }) =>
       active ? 'Disconnecting live data' : 'Disconnected live data',
+    work: 'thinking',
   },
   artifact_state_read: {
     icon: LayoutTemplate,
     preview: ({ details }) =>
       details && appPreview(details.title, plural(details.keys, 'saved value')),
     title: appTitle('Reading saved data', 'Read saved data from'),
+    work: 'thinking',
   },
   artifact_state_update: {
     icon: LayoutTemplate,
     preview: ({ details }) => details && appPreview(details.title, details.key),
     title: appTitle('Changing saved data', 'Changed saved data in'),
+    work: 'writing',
   },
   artifact_update: {
     icon: LayoutTemplate,
     inline: artifactCard,
     title: writtenTitle('Updating an app', 'Updated'),
+    work: 'writing',
   },
   artifact_versions: {
     icon: History,
@@ -293,5 +309,6 @@ export const artifactRenderers = {
       details && appPreview(details.title, plural(details.count, 'version')),
     title: ({ active }) =>
       active ? 'Checking an app’s versions' : 'Checked an app’s versions',
+    work: 'searching',
   },
 } satisfies Partial<ToolRenderers>;

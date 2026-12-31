@@ -34,5 +34,6 @@ export const askRenderers = {
     inline: (view) => <AskUser {...view} />,
     title: ({ active }) =>
       active ? 'Asking you a question' : 'Asked you a question',
+    work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

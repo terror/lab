@@ -43,6 +43,7 @@ export const connectorRenderers = {
     icon: Plug,
     preview: card,
     title: connectorTitle('Adding a connector', 'Added'),
+    work: 'thinking',
   },
   connector_list: {
     icon: Plug,
@@ -56,12 +57,14 @@ export const connectorRenderers = {
       ) : undefined,
     title: ({ active }) =>
       active ? 'Listing connectors' : 'Listed connectors',
+    work: 'thinking',
   },
   connector_remove: {
     actions: manageConnectors,
     icon: Plug,
     preview: card,
     title: connectorTitle('Removing a connector', 'Removed'),
+    work: 'thinking',
   },
   connector_update: {
     actions: manageConnectors,
@@ -69,5 +72,6 @@ export const connectorRenderers = {
     icon: Plug,
     preview: card,
     title: connectorTitle('Updating a connector', 'Updated'),
+    work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;
