@@ -10,7 +10,7 @@ import { type Transaction, db, lockChat } from '../core/db';
 import { closeStreams } from '../http/user-streams';
 import { validator } from '../http/validator';
 
-const PEOPLE_LIMIT = 50;
+export const PEOPLE_LIMIT = 50;
 
 export const peopleSchema = z
   .array(z.string().min(1).max(100))

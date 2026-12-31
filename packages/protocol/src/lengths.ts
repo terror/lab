@@ -82,6 +82,8 @@ export const STORE_KEY_LIMIT = 100;
 
 export const STORE_VALUE_LENGTH = 100_000;
 
+export const TAKEAWAY_LENGTH = 150;
+
 export const TIMEZONE_LENGTH = 64;
 
 export const REMOVAL_DAYS = 30;

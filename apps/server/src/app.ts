@@ -35,7 +35,7 @@ import library from './library/routes';
 import mcp from './mcp/routes';
 import memory from './memory/routes';
 import milestones from './milestones';
-import { defaultModel, listModels } from './models/models';
+import { listModels } from './models/models';
 import presence from './people/presence';
 import profile from './people/profile-routes';
 import people from './people/routes';
@@ -139,22 +139,7 @@ const api = new Hono()
   )
   .route('/', changelog)
   .route('/capabilities', capabilities)
-  .get('/models', requireUser, async (c) => {
-    const fallback = await defaultModel();
-
-    return c.json({
-      default: fallback
-        ? {
-            id: fallback.model.id,
-            provider: fallback.model.provider,
-            ...(fallback.thinkingLevel && {
-              thinkingLevel: fallback.thinkingLevel,
-            }),
-          }
-        : null,
-      ...(await listModels()),
-    });
-  })
+  .get('/models', requireUser, async (c) => c.json(await listModels()))
   .route('/computer', computer)
   .get('/connectors/client-metadata.json', (c) =>
     c.json({ ...clientMetadata, client_id: clientMetadataUrl })
