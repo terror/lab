@@ -2,11 +2,30 @@ use super::*;
 
 #[derive(Parser)]
 pub(crate) struct Uninstall {
+  #[arg(help = "Delete without making a last backup", long)]
+  no_backup: bool,
   #[arg(help = "Delete without asking", long)]
   yes: bool,
 }
 
 impl Uninstall {
+  fn back_up(installation: &Installation) -> Result {
+    let mut command = if installation.running()? {
+      installation.inside()
+    } else {
+      installation
+        .start_database()
+        .context(error::UninstallBackup)?;
+
+      installation.outside()
+    };
+
+    command
+      .arg("backup")
+      .guard()
+      .context(error::UninstallBackup)
+  }
+
   fn confirm(installation: &Installation) -> Result {
     println!("This deletes Lab with every chat and file, and the files on its computer.")?;
     println!(
@@ -34,12 +53,8 @@ impl Uninstall {
       Self::confirm(&installation)?;
     }
 
-    if installation.running()? {
-      installation
-        .inside()
-        .arg("backup")
-        .guard()
-        .context(error::UninstallBackup)?;
+    if !self.no_backup {
+      Self::back_up(&installation)?;
     }
 
     let images = installation

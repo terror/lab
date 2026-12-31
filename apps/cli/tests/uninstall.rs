@@ -8,7 +8,7 @@ fn backup_failure() {
     .running()
     .stderr(
       "\
-error: Could not make a last backup. To go on without one, run `./lab stop` first.
+error: Could not make a last backup. To go on without one, add `--no-backup`.
   `docker compose exec -T lab lab backup` failed: exit status: 1
 ",
     )
@@ -17,29 +17,50 @@ error: Could not make a last backup. To go on without one, run `./lab stop` firs
 
 #[test]
 fn success() {
-  let test = Test::new();
+  #[track_caller]
+  fn case<const N: usize>(test: Test, arguments: [&str; N], backup: &str) {
+    let stdout = format!(
+      "Lab is gone. To install it again, run `./lab start`. To delete your backups too, delete {}.\n",
+      test.directory().display(),
+    );
 
-  let stdout = format!(
-    "Lab is gone. To install it again, run `./lab start`. To delete your backups too, delete {}.\n",
-    test.directory().display(),
-  );
-
-  test
-    .answer(
-      "docker compose --profile * config --images",
-      "echo foo; echo postgres:17",
-    )
-    .args(["uninstall", "--yes"])
-    .commands(
+    let commands = format!(
       "\
-docker compose ps --quiet --status running lab
-docker compose exec -T lab lab backup
-docker compose --profile * config --images
+{backup}docker compose --profile * config --images
 docker compose --progress quiet --profile * down --volumes
 docker image rm foo
 ",
-    )
-    .running()
-    .stdout(&stdout)
-    .success();
+    );
+
+    test
+      .answer(
+        "docker compose --profile * config --images",
+        "echo foo; echo postgres:17",
+      )
+      .args(arguments)
+      .commands(&commands)
+      .stdout(&stdout)
+      .success();
+  }
+
+  case(
+    Test::new().running(),
+    ["uninstall", "--yes"],
+    "\
+docker compose ps --quiet --status running lab
+docker compose exec -T lab lab backup
+",
+  );
+
+  case(
+    Test::new(),
+    ["uninstall", "--yes"],
+    "\
+docker compose ps --quiet --status running lab
+docker compose up --detach --quiet-pull --wait postgres
+docker compose --progress quiet run --rm --no-deps -T lab lab backup
+",
+  );
+
+  case(Test::new(), ["uninstall", "--no-backup", "--yes"], "");
 }

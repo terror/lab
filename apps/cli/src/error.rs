@@ -178,7 +178,7 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     source: io::Error,
   },
-  #[snafu(display("Could not make a last backup. To go on without one, run `./lab stop` first."))]
+  #[snafu(display("Could not make a last backup. To go on without one, add `--no-backup`."))]
   UninstallBackup {
     backtrace: Option<Backtrace>,
     source: CommandError,
