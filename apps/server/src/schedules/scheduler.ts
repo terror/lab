@@ -81,6 +81,7 @@ async function sendRun(
     chat && (await harness().conversation(chat.id, BACKGROUND_CONTEXT));
 
   if (conversation) {
+    await moveRun(db, run, conversation.id);
     await submitMessage(conversation, draft);
     return;
   }

@@ -1135,6 +1135,30 @@ test('runs that overlap share one new chat', async () => {
   expect(await chatCount(headers)).toBe(2);
 });
 
+test('a run tried again in a chat another run started still finishes', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const id = await loseChat(headers);
+
+  spyOn(harness(), 'createConversation').mockRejectedValueOnce(
+    new Error('foo')
+  );
+
+  await runDueTasks(new Date('2026-01-01T00:00:30Z'));
+  await call(headers, 'POST', `/schedules/${id}/run`);
+  await runDueTasks(new Date('2026-01-01T00:01:00Z'));
+  await settle();
+
+  const { runs } = (await call(headers, 'GET', `/schedules/${id}/runs`)).body;
+
+  expect(runs.map(({ status }: { status: string }) => status)).toEqual([
+    'done',
+    'done',
+  ]);
+});
+
 test('stopping an answer does not hand back a scheduled prompt', async () => {
   const headers = await signIn();
 

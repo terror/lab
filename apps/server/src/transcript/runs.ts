@@ -114,7 +114,7 @@ export async function skipRun(id: number, reason: string) {
 }
 
 export async function moveRun(
-  tx: Transaction,
+  tx: Pick<Transaction, 'update'>,
   id: number,
   conversationId: ConversationId
 ) {
