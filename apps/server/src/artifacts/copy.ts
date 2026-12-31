@@ -12,7 +12,8 @@ import { MESSAGE_KIND } from '@lab/protocol/schemas';
 import { and, eq, inArray } from 'drizzle-orm';
 
 import { copySources } from '../app-data/sources';
-import { readChat, startChat } from '../chats/actions';
+import { readChat } from '../chats/actions';
+import { startChat } from '../chats/start';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { isShared, requireChat } from '../core/records';

@@ -3,10 +3,10 @@ import { schema } from '@lab/db';
 import { and, eq, lte } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
-import { createChat, startOnce } from '../chats/actions';
 import { chatState } from '../chats/activity';
 import { submitMessage } from '../chats/messages';
 import { project } from '../chats/projections';
+import { createChat, startOnce } from '../chats/start';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { policy } from '../core/policy';
