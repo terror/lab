@@ -50,11 +50,19 @@ test('a first app, a hundredth chat and a hundredth run each count once, for a d
 
   await db.insert(schema.conversation).values(
     Array.from({ length: 99 }, (_, index) => ({
+      aside: index === 0,
       id: toConversationId(2_000_000_000 + index),
       ownerId,
       workspaceId: FIRST_WORKSPACE,
     }))
   );
+
+  const side = await latest();
+
+  await db
+    .update(schema.conversation)
+    .set({ aside: false })
+    .where(eq(schema.conversation.ownerId, ownerId));
 
   const chat = await latest();
 
@@ -89,11 +97,12 @@ test('a first app, a hundredth chat and a hundredth run each count once, for a d
     await run(1, foo),
   ];
 
-  expect({ app, chat, none, past, runs }).toEqual({
+  expect({ app, chat, none, past, runs, side }).toEqual({
     app: 'app',
     chat: 'chat',
     none: null,
     past: null,
     runs: [null, null, null, 'run'],
+    side: 'app',
   });
 });

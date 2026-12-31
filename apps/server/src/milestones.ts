@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 import { requireUser } from './account/auth';
 import { appPipeline } from './artifacts/apps';
 import { db } from './core/db';
+import { listed } from './core/records';
 
 const HUNDREDTH = 100;
 
@@ -35,7 +36,7 @@ async function hundredthChat(ownerId: string) {
   const [chat] = await db
     .select({ at: conversation.createdAt })
     .from(conversation)
-    .where(eq(conversation.ownerId, ownerId))
+    .where(and(eq(conversation.ownerId, ownerId), listed))
     .orderBy(asc(conversation.createdAt), asc(conversation.id))
     .limit(1)
     .offset(HUNDREDTH - 1);
