@@ -259,11 +259,10 @@ impl Installation {
   pub(crate) fn restore(&self, backup: &Backup) -> Result {
     self.require(backup)?;
 
-    let restored = self.put_back(backup, self.outside());
-
-    self.start()?;
-
-    restored
+    match self.put_back(backup, self.outside()) {
+      Err(err) => err.after(self.start()),
+      Ok(()) => self.start(),
+    }
   }
 
   pub(crate) fn running(&self) -> Result<bool> {
