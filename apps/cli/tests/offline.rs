@@ -33,7 +33,13 @@ fn not_running() {
 fn not_running_doctor() {
   Test::new()
     .args(["doctor"])
-    .commands("docker compose logs --no-log-prefix --tail 20 lab\n")
+    .commands(
+      "\
+docker compose logs --no-log-prefix --tail 20 lab
+docker info --format {{.DockerRootDir}}
+docker compose exec -T lab df -Pk /data
+",
+    )
     .stderr("error: Lab is not running. Start it with `./lab start`.\n")
     .failure();
 }

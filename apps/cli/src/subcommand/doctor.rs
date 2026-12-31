@@ -1,9 +1,5 @@
 use super::*;
 
-const GIGABYTE: u64 = 1_000_000_000;
-
-const LOW_SPACE: u64 = 5 * GIGABYTE;
-
 fn address(installation: &Installation) -> Result<String> {
   let origin = installation.settings.origin()?.parse::<Origin>()?;
 
@@ -97,23 +93,12 @@ pub(crate) fn run(installation: Installation) -> Result {
 }
 
 fn space(installation: &Installation) -> Result<String> {
-  let report = installation
-    .compose()
-    .args(["exec", "-T", "lab", "df", "-Pk", "/data"])
-    .read()?;
+  let disk = Disk::measure(installation, &Docker::folder()?)?;
 
-  let free = report
-    .lines()
-    .last()
-    .and_then(|line| line.split_whitespace().nth(3))
-    .and_then(|kibibytes| kibibytes.parse::<u64>().ok())
-    .context(error::SpaceRead { report: &report })?
-    * 1024;
-
-  let gigabytes = free / GIGABYTE;
+  let gigabytes = disk.gigabytes();
 
   ensure! {
-    free >= LOW_SPACE,
+    !disk.is_low(),
     error::SpaceLow { gigabytes },
   }
 

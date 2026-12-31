@@ -67,7 +67,14 @@ main() {
   docker compose version > /dev/null 2>&1 ||
     fail 'Lab needs Docker Compose. Install it from https://docs.docker.com/compose/install'
 
-  docker info > /dev/null 2>&1 || fail 'Docker is not running. Start it and try again.'
+  if ! problem=$(docker info 2>&1 > /dev/null); then
+    case $problem in
+      *'permission denied'*)
+        fail "You don't have permission to use Docker. Run \`sudo usermod -aG docker \$USER\`, then sign out of this computer and in again."
+        ;;
+      *) fail 'Docker is not running. Start it and try again.' ;;
+    esac
+  fi
 
   if [ -e "$directory/.env" ]; then
     if "$directory/lab" start --help > /dev/null 2>&1; then
@@ -80,6 +87,9 @@ main() {
     chmod +x lab
     exec ./lab start
   fi
+
+  [ -z "$(ls -A "$directory/backups" 2> /dev/null)" ] ||
+    fail "$directory/.env is missing. It holds Lab's settings and secrets, so put it back from a copy, such as the one you keep with your backups."
 
   other=$(
     docker ps --all --filter label=com.docker.compose.project=lab-server \

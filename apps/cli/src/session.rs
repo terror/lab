@@ -6,6 +6,10 @@ pub(crate) struct Session {
 }
 
 impl Session {
+  pub(crate) fn is_here(&self) -> bool {
+    self.child.is_some()
+  }
+
   pub(crate) fn open(installation: &Installation) -> Result<Self> {
     let mut command = installation.inside();
 

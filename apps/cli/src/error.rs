@@ -50,6 +50,23 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     source: CommandError,
   },
+  #[snafu(display("The disk is full. Free up some space, then run `./lab restart`."))]
+  DiskFull {
+    backtrace: Option<Backtrace>,
+    #[snafu(source(from(Error, Box::new)))]
+    source: Box<Error>,
+  },
+  #[snafu(display(
+    "You don’t have permission to use Docker. Run `sudo usermod -aG docker $USER`, then sign out of this computer and in again."
+  ))]
+  DockerDenied { backtrace: Option<Backtrace> },
+  #[snafu(display("Lab needs Docker. Install it from https://docs.docker.com/get-docker"))]
+  DockerMissing {
+    backtrace: Option<Backtrace>,
+    source: io::Error,
+  },
+  #[snafu(display("Docker is not running. Start it and try again."))]
+  DockerStopped { backtrace: Option<Backtrace> },
   #[snafu(display("Could not download {name}. Try again later."))]
   Download {
     backtrace: Option<Backtrace>,
@@ -151,10 +168,19 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     source: io::Error,
   },
+  #[snafu(display("Lab could not check who runs this command. See why with `./lab logs`."))]
+  SessionLost { backtrace: Option<Backtrace> },
   #[snafu(display("{path} has no {name}"))]
   SettingMissing {
     backtrace: Option<Backtrace>,
     name: &'static str,
+    path: Utf8PathBuf,
+  },
+  #[snafu(display(
+    "{path} is missing. It holds Lab’s settings and secrets, so put it back from a copy, such as the one you keep with your backups."
+  ))]
+  SettingsMissing {
+    backtrace: Option<Backtrace>,
     path: Utf8PathBuf,
   },
   #[snafu(display(
@@ -282,6 +308,27 @@ pub(crate) enum Error {
 }
 
 impl Error {
+  pub(crate) fn explain(self) -> Self {
+    if !Installation::exists() {
+      return self;
+    }
+
+    let folder = match Docker::folder() {
+      Err(err) => return err,
+      Ok(folder) => folder,
+    };
+
+    let full = Installation::load()
+      .and_then(|installation| Disk::measure(&installation, &folder))
+      .is_ok_and(|disk| disk.is_full());
+
+    if full {
+      return error::DiskFull.into_error(self);
+    }
+
+    self
+  }
+
   fn print(&self, kind: &str) {
     eprintln!("{kind}: {}", Visible(&self.to_string()));
 

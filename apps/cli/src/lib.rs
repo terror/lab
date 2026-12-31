@@ -15,6 +15,8 @@ use {
     command_ext::CommandExt,
     count::Count,
     date::Date,
+    disk::Disk,
+    docker::Docker,
     dollars::Dollars,
     dollars_error::DollarsError,
     entry::Entry,
@@ -87,6 +89,7 @@ use {
     process::{self, Child, Command, ExitCode, ExitStatus, Stdio},
     str::FromStr,
     string::FromUtf8Error,
+    sync::OnceLock,
     time::Duration,
   },
   strum::{EnumString, IntoStaticStr},
@@ -117,6 +120,8 @@ mod command_error;
 mod command_ext;
 mod count;
 mod date;
+mod disk;
+mod docker;
 mod dollars;
 mod dollars_error;
 mod entry;
@@ -167,7 +172,7 @@ type Result<T = (), E = Error> = std::result::Result<T, E>;
 pub fn run() -> ExitCode {
   match Arguments::read().run() {
     Err(err) => {
-      err.report();
+      err.explain().report();
       ExitCode::FAILURE
     }
     Ok(()) => ExitCode::SUCCESS,
