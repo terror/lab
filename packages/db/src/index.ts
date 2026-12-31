@@ -8,7 +8,7 @@ import * as schema from './schema';
 export { schema };
 
 export function createDatabase(url: string) {
-  return drizzle(url, { schema });
+  return drizzle({ connection: { connection: { jit: 'off' }, url }, schema });
 }
 
 export async function applyMigrations(db: ReturnType<typeof createDatabase>) {

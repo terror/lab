@@ -270,3 +270,13 @@ test('edited documents left behind by deleted chats go with their versions', asy
   expect([...left]).toEqual([{ name: 'kept', number: 1 }]);
   expect(versions).toEqual({ count: 1 });
 });
+
+test('queries are planned without compiling them first', async () => {
+  const { $client: sql } = createDatabase(url.href);
+
+  const [setting] = await sql.unsafe('show jit');
+
+  await sql.close();
+
+  expect(setting).toEqual({ jit: 'off' });
+});
