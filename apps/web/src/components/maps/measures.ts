@@ -11,9 +11,13 @@ const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 export function travelTime(seconds: number) {
   const minutes = Math.ceil(seconds / 60);
 
-  return minutes < 60
-    ? `${minutes} min`
-    : `${Math.floor(minutes / 60)} hr ${minutes % 60} min`;
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
+
+  const hours = `${Math.floor(minutes / 60)} hr`;
+
+  return minutes % 60 === 0 ? hours : `${hours} ${minutes % 60} min`;
 }
 
 export function travelDistance(meters: number, locale: string) {
