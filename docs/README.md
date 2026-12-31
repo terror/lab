@@ -17,6 +17,8 @@ curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh | sh
   pictures and a computer for Lab.
 - [Give Lab a computer](start/computer.md): Let Lab run code and work with
   files, next to Lab or in the cloud.
+- [Use the Mac app](start/mac.md): Open Lab in its own window and connect it to
+  your address.
 - [Search the web](start/search.md): Use Exa, with or without a key, or run your
   own search with SearXNG.
 - [Dictate messages](start/dictation.md): Where your voice goes, and how to keep

@@ -174,7 +174,7 @@ pub(crate) async fn computer_write(
   folder.replace(&path, before.as_deref(), &content.0)
 }
 
-fn config_dir(app: &AppHandle) -> ComputerResult<Utf8PathBuf> {
+pub(crate) fn config_dir(app: &AppHandle) -> ComputerResult<Utf8PathBuf> {
   decode_path(app.path().app_config_dir()?)
 }
 
