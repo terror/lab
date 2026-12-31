@@ -2,7 +2,7 @@ import type { ScheduledTask } from '@/lib/data/schedules';
 import '@/index.css';
 import { emulateTouch, renderWithQuery, sent, stubFetch } from '@/test/helpers';
 import { scheduledTask } from '@/test/schedules';
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { TaskDialog } from './task-dialog';
 
@@ -83,11 +83,6 @@ test('on a phone a task opens without the keyboard and can be saved above it', a
 
   root.dataset.keyboard = 'open';
   root.style.setProperty('--visible-height', '300px');
-
-  onTestFinished(() => {
-    delete root.dataset.keyboard;
-    root.style.removeProperty('--visible-height');
-  });
 
   await expect
     .poll(

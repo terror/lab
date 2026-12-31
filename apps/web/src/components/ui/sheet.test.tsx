@@ -1,7 +1,7 @@
 import '@/index.css';
 import { swipe } from '@/test/helpers';
 import { useState } from 'react';
-import { expect, onTestFinished, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import { Sheet, SheetContent, SheetTitle } from './sheet';
@@ -79,11 +79,6 @@ test('a sheet opened again while a swipe closes it comes back into view', async 
 
 test('a side sheet ends above the keyboard', async () => {
   const root = document.documentElement;
-
-  onTestFinished(() => {
-    delete root.dataset.keyboard;
-    root.style.removeProperty('--visible-height');
-  });
 
   const screen = await render(
     <Sheet open>

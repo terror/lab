@@ -1,11 +1,7 @@
 import { emitChat, openChat, painted, said } from '@/test/chat';
 import { hide, requestUrl, stubFetch } from '@/test/helpers';
-import { afterEach, expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
-
-afterEach(() => {
-  Reflect.deleteProperty(document, 'hidden');
-});
 
 async function open(summary: object = {}) {
   const fetch = stubFetch(() => Response.json(summary));

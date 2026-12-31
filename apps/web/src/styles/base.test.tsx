@@ -12,10 +12,6 @@ import { cdp, userEvent } from 'vitest/browser';
 test('fields are large enough on touch screens that phones don’t zoom in', async () => {
   document.documentElement.style.fontSize = '75%';
 
-  onTestFinished(() => {
-    document.documentElement.style.fontSize = '';
-  });
-
   const screen = await render(<Input className='text-sm' />);
 
   const field = screen.getByRole('textbox').element();
@@ -157,11 +153,7 @@ async function inset(bottom: number) {
 test('padding grows to clear the home indicator and shrinks above the keyboard', async () => {
   const { dataset } = document.documentElement;
 
-  onTestFinished(() => {
-    delete dataset.keyboard;
-
-    return inset(0);
-  });
+  onTestFinished(() => inset(0));
 
   const screen = await render(<p className='pb-safe-6'>foo</p>);
 

@@ -24,8 +24,6 @@ test('mermaid diagrams follow theme switches', async () => {
   document.documentElement.classList.add('dark');
 
   await expect.poll(fill, { timeout: 10_000 }).toBe('rgb(43, 43, 43)');
-
-  document.documentElement.classList.remove('dark');
 });
 
 test('a streaming reply ends in a pulsing caret that fades once it finishes', async () => {

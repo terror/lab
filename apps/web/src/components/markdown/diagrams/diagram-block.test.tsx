@@ -79,8 +79,6 @@ test('a diagram uses the font and size chosen for Lab', async () => {
       return [fontFamily, fontSize];
     })
     .toEqual(['foo', '17.5px']);
-
-  document.documentElement.removeAttribute('style');
 });
 
 test('a diagram that is unfinished or broken says so', async () => {

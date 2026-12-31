@@ -92,6 +92,9 @@ export function stubChat({
 
 export function hide(hidden: boolean) {
   vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden);
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(
+    hidden ? 'hidden' : 'visible'
+  );
 
   document.dispatchEvent(new Event('visibilitychange'));
 }

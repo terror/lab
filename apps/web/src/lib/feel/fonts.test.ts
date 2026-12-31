@@ -16,10 +16,6 @@ test('the page starts in Inter', async () => {
     getComputedStyle(document.documentElement).fontFamily.split(', ')[0],
     (await document.fonts.load('16px Inter')).length,
   ]).toEqual(['Inter', 1]);
-
-  document.documentElement.removeAttribute('style');
-  delete document.documentElement.dataset.font;
-  delete document.documentElement.dataset.codeFont;
 });
 
 test('saved fonts and size apply to the whole page', async () => {
@@ -53,9 +49,6 @@ test('saved fonts and size apply to the whole page', async () => {
   await expect.poll(applied).toEqual(['Foo', 'Bar', '20px']);
 
   code.remove();
-  document.documentElement.removeAttribute('style');
-  delete document.documentElement.dataset.font;
-  delete document.documentElement.dataset.codeFont;
 });
 
 test('text follows the size set on the phone, within what Lab can lay out', () => {

@@ -103,8 +103,6 @@ test('a theme switch restyles a frame without rendering its app again', async ()
       ['render', 'light'],
       ['theme', 'dark'],
     ]);
-
-  document.documentElement.classList.remove('dark');
 });
 
 test('a new title renames a frame without rendering its app again', async () => {
