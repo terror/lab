@@ -94,4 +94,5 @@ The first answer is slow because the model reads Lab’s instructions and tools.
 The server remembers them after that.
 
 Small models sometimes say they did something when they didn’t. Check now and
-then, and keep thinking on for Gemma 4, which Lab does unless you turn it off.
+then, and keep thinking on for Gemma 4 and Qwen3.5, which Lab does unless you
+turn it off.

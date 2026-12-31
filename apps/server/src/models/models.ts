@@ -116,7 +116,7 @@ const unsetLevels: Partial<Record<string, ModelThinkingLevel>> = {
   [LOCAL]: 'low',
 };
 
-const unreliableUnlessThinking = /gemma-?4/i;
+const unreliableUnlessThinking = /gemma-?4|qwen-?3\.5/i;
 
 function answersWithoutThinking(model: Model<Api>) {
   return (

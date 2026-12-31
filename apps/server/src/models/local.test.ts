@@ -605,14 +605,12 @@ test('a model without a chosen level gets its own, not the one before it', async
     serve({
       '/api/ps': { models: [] },
       '/api/tags': {
-        models: [
-          {
-            capabilities: ['thinking', 'tools'],
-            details: {},
-            digest: 'gemma4',
-            name: 'gemma4',
-          },
-        ],
+        models: ['gemma4', 'qwen3.5:9b'].map((name) => ({
+          capabilities: ['thinking', 'tools'],
+          details: {},
+          digest: name,
+          name,
+        })),
       },
       '/v1/models': listed,
     })
@@ -633,7 +631,8 @@ test('a model without a chosen level gets its own, not the one before it', async
   expect([
     await levelOf({ id: 'gemma4', provider: 'local' }),
     await levelOf({ id: hosted.id, provider: hosted.provider }),
-  ]).toEqual(['high', undefined]);
+    await levelOf({ id: 'qwen3.5:9b', provider: 'local' }),
+  ]).toEqual(['high', undefined, 'high']);
 });
 
 test('a server on the usual ports of this computer is found', async () => {
