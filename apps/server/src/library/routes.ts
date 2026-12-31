@@ -21,7 +21,7 @@ const listing = validator(
   z.object({
     cursor: z
       .string()
-      .regex(/^\d+\.\d+\.\d+$/)
+      .regex(/^\d{1,14}\.\d+\.\d+$/, 'Invalid cursor')
       .optional(),
     kind: z.enum(libraryKinds).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(60),
