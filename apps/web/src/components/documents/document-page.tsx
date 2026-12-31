@@ -36,6 +36,17 @@ const notes: Record<SaveState, string | undefined> = {
   unsaved: 'Not saved yet',
 };
 
+type Session = {
+  base: SavedVersion;
+  opened: SavedVersion;
+  past?: SavedVersion;
+  state: SaveState;
+};
+
+function begin(version: SavedVersion): Session {
+  return { base: version, opened: version, state: 'clean' };
+}
+
 function settled(state: SaveState) {
   return state === 'clean' || state === 'saved';
 }
@@ -81,20 +92,21 @@ function OpenDocument({
   const queryClient = useQueryClient();
   const editing = useRef<EditingHandle>(null);
 
-  const [opened, setOpened] = useState(latest);
-  const [base, setBase] = useState(latest);
-  const [state, setState] = useState<SaveState>('clean');
-  const [past, setPast] = useState<SavedVersion>();
+  const [session, setSession] = useState(() => begin(latest));
   const [started, setStarted] = useState(!phone);
 
   const restore = useRestoreDocument(conversationId, id);
 
-  const open = (version: SavedVersion) => {
-    setBase(version);
-    setOpened(version);
-    setPast(undefined);
-    setState('clean');
-  };
+  const { base, opened, past, state } = session;
+
+  const open = (version: SavedVersion) => setSession(begin(version));
+
+  const update = (change: Partial<Session>) =>
+    setSession((before) =>
+      before.opened === opened && before.state !== 'conflict'
+        ? { ...before, ...change }
+        : before
+    );
 
   const newer = latest.savedAt > base.savedAt;
 
@@ -138,21 +150,20 @@ function OpenDocument({
       return;
     }
 
-    const kept = past ? base : await editing.current?.flush();
+    const chosen = versions.find(({ version }) => version === number);
+
+    const kept =
+      past || !editing.current ? base : await editing.current.flush();
 
     if (!kept) {
       return;
     }
 
-    const chosen = versions.find(({ version }) => version === number);
-
-    if (!chosen || number === current.version) {
+    if (chosen && number !== current.version) {
+      setSession((before) => ({ ...before, past: chosen }));
+    } else {
       open(current);
-      return;
     }
-
-    setOpened(kept);
-    setPast(chosen);
   };
 
   return (
@@ -203,7 +214,14 @@ function OpenDocument({
       {past && (
         <VersionBar
           onLatest={() => open(current)}
-          onRestore={() => restore.mutate(past.version, { onSuccess: open })}
+          onRestore={() =>
+            restore.mutate(past.version, {
+              onSuccess: (restored) =>
+                setSession((before) =>
+                  before.past === past ? begin(restored) : before
+                ),
+            })
+          }
           restoring={restore.isPending}
           version={past.version}
         />
@@ -222,12 +240,12 @@ function OpenDocument({
           id={id}
           kind={kind}
           onSaved={(saved) => {
-            setBase(saved);
+            update({ base: saved });
             void queryClient.invalidateQueries({
               queryKey: documentsKey(conversationId),
             });
           }}
-          onState={setState}
+          onState={(next) => update({ state: next })}
           original={original}
           paused={past !== undefined || state === 'conflict'}
           readOnly={past !== undefined || !started}
@@ -269,7 +287,7 @@ export function DocumentPage() {
 
   const kind = documentKindFor(data?.mimeType);
 
-  if (data === null || kind === 'pdf') {
+  if (data === null || (data && !kind) || kind === 'pdf') {
     return <Unavailable subject='file' />;
   }
 
