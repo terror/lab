@@ -7,6 +7,7 @@ import {
   arr,
   caught,
   networkOf,
+  once,
   requestApproval,
   waitingTool,
   whenApproved,
@@ -68,7 +69,9 @@ const sandboxExec = waitingTool({
     context
   ) =>
     caught<ToolDetails<'sandbox_exec'> & { approval?: Approval }>(async () => {
-      const approving = await sitesToApprove(api, context, sites);
+      const approving = await once(api, 'sites', context, () =>
+        sitesToApprove(api, context, sites)
+      );
 
       const asked =
         approving.length > 0
