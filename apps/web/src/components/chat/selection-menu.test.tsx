@@ -1,7 +1,6 @@
+import { emitChat, openChat, replied } from '@/test/chat';
 import {
   emulateTouch,
-  FakeEventSource,
-  renderWithRouter,
   requestUrl,
   stubChat,
   stubRequestId,
@@ -11,34 +10,14 @@ import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 import '@/index.css';
 
-import { Conversation } from './conversation';
 import { SelectionMenu } from './selection-menu';
 
 test('text selected in a reply can be quoted in the next message', async () => {
   const fetch = stubChat();
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+  const { screen } = await openChat();
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': {} },
-    entries: [
-      {
-        conversationId: 1,
-        id: 1,
-        kind: 'pi.assistant',
-        model: [
-          {
-            content: [{ text: 'foo bar', type: 'text' }],
-            role: 'assistant',
-            timestamp: 0,
-          },
-        ],
-      },
-    ],
-  });
+  emitChat([replied(1, 'foo bar')]);
 
   await screen.getByText('foo bar').tripleClick();
   await screen.getByRole('button', { exact: true, name: 'Quote' }).click();

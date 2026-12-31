@@ -64,11 +64,6 @@ test('the page paints with the theme and fonts saved in preferences', async () =
     .toEqual(['dark', 'serif', 'Foo Mono', '"serif"', '"Foo Mono"', '125%']);
 
   expect(bar.content).toBe('#0a0a0a');
-
-  document.documentElement.className = '';
-  document.documentElement.removeAttribute('style');
-  delete document.documentElement.dataset.font;
-  delete document.documentElement.dataset.codeFont;
 });
 
 function scheme() {
@@ -89,8 +84,6 @@ test('the status bar and the browser’s own controls follow the theme', async (
   await expect.poll(() => bar.content).toBe('#0a0a0a');
 
   expect([before, scheme()]).toEqual(['light', 'dark']);
-
-  document.documentElement.className = '';
 });
 
 async function prefer(value: '' | 'dark' | 'light') {

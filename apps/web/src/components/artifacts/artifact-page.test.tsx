@@ -1,22 +1,13 @@
-import { artifactIdParam } from '@/lib/data/artifact-ids';
 import {
   captureFrame,
   drag,
   fetchedPaths,
-  renderWithQuery,
+  renderWithRouter,
   requestUrl,
   sent,
   sentPaths,
   stubFetch,
 } from '@/test/helpers';
-import { QueryClient } from '@tanstack/react-query';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import { expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
@@ -134,35 +125,12 @@ function renderPage(
     return Response.json({ error: 'Conversation not found' }, { status: 404 });
   });
 
-  const root = createRootRoute();
-
-  const chat = createRoute({ getParentRoute: () => root, id: 'chat' });
-
-  const page = createRoute({
-    component: ArtifactPage,
-    getParentRoute: () => chat,
-    params: {
-      parse: (params) => ({
-        artifactId: artifactIdParam(params.artifactId),
-        conversationId: Number(params.conversationId),
-      }),
-    },
-    path: '/apps/$conversationId/$artifactId',
-  });
-
-  const router = createRouter({
-    history: createMemoryHistory({
-      initialEntries: [`/apps/1/${artifactId}`],
-    }),
-    routeTree: root.addChildren([chat.addChildren([page])]),
-  });
-
   return {
     fetch,
-    rendered: renderWithQuery(
-      <RouterProvider router={router} />,
-      new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    ),
+    rendered: renderWithRouter(ArtifactPage, {
+      path: `/apps/1/${artifactId}`,
+      route: '/apps/$conversationId/$artifactId',
+    }),
     state,
   };
 }

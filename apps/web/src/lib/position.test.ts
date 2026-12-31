@@ -1,10 +1,6 @@
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { currentPosition } from './position';
-
-afterEach(() => {
-  delete window.labDesktop;
-});
 
 test('the Mac app looks up the position itself', async () => {
   const invoke = vi
@@ -12,7 +8,7 @@ test('the Mac app looks up the position itself', async () => {
     .mockResolvedValueOnce({ accuracy: 1.2, latitude: 3, longitude: 4 })
     .mockRejectedValueOnce('foo');
 
-  window.labDesktop = { invoke };
+  vi.stubGlobal('labDesktop', { invoke });
 
   expect(await currentPosition()).toEqual({
     accuracy: 1,

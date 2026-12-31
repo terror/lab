@@ -1,4 +1,4 @@
-import { renderWithRouter, stubFetch } from '@/test/helpers';
+import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 
 import { Projects } from './projects';
@@ -43,4 +43,24 @@ test('every project shows its chats and what is happening in it', async () => {
       ['/projects/3', 'Unreadbaz1 chat'],
       ['/projects/4', 'qux0 chats'],
     ]);
+});
+
+test('a new project opens once it is made', async () => {
+  const fetch = stubFetch((_, init) =>
+    Response.json(
+      init?.method === 'POST' ? { project: { id: 9 } } : { projects: [] }
+    )
+  );
+
+  const { router, screen } = await renderWithRouter(Projects);
+
+  await screen.getByRole('button', { name: 'New project' }).click();
+  await screen.getByRole('textbox', { name: 'Name' }).fill('foo');
+  await screen.getByRole('button', { name: 'Create' }).click();
+
+  await expect.poll(() => router.state.location.pathname).toBe('/projects/9');
+
+  expect(sent(fetch, 'POST')).toEqual([
+    ['POST', '/api/projects', JSON.stringify({ name: 'foo' })],
+  ]);
 });

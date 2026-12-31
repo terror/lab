@@ -1,18 +1,9 @@
 import '@/index.css';
 import { composer } from '@/test/composer';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { point } from '@/test/media';
 import { type FollowUp, defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test, vi } from 'vitest';
-
-const matchMedia = window.matchMedia.bind(window);
-
-function point(pointer: 'coarse' | 'fine') {
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-    query === '(pointer: coarse)'
-      ? matchMedia(pointer === 'coarse' ? 'all' : 'not all')
-      : matchMedia(query)
-  );
-}
 
 async function expectHint(
   pointer: 'coarse' | 'fine',

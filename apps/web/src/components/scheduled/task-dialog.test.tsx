@@ -1,27 +1,12 @@
 import type { ScheduledTask } from '@/lib/data/schedules';
 import '@/index.css';
 import { emulateTouch, renderWithQuery, sent, stubFetch } from '@/test/helpers';
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { scheduledTask } from '@/test/schedules';
+import { expect, test, vi } from 'vitest';
 
 import { TaskDialog } from './task-dialog';
 
-const task: ScheduledTask = {
-  conversationId: null,
-  cron: '0 9 * * *',
-  description: 'bar',
-  enabled: true,
-  failure: null,
-  id: 1,
-  lastRunAt: null,
-  latestEntryId: null,
-  nextRunAt: null,
-  prompt: 'baz',
-  running: false,
-  timezone: 'Asia/Tokyo',
-  title: 'foo',
-  trashedChatId: null,
-  unread: false,
-};
+const task = scheduledTask({ timezone: 'Asia/Tokyo' });
 
 async function open(shown: Partial<ScheduledTask> = {}) {
   const options = Intl.DateTimeFormat().resolvedOptions();
@@ -98,11 +83,6 @@ test('on a phone a task opens without the keyboard and can be saved above it', a
 
   root.dataset.keyboard = 'open';
   root.style.setProperty('--visible-height', '300px');
-
-  onTestFinished(() => {
-    delete root.dataset.keyboard;
-    root.style.removeProperty('--visible-height');
-  });
 
   await expect
     .poll(

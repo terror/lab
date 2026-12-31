@@ -1,16 +1,18 @@
 import { AssistantMessage } from '@/components/chat/assistant-message';
 import { Choose } from '@/lib/chat/choose';
 import {
-  FakeEventSource,
-  renderWithRouter,
-  stubChat,
-  stubFetch,
-} from '@/test/helpers';
+  answering,
+  called,
+  emitChat,
+  openChat,
+  replied,
+  returned,
+  said,
+} from '@/test/chat';
+import { FakeEventSource, stubChat, stubFetch } from '@/test/helpers';
 import { type ComponentProps, use } from 'react';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-
-import { Conversation } from './conversation';
 
 vi.mock('@/components/chat/assistant-message', async (importOriginal) => {
   const original =
@@ -30,27 +32,14 @@ vi.mock('@/components/chat/assistant-message', async (importOriginal) => {
   };
 });
 
-function entry(id: number, kind: string, message: object) {
-  return { conversationId: 1, id, kind, model: [{ timestamp: 0, ...message }] };
-}
-
 function turn(id: number, callId: string) {
+  const call = called(callId, 'bar');
+
   return [
-    entry(id, 'pi.user', { content: 'foo', role: 'user' }),
-    entry(id + 1, 'pi.assistant', {
-      content: [{ arguments: {}, id: callId, name: 'bar', type: 'toolCall' }],
-      role: 'assistant',
-    }),
-    entry(id + 2, 'pi.tool', {
-      content: 'baz',
-      isError: false,
-      role: 'toolResult',
-      toolCallId: callId,
-    }),
-    entry(id + 3, 'pi.assistant', {
-      content: [{ text: callId, type: 'text' }],
-      role: 'assistant',
-    }),
+    said(id, 'foo'),
+    replied(id + 1, [call]),
+    returned(id + 2, call, 'baz'),
+    replied(id + 3, callId),
   ];
 }
 
@@ -69,24 +58,17 @@ function rendered() {
 test('a new tool result renders only the reply it belongs to', async () => {
   stubChat({ running: true });
 
-  await renderWithRouter(() => <Conversation id={1} />);
-
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
+  const { client } = await openChat();
 
   const entries = [...turn(1, 'a'), ...turn(5, 'b')];
 
-  const emit = (count: number) =>
-    FakeEventSource.current?.emit('value', {
-      conversation: { id: 1 },
-      docs: { 'pi.live': { run: {} } },
-      entries: entries.slice(0, count),
-    });
+  const emit = (count: number) => emitChat(entries.slice(0, count), answering);
 
   emit(6);
 
   await expect.poll(rendered).toContainEqual(['a', 'baz']);
 
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  await expect.poll(() => client.isFetching()).toBe(0);
 
   vi.mocked(AssistantMessage).mockClear();
 
@@ -98,8 +80,6 @@ test('a new tool result renders only the reply it belongs to', async () => {
 });
 
 test('a gap that can’t be loaded leaves earlier messages loading', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   const earlier = Promise.withResolvers<Response>();
 
   stubFetch(({ pathname, searchParams }) => {
@@ -112,17 +92,10 @@ test('a gap that can’t be loaded leaves earlier messages loading', async () =>
       : earlier.promise;
   });
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
-
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
+  const { screen } = await openChat();
 
   for (const id of [5, 10]) {
-    FakeEventSource.current?.emit('value', {
-      before: id - 1,
-      conversation: { id: 1 },
-      docs: {},
-      entries: [reply(id, 'foo')],
-    });
+    emitChat([replied(id, 'foo')], { before: id - 1 });
   }
 
   await expect
@@ -136,17 +109,6 @@ test('a gap that can’t be loaded leaves earlier messages loading', async () =>
   earlier.resolve(Response.json({ items: [] }));
 });
 
-function reply(id: number, text: string) {
-  return {
-    conversationId: 1,
-    id,
-    kind: 'pi.assistant',
-    model: [
-      { content: [{ text, type: 'text' }], role: 'assistant', timestamp: 0 },
-    ],
-  };
-}
-
 function texts() {
   return vi
     .mocked(AssistantMessage)
@@ -156,28 +118,12 @@ function texts() {
 }
 
 test('typing and tool updates leave earlier replies alone', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   stubFetch(() => Response.json({}));
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+  const { screen } = await openChat();
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': { run: {}, tools: [] } },
-    entries: [
-      reply(1, 'foo'),
-      {
-        conversationId: 1,
-        data: { text: 'bar' },
-        id: 2,
-        kind: 'lab.message',
-        model: [{ content: 'bar', role: 'user', timestamp: 0 }],
-      },
-      reply(3, 'baz'),
-    ],
+  emitChat([replied(1, 'foo'), said(2, 'bar'), replied(3, 'baz')], {
+    live: { run: {}, tools: [] },
   });
 
   await expect.element(screen.getByText('baz')).toBeVisible();

@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
+export const PHONE = '(pointer: coarse) and (max-width: 767px)';
+
 export function useMediaQuery(query: string) {
   return useSyncExternalStore(
     (onChange) => {
@@ -14,7 +16,7 @@ export function useMediaQuery(query: string) {
 }
 
 export function usePhone() {
-  return useMediaQuery('(pointer: coarse) and (max-width: 767px)');
+  return useMediaQuery(PHONE);
 }
 
 export function useTouch() {

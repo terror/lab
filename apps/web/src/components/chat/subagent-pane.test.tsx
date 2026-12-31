@@ -1,3 +1,4 @@
+import { called, replied, returned, said } from '@/test/chat';
 import {
   FakeEventSource,
   renderWithRouter,
@@ -20,7 +21,7 @@ class Source extends FakeEventSource {
   }
 }
 
-function emit(path: string, entries: unknown[]) {
+function emit(path: string, entries: object[]) {
   sources.get(path)?.emit('value', {
     conversation: { id: 1 },
     docs: { 'pi.live': {} },
@@ -34,58 +35,16 @@ const subagents = [
   { id: 4, status: 'failed', summary: 'bob', title: 'baz' },
 ];
 
+const delegated = called('a', 'delegate');
+
 const chat = [
-  {
-    conversationId: 1,
-    id: 1,
-    kind: 'pi.assistant',
-    model: [
-      {
-        content: [
-          { arguments: {}, id: 'a', name: 'delegate', type: 'toolCall' },
-        ],
-        role: 'assistant',
-        timestamp: 0,
-      },
-    ],
-  },
-  {
-    conversationId: 1,
-    id: 2,
-    kind: 'pi.tool',
-    model: [
-      {
-        content: [{ text: 'qux', type: 'text' }],
-        details: { subagents },
-        isError: false,
-        role: 'toolResult',
-        timestamp: 0,
-        toolCallId: 'a',
-        toolName: 'delegate',
-      },
-    ],
-  },
+  replied(1, [delegated]),
+  returned(2, delegated, 'qux', { details: { subagents } }),
 ];
 
 const thread = (words: number) => [
-  {
-    conversationId: 2,
-    id: 1,
-    kind: 'pi.user',
-    model: [{ content: 'foo '.repeat(words), role: 'user', timestamp: 0 }],
-  },
-  {
-    conversationId: 2,
-    id: 2,
-    kind: 'pi.assistant',
-    model: [
-      {
-        content: [{ text: 'qux', type: 'text' }],
-        role: 'assistant',
-        timestamp: 0,
-      },
-    ],
-  },
+  said(1, 'foo '.repeat(words), { kind: 'pi.user' }),
+  replied(2, 'qux'),
 ];
 
 async function open(width: number, entries = chat, words = 400) {

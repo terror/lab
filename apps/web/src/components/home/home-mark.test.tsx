@@ -85,14 +85,8 @@ test('the home mark sleeps until there is a model and wakes once when there is',
   await meet([{ id: 'foo' }], 'idle');
 });
 
-test('the home mark dozes after six idle minutes and wakes when the pointer moves', async ({
-  onTestFinished,
-}) => {
+test('the home mark dozes after six idle minutes and wakes when the pointer moves', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
 
   const { screen } = await renderHome();
 
@@ -177,14 +171,8 @@ test('shaking the home mark fizzes once a session and only bubbles after that', 
   ).toEqual(['home.fizz']);
 });
 
-test('a mark that was shaken still wakes with a start after its next doze', async ({
-  onTestFinished,
-}) => {
+test('a mark that was shaken still wakes with a start after its next doze', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
 
   const { screen } = await renderHome();
 

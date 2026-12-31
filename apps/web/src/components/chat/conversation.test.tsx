@@ -1,13 +1,18 @@
+import { chatKeys } from '@/lib/data/conversations';
 import '@/index.css';
 import { createQueryClient } from '@/lib/data/query-client';
 import {
-  FakeEventSource,
-  renderWithRouter,
-  sent,
-  stubChat,
-  stubFetch,
-  stubRequestId,
-} from '@/test/helpers';
+  called,
+  emitChat,
+  emitDoc,
+  openChat,
+  painted,
+  replied,
+  returned,
+  answering,
+  said,
+} from '@/test/chat';
+import { sent, stubChat, stubFetch, stubRequestId } from '@/test/helpers';
 import * as trace from '@/test/trace';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test, vi } from 'vitest';
@@ -15,51 +20,24 @@ import { page } from 'vitest/browser';
 
 import { Conversation } from './conversation';
 
-const user = {
-  conversationId: 1,
-  data: { text: 'foo' },
-  id: 1,
-  kind: 'lab.message',
-  model: [{ content: 'foo', role: 'user', timestamp: 0 }],
-};
+const user = said(1, 'foo');
 
-const reply = {
-  conversationId: 1,
-  id: 2,
-  kind: 'pi.assistant',
-  model: [
-    {
-      content: [{ text: 'bar', type: 'text' }],
-      role: 'assistant',
-      timestamp: 0,
-    },
-  ],
-};
+const reply = replied(2, 'bar');
 
-function live(state: object) {
-  FakeEventSource.current?.emit('ops', [['s', ['docs', 'pi.live'], state]]);
-}
-
-async function openChat(entries: unknown[], shared?: object) {
+async function open(entries: object[], shared?: object) {
   stubChat({ shared });
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+  const { screen } = await openChat();
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': { run: {} } },
-    entries,
-  });
+  emitChat(entries, answering);
 
   return screen;
 }
 
-async function ending(...entries: unknown[]) {
-  const screen = await openChat([user, ...entries]);
+async function ending(...entries: object[]) {
+  const screen = await open([user, ...entries]);
 
-  live({});
+  emitDoc('live', {});
 
   const alert = screen.getByRole('alert');
 
@@ -73,8 +51,6 @@ async function ending(...entries: unknown[]) {
 }
 
 test('a chat moves to the computer you pick', async () => {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   const chat = { computer: 'cloud', forks: [], id: 1, owned: true };
 
   const fetch = stubFetch(({ pathname }, init) => {
@@ -95,15 +71,9 @@ test('a chat moves to the computer you pick', async () => {
     return Response.json(replies[pathname] ?? { default: null, models: [] });
   });
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+  const { screen } = await openChat();
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': {} },
-    entries: [user, reply],
-  });
+  emitChat([user, reply]);
 
   await screen
     .getByRole('button', { name: 'Computer: Lab’s computer' })
@@ -120,43 +90,11 @@ test('a chat moves to the computer you pick', async () => {
 });
 
 test('an answer that stops early without failing says why', async () => {
-  const [message] = reply.model;
+  const call = called('foo', 'plan_update');
 
   expect([
-    await ending({ ...reply, model: [{ ...message, stopReason: 'length' }] }),
-    await ending(
-      {
-        ...reply,
-        model: [
-          {
-            ...message,
-            content: [
-              {
-                arguments: {},
-                id: 'foo',
-                name: 'plan_update',
-                type: 'toolCall',
-              },
-            ],
-          },
-        ],
-      },
-      {
-        conversationId: 1,
-        id: 3,
-        kind: 'pi.tool-result',
-        model: [
-          {
-            content: [{ text: 'bar', type: 'text' }],
-            isError: false,
-            role: 'toolResult',
-            timestamp: 0,
-            toolCallId: 'foo',
-            toolName: 'plan_update',
-          },
-        ],
-      }
-    ),
+    await ending(replied(2, 'bar', { stopReason: 'length' })),
+    await ending(replied(2, [call]), returned(3, call, 'bar')),
   ]).toEqual([
     'Couldn’t finish within the length limit for one answer · the partial answer is kept',
     'Couldn’t finish because this month’s limit was reached · 1 finished step is kept',
@@ -164,27 +102,9 @@ test('an answer that stops early without failing says why', async () => {
 });
 
 test('a stopped turn ends in place with its status above what to do next', async () => {
-  const screen = await openChat([
+  const screen = await open([
     user,
-    {
-      conversationId: 1,
-      id: 2,
-      kind: 'pi.assistant',
-      model: [
-        {
-          content: [
-            {
-              arguments: { url: 'https://foo.com' },
-              id: 'bar',
-              name: 'web_fetch',
-              type: 'toolCall',
-            },
-          ],
-          role: 'assistant',
-          timestamp: 0,
-        },
-      ],
-    },
+    replied(2, [called('bar', 'web_fetch', { url: 'https://foo.com' })]),
   ]);
 
   const shown = () =>
@@ -194,7 +114,7 @@ test('a stopped turn ends in place with its status above what to do next', async
 
   const top = shown()?.getBoundingClientRect().top;
 
-  live({ runFailure: { inputs: [], reason: 'aborted', taskId: 3 } });
+  emitDoc('live', { runFailure: { inputs: [], reason: 'aborted', taskId: 3 } });
 
   await expect.element(screen.getByRole('alert')).toHaveTextContent('Stopped');
 
@@ -216,8 +136,6 @@ async function openShort(
   summary: Promise<void> = Promise.resolve(),
   served: (running: boolean) => void = () => undefined
 ) {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   stubFetch(async ({ pathname }) => {
     if (pathname !== '/api/conversations/1') {
       return Response.json({ default: null, models: [] });
@@ -235,25 +153,21 @@ async function openShort(
     });
   });
 
-  const { screen } = await renderWithRouter(() => (
+  return openChat(
     <div className='flex h-96 flex-col'>
       <Conversation id={1} />
     </div>
-  ));
+  );
+}
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  return screen;
+function below({ clientHeight, scrollHeight, scrollTop }: Element) {
+  return scrollHeight - clientHeight - scrollTop;
 }
 
 test('a chat stays at its end while its last reply finishes loading', async () => {
-  const screen = await openShort(() => false);
+  const { screen } = await openShort(() => false);
 
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: {},
-    entries: [user, reply],
-  });
+  emitChat([user, reply]);
 
   const transcript = screen.getByRole('region', { name: 'Transcript' });
 
@@ -265,17 +179,11 @@ test('a chat stays at its end while its last reply finishes loading', async () =
 
   message?.style.setProperty('height', '2000px');
 
-  await expect
-    .poll(() => {
-      const viewport = transcript.element();
-
-      return viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
-    })
-    .toBe(0);
+  await expect.poll(() => below(transcript.element())).toBe(0);
 });
 
 test('a chat takes what you type before its messages load', async () => {
-  const screen = await openShort(() => false);
+  const { screen } = await openShort(() => false);
 
   const message = screen.getByLabelText('Message');
 
@@ -285,24 +193,9 @@ test('a chat takes what you type before its messages load', async () => {
 });
 
 test('code in the last replies takes its real height right away', async () => {
-  const screen = await openShort(() => false);
+  const { screen } = await openShort(() => false);
 
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: {},
-    entries: [
-      {
-        ...reply,
-        model: [
-          {
-            content: [{ text: '```\nfoo\n```', type: 'text' }],
-            role: 'assistant',
-            timestamp: 0,
-          },
-        ],
-      },
-    ],
-  });
+  emitChat([replied(2, '```\nfoo\n```')]);
 
   await expect.element(screen.getByText('foo')).toBeVisible();
 
@@ -318,17 +211,13 @@ test('a long reply stays in place when its turn ends', async () => {
 
   const ended = Promise.withResolvers<void>();
 
-  const screen = await openShort(
+  const { client, screen } = await openShort(
     () => running,
     summary.promise,
     (value) => !value && ended.resolve()
   );
 
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': { run: {} } },
-    entries: [user, reply],
-  });
+  emitChat([user, reply], answering);
 
   const transcript = screen.getByRole('region', { name: 'Transcript' });
 
@@ -338,35 +227,30 @@ test('a long reply stays in place when its turn ends', async () => {
     '[data-slot=message][data-align=start]'
   );
 
-  message?.style.setProperty('height', '1000px');
-
-  await new Promise((resolve) => setTimeout(resolve, 300));
-
   summary.resolve();
 
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await expect
+    .poll(() => client.getQueryData(chatKeys.summary(1)))
+    .toMatchObject({ running: true });
 
   message?.style.setProperty('height', '2000px');
 
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await painted();
 
   const top = transcript.element().scrollTop;
 
   running = false;
 
-  FakeEventSource.current?.emit('ops', [['s', ['docs', 'pi.live'], {}]]);
+  emitDoc('live', {});
 
   await ended.promise;
-
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await painted();
 
   expect(transcript.element().scrollTop).toBe(top);
 });
 
 async function openFrom(down: boolean) {
   await page.viewport(1024, 768);
-
-  vi.stubGlobal('EventSource', FakeEventSource);
 
   const client = createQueryClient();
 
@@ -390,7 +274,7 @@ async function openFrom(down: boolean) {
 
   return {
     server,
-    ...(await renderWithRouter(() => <Conversation id={1} />, { client })),
+    ...(await openChat(undefined, { client })),
   };
 }
 
@@ -404,7 +288,7 @@ test('a chat stays open when a refresh fails', async () => {
   server.down = true;
 
   await client.refetchQueries();
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await painted();
 
   await expect
     .element(screen.getByRole('heading', { name: 'bar' }))
@@ -433,17 +317,14 @@ test('a chat that fails to load can be retried', async () => {
 test('a shared chat names people once and says who Lab answers', async () => {
   const author = { id: 'baz', name: 'baz bob' };
 
-  const said = (id: number, asked: boolean, text: string) => ({
-    ...user,
-    data: { asked, author, text },
-    id,
-  });
+  const wrote = (id: number, asked: boolean, text: string) =>
+    said(id, text, { data: { asked, author, text } });
 
-  const screen = await openChat(
+  const screen = await open(
     [
-      said(1, false, 'foo @baz'),
-      said(2, true, '@Lab qux'),
-      { ...reply, id: 3 },
+      wrote(1, false, 'foo @baz'),
+      wrote(2, true, '@Lab qux'),
+      replied(3, 'bar'),
     ],
     { owner: null, people: [{ ...author, image: null }] }
   );
@@ -472,7 +353,7 @@ test('a shared chat names people once and says who Lab answers', async () => {
 test('Lab can be asked about a message that didn’t ask it', async () => {
   const author = { id: 'baz', name: 'baz' };
 
-  const screen = await openChat(
+  const screen = await open(
     [
       { ...user, data: { asked: true, author, text: '@Lab foo' } },
       { ...user, data: { asked: false, author, text: '> bar\n\nqux' }, id: 2 },
@@ -510,8 +391,6 @@ test('Lab can be asked about a message that didn’t ask it', async () => {
 test('a reply opens the trace of its own run', async () => {
   await page.viewport(1280, 800);
 
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   const replies: Record<string, object> = {
     '/api/conversations/1': { forks: [], id: 1, owned: true },
     '/api/conversations/1/trace': {
@@ -533,15 +412,9 @@ test('a reply opens the trace of its own run', async () => {
     Response.json(replies[pathname] ?? { default: null, models: [] })
   );
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
+  const { screen } = await openChat();
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': {} },
-    entries: [user, reply, { ...user, id: 3 }, { ...reply, id: 6 }],
-  });
+  emitChat([user, reply, said(3, 'foo'), replied(6, 'bar')]);
 
   await screen.getByRole('button', { name: 'More' }).last().click();
   await screen.getByRole('menuitem', { name: 'View trace' }).click();

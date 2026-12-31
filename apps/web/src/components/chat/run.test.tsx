@@ -1,61 +1,18 @@
-import { FakeEventSource, renderWithRouter, stubChat } from '@/test/helpers';
+import {
+  called,
+  emitChat,
+  openChat,
+  replied,
+  returned,
+  answering,
+  said,
+} from '@/test/chat';
+import { stubChat } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import '@/index.css';
 
-import { Conversation } from './conversation';
-
-function user(id: number) {
-  return {
-    conversationId: 1,
-    data: { text: 'foo' },
-    id,
-    kind: 'lab.message',
-    model: [{ content: 'foo', role: 'user', timestamp: 0 }],
-  };
-}
-
-function assistant(id: number, content: unknown[], timestamp = 0) {
-  return {
-    conversationId: 1,
-    id,
-    kind: 'pi.assistant',
-    model: [{ content, durationMs: 1, role: 'assistant', timestamp }],
-  };
-}
-
-function result(id: number, toolCallId: string) {
-  return {
-    conversationId: 1,
-    id,
-    kind: 'pi.tool',
-    model: [
-      {
-        content: [{ text: 'bar', type: 'text' }],
-        isError: false,
-        role: 'toolResult',
-        timestamp: 12_000,
-        toolCallId,
-        toolName: 'web_fetch',
-      },
-    ],
-  };
-}
-
-function call(id: string) {
-  return {
-    arguments: { url: 'https://foo.com' },
-    id,
-    name: 'web_fetch',
-    type: 'toolCall',
-  };
-}
-
-function emit(running: boolean, entries: unknown[]) {
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: { 'pi.live': running ? { run: {} } : {} },
-    entries,
-  });
+function fetching(id: string) {
+  return called(id, 'web_fetch', { url: 'https://foo.com' });
 }
 
 function box(element: Element | null | undefined) {
@@ -67,26 +24,27 @@ function box(element: Element | null | undefined) {
 test('a run’s line heads its reply from the first moment and becomes the receipt without moving anything', async () => {
   stubChat({ running: true });
 
-  const { screen } = await renderWithRouter(() => <Conversation id={1} />);
-
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
+  const { screen } = await openChat();
 
   const line = () => screen.container.querySelector('[data-slot=run-line]');
 
-  emit(true, [user(1)]);
+  emitChat([said(1, 'foo')], answering);
 
   await expect.poll(line).not.toBeNull();
 
   const pending = box(line());
 
+  const [first, second] = [fetching('a'), fetching('b')];
+
   const work = [
-    user(1),
-    assistant(2, [call('a'), call('b')]),
-    result(3, 'a'),
-    result(4, 'b'),
+    said(1, 'foo'),
+    replied(2, [first, second], { durationMs: 1 }),
+    returned(3, first, 'bar', { timestamp: 12_000 }),
+    returned(4, second, 'bar', { timestamp: 12_000 }),
+    replied(5, 'baz', { durationMs: 1, timestamp: 12_000 }),
   ];
 
-  emit(true, [...work, assistant(5, [{ text: 'baz', type: 'text' }], 12_000)]);
+  emitChat(work, answering);
 
   await expect.element(screen.getByText('baz')).toBeVisible();
 
@@ -94,7 +52,7 @@ test('a run’s line heads its reply from the first moment and becomes the recei
 
   const live = [box(line()), answer()];
 
-  emit(false, [...work, assistant(5, [{ text: 'baz', type: 'text' }], 12_000)]);
+  emitChat(work);
 
   await expect.element(screen.getByText('Worked for 12s')).toBeVisible();
 

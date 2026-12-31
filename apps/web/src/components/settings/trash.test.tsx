@@ -1,11 +1,10 @@
 import { Toaster } from '@/components/ui/sonner';
 import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
-import { QueryClient } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 
 import { Trash } from './trash';
 
-test('trashed chats can be restored or deleted forever', async () => {
+test('a trashed chat can be restored, and the trash emptied', async () => {
   const fetch = stubFetch(({ pathname }) =>
     pathname === '/api/trash'
       ? Response.json({
@@ -160,16 +159,23 @@ test('a project deleted forever leaves at once and comes back if that fails', as
 });
 
 test('the trash loads again after a failed load', async () => {
-  stubFetch(() => Response.json({ items: [] })).mockResolvedValueOnce(
-    new Response(null, { status: 500 })
+  const state = { failing: true };
+
+  stubFetch(() =>
+    state.failing
+      ? new Response(null, { status: 500 })
+      : Response.json({ items: [] })
   );
 
-  const { screen } = await renderWithQuery(
-    <Trash />,
-    new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  );
+  const { screen } = await renderWithQuery(<Trash />);
 
-  await screen.getByRole('button', { name: 'Retry' }).click();
+  const retry = screen.getByRole('button', { name: 'Retry' });
+
+  await expect.element(retry).toBeVisible();
+
+  state.failing = false;
+
+  await retry.click();
 
   await expect.element(screen.getByText('Nothing to throw out')).toBeVisible();
 });

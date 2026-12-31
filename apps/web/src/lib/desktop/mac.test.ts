@@ -1,14 +1,9 @@
 import { FakeEventSource, sent, stubFetch } from '@/test/helpers';
-import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { connectMac } from './mac';
 
 const mac = { folder: '/foo', id: 'foo', name: 'bar' };
-
-afterEach(() => {
-  delete window.labDesktop;
-  vi.unstubAllGlobals();
-});
 
 function progress(detail: object) {
   window.dispatchEvent(
@@ -43,7 +38,7 @@ test('requests are done by the Mac and answered', async () => {
       : Promise.resolve(answers[command])
   );
 
-  window.labDesktop = { invoke };
+  vi.stubGlobal('labDesktop', { invoke });
 
   const stop = connectMac('foo', () => {});
 
@@ -133,7 +128,7 @@ test('a command whose output could not be sent is stopped and reported', async (
     )
   );
 
-  window.labDesktop = { invoke };
+  vi.stubGlobal('labDesktop', { invoke });
 
   const stop = connectMac('foo', () => {});
 
@@ -172,7 +167,7 @@ test('a command that ends at once is reported after it was approved', async () =
 
   const fetch = stubFetch(() => new Response(null, { status: 204 }));
 
-  window.labDesktop = {
+  vi.stubGlobal('labDesktop', {
     invoke: vi.fn(async (command: string) => {
       if (command === 'computer_run') {
         progress({ exitCode: 0, id: 'run' });
@@ -184,7 +179,7 @@ test('a command that ends at once is reported after it was approved', async () =
 
       return command === 'computer_device' ? { ...mac, ask: true } : undefined;
     }),
-  };
+  });
 
   onTestFinished(connectMac('foo', () => {}));
 
@@ -214,7 +209,7 @@ test('changes that have not started when the connection drops never do', async (
     command === 'computer_device' ? device.promise : Promise.resolve()
   );
 
-  window.labDesktop = { invoke };
+  vi.stubGlobal('labDesktop', { invoke });
 
   onTestFinished(connectMac('foo', () => {}));
 

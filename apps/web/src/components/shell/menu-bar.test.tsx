@@ -9,7 +9,7 @@ test('the menu bar flask follows what Lab is doing', async () => {
     async (_command: string, _args?: Record<string, unknown>) => {}
   );
 
-  window.labDesktop = { invoke };
+  vi.stubGlobal('labDesktop', { invoke });
 
   const run = { id: 1, startedAt: null, step: null, title: null, tool: null };
 
@@ -67,6 +67,4 @@ test('the menu bar flask follows what Lab is doing', async () => {
   await shown('idle', false, false);
 
   expect(told('show_chats')).toEqual({ running: [], waiting: [] });
-
-  delete window.labDesktop;
 });

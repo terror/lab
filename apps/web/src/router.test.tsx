@@ -19,11 +19,7 @@ import { router } from './router';
 
 vi.mock('@/components/markdown/load-markdown', { spy: true });
 
-afterEach(async () => {
-  delete window.labDesktop;
-
-  await cleanup();
-});
+afterEach(cleanup);
 
 async function renderApp() {
   queryClient.clear();
@@ -67,7 +63,7 @@ test('an unreachable server offers a retry instead of signing in again', async (
 });
 
 test('coming back to the app while signing in keeps the sign-in going', async () => {
-  window.labDesktop = { invoke: vi.fn() };
+  vi.stubGlobal('labDesktop', { invoke: vi.fn() });
 
   vi.spyOn(window, 'open').mockReturnValue(null);
 

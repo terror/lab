@@ -1,7 +1,10 @@
+import { useDraft } from '@/lib/data/drafts';
 import type { ScheduledTask, TaskRun } from '@/lib/data/schedules';
 import { dayTime } from '@/lib/time';
 import { renderWithRouter, sent, stubFetch } from '@/test/helpers';
+import { scheduledTask } from '@/test/schedules';
 import { expect, test } from 'vitest';
+import { renderHook } from 'vitest-browser-react';
 
 import { RunsSheet } from './runs-sheet';
 
@@ -9,25 +12,11 @@ const startedAt = new Date().toISOString();
 
 const at = `Today ${dayTime(startedAt).time}`;
 
-const task: ScheduledTask = {
+const task = scheduledTask({
   conversationId: 7,
-  cron: '0 * * * *',
-  description: 'bar',
-  enabled: true,
-  failure: null,
-  id: 1,
-  lastError: null,
   lastRunAt: startedAt,
-  latestEntryId: null,
-  nextRunAt: null,
-  prompt: 'baz',
   quiet: true,
-  running: false,
-  timezone: 'UTC',
-  title: 'foo',
-  trashedChatId: null,
-  unread: false,
-};
+});
 
 function ran(id: number) {
   return {
@@ -116,6 +105,10 @@ test('changing a task starts a message in its chat', async () => {
   await screen.getByRole('button', { name: 'Change in chat' }).click();
 
   await expect.poll(() => router.state.location.pathname).toBe('/c/7');
+
+  const { result } = await renderHook(() => useDraft(7));
+
+  expect(result.current[0]).toBe('Change the “foo” task: ');
 });
 
 test('a task whose chat is in the Trash offers to restore it', async () => {

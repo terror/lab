@@ -1,11 +1,7 @@
 import { renderWithRouter } from '@/test/helpers';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { Landing } from './landing';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 async function worn(day: Date) {
   vi.useFakeTimers({ now: day, toFake: ['Date'] });

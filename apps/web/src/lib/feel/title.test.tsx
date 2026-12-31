@@ -2,13 +2,9 @@ import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { hide, renderWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient } from '@tanstack/react-query';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { useDocumentTitle } from './title';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 function Title() {
   useDocumentTitle('foo');
@@ -85,7 +81,6 @@ async function arrive(before: object, after: object, away: string[]) {
 
   await screen.unmount();
 
-  Reflect.deleteProperty(document, 'hidden');
   link.remove();
 }
 

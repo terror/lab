@@ -6,7 +6,6 @@ import {
   renderWithRouter,
   stubFetch,
 } from '@/test/helpers';
-import { QueryClient } from '@tanstack/react-query';
 import {
   RouterProvider,
   createMemoryHistory,
@@ -18,9 +17,7 @@ import { LazyMotion, domAnimation } from 'motion/react';
 import type { ReactNode } from 'react';
 
 export function renderSection(section: ReactNode) {
-  return renderWithRouter(() => section, {
-    client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-  });
+  return renderWithRouter(() => section);
 }
 
 export async function renderSidebar({

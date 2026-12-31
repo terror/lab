@@ -21,16 +21,11 @@ test('Lab says it’s in use until it’s hidden or left alone, and again on ret
     () => window.dispatchEvent(new Event('pointermove')),
   ];
 
-  try {
-    await expect.poll(() => client.isFetching()).toBe(0);
+  await expect.poll(() => client.isFetching()).toBe(0);
 
-    for (const step of steps) {
-      step();
-      await expect.poll(() => client.isFetching()).toBe(0);
-    }
-  } finally {
-    vi.useRealTimers();
-    Reflect.deleteProperty(document, 'hidden');
+  for (const step of steps) {
+    step();
+    await expect.poll(() => client.isFetching()).toBe(0);
   }
 
   expect(beats()).toEqual(

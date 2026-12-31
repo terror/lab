@@ -1,6 +1,6 @@
 import '@/index.css';
 import { reduceMotion } from '@/test/helpers';
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import type { Performer, Scene } from './scene';
@@ -59,8 +59,6 @@ test('a scene that breaks is reported and removed', async () => {
 
 test('reduced motion draws one still frame, hears no cues, and redraws when the theme changes', async () => {
   await reduceMotion();
-
-  onTestFinished(() => document.documentElement.classList.remove('dark'));
 
   const performer = fakePerformer();
   const scene = sceneOf(async () => () => performer);

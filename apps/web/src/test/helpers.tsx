@@ -1,4 +1,5 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { artifactIdParam } from '@/lib/data/artifact-ids';
 import { createQueryClient } from '@/lib/data/query-client';
 import type { ListedActivity } from '@lab/protocol/activity';
 import type { Flags } from '@lab/protocol/preferences';
@@ -7,6 +8,7 @@ import {
   RouterProvider,
   createMemoryHistory,
   createRootRoute,
+  createRoute,
   createRouter,
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
@@ -79,8 +81,6 @@ export function stubChat({
   running = false,
   shared,
 }: { running?: boolean; shared?: object } = {}) {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   return stubFetch(({ pathname }) =>
     Response.json(
       pathname === '/api/conversations/1'
@@ -91,10 +91,10 @@ export function stubChat({
 }
 
 export function hide(hidden: boolean) {
-  Object.defineProperty(document, 'hidden', {
-    configurable: true,
-    get: () => hidden,
-  });
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden);
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(
+    hidden ? 'hidden' : 'visible'
+  );
 
   document.dispatchEvent(new Event('visibilitychange'));
 }
@@ -164,22 +164,63 @@ function wrapper(client: QueryClient) {
   );
 }
 
-export async function renderWithQuery(
-  ui: ReactNode,
-  client = createQueryClient()
-) {
+function quickClient() {
+  const client = createQueryClient();
+  const { queries } = client.getDefaultOptions();
+
+  client.setDefaultOptions({ queries: { ...queries, retryDelay: 0 } });
+
+  return client;
+}
+
+export async function renderWithQuery(ui: ReactNode, client = quickClient()) {
   const screen = await render(ui, { wrapper: wrapper(client) });
 
   return { client, screen };
 }
 
+function routeParams({ artifactId, ...ids }: Record<string, string>) {
+  return {
+    ...(artifactId !== undefined && {
+      artifactId: artifactIdParam(artifactId),
+    }),
+    ...Object.fromEntries(
+      Object.entries(ids).map(([name, id]) => [
+        name,
+        /^\d+$/.test(id) ? Number(id) : id,
+      ])
+    ),
+  };
+}
+
+function routeTo(component: () => ReactNode, path: string) {
+  const root = createRootRoute();
+  const chat = createRoute({ getParentRoute: () => root, id: 'chat' });
+
+  const page = createRoute({
+    component,
+    getParentRoute: () => chat,
+    params: { parse: routeParams },
+    path,
+  });
+
+  return root.addChildren([chat.addChildren([page])]);
+}
+
 export async function renderWithRouter(
   component: () => ReactNode,
-  { client, path = '/' }: { client?: QueryClient; path?: string } = {}
+  {
+    client,
+    path = '/',
+    route,
+  }: { client?: QueryClient; path?: string; route?: string } = {}
 ) {
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [path] }),
-    routeTree: createRootRoute({ component }),
+    routeTree:
+      route === undefined
+        ? createRootRoute({ component })
+        : routeTo(component, route),
   });
 
   return {
@@ -188,10 +229,7 @@ export async function renderWithRouter(
   };
 }
 
-export function renderHookWithQuery<T>(
-  hook: () => T,
-  client = createQueryClient()
-) {
+export function renderHookWithQuery<T>(hook: () => T, client = quickClient()) {
   return renderHook(hook, { wrapper: wrapper(client) });
 }
 

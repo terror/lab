@@ -237,9 +237,7 @@ test('a query without matches says so instead of showing scopes', async () => {
 test('a failed search says so instead of reporting no matches', async () => {
   stubFetch(() => new Response(null, { status: 500 }));
 
-  const { screen } = await openSearch(
-    new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  );
+  const { screen } = await openSearch();
 
   await screen.getByRole('combobox', { name: 'Search Lab' }).fill('foo');
 

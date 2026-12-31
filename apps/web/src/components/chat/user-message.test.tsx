@@ -137,8 +137,6 @@ test('holding a message on a phone opens its menu', async () => {
     .spyOn(navigator.clipboard, 'writeText')
     .mockResolvedValue();
 
-  writeText.mockClear();
-
   const { screen } = await renderWithQuery(
     <UserMessage bubble={bubble} entryId={1} onEdit={vi.fn()} />
   );

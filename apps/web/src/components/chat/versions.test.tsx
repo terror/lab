@@ -1,14 +1,7 @@
-import {
-  FakeEventSource,
-  renderWithRouter,
-  requestUrl,
-  sent,
-  stubFetch,
-} from '@/test/helpers';
+import { emitChat, openChat, replied, said } from '@/test/chat';
+import { requestUrl, sent, stubFetch } from '@/test/helpers';
 import '@/index.css';
-import { expect, test, vi } from 'vitest';
-
-import { Conversation } from './conversation';
+import { expect, test } from 'vitest';
 
 const model = {
   contextWindow: 1_000,
@@ -25,8 +18,6 @@ async function open(
   forks: unknown[] = [],
   branch = async () => Response.json({ id: 2 }, { status: 201 })
 ) {
-  vi.stubGlobal('EventSource', FakeEventSource);
-
   const fetch = stubFetch(({ pathname }) => {
     const responses: Record<string, () => Response | Promise<Response>> = {
       '/api/conversations/1': () =>
@@ -40,53 +31,13 @@ async function open(
 
   fetch.mockClear();
 
-  const { router, screen } = await renderWithRouter(() => (
-    <Conversation id={1} />
-  ));
+  const { router, screen } = await openChat();
 
-  await expect.poll(() => FakeEventSource.current).toBeDefined();
-
-  FakeEventSource.current?.emit('value', {
-    conversation: { id: 1 },
-    docs: {},
-    entries: [
-      {
-        conversationId: 1,
-        data: { text: 'foo' },
-        id: 5,
-        kind: 'lab.message',
-        model: [{ content: 'foo', role: 'user', timestamp: 0 }],
-      },
-      {
-        conversationId: 1,
-        id: 7,
-        kind: 'pi.assistant',
-        model: [
-          {
-            content: [{ text: 'bar', type: 'text' }],
-            model: 'foo',
-            provider: 'bar',
-            role: 'assistant',
-            timestamp: 0,
-          },
-        ],
-      },
-      {
-        conversationId: 1,
-        id: 9,
-        kind: 'pi.assistant',
-        model: [
-          {
-            content: [{ text: 'baz', type: 'text' }],
-            model: 'foo',
-            provider: 'bar',
-            role: 'assistant',
-            timestamp: 0,
-          },
-        ],
-      },
-    ],
-  });
+  emitChat([
+    said(5, 'foo'),
+    replied(7, 'bar', { model: 'foo', provider: 'bar' }),
+    replied(9, 'baz', { model: 'foo', provider: 'bar' }),
+  ]);
 
   return { fetch, router, screen };
 }

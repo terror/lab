@@ -4,14 +4,10 @@ import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { QueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { Composer } from './composer';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 async function pause() {
   await vi.advanceTimersByTimeAsync(5000);

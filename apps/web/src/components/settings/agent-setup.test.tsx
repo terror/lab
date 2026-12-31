@@ -1,13 +1,9 @@
 import { renderWithQuery } from '@/test/helpers';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { AgentSetup } from './agent-setup';
 
 const address = `${window.location.origin}/api/mcp`;
-
-afterEach(() => {
-  delete window.labDesktop;
-});
 
 async function renderSetup() {
   const { screen } = await renderWithQuery(<AgentSetup />);
@@ -78,7 +74,7 @@ test('editors can be set up with a link', async () => {
 });
 
 test('the desktop app leaves out links it can’t open', async () => {
-  window.labDesktop = { invoke: vi.fn() };
+  vi.stubGlobal('labDesktop', { invoke: vi.fn() });
 
   const { choose, screen } = await renderSetup();
 

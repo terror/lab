@@ -1,5 +1,6 @@
 import type { ModelChoice } from '@/lib/data/models';
 import { renderWithQuery, stubFetch } from '@/test/helpers';
+import { onPhone } from '@/test/media';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
 
@@ -129,13 +130,7 @@ test('a long list shows the default and recent models until you search', async (
 });
 
 test('on a phone the picker is a sheet that keeps thinking on its own page', async () => {
-  const matchMedia = window.matchMedia.bind(window);
-
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-    matchMedia(
-      query === '(pointer: coarse) and (max-width: 767px)' ? 'all' : query
-    )
-  );
+  onPhone();
 
   const { onChange, screen } = await open(gpt);
 

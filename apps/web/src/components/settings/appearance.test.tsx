@@ -100,6 +100,4 @@ test('settings fit a phone at the largest size', async () => {
     .map((element) => element.textContent);
 
   expect(overflowing).toEqual([]);
-
-  document.documentElement.removeAttribute('style');
 });

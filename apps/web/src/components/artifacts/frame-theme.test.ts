@@ -1,10 +1,11 @@
 import '@/index.css';
 import { contrast } from '@/foundations/contrast';
 import theme from '@/styles/theme.css?raw';
+import { openFrame } from '@/test/frame';
 import { emulateTouch } from '@/test/helpers';
 import { APP_KIT, appClasses, appColors, appVariables } from '@lab/app-kit/kit';
 import kit from '@lab/app-kit/kit.css?raw';
-import { expect, onTestFinished, test } from 'vitest';
+import { expect, test } from 'vitest';
 
 import { type FrameView, frameTheme, framed } from './frame-theme';
 
@@ -137,26 +138,11 @@ test('only an app made with the kit gets its styles and icons', () => {
 });
 
 async function loadFrame(html: string, view: Partial<FrameView> = {}) {
-  const frame = document.createElement('iframe');
-
-  const loaded = new Promise((resolve) => {
-    frame.addEventListener('load', resolve);
-  });
-
-  frame.srcdoc = framed(html, {
-    dark: false,
-    fill: true,
-    kit: APP_KIT,
-    ...view,
-  });
+  const frame = await openFrame(
+    framed(html, { dark: false, fill: true, kit: APP_KIT, ...view })
+  );
 
   frame.style.pointerEvents = 'none';
-
-  document.body.append(frame);
-
-  onTestFinished(() => frame.remove());
-
-  await loaded;
 
   return frame;
 }
