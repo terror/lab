@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { requireUser } from '../account/auth';
+import { requireMember } from '../account/members';
 import { validator } from '../http/validator';
 import { flushUsage } from './events';
 import { readBudget, setBudget, usageReport } from './service';
@@ -18,7 +18,7 @@ const budgetBody = validator(
 );
 
 const usage = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .get('/budget', async (c) => {
     await flushUsage();
 

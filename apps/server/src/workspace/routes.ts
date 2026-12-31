@@ -2,7 +2,8 @@ import { modelKeySchema, modelSchema } from '@lab/protocol/schemas';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { requireUser, requireWorkspaceAdmin } from '../account/auth';
+import { requireWorkspaceAdmin } from '../account/auth';
+import { requireMember } from '../account/members';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { validator } from '../http/validator';
 import { imageModelChoices, setImageModel } from '../images/service';
@@ -19,7 +20,7 @@ const allowing = validator(
 );
 
 const workspace = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .use(requireWorkspaceAdmin)
   .put('/default-model', validator('json', modelSchema), async (c) => {
     await setDefaultModel(LEGACY_PATH_WORKSPACE, c.req.valid('json'));

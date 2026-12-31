@@ -2,7 +2,7 @@ import { libraryKinds } from '@lab/protocol/details';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { requireUser } from '../account/auth';
+import { requireMember } from '../account/members';
 import { fileHeaders } from '../files/headers';
 import { previewPicture } from '../files/pictures';
 import { extractedName } from '../files/previews';
@@ -38,7 +38,7 @@ const download = validator(
 );
 
 const library = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .get('/', listing, async (c) =>
     c.json(await listLibrary(c.get('user').id, c.req.valid('query')))
   )

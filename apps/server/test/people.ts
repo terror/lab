@@ -1,9 +1,10 @@
 import { schema } from '@lab/db';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import { type Transaction, db } from '../src/core/db';
+import { FIRST_WORKSPACE } from '../src/core/workspaces';
 import { signIn } from './auth';
-import { call, raw } from './client';
+import { anotherWorkspace, call, raw } from './client';
 
 export async function person() {
   const headers = await signIn();
@@ -20,6 +21,30 @@ export async function person() {
 }
 
 export type Person = Awaited<ReturnType<typeof person>>;
+
+type Member = typeof schema.workspaceMember.$inferInsert;
+
+export async function join(userId: string, values: Partial<Member> = {}) {
+  await db.insert(schema.workspaceMember).values({
+    email: `${userId}@bar.test`,
+    userId,
+    workspaceId: await anotherWorkspace(),
+    ...values,
+  });
+}
+
+export function leaveFirst(userId: string) {
+  const { workspaceMember } = schema;
+
+  return db
+    .delete(workspaceMember)
+    .where(
+      and(
+        eq(workspaceMember.userId, userId),
+        eq(workspaceMember.workspaceId, FIRST_WORKSPACE)
+      )
+    );
+}
 
 export function say(
   { headers }: Person,

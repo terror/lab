@@ -2,11 +2,8 @@ import { EMAIL_LENGTH } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import {
-  requireServerAdmin,
-  requireUser,
-  requireWorkspaceAdmin,
-} from '../account/auth';
+import { requireServerAdmin, requireWorkspaceAdmin } from '../account/auth';
+import { requireMember } from '../account/members';
 import { idParam, keyParam, validator } from '../http/validator';
 import { spendSchema } from '../usage/spend';
 import { remove, restore, setLimit, suspend } from './access';
@@ -35,7 +32,7 @@ const change = validator(
 );
 
 const people = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .use(requireWorkspaceAdmin)
   .get('/', async (c) => c.json(await listPeople()))
   .patch('/:id', requireServerAdmin, keyParam, change, async (c) => {

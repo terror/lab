@@ -2,7 +2,7 @@ import { trashKinds } from '@lab/protocol/details';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
-import { requireUser } from '../account/auth';
+import { requireMember } from '../account/members';
 import { found } from '../http/found';
 import { positiveId, validator } from '../http/validator';
 import {
@@ -21,7 +21,7 @@ const params = validator(
 );
 
 const trash = new Hono()
-  .use(requireUser)
+  .use(requireMember)
   .get('/', async (c) =>
     c.json({
       items: await listTrash(c.get('user').id),

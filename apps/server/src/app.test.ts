@@ -1,29 +1,35 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { documentTypes } from '@lab/protocol/schemas';
-import { expect, spyOn, test } from 'bun:test';
+import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import { connect } from '../test/agent';
-import { signIn } from '../test/auth';
+import { signIn, signInAdmin } from '../test/auth';
 import {
   call,
   chat,
+  create,
   entries,
   idle,
   raw,
+  resetWorkspace,
   settle,
   toolDetails,
   upload,
 } from '../test/client';
+import { mac, share } from '../test/mac';
 import { script, toolCall } from '../test/models';
 import { workbook } from '../test/office';
+import { person } from '../test/people';
 import app, { logRequest } from './app';
 import { db } from './core/db';
 import { harness } from './core/harness';
+import { workspaceRoutes } from './core/rules';
 import { FIRST_WORKSPACE } from './core/workspaces';
+import { env } from './env';
 
 function file(name: string, type: string) {
   return new File([new Uint8Array(2_000_000)], name, { type });
@@ -125,6 +131,167 @@ test('request logs leave out query strings', () => {
   ]);
 });
 
+test('the 0.13.0 lab program still gets its answers', async () => {
+  Object.assign(env, { GOOGLE_CLIENT_ID: undefined, LAB_ALLOWED_EMAILS: [] });
+
+  const headers = await signInAdmin();
+
+  const somebody = await person();
+
+  const id = await create(headers);
+
+  const [row] = await db
+    .select({ ownerId: schema.conversation.ownerId })
+    .from(schema.conversation)
+    .where(eq(schema.conversation.id, id));
+
+  const [task] = await db
+    .insert(schema.scheduledTask)
+    .values({
+      cron: '0 9 * * *',
+      description: 'foo',
+      ownerId: row!.ownerId,
+      prompt: 'foo',
+      timezone: 'UTC',
+      title: 'foo',
+      workspaceId: FIRST_WORKSPACE,
+    })
+    .returning({ id: schema.scheduledTask.id });
+
+  onTestFinished(async () => {
+    await db.delete(schema.scheduledTask);
+    await resetWorkspace();
+  });
+
+  const model = {
+    id: 'anthropic/claude-haiku-5.5',
+    provider: 'vercel-ai-gateway',
+  };
+
+  const message = { attachments: [], content: 'foo' };
+
+  const email = 'foo@bar.test';
+
+  const chatPath = `/conversations/${id}`;
+
+  const personPath = `/people/${somebody.id}`;
+
+  const taskPath = `/schedules/${task!.id}`;
+
+  const answers: Record<string, unknown> = {};
+
+  async function ask(method: string, path: string, body?: unknown) {
+    const response = await raw(headers, path, method, body);
+
+    const text = await response.text();
+
+    const type = response.headers.get('content-type') ?? '';
+
+    const parsed = type.startsWith('application/json')
+      ? JSON.parse(text)
+      : type;
+
+    const keys =
+      typeof parsed === 'object'
+        ? Object.keys(parsed ?? {}).toSorted()
+        : parsed;
+
+    const route = path.replace(/\/(\d+|\w{32})(?=\/|$)/, '/:id');
+
+    answers[`${method} ${route}`] = [response.status, keys];
+
+    return parsed;
+  }
+
+  await ask('GET', '/health');
+  await ask('GET', '/sign-in');
+  await ask('POST', '/auth/handoff/accept', {
+    token: 'foo',
+    verifier: 'a'.repeat(43),
+  });
+  await ask('GET', '/auth/get-session');
+  await ask('GET', '/models');
+  await ask('PUT', '/workspace/default-model', model);
+  await ask('GET', '/providers');
+  await ask('PUT', '/providers/exa', { apiKey: 'foo', method: 'api_key' });
+  await ask('POST', '/providers/local/try', { id: 'foo' });
+  await ask('DELETE', '/providers/exa');
+  await ask('GET', '/people');
+  await ask('POST', '/people/invites', { email });
+  await ask('POST', '/people/links', { email });
+
+  const { invites } = (await call(headers, 'GET', '/people')).body;
+
+  const { id: inviteId } = invites.find(
+    (invite: { email: string }) => invite.email === email
+  );
+
+  await ask('DELETE', `/people/invites/${inviteId}`);
+  await ask('PATCH', personPath, { limit: 5 });
+  await ask('GET', '/computer');
+  await ask('GET', '/computer/cloud');
+  await ask('GET', '/schedules');
+  await ask('PATCH', taskPath, { enabled: false });
+  await ask('POST', `${taskPath}/run`, {});
+  await ask('GET', '/usage?days=30');
+  await ask('GET', '/search?q=foo');
+  await ask('GET', '/conversations?limit=20');
+  await ask('POST', '/conversations', message);
+  await ask('PUT', `${chatPath}/model`, model);
+  await ask('POST', `${chatPath}/messages`, message);
+  await ask('GET', `${chatPath}/entries?limit=1&order=descending`);
+  await ask('GET', `${chatPath}/answer?after=0`);
+  await settle();
+  await ask('DELETE', chatPath);
+  await ask('POST', '/auth/sign-out', {});
+
+  const empty = [204, ''];
+
+  const everyone = ['invites', 'people', 'removed'];
+
+  expect(answers).toEqual({
+    'DELETE /conversations/:id': empty,
+    'DELETE /people/invites/:id': [200, everyone],
+    'DELETE /providers/exa': empty,
+    'GET /auth/get-session': [200, ['session', 'user']],
+    'GET /computer': [200, ['mac', 'network', 'provider']],
+    'GET /computer/cloud': [200, ['computer']],
+    'GET /conversations/:id/answer?after=0': [200, 'text/event-stream'],
+    'GET /conversations/:id/entries?limit=1&order=descending': [
+      200,
+      ['items', 'next'],
+    ],
+    'GET /conversations?limit=20': [200, ['conversations', 'next']],
+    'GET /health': [200, ['status']],
+    'GET /models': [200, ['default', 'limited', 'models']],
+    'GET /people': [200, everyone],
+    'GET /providers': [200, ['providers']],
+    'GET /schedules': [200, ['tasks']],
+    'GET /search?q=foo': [
+      200,
+      ['apps', 'chats', 'files', 'projects', 'schedules'],
+    ],
+    'GET /sign-in': [200, ['passwords']],
+    'GET /usage?days=30': [
+      200,
+      ['conversations', 'daily', 'models', 'summary'],
+    ],
+    'PATCH /people/:id': [200, everyone],
+    'PATCH /schedules/:id': [200, ['task']],
+    'POST /auth/handoff/accept': [400, ['message']],
+    'POST /auth/sign-out': [200, ['success']],
+    'POST /conversations': [201, ['id']],
+    'POST /conversations/:id/messages': [202, ['id']],
+    'POST /people/invites': [201, everyone],
+    'POST /people/links': [200, ['link']],
+    'POST /providers/local/try': [404, ['error']],
+    'POST /schedules/:id/run': [200, ['task']],
+    'PUT /conversations/:id/model': empty,
+    'PUT /providers/exa': empty,
+    'PUT /workspace/default-model': empty,
+  });
+});
+
 type Shape = {
   anyOf?: Shape[];
   const?: unknown;
@@ -146,7 +313,13 @@ type Values = Record<string, number | string>;
 
 type Fixtures = { params: Record<string, Values[]>; references: Values };
 
-type Case = { body?: unknown; foreign: boolean; method: string; path: string };
+type Case = {
+  body?: unknown;
+  foreign: boolean;
+  method: string;
+  path: string;
+  route: string;
+};
 
 const secret = randomUUID();
 
@@ -167,7 +340,7 @@ const routes = [
           path.startsWith('/api/') &&
           !path.startsWith('/api/auth/')
       )
-      .map(({ method, path }) => `${method} ${path}`)
+      .map(({ method, path }) => `${method} ${path.replace(':workspace', '1')}`)
   ),
 ];
 
@@ -227,8 +400,14 @@ function expand(
 ) {
   const [method = '', path = ''] = route.split(' ');
 
-  const operation =
-    spec.paths[path.replace(/:(\w+)/g, '{$1}')]?.[method.toLowerCase()];
+  const address = path.replace(/^\/api(\/w\/1)?/, '');
+
+  const described = address.replace(/:(\w+)/g, '{$1}');
+
+  const { [method.toLowerCase()]: operation } =
+    spec.paths[`/api${described}`] ??
+    spec.paths[`/api/w/{workspace}${described}`] ??
+    {};
 
   const names = [...path.matchAll(/:(\w+)/g)].map(([, name = '']) => name);
 
@@ -239,7 +418,7 @@ function expand(
 
   const shape = operation?.requestBody?.content['application/json']?.schema;
 
-  const resource = path.split('/')[2] ?? '';
+  const resource = address.split('/')[1] ?? '';
 
   const sets = owner.params[resource] ?? [{}];
 
@@ -262,6 +441,7 @@ function expand(
       body: shape && sample(shape, references),
       method,
       path: query.size > 0 ? `${filled}?${query.toString()}` : filled,
+      route: `${method} ${address}`,
     };
   };
 
@@ -299,10 +479,14 @@ async function send(headers: Headers, { body, method, path }: Case) {
   if (response.headers.get('content-type')?.startsWith('text/event-stream')) {
     await response.body?.cancel();
 
-    return { status: response.status, text: '' };
+    return { status: response.status, streams: true, text: '' };
   }
 
-  return { status: response.status, text: await response.text() };
+  return {
+    status: response.status,
+    streams: false,
+    text: await response.text(),
+  };
 }
 
 function defined<T>(value: T | undefined) {
@@ -550,18 +734,18 @@ async function sweep(
   const results = [];
 
   for (const made of cases) {
-    const { status, text } = await send(
+    const answer = await send(
       typeof headers === 'function' ? await headers() : headers,
       made
     );
 
-    results.push({ ...made, status, text });
+    results.push({ ...made, ...answer });
   }
 
   return results;
 }
 
-type Result = Case & { status: number; text: string };
+type Result = Case & { status: number; streams: boolean; text: string };
 
 function failures(results: Result[], failed: (result: Result) => boolean) {
   return results.flatMap((result) =>
@@ -590,7 +774,7 @@ test('no route reaches another user’s records', async () => {
     (made) =>
       !made.foreign &&
       made.method === 'GET' &&
-      made.path !== '/api/conversations/people'
+      !made.path.endsWith('/conversations/people')
   );
 
   const snapshot = async () =>
@@ -618,6 +802,19 @@ test('no route reaches another user’s records', async () => {
     foreign.filter(({ method }) => method === 'GET')
   );
 
+  await share(ownerHeaders);
+
+  const linked = await sweep(ownerHeaders, [
+    {
+      foreign: false,
+      method: 'GET',
+      path: `/api/computer/mac/requests?device=${mac.id}&prompts=true`,
+      route: 'GET /computer/mac/requests',
+    },
+  ]);
+
+  const streaming = [...controls, ...linked].filter(({ streams }) => streams);
+
   expect({
     after,
     anonymous: failures(
@@ -637,6 +834,7 @@ test('no route reaches another user’s records', async () => {
     ),
     missing: expanded.flatMap(({ missing }) => missing),
     seen: JSON.stringify(before).includes(secret),
+    streams: [...new Set(streaming.map(({ route }) => route))].toSorted(),
   }).toEqual({
     after: before,
     anonymous: [],
@@ -645,5 +843,8 @@ test('no route reaches another user’s records', async () => {
     leaks: [],
     missing: [],
     seen: true,
+    streams: Object.keys(workspaceRoutes)
+      .filter((route) => workspaceRoutes[route]?.guards.includes('stream'))
+      .toSorted(),
   });
 }, 30_000);

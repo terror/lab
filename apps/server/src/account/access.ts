@@ -21,13 +21,11 @@ export function accessTurn<T>(email: string, task: () => Promise<T>) {
   return inOrder(`access ${email.toLowerCase()}`, task);
 }
 
-async function membership(match: SQL) {
+async function membership(workspaceId: number, match: SQL) {
   const [member] = await db
     .select()
     .from(schema.workspaceMember)
-    .where(
-      and(eq(schema.workspaceMember.workspaceId, LEGACY_PATH_WORKSPACE), match)
-    );
+    .where(and(eq(schema.workspaceMember.workspaceId, workspaceId), match));
 
   return member;
 }
@@ -37,12 +35,24 @@ export async function access(user: Identity) {
 
   return standing(
     user,
-    await membership(eq(schema.workspaceMember.email, email))
+    await membership(
+      LEGACY_PATH_WORKSPACE,
+      eq(schema.workspaceMember.email, email)
+    )
   );
 }
 
-export async function seat(user: Identity & { id: string }) {
-  const member = await membership(eq(schema.workspaceMember.userId, user.id));
+export async function seat(
+  user: Identity & { id: string },
+  workspaceId: number
+) {
+  const member = await membership(
+    workspaceId,
+    eq(schema.workspaceMember.userId, user.id)
+  );
 
-  return { access: seated(user, member), role: roleIn(user, member) };
+  return {
+    access: seated(user, member),
+    role: member && roleIn(user, member),
+  };
 }

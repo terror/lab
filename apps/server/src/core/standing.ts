@@ -22,10 +22,15 @@ export type Access = 'active' | 'removed' | 'suspended' | 'uninvited';
 
 export type Identity = { email?: string | null; emailVerified?: boolean };
 
-type Membership = Pick<
-  typeof schema.workspaceMember.$inferSelect,
-  'allowedByServer' | 'removedAt' | 'suspendedAt'
->;
+type Row = typeof schema.workspaceMember.$inferSelect;
+
+type Membership = Pick<Row, 'allowedByServer' | 'removedAt' | 'suspendedAt'>;
+
+export type Seat = {
+  role: Row['role'];
+  userId: string;
+  workspaceId: number;
+};
 
 export function standing(
   { email, emailVerified }: Identity,
@@ -54,19 +59,36 @@ export function standing(
     : 'uninvited';
 }
 
-type Seat = Pick<
-  typeof schema.workspaceMember.$inferSelect,
-  'role' | 'workspaceId'
->;
-
-export function roleIn(user: Identity, member: Seat | null | undefined) {
-  if (member?.workspaceId !== FIRST_WORKSPACE) {
-    return member?.role;
+export function roleIn(
+  user: Identity,
+  member: Pick<Row, 'role' | 'workspaceId'>
+) {
+  if (member.workspaceId !== FIRST_WORKSPACE) {
+    return member.role;
   }
 
   return isAdmin(user) ? 'admin' : 'member';
 }
 
-export function seated(user: Identity, member: Membership | null | undefined) {
-  return member ? standing(user, member) : 'uninvited';
+export function seated(
+  user: Identity,
+  member: (Membership & Pick<Row, 'workspaceId'>) | null | undefined
+): Access {
+  if (!member) {
+    return 'uninvited';
+  }
+
+  if (member.workspaceId === FIRST_WORKSPACE) {
+    return standing(user, member);
+  }
+
+  if (user.emailVerified !== true) {
+    return 'uninvited';
+  }
+
+  if (member.removedAt) {
+    return 'removed';
+  }
+
+  return member.suspendedAt ? 'suspended' : 'active';
 }
