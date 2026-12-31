@@ -491,6 +491,47 @@ test('a link in an app asks Lab to open it', async () => {
   await expect.poll(() => opened).toEqual(['https://foo.test/?a=1&b=2']);
 });
 
+function press(target: Element | null | undefined, pointerType: string) {
+  target?.dispatchEvent(
+    new PointerEvent('pointerdown', { bubbles: true, pointerType })
+  );
+}
+
+test('tapping a field with small text in an app doesn’t make phones zoom in', async () => {
+  const frame = document.createElement('iframe');
+
+  onTestFinished(() => frame.remove());
+
+  const run = callScript([lab, sources, store, picker, bridge], 'startBridge', {
+    messageLength: 1,
+    settledMs: 0,
+  });
+
+  frame.srcdoc = `${scriptElement(run)}<style>input{font-size:14px}</style><label><b>foo</b><input></label><input style="font-size:20px"><input>`;
+
+  const loaded = new Promise((resolve) => {
+    frame.addEventListener('load', resolve, { once: true });
+  });
+
+  document.body.append(frame);
+
+  await loaded;
+
+  const page = frame.contentDocument;
+
+  const fields = [...(page?.querySelectorAll('input') ?? [])];
+
+  press(page?.querySelector('b'), 'touch');
+  press(fields[1], 'touch');
+  press(fields[2], 'mouse');
+
+  expect(fields.map((field) => getComputedStyle(field).fontSize)).toEqual([
+    '16px',
+    '20px',
+    '14px',
+  ]);
+});
+
 test('Lab opens only the links written in an app', async () => {
   const ports = captureFrame();
 
