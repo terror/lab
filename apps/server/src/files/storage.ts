@@ -25,6 +25,12 @@ const projectFile = schema.projectFile;
 
 const state = schema.artifactState;
 
+type NewUpload = {
+  content: Uint8Array;
+  mimeType: string;
+  thumbnail?: Uint8Array | null;
+};
+
 type UploadHolder = {
   [Name in keyof typeof schema]: (typeof schema)[Name] extends {
     uploadId: unknown;
@@ -34,6 +40,7 @@ type UploadHolder = {
 }[keyof typeof schema];
 
 const uploadHolders = {
+  documentVersion: schema.documentVersion,
   libraryItem: library,
   projectFile,
 } satisfies { [Name in UploadHolder]: (typeof schema)[Name] };
@@ -134,32 +141,33 @@ export async function reserveStorage(
   }
 }
 
-export async function storeUpload(
+export async function addUpload(
+  tx: Transaction,
   ownerId: string,
-  {
-    content,
-    mimeType,
-    thumbnail = null,
-  }: { content: Uint8Array; mimeType: string; thumbnail?: Uint8Array | null }
+  { content, mimeType, thumbnail = null }: NewUpload,
+  userId = ownerId
 ) {
-  return db.transaction(async (tx) => {
-    await reserveStorage(
-      tx,
-      ownerId,
-      content.byteLength + (thumbnail?.byteLength ?? 0)
-    );
+  await reserveStorage(
+    tx,
+    ownerId,
+    content.byteLength + (thumbnail?.byteLength ?? 0),
+    userId
+  );
 
-    const [created] = await tx
-      .insert(table)
-      .values({ content, mimeType, ownerId, thumbnail })
-      .returning({ id: table.id });
+  const [created] = await tx
+    .insert(table)
+    .values({ content, mimeType, ownerId, thumbnail })
+    .returning({ id: table.id });
 
-    if (!created) {
-      throw new Error('Unable to save the file');
-    }
+  if (!created) {
+    throw new Error('Unable to save the file');
+  }
 
-    return created.id;
-  });
+  return created.id;
+}
+
+export function storeUpload(ownerId: string, upload: NewUpload) {
+  return db.transaction((tx) => addUpload(tx, ownerId, upload));
 }
 
 export async function pruneUploads(

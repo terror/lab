@@ -7,6 +7,7 @@ const buckets = {
   computer: 30,
   connectors: 10,
   dictation: 10,
+  documents: 60,
   live: 60,
   messages: 30,
   passwords: 10,

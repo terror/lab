@@ -7,19 +7,18 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { db } from '../core/db';
+import { openDocument } from '../documents/service';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { BODY_BYTES, uuidParam, validator } from '../http/validator';
 import { openItem } from '../transcript/lineage';
 import { fileHeaders } from './headers';
-import { officeTypes, uploadPage, uploadThumbnail } from './previews';
+import { isZip, officeTypes, uploadPage, uploadThumbnail } from './previews';
 import { storeUpload } from './storage';
 
 const MAX_PAGES = 50;
 
 const MAX_THUMBNAIL_BYTES = 1_000_000;
-
-const ZIP_SIGNATURE = 'PK\u0003\u0004';
 
 async function isDocument(file: File) {
   if (file.size > DOCUMENT_BYTES) {
@@ -27,7 +26,7 @@ async function isDocument(file: File) {
   }
 
   if (officeTypes.includes(file.type)) {
-    return (await file.slice(0, 4).text()) === ZIP_SIGNATURE;
+    return isZip(file);
   }
 
   return file.type === documentTypes.pdf;
@@ -70,6 +69,21 @@ function readable(id: string, userId: string) {
     eq(schema.upload.id, id),
     or(
       eq(schema.upload.ownerId, userId),
+      exists(
+        db
+          .select({ id: schema.document.id })
+          .from(schema.document)
+          .innerJoin(
+            schema.documentVersion,
+            eq(schema.documentVersion.documentId, schema.document.id)
+          )
+          .where(
+            and(
+              eq(schema.documentVersion.uploadId, schema.upload.id),
+              openDocument(userId)
+            )
+          )
+      ),
       exists(
         db
           .select({ id: schema.libraryItem.id })

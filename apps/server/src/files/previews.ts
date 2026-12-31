@@ -22,7 +22,13 @@ const script = import.meta.path.endsWith('.ts')
   ? join(import.meta.dir, 'office-page.ts')
   : join(import.meta.dir, 'files/office-page.js');
 
+const ZIP_SIGNATURE = 'PK\u0003\u0004';
+
 const inTurn = takeTurns(1);
+
+export async function isZip(file: File) {
+  return (await file.slice(0, 4).text()) === ZIP_SIGNATURE;
+}
 
 async function draw(content: Uint8Array, type: string, page: number) {
   return inTurn(async () => {
