@@ -89,7 +89,7 @@ async function open({
     return Response.json({ preferences: { flags: {}, theme: 'light' } });
   });
 
-  const { router, screen } = await renderWithRouter(
+  const { client, router, screen } = await renderWithRouter(
     () => (
       <div style={{ display: 'flex', height: 600 }}>
         <style>{layout}</style>
@@ -103,7 +103,7 @@ async function open({
     }
   );
 
-  return { requests, router, screen, state };
+  return { client, requests, router, screen, state };
 }
 
 test('a file Lab can’t edit is unavailable', async () => {
@@ -181,6 +181,31 @@ test('a file someone else changed is not overwritten, also when you keep typing'
     .toBeVisible();
 
   expect(requests).toHaveLength(1);
+}, 90_000);
+
+test('picking a version someone else just saved keeps what isn’t saved yet', async () => {
+  const { client, screen, state } = await openWord();
+
+  await screen.getByText('foo', { exact: true }).click({ force: true });
+  await userEvent.keyboard('bar');
+
+  await expect
+    .element(screen.getByText('Not saved yet', { exact: true }))
+    .toBeVisible();
+
+  state.refusal = 409;
+  state.versions = [saved(2), ...state.versions];
+
+  await client.invalidateQueries();
+
+  await screen.getByRole('button', { name: 'Version 1' }).click();
+  await screen.getByRole('menuitemradio', { name: /^Version 2/ }).click();
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Download my copy' }), {
+      timeout: 30_000,
+    })
+    .toBeVisible();
 }, 90_000);
 
 async function openExcel() {

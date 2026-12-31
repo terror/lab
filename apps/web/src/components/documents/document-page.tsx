@@ -152,15 +152,17 @@ function OpenDocument({
 
     const chosen = versions.find(({ version }) => version === number);
 
-    if (!chosen || number === current.version) {
-      open(current);
+    const kept =
+      past || !editing.current ? base : await editing.current.flush();
+
+    if (!kept) {
       return;
     }
 
-    const kept = past ? base : await editing.current?.flush();
-
-    if (kept) {
+    if (chosen && number !== current.version) {
       setSession((before) => ({ ...before, past: chosen }));
+    } else {
+      open(current);
     }
   };
 
