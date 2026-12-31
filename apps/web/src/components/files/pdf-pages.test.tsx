@@ -34,3 +34,13 @@ test('a pdf that fails to load can be tried again', async () => {
     .element(screen.getByRole('img', { name: 'Page 1' }))
     .toBeVisible();
 });
+
+test('a pdf that is gone says so', async () => {
+  stubFetch(() => new Response(null, { status: 404 }));
+
+  const screen = await render(<PdfPages url='foo' />);
+
+  await expect
+    .element(screen.getByText('This file isn’t available'))
+    .toBeVisible();
+});
