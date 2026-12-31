@@ -1,16 +1,11 @@
-import {
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
 import { artifactApi } from './artifact-api';
 import { appSeed } from './artifact-ids';
 import { call, client } from './client';
 import { chatKeys } from './conversations';
-import { useRefreshMutation } from './mutations';
+import { useOptimisticMutation, useRefreshMutation } from './mutations';
 
 export type HomeApp = InferResponseType<
   typeof client.conversations.home.$get,
@@ -41,13 +36,7 @@ export function homeKey({ artifactId, conversationId }: HomeApp) {
 }
 
 export function useArrangeHome() {
-  const queryClient = useQueryClient();
-
-  const { queryKey } = homeAppsQueryOptions;
-
-  const mutationKey = [...queryKey, 'arrange'];
-
-  return useMutation({
+  return useOptimisticMutation({
     mutationFn: ({ apps, screen }: Arrangement) =>
       call(
         client.conversations.home.$patch({
@@ -61,31 +50,23 @@ export function useArrangeHome() {
           },
         })
       ),
-    mutationKey,
-    onMutate: async ({ apps, screen }) => {
+    queryKey: homeAppsQueryOptions.queryKey,
+    scope: 'home',
+    update: (current, { apps, screen }) => {
       const moved = new Map(apps.map(({ app, spot }) => [homeKey(app), spot]));
 
-      queryClient.setQueryData(queryKey, (current) =>
-        current
-          ? {
-              apps: current.apps.map((app) => ({
-                ...app,
-                spots: {
-                  ...app.spots,
-                  [screen]: moved.get(homeKey(app)) ?? app.spots[screen],
-                },
-              })),
-            }
-          : current
+      return (
+        current && {
+          apps: current.apps.map((app) => ({
+            ...app,
+            spots: {
+              ...app.spots,
+              [screen]: moved.get(homeKey(app)) ?? app.spots[screen],
+            },
+          })),
+        }
       );
-
-      await queryClient.cancelQueries({ queryKey });
     },
-    onSettled: () =>
-      queryClient.isMutating({ mutationKey }) === 1
-        ? queryClient.invalidateQueries({ queryKey })
-        : undefined,
-    scope: { id: 'home' },
   });
 }
 

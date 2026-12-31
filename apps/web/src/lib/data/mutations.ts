@@ -68,3 +68,36 @@ export function useRefreshMutation<T = void, R = unknown>(
     scope: serial === undefined ? undefined : { id: serial },
   });
 }
+
+export function useOptimisticMutation<T, Data>({
+  invalidate,
+  mutationFn,
+  queryKey,
+  scope,
+  update,
+}: {
+  invalidate?: QueryKey[];
+  mutationFn: (value: T) => Promise<unknown>;
+  queryKey: DataTag<QueryKey, Data, Error>;
+  scope?: string;
+  update: (current: Data | undefined, value: T) => Data | undefined;
+}) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn,
+    mutationKey: queryKey,
+    onMutate: async (value) => {
+      queryClient.setQueryData<Data>(queryKey, (current) =>
+        update(current, value)
+      );
+
+      await queryClient.cancelQueries({ queryKey });
+    },
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey: queryKey }) === 1
+        ? invalidateAll(queryClient, invalidate ?? [queryKey])
+        : undefined,
+    scope: scope === undefined ? undefined : { id: scope },
+  });
+}
