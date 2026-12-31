@@ -1,3 +1,4 @@
+import { trialVerdict } from '@lab/protocol/local';
 import { expect, onTestFinished, test } from 'bun:test';
 
 import { signInAdmin } from '../../test/auth';
@@ -102,11 +103,21 @@ test('trying a local model says whether it works with Lab', async () => {
     small: small.body,
     toolless: toolless.body,
   }).toEqual({
-    failed: { kind: 'failed', message: '400 bar' },
+    failed: { kind: 'failed', message: '400 bar', verdict: '400 bar' },
     missing: { body: { error: 'Model not found' }, status: 404 },
-    ready: { kind: 'ready', seconds: 1 },
+    ready: {
+      kind: 'ready',
+      seconds: 1,
+      verdict: trialVerdict({ kind: 'ready', seconds: 1 }),
+    },
     slow: { kind: 'slow' },
-    small: { kind: 'small_context' },
-    toolless: { kind: 'toolless' },
+    small: {
+      kind: 'small_context',
+      verdict: trialVerdict({ kind: 'small_context' }),
+    },
+    toolless: {
+      kind: 'toolless',
+      verdict: trialVerdict({ kind: 'toolless' }),
+    },
   });
 });

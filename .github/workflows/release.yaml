@@ -48,7 +48,7 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  package-launcher:
+  package-cli:
     runs-on: ${{ matrix.runner }}
 
     timeout-minutes: 10
@@ -72,13 +72,13 @@ jobs:
           persist-credentials: false
 
       - name: Build
-        run: bin/build-launcher
+        run: bin/build-cli
         env:
           TARGET: ${{ matrix.target }}
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: launcher-${{ matrix.target }}
+          name: cli-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
 
@@ -183,7 +183,7 @@ jobs:
           DOCKER_BUILD_RECORD_UPLOAD: false
 
   publish-image:
-    needs: [build-image, package-launcher, sign]
+    needs: [build-image, package-cli, sign]
 
     runs-on: ubuntu-latest
 

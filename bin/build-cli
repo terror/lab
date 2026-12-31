@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+set -euxo pipefail
+
+rustup target add "$TARGET"
+
+cargo build \
+  --locked \
+  --manifest-path apps/cli/Cargo.toml \
+  --release \
+  --target "$TARGET"
+
+mkdir -p dist
+cp "apps/cli/target/$TARGET/release/lab" "dist/lab-$TARGET"

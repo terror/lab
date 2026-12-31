@@ -38,11 +38,6 @@ fmt:
 knip:
   bun run knip
 
-[group: 'dev']
-[positional-arguments]
-lab *args:
-  bun apps/cli/src/main.ts "$@"
-
 [group: 'check']
 lint:
   bun run lint

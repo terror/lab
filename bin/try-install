@@ -11,7 +11,7 @@ esac
 
 export TARGET
 
-bin/build-launcher
+bin/build-cli
 
 LAB_DIRECTORY=$(mktemp -d)/lab
 
@@ -35,7 +35,7 @@ query() {
   docker compose exec -T postgres psql -U lab -d lab -Atc "$1"
 }
 
-./lab | grep "ask MESSAGE"
+./lab | grep "ask <MESSAGE>"
 
 link=$(./lab people link | grep -o "http://localhost:.*/set-password#.*")
 origin=${link%/set-password*}

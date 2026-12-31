@@ -1,0 +1,218 @@
+use super::*;
+
+pub(crate) struct Installation {
+  pub(crate) directory: Utf8PathBuf,
+  pub(crate) settings: Settings,
+}
+
+impl Installation {
+  const COMPOSE_VARIABLES: [&str; 3] = ["COMPOSE_FILE", "COMPOSE_PROFILES", "COMPOSE_PROJECT_NAME"];
+  const HEALTH_TIMEOUT: Duration = Duration::from_secs(10);
+  const PORT: &str = "3000";
+  const SETUP_LINK: &str = "Open this link to set up Lab: ";
+
+  pub(crate) fn admin_link(&self) -> Result<String> {
+    let output = self
+      .inside()
+      .arg("link")
+      .output()
+      .context(error::ServerRead)?;
+
+    if !output.status.success() {
+      return Err(Error::server(output.stderr));
+    }
+
+    let link = String::from_utf8(output.stdout).context(error::ServerDecode)?;
+
+    Ok(link.trim_end().into())
+  }
+
+  pub(crate) fn backups(&self) -> Result<Vec<Backup>> {
+    Ok(
+      filesystem::names(&self.path("backups"))?
+        .iter()
+        .filter_map(|name| name.parse().ok())
+        .collect(),
+    )
+  }
+
+  pub(crate) fn chat_address(&self, chat: Id) -> Result<String> {
+    Ok(format!("{}/c/{chat}", self.settings.origin()?))
+  }
+
+  pub(crate) fn compose(&self) -> Command {
+    let mut command = Command::new("docker");
+
+    for name in self.settings.names().chain(Self::COMPOSE_VARIABLES) {
+      command.env_remove(name);
+    }
+
+    command.arg("compose").current_dir(&self.directory);
+
+    command
+  }
+
+  pub(crate) fn healthy(&self) -> bool {
+    agent()
+      .get(format!("{}/api/health", self.server()))
+      .config()
+      .timeout_global(Some(Self::HEALTH_TIMEOUT))
+      .build()
+      .call()
+      .is_ok_and(|response| response.status().is_success())
+  }
+
+  pub(crate) fn inside(&self) -> Command {
+    let mut command = self.compose();
+
+    command.args(["exec", "-T", "lab", "lab"]);
+
+    command
+  }
+
+  pub(crate) fn load() -> Result<Self> {
+    let executable = env::current_exe()
+      .and_then(fs::canonicalize)
+      .context(error::Folder)?;
+
+    let mut directory = Utf8PathBuf::from_path_buf(executable)
+      .ok()
+      .context(error::FolderName)?;
+
+    directory.pop();
+
+    Ok(Self {
+      settings: Settings::load(directory.join(".env"))?,
+      directory,
+    })
+  }
+
+  pub(crate) fn log_end(&self) -> Command {
+    let mut command = self.compose();
+
+    command.args(["logs", "--no-log-prefix", "--tail", "20", "lab"]);
+
+    command
+  }
+
+  pub(crate) fn outside(&self) -> Command {
+    let mut command = self.compose();
+
+    command.args(["--progress", "quiet", "run", "--rm", "--no-deps", "-T"]);
+    command.args(["lab", "lab"]);
+
+    command
+  }
+
+  pub(crate) fn path(&self, name: &str) -> Utf8PathBuf {
+    self.directory.join(name)
+  }
+
+  pub(crate) fn pull(&self, profile: Profile) -> Result<(), CommandError> {
+    self
+      .compose()
+      .args(["--profile", profile.name()])
+      .args(["pull", "--policy", "missing", "--quiet", profile.name()])
+      .guard()
+  }
+
+  pub(crate) fn remove(&self, profile: Profile) -> Result {
+    Ok(
+      self
+        .compose()
+        .args(["--progress", "quiet", "--profile", profile.name()])
+        .args(["rm", "--stop", "--force", profile.name()])
+        .guard()?,
+    )
+  }
+
+  pub(crate) fn restore(&self, backup: &Backup) -> Result {
+    ensure! {
+      self.backups()?.contains(backup),
+      error::BackupMissing { backup: backup.clone() },
+    }
+
+    self.compose().args(["stop", "lab"]).guard()?;
+
+    self
+      .compose()
+      .args(["up", "--detach", "--quiet-pull", "--wait", "postgres"])
+      .guard()?;
+
+    let restored = self.outside().args(["restore", backup.as_ref()]).guard();
+
+    self.start()?;
+
+    restored.context(error::BackupRestore {
+      backup: backup.clone(),
+    })
+  }
+
+  pub(crate) fn running(&self) -> Result<bool> {
+    let running = self
+      .compose()
+      .args(["ps", "--quiet", "--status", "running", "lab"])
+      .read()?;
+
+    Ok(!running.is_empty())
+  }
+
+  pub(crate) fn save_settings(&self) -> Result {
+    self.settings.save()
+  }
+
+  pub(crate) fn server(&self) -> String {
+    let port = self.settings.get("LAB_PORT").unwrap_or(Self::PORT);
+
+    format!("http://127.0.0.1:{port}")
+  }
+
+  fn setup_link(&self) -> Result<Option<String>> {
+    let container = self.compose().args(["ps", "--quiet", "lab"]).read()?;
+
+    let started = Command::new("docker")
+      .args(["inspect", "--format", "{{.State.StartedAt}}", &container])
+      .read()?;
+
+    let log = self
+      .compose()
+      .args(["logs", "--no-log-prefix", "--since", &started, "lab"])
+      .read()?;
+
+    Ok(
+      log
+        .lines()
+        .rfind(|line| line.starts_with(Self::SETUP_LINK))
+        .map(Into::into),
+    )
+  }
+
+  pub(crate) fn start(&self) -> Result {
+    let started = self
+      .compose()
+      .args([
+        "up",
+        "--detach",
+        "--quiet-pull",
+        "--remove-orphans",
+        "--wait",
+      ])
+      .guard();
+
+    if started.is_err() {
+      eprintln!();
+
+      self.log_end().stdout(io::stderr()).guard().ok();
+    }
+
+    started.context(error::Start)?;
+
+    println!("Lab is running at {}", self.settings.origin()?)?;
+
+    if let Some(link) = self.setup_link()? {
+      println!("{link}")?;
+    }
+
+    Ok(())
+  }
+}
