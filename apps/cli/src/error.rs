@@ -194,6 +194,23 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     source: io::Error,
   },
+  #[snafu(display(
+    "Could not go back to Lab {previous}, so Lab is off. Run `./lab start` to try again, or `./lab update {version}` to stay on {version}."
+  ))]
+  UndoFailed {
+    backtrace: Option<Backtrace>,
+    previous: Version,
+    #[snafu(source(from(Error, Box::new)))]
+    source: Box<Error>,
+    version: Version,
+  },
+  #[snafu(display(
+    "Going back to Lab {previous} was interrupted. Run `./lab start` to finish it."
+  ))]
+  UndoUnfinished {
+    backtrace: Option<Backtrace>,
+    previous: Version,
+  },
   #[snafu(display("Could not ask you to confirm. Add `--yes` to go on without asking."))]
   UninstallAsk {
     backtrace: Option<Backtrace>,
@@ -212,9 +229,29 @@ pub(crate) enum Error {
     source: CommandError,
   },
   #[snafu(display(
+    "Could not find the backup that was made before the update, so Lab wasn’t updated"
+  ))]
+  UpdateBackupMissing { backtrace: Option<Backtrace> },
+  #[snafu(display(
+    "Lab {version} did not start. The reason is above. To go back to {previous} as it was before the update, run `./lab update {previous}`."
+  ))]
+  UpdateStuck {
+    backtrace: Option<Backtrace>,
+    previous: Version,
+    version: Version,
+  },
+  #[snafu(display(
     "Lab {version} did not start, so you are back on {previous} with everything as it was. The reason is above."
   ))]
   UpdateUndone {
+    backtrace: Option<Backtrace>,
+    previous: Version,
+    version: Version,
+  },
+  #[snafu(display(
+    "The update to Lab {version} was interrupted. Run `./lab start` to finish it, or `./lab update {previous}` to go back."
+  ))]
+  UpdateUnfinished {
     backtrace: Option<Backtrace>,
     previous: Version,
     version: Version,
@@ -228,6 +265,14 @@ pub(crate) enum Error {
   VersionAddress {
     address: String,
     backtrace: Option<Backtrace>,
+  },
+  #[snafu(display(
+    "Lab {running} is still running, because the update to {version} was interrupted. Run `./lab start` to finish it."
+  ))]
+  VersionBehind {
+    backtrace: Option<Backtrace>,
+    running: Version,
+    version: Version,
   },
   #[snafu(display("Could not find the latest version"))]
   VersionLatest {

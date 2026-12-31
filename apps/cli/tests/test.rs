@@ -4,6 +4,8 @@ static PROGRAMS: Mutex<()> = Mutex::new(());
 
 const SETTINGS: &str = "LAB_ORIGIN=http://localhost:3000\nLAB_PORT=1\nLAB_VERSION=foo\n";
 
+pub(crate) const UPDATED: &str = "LAB_ORIGIN=http://localhost:3000\nLAB_PORT=1\nLAB_VERSION=bar\n";
+
 pub(crate) struct Test {
   answers: Vec<(String, String)>,
   arguments: Vec<String>,
@@ -75,6 +77,31 @@ impl Test {
     .unwrap();
 
     fs::set_permissions(&path, Permissions::from_mode(0o755)).unwrap();
+  }
+
+  pub(crate) fn interrupted(self, started: bool, undoing: bool) -> Self {
+    let directory = self.directory();
+
+    fs::copy(directory.join("lab"), directory.join("lab.new")).unwrap();
+    fs::write(directory.join("lab.old"), "old").unwrap();
+    fs::write(directory.join("compose.yaml.new"), "new").unwrap();
+    fs::write(directory.join("compose.yaml.old"), "old").unwrap();
+
+    fs::write(
+      directory.join("update.json"),
+      format!(
+        r#"{{"backup":"2026-01-02T03-04-05.678Z","previous":"foo","started":{started},"undoing":{undoing},"version":"bar"}}"#
+      ),
+    )
+    .unwrap();
+
+    if started {
+      fs::copy(directory.join("lab.new"), directory.join("lab")).unwrap();
+      fs::write(directory.join(".env"), UPDATED).unwrap();
+      fs::write(directory.join("compose.yaml"), "new").unwrap();
+    }
+
+    self
   }
 
   pub(crate) fn new() -> Self {

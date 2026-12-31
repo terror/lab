@@ -57,6 +57,19 @@ pub(crate) fn rename(from: &Utf8Path, to: &Utf8Path) -> FilesystemResult {
   fs::rename(from, to).context(filesystem_error::Io { path: from })
 }
 
+pub(crate) fn replace(from: &Utf8Path, to: &Utf8Path) -> FilesystemResult {
+  let new = Utf8PathBuf::from(format!("{to}.tmp"));
+
+  copy(from, &new)?;
+  rename(&new, to)
+}
+
+pub(crate) fn sync(path: &Utf8Path) -> FilesystemResult {
+  File::open(path)
+    .and_then(|file| file.sync_all())
+    .context(filesystem_error::Io { path })
+}
+
 pub(crate) fn try_lock(directory: &Utf8Path) -> FilesystemResult<Option<File>> {
   let file = File::open(directory).context(filesystem_error::Io { path: directory })?;
 
