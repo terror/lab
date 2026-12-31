@@ -2,9 +2,17 @@ import { useColors } from '@/lib/colors';
 import { type DraftKey, useDraft, writeDraft } from '@/lib/drafts';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { ImpactFeedbackStyle, impactAsync } from 'expo-haptics';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
 import { RoundButton } from './round-button';
+
+export const LINE_HEIGHT = 20;
 
 const glass = isLiquidGlassAvailable();
 
@@ -59,6 +67,8 @@ export function Composer({
 }) {
   const colors = useColors();
 
+  const { fontScale } = useWindowDimensions();
+
   const draft = useDraft(draftKey);
 
   const content = draft.trim();
@@ -101,7 +111,13 @@ export function Composer({
           onChangeText={(text) => writeDraft(draftKey, text)}
           placeholder={placeholder}
           placeholderTextColor={colors.mutedForeground}
-          style={[styles.input, { color: colors.foreground }]}
+          style={[
+            styles.input,
+            {
+              color: colors.foreground,
+              minHeight: LINE_HEIGHT * Math.max(1, fontScale) + 16,
+            },
+          ]}
           value={draft}
         />
         {running && content === '' ? (
