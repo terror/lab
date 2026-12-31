@@ -9,6 +9,7 @@ import {
   answered,
   call,
   chat,
+  restart,
   settle,
   stopsQuickly,
   toolDetails,
@@ -223,4 +224,67 @@ test('a command stopped while it runs still shows what you approved', async () =
       },
     },
   ]);
+});
+
+test('an approved command keeps its sites when Lab restarts after the internet is turned off', async () => {
+  const headers = await signIn();
+
+  const started = Promise.withResolvers<void>();
+
+  const resumed: unknown[] = [];
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { onStart, running, signal, sites }) => {
+      if (running) {
+        resumed.push(running.id, sites);
+
+        return { exitCode: 0 };
+      }
+
+      await onStart?.({ group: 'foo', id: 'bar', startedAt: 0 });
+
+      return new Promise((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(signal.reason));
+        started.resolve();
+      });
+    },
+  });
+
+  script(reach('foo', ['foo.com']), fauxAssistantMessage('baz'));
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'foo',
+  });
+
+  await answer(headers, body.id, 'foo', 'approved');
+
+  await started.promise;
+
+  await call(headers, 'PATCH', '/computer', { network: 'none' });
+
+  await restart();
+
+  await settle(body.id);
+
+  expect({
+    details: await toolDetails(headers, body.id),
+    outputs: await toolOutputs(headers, body.id),
+    resumed,
+  }).toEqual({
+    details: [
+      {
+        approval: {
+          action: 'Run a command that can reach foo.com',
+          decision: 'approved',
+          summary: ['foo'],
+        },
+        computer: 'cloud',
+        durationMs: expect.any(Number),
+        exitCode: 0,
+      },
+    ],
+    outputs: ['Exit code 0'],
+    resumed: ['bar', ['foo.com']],
+  });
 });
