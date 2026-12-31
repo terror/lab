@@ -32,6 +32,7 @@ import {
 import { ToolConversation } from '@/lib/chat/tool-history';
 import { copyText } from '@/lib/clipboard';
 import { useUnsentEdit } from '@/lib/data/branches';
+import { documentKindOf } from '@/lib/data/documents';
 import { uploadUrl } from '@/lib/data/uploads';
 import { notifyError } from '@/lib/feel/notify';
 import { focusAtEnd } from '@/lib/focus';
@@ -177,8 +178,10 @@ function AttachedFile({ name, uploadId }: BubbleFile) {
     return <FileChip name={name} />;
   }
 
-  if (name.toLowerCase().endsWith('.pdf')) {
-    return <DocumentCard name={name} uploadId={uploadId} />;
+  const kind = documentKindOf(name);
+
+  if (kind) {
+    return <DocumentCard kind={kind} name={name} uploadId={uploadId} />;
   }
 
   return <FileChip href={uploadUrl(uploadId)} name={name} />;

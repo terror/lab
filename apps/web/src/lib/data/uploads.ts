@@ -24,3 +24,9 @@ export function uploadUrl(id: string) {
 export function uploadThumbnailUrl(id: string) {
   return client.uploads[':id'].thumbnail.$url({ param: { id } }).href;
 }
+
+export function uploadPageUrl(id: string, page: number) {
+  return client.uploads[':id'].pages[':page'].$url({
+    param: { id, page: String(page) },
+  }).href;
+}

@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { assertNever } from '@lab/protocol/assert';
 import { Check } from 'lucide-react';
 import { m } from 'motion/react';
+import { useState } from 'react';
 
 export function extension(name: string) {
   const dot = name.lastIndexOf('.');
@@ -27,13 +28,20 @@ function FileTile({ item }: { item: LibraryItem }) {
 }
 
 function DocumentTile({ item }: { item: LibraryItem }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return <FileTile item={item} />;
+  }
+
   return (
     <>
       <img
         alt=''
-        className='size-full bg-white object-cover object-top transition-transform duration-slow group-hover:scale-105 motion-reduce:transition-none'
+        className='size-full bg-white object-cover object-top-left transition-transform duration-slow group-hover:scale-105 motion-reduce:transition-none'
         decoding='async'
         loading='lazy'
+        onError={() => setFailed(true)}
         src={libraryThumbnailUrl(item.id)}
       />
       <span className='absolute top-3 left-3 rounded-md bg-background px-1.5 py-0.5 text-xs font-medium text-muted-foreground'>

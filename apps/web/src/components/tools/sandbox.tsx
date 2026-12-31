@@ -2,6 +2,7 @@ import { DocumentCard } from '@/components/files/document-card';
 import { FileChip } from '@/components/files/file-chip';
 import { ImageCard } from '@/components/files/image-card';
 import { MediaPlayer, isMedia } from '@/components/files/media-player';
+import { documentKindFor } from '@/lib/data/documents';
 import { uploadUrl } from '@/lib/data/uploads';
 import { formatBytes } from '@/lib/format';
 import type { ToolDetails } from '@lab/protocol/details';
@@ -43,8 +44,10 @@ function SavedFile({ details }: TypedView<'sandbox_save'>) {
     );
   }
 
-  if (mimeType === 'application/pdf') {
-    return <DocumentCard name={name} uploadId={uploadId} />;
+  const kind = documentKindFor(mimeType);
+
+  if (kind) {
+    return <DocumentCard kind={kind} name={name} uploadId={uploadId} />;
   }
 
   const url = uploadUrl(uploadId);

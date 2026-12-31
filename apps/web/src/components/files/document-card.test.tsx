@@ -4,7 +4,9 @@ import { render } from 'vitest-browser-react';
 import { DocumentCard } from './document-card';
 
 test('a pdf card shows its first page and opens the pdf', async () => {
-  const screen = await render(<DocumentCard name='foo.pdf' uploadId='bar' />);
+  const screen = await render(
+    <DocumentCard kind='pdf' name='foo.pdf' uploadId='bar' />
+  );
 
   const thumbnail = screen.container.querySelector('img')?.getAttribute('src');
 

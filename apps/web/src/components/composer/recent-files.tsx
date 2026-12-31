@@ -9,7 +9,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Check } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
-import type { KeyboardEvent } from 'react';
+import { type KeyboardEvent, useState } from 'react';
 
 type Recent = {
   chosen: boolean;
@@ -45,7 +45,9 @@ function tileClass(chosen: boolean) {
 }
 
 function Picture({ item }: { item: LibraryItem }) {
-  if (item.kind === 'file' && !item.upload?.thumbnail) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed || (item.kind === 'file' && !item.upload?.thumbnail)) {
     return (
       <span className='flex size-full items-center justify-center text-xs font-medium text-muted-foreground'>
         {extension(item.name)}
@@ -58,9 +60,10 @@ function Picture({ item }: { item: LibraryItem }) {
       alt=''
       className={cn(
         'size-full object-cover transition-transform duration-slow group-hover:scale-105 motion-reduce:transition-none',
-        item.kind === 'file' && 'bg-white object-top'
+        item.kind === 'file' && 'bg-white object-top-left'
       )}
       decoding='async'
+      onError={() => setFailed(true)}
       src={libraryThumbnailUrl(item.id)}
     />
   );

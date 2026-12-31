@@ -12,15 +12,12 @@ import { rateLimit } from '../http/limits';
 import { BODY_BYTES, uuidParam, validator } from '../http/validator';
 import { openItem } from '../transcript/lineage';
 import { fileHeaders } from './headers';
+import { officeTypes, uploadPage, uploadThumbnail } from './previews';
 import { storeUpload } from './storage';
 
-const MAX_THUMBNAIL_BYTES = 1_000_000;
+const MAX_PAGES = 50;
 
-const officeTypes: readonly string[] = [
-  documentTypes.docx,
-  documentTypes.pptx,
-  documentTypes.xlsx,
-];
+const MAX_THUMBNAIL_BYTES = 1_000_000;
 
 const ZIP_SIGNATURE = 'PK\u0003\u0004';
 
@@ -54,6 +51,14 @@ const form = validator(
       .optional(),
   }),
   DOCUMENT_BYTES + MAX_THUMBNAIL_BYTES + BODY_BYTES
+);
+
+const pageParam = validator(
+  'param',
+  z.object({
+    id: z.uuid(),
+    page: z.coerce.number().int().min(1).max(MAX_PAGES),
+  })
 );
 
 async function bytes(file: File) {
@@ -113,6 +118,15 @@ function byteRange(
     end: last ? Math.min(Number(last), size - 1) : size - 1,
     start: Number(first),
   };
+}
+
+async function readableId(id: string, userId: string) {
+  const [row] = await db
+    .select({ id: schema.upload.id })
+    .from(schema.upload)
+    .where(readable(id, userId));
+
+  return found(row, 'Upload not found').id;
 }
 
 const uploads = new Hono()
@@ -175,14 +189,21 @@ const uploads = new Hono()
     );
   })
   .get('/:id/thumbnail', uuidParam, async (c) => {
-    const [row] = await db
-      .select({ thumbnail: schema.upload.thumbnail })
-      .from(schema.upload)
-      .where(readable(c.req.valid('param').id, c.get('user').id));
+    const id = await readableId(c.req.valid('param').id, c.get('user').id);
 
-    const thumbnail = found(row?.thumbnail, 'Thumbnail not found');
+    const thumbnail = found(await uploadThumbnail(id), 'Thumbnail not found');
 
     return c.body(new Uint8Array(thumbnail), 200, fileHeaders('image/png'));
+  })
+  .get('/:id/pages/:page', pageParam, async (c) => {
+    const { id, page } = c.req.valid('param');
+
+    const picture = found(
+      await uploadPage(await readableId(id, c.get('user').id), page - 1),
+      'Page not found'
+    );
+
+    return c.body(new Uint8Array(picture), 200, fileHeaders('image/png'));
   })
   .post('/', rateLimit('uploads'), form, async (c) => {
     const { document, thumbnail } = c.req.valid('form');

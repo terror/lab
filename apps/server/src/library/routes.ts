@@ -1,7 +1,7 @@
 import type { EntryId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { libraryKinds } from '@lab/protocol/details';
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -13,6 +13,7 @@ import { toConversationId } from '../core/ids';
 import { contains, isShared, notTrashed } from '../core/records';
 import { words } from '../core/text';
 import { fileHeaders } from '../files/headers';
+import { officeTypes, uploadThumbnail } from '../files/previews';
 import { found } from '../http/found';
 import { idParam, searchText, validator } from '../http/validator';
 import { previewPicture } from '../sandbox/pictures';
@@ -37,12 +38,11 @@ async function uploadFor(id: number, userId: string) {
 
 async function thumbnailFor(id: number, userId: string) {
   const [row] = await db
-    .select({ thumbnail: schema.upload.thumbnail })
+    .select({ uploadId: table.uploadId })
     .from(table)
-    .innerJoin(schema.upload, eq(schema.upload.id, table.uploadId))
     .where(and(eq(table.id, id), openItem(userId)));
 
-  return row?.thumbnail;
+  return row?.uploadId ? uploadThumbnail(row.uploadId) : undefined;
 }
 
 async function imageFor(id: number, userId: string) {
@@ -130,7 +130,7 @@ const library = new Hono()
         position: table.position,
         preview: table.preview,
         size: sql<number>`coalesce(octet_length(${schema.upload.content}), ${table.size})::int`,
-        thumbnail: sql<boolean>`${schema.upload.thumbnail} is not null`,
+        thumbnail: sql<boolean>`${schema.upload.thumbnail} is not null or coalesce(${inArray(schema.upload.mimeType, [...officeTypes])}, false)`,
         uploadId: table.uploadId,
         uploadType: schema.upload.mimeType,
       })
