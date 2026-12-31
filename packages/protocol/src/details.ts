@@ -93,10 +93,11 @@ const chatMatch = record({
 const connector = record({
   enabled: bool(),
   error: nullable(str()),
+  hasKey: opt(bool()),
   host: opt(str()),
   id: int(),
   name: str(),
-  status: str(),
+  status: oneOf(['connected', 'connecting', 'error', 'off', 'unauthorized']),
   tools: int(),
 });
 

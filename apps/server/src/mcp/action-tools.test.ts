@@ -112,7 +112,13 @@ test('an admin’s agent can’t do costly things without end', async () => {
 test('an agent is offered everything the app and Lab share', async () => {
   const shared = new Array<string>();
 
+  const connectors = 'Agents already have the connector commands';
+
   const withheld = {
+    connector_add: connectors,
+    connector_list: connectors,
+    connector_remove: connectors,
+    connector_update: connectors,
     schedule_create:
       'An agent would write the prompt, so its runs need the limits of the chats agents start',
   };
