@@ -58,10 +58,14 @@ impl Help {
       .get_about()
       .map_or_else(String::new, ToString::to_string);
 
+    let mut subcommands = command.get_subcommands().collect::<Vec<&clap::Command>>();
+
+    subcommands.sort_by_key(|command| command.get_name());
+
     iter::once((signature, about))
       .chain(
-        command
-          .get_subcommands()
+        subcommands
+          .into_iter()
           .flat_map(|command| Self::lines(command, &format!("{path} "))),
       )
       .collect()

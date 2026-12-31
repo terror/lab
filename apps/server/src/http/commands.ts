@@ -21,7 +21,14 @@ type Operation = {
   'x-commands'?: ListedCommand[];
 };
 
-const groups: Readonly<Record<string, string>> = { schedule: 'schedules' };
+const groups: Readonly<Record<string, string>> = {
+  chat: 'chats',
+  schedule: 'schedules',
+};
+
+const ownWords: Readonly<Record<string, string[]>> = {
+  chat_search: ['search'],
+};
 
 function words(name: string) {
   const [noun = '', ...verb] = name.split('_');
@@ -56,14 +63,28 @@ function fieldsOf({ parameters = [], requestBody }: Operation) {
 function parametersOf(command: ListedCommand, operation: Operation) {
   const fields = fieldsOf(operation);
 
-  return Object.entries(command.takes ?? {}).map(([field, name]) => {
+  const { options = {}, takes = {} } = command;
+
+  const named = [
+    ...Object.entries(takes),
+    ...Object.keys(options).map((option) => [option, option] as const),
+  ];
+
+  return named.map(([field, name]) => {
     const { place, schema } = fields.get(field) ?? {};
 
     if (!place || !schema?.description || !schema.type) {
       throw new Error(`${command.name} can’t describe ${field}`);
     }
 
-    return { about: schema.description, field, kind: schema.type, name, place };
+    return {
+      about: schema.description,
+      default: options[field] ?? null,
+      field,
+      kind: schema.type,
+      name,
+      place,
+    };
   });
 }
 
@@ -77,7 +98,7 @@ export async function listCommands(app: Hono) {
           (operation['x-commands'] ?? []).map((command) => ({
             about: command.about,
             asks: command.asks ?? null,
-            command: words(command.name),
+            command: ownWords[command.name] ?? words(command.name),
             method: method.toUpperCase(),
             name: command.name,
             parameters: parametersOf(command, operation),

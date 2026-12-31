@@ -8,11 +8,14 @@ export type ListedCommand = {
   about: string;
   asks?: string;
   name: `${string}_${string}`;
+  options?: Readonly<Record<string, number>>;
   set?: Readonly<Record<string, boolean | number | string>>;
   takes?: Readonly<Record<string, string>>;
 };
 
-type Command<Data> = ListedCommand & { show: (data: Data) => string };
+type Command<Data> = ListedCommand & {
+  show: (data: Data, params: Record<string, string>) => string;
+};
 
 export function commands<Output extends z.ZodType>(
   summary: string,
@@ -27,10 +30,11 @@ export function commands<Output extends z.ZodType>(
       },
     },
     summary,
-    'x-commands': offered.map(({ about, asks, name, set, takes }) => ({
+    'x-commands': offered.map(({ about, asks, name, options, set, takes }) => ({
       about,
       asks,
       name,
+      options,
       set,
       takes,
     })),
@@ -49,7 +53,7 @@ export function commands<Output extends z.ZodType>(
 
     const data = c.res.status === 204 ? undefined : await c.res.json();
 
-    c.res = c.text(command.show(output.parse(data)), 200);
+    c.res = c.text(command.show(output.parse(data), c.req.param()), 200);
   };
 
   return Object.assign(answer, described);

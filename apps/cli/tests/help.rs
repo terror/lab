@@ -39,6 +39,7 @@ Chats
   chats                            See your latest chats
   chats delete <CHAT>              Move a chat to the trash
   chats read <CHAT>                Read a chat
+  chats rename <CHAT> <TITLE>      Rename a chat
   search <WORDS>...                Search your chats
 
 Scheduled tasks
