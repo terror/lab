@@ -205,7 +205,7 @@ function SpeakerName({ sent, speaker }: { sent?: number; speaker: Speaker }) {
 }
 
 function MentionText({
-  names = [],
+  names,
   shared,
   text,
 }: {
@@ -215,7 +215,7 @@ function MentionText({
 }) {
   const speakers = useSpeakersIn(useContext(ToolConversation));
 
-  const labels = mentionLabels(names, shared ? speakers : undefined);
+  const labels = mentionLabels(names ?? [], shared ? speakers : undefined);
 
   return splitMentions(text, [...labels.keys()]).map((part, index) =>
     part.name !== undefined && labels.has(part.name) ? (

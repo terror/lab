@@ -6,7 +6,9 @@ export function readDataUrl(blob: Blob) {
       resolve(typeof reader.result === 'string' ? reader.result : '')
     );
 
-    reader.addEventListener('error', () => reject(reader.error));
+    reader.addEventListener('error', () =>
+      reject(reader.error ?? new Error('Could not read the file'))
+    );
 
     reader.readAsDataURL(blob);
   });
