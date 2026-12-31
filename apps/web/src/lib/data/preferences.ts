@@ -3,16 +3,12 @@ import { currentShortcuts } from '@/lib/shortcuts';
 import { keepStored, readLastStored, readStored } from '@/lib/storage';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { preferencesSchema } from '@lab/protocol/schemas';
-import {
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type { z } from 'zod';
 
 import { call, client } from './client';
+import { useOptimisticMutation } from './mutations';
 
 export type Preferences = z.infer<typeof preferencesSchema>;
 
@@ -65,32 +61,14 @@ export function useStoredPreferences() {
 }
 
 export function usePreference<K extends keyof Preferences>(key: K) {
-  const queryClient = useQueryClient();
-
   const { data = defaultPreferences } = useQuery(preferencesQueryOptions);
 
-  const save = useMutation({
-    mutationKey: preferencesQueryOptions.queryKey,
-    scope: { id: 'preferences' },
+  const save = useOptimisticMutation({
     mutationFn: (value: Preferences[K]) =>
       call(client.preferences.$patch({ json: { [key]: value } })),
-    onMutate: async (value) => {
-      const { queryKey } = preferencesQueryOptions;
-
-      await queryClient.cancelQueries({ queryKey });
-
-      queryClient.setQueryData(queryKey, (current) => ({
-        ...(current ?? data),
-        [key]: value,
-      }));
-    },
-    onSettled: () => {
-      const { queryKey } = preferencesQueryOptions;
-
-      return queryClient.isMutating({ mutationKey: queryKey }) === 1
-        ? queryClient.invalidateQueries({ queryKey })
-        : undefined;
-    },
+    queryKey: preferencesQueryOptions.queryKey,
+    scope: 'preferences',
+    update: (current, value) => ({ ...(current ?? data), [key]: value }),
   });
 
   return [data[key], (value: Preferences[K]) => save.mutate(value)] as const;

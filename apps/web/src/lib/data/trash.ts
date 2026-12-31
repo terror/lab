@@ -15,7 +15,11 @@ import { call, client } from './client';
 import { chatKeys } from './conversations';
 import { clearDraft } from './drafts';
 import { libraryQueryKey } from './library';
-import { invalidateAll, useRefreshMutation } from './mutations';
+import {
+  invalidateAll,
+  useOptimisticMutation,
+  useRefreshMutation,
+} from './mutations';
 import { projectsQueryOptions } from './projects';
 import { schedulesQueryOptions } from './schedules';
 
@@ -111,25 +115,12 @@ export function useTrashAction<T>(mutationFn: (value: T) => Promise<void>) {
 }
 
 export function useDeleteForever() {
-  const queryClient = useQueryClient();
-  const mutationKey = [...trashQueryKey, 'delete'];
-
-  return useMutation({
+  return useOptimisticMutation({
+    invalidate: trashedQueryKeys,
     mutationFn: deleteForever,
-    mutationKey,
-    onMutate: async ({ id, kind }: TrashRef) => {
-      const { queryKey } = trashQueryOptions;
-
-      await queryClient.cancelQueries({ queryKey });
-
-      queryClient.setQueryData(queryKey, (items) =>
-        items?.filter((item) => item.id !== id || item.kind !== kind)
-      );
-    },
-    onSettled: () =>
-      queryClient.isMutating({ mutationKey }) === 1
-        ? invalidateAll(queryClient, trashedQueryKeys)
-        : undefined,
+    queryKey: trashQueryOptions.queryKey,
+    update: (items, { id, kind }) =>
+      items?.filter((item) => item.id !== id || item.kind !== kind),
   });
 }
 
