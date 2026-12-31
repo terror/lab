@@ -2,12 +2,11 @@ import { expect, onTestFinished, test } from 'bun:test';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import { call, dictate } from '../../test/client';
+import { startServer } from '../../test/serve';
 import { env } from '../env';
 
 function serve(respond: (request: Request) => Promise<Response> | Response) {
-  const server = Bun.serve({ fetch: respond, hostname: '127.0.0.1', port: 0 });
-
-  onTestFinished(() => server.stop(true));
+  const server = startServer(respond);
 
   return server.url.origin;
 }

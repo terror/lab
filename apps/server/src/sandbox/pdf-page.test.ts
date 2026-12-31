@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -9,10 +9,6 @@ import { chat, toolOutputs } from '../../test/client';
 import { memoryProvider, png, shownImages } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
 import { useSandboxProvider } from './active-provider';
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 test('a page of a PDF is drawn on the computer and shown to the agent', async () => {
   const headers = await signIn();

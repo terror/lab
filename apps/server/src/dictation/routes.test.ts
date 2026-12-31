@@ -1,7 +1,8 @@
-import { expect, spyOn, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import { call, connectProvider, dictate } from '../../test/client';
+import { stubFetch } from '../../test/fetch';
 import { env } from '../env';
 
 test('recordings are written down through the gateway', async () => {
@@ -14,13 +15,7 @@ test('recordings are written down through the gateway', async () => {
 
   await connectProvider(await signInAdmin(), 'vercel-ai-gateway');
 
-  const { preconnect } = fetch;
-
-  const gateway = spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(() => Promise.resolve(Response.json({ text: ' bar ' })), {
-      preconnect,
-    })
-  );
+  const gateway = stubFetch(() => Response.json({ text: ' bar ' }));
 
   const connected = [
     (await call(headers, 'GET', '/dictation')).body,
@@ -61,15 +56,9 @@ test('dictation counts towards usage and the monthly limit', async () => {
 
   await connectProvider(await signInAdmin(), 'vercel-ai-gateway');
 
-  const { preconnect } = fetch;
-
   const replies = [{ durationInSeconds: 99.5, text: 'foo' }, { text: 'foo' }];
 
-  spyOn(globalThis, 'fetch').mockImplementation(
-    Object.assign(() => Promise.resolve(Response.json(replies.shift())), {
-      preconnect,
-    })
-  );
+  stubFetch(() => Response.json(replies.shift()));
 
   await dictate(headers, 'audio/mp4');
   await dictate(headers, 'audio/mp4');

@@ -2,7 +2,7 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, test } from 'bun:test';
 
 import { agent } from '../../test/agent';
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import { call, chat } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import type { TraceStep } from '../history/trace';
@@ -113,9 +113,9 @@ test('a trace is skimmed, narrowed to failures, and read a step at a time', asyn
 test('an agent can’t read a shared chat', async () => {
   const headers = await signIn();
 
-  const { body } = await call(await signIn(), 'GET', '/auth/get-session');
+  const member = await idOf(await signIn());
 
-  const id = await chat(headers, { content: 'foo', people: [body.user.id] });
+  const id = await chat(headers, { content: 'foo', people: [member] });
 
   const use = await agent(headers);
 

@@ -1,5 +1,5 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -10,10 +10,23 @@ import { call, chat, settle, toolOutputs } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
 import { useSandboxProvider } from './active-provider';
+import type { SandboxProvider } from './provider';
 
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
+function folderProvider(dir: string): SandboxProvider {
+  return {
+    ...memoryProvider(),
+    run: async (_computer, { command, onOutput }) => {
+      const { exitCode, stdout } = await Bun.$`bash -c ${command} 2>&1`
+        .cwd(dir)
+        .nothrow()
+        .quiet();
+
+      onOutput(stdout.toString());
+
+      return { exitCode };
+    },
+  };
+}
 
 test('paths are listed from the chat’s folder and not run by the shell', async () => {
   const headers = await signIn();
@@ -59,19 +72,7 @@ test('a search that can’t be done says so', async () => {
 
   const dir = await mkdtemp(join(tmpdir(), 'lab-'));
 
-  useSandboxProvider({
-    ...memoryProvider(),
-    run: async (_computer, { command, onOutput }) => {
-      const { exitCode, stdout } = await Bun.$`bash -c ${command} 2>&1`
-        .cwd(dir)
-        .nothrow()
-        .quiet();
-
-      onOutput(stdout.toString());
-
-      return { exitCode };
-    },
-  });
+  useSandboxProvider(folderProvider(dir));
 
   script(
     toolCall('sandbox_search', { glob: '*', path: 'foo' }),
@@ -101,19 +102,7 @@ test.skipIf(!gnuFind)(
     await mkdir(join(dir, '.baz', 'bob'), { mode: 0 });
     await symlink('.baz', join(dir, '.bar'));
 
-    useSandboxProvider({
-      ...memoryProvider(),
-      run: async (_computer, { command, onOutput }) => {
-        const { exitCode, stdout } = await Bun.$`bash -c ${command} 2>&1`
-          .cwd(dir)
-          .nothrow()
-          .quiet();
-
-        onOutput(stdout.toString());
-
-        return { exitCode };
-      },
-    });
+    useSandboxProvider(folderProvider(dir));
 
     script(
       toolCall('sandbox_list', {}),
@@ -142,19 +131,7 @@ test.skipIf(!gnuGrep)('files are searched by text and by name', async () => {
   await Bun.write(join(dir, 'bar', 'foo.js'), 'foo');
   await Bun.write(join(dir, 'node_modules', 'foo.ts'), 'foo');
 
-  useSandboxProvider({
-    ...memoryProvider(),
-    run: async (_computer, { command, onOutput }) => {
-      const { exitCode, stdout } = await Bun.$`bash -c ${command} 2>&1`
-        .cwd(dir)
-        .nothrow()
-        .quiet();
-
-      onOutput(stdout.toString());
-
-      return { exitCode };
-    },
-  });
+  useSandboxProvider(folderProvider(dir));
 
   script(
     toolCall('sandbox_search', { path: 'foo.ts', pattern: '^fo+$' }),

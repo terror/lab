@@ -4,21 +4,16 @@ import { expect, onTestFinished, test } from 'bun:test';
 import { signInAdmin } from '../../test/auth';
 import { call, chat, toolOutputs } from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { startServer } from '../../test/serve';
 
 const ready = () => Response.json({ error: 'No query' }, { status: 400 });
 
 function serve(respond: (search: URLSearchParams) => Response) {
-  const server = Bun.serve({
-    fetch: (request) => {
-      const { searchParams } = new URL(request.url);
+  const server = startServer((request) => {
+    const { searchParams } = new URL(request.url);
 
-      return searchParams.has('q') ? respond(searchParams) : ready();
-    },
-    hostname: '127.0.0.1',
-    port: 0,
+    return searchParams.has('q') ? respond(searchParams) : ready();
   });
-
-  onTestFinished(() => server.stop(true));
 
   return server.url.origin;
 }
@@ -102,15 +97,9 @@ test('a SearXNG that can’t be used is not connected', async () => {
   const headers = await signInAdmin();
 
   async function check(respond: () => Response, error: string) {
-    const server = Bun.serve({
-      fetch: respond,
-      hostname: '127.0.0.1',
-      port: 0,
-    });
+    const server = startServer(respond);
 
     const address = server.url.origin;
-
-    onTestFinished(() => server.stop(true));
 
     expect(await connect(headers, address)).toEqual({
       body: { error: error.replace('ADDRESS', address) },

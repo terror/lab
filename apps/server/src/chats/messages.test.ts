@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type Message, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc } from '@earendil-works/pi-durable';
-import { expect, onTestFinished, setSystemTime, spyOn, test } from 'bun:test';
+import { expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import {
@@ -108,10 +108,6 @@ test('images need a model that reads them', async () => {
 });
 
 test('attachment names are escaped in the prompt', async () => {
-  onTestFinished(() => {
-    setSystemTime();
-  });
-
   setSystemTime(new Date('2030-01-01T12:00:00Z'));
 
   const headers = await signIn();

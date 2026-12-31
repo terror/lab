@@ -1,6 +1,6 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
@@ -20,10 +20,6 @@ import { db } from '../core/db';
 import { runTask } from '../schedules/scheduler';
 import { useSandboxProvider } from './active-provider';
 import type { SandboxProvider } from './provider';
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 function recorder() {
   const runs: unknown[] = [];

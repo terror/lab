@@ -13,6 +13,7 @@ import {
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { type Person, blocked, person, status } from '../../test/people';
+import { withPictures } from '../../test/pictures';
 
 function setPeople(owner: Person, app: string, people: Person[]) {
   return call(owner.headers, 'PUT', `${app}/people`, {
@@ -268,16 +269,7 @@ test('Lab uses an app shared on its own from the person’s chats', async () => 
 test('an app shows people only the pictures it uses', async () => {
   const [owner, guest] = await Promise.all([person(), person()]);
 
-  await chat(owner.headers, {
-    attachments: ['foo', 'bar'].map((name) => ({
-      data: 'Zm9v',
-      mimeType: 'image/png',
-      name,
-      type: 'image',
-    })),
-    content: 'foo',
-    model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
-  });
+  await chat(owner.headers, withPictures('foo', 'bar'));
 
   await settle();
 

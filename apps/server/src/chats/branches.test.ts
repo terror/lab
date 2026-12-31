@@ -3,10 +3,10 @@ import { type Message, fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { AgentDoc, type ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { ArtifactsDoc } from '@lab/harness';
-import { expect, onTestFinished, setSystemTime, spyOn, test } from 'bun:test';
+import { expect, setSystemTime, spyOn, test } from 'bun:test';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import {
   branch,
   call,
@@ -26,7 +26,6 @@ import { person } from '../../test/people';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { conversationOwner } from '../core/records';
 import { env } from '../env';
 import { branchChat, branchSchema } from './branches';
 import { startChat } from './start';
@@ -128,7 +127,7 @@ test('a reply is retried with another model in a branch beside the original', as
     original,
     row: [
       {
-        ownerId: (await conversationOwner(id)) ?? '',
+        ownerId: await idOf(headers),
         parentEntryId: system!.id,
         parentId: id,
         projectId: created.project.id,
@@ -189,10 +188,6 @@ test('a fork copies a chat up to an answer and waits for a message', async () =>
 });
 
 test('an edited message is resent with its attachments in a branch', async () => {
-  onTestFinished(() => {
-    setSystemTime();
-  });
-
   setSystemTime(new Date('2030-01-01T12:00:00Z'));
 
   const headers = await signIn();

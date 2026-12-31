@@ -180,15 +180,11 @@ test('a provider that is down for a while still gets to answer', async () => {
 
   script(...Array.from({ length: 6 }, () => down), fauxAssistantMessage('baz'));
 
-  try {
-    const id = await chat(headers, { content: 'bar' });
+  const id = await chat(headers, { content: 'bar' });
 
-    const { body } = await call(headers, 'GET', `/conversations/${id}/entries`);
+  const { body } = await call(headers, 'GET', `/conversations/${id}/entries`);
 
-    expect(body.items[0].model[0].content).toEqual([
-      { text: 'baz', type: 'text' },
-    ]);
-  } finally {
-    setSystemTime();
-  }
+  expect(body.items[0].model[0].content).toEqual([
+    { text: 'baz', type: 'text' },
+  ]);
 });

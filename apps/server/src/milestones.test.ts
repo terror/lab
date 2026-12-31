@@ -2,18 +2,17 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
-import { signIn } from '../test/auth';
-import { call, create } from '../test/client';
+import { idOf, signIn } from '../test/auth';
+import { call, create, saveTask } from '../test/client';
 import { db } from './core/db';
 import { toConversationId, toEntryId } from './core/ids';
-import { conversationOwner } from './core/records';
 
 test('a first app, a hundredth chat and a hundredth run each count once, for a day', async () => {
   const headers = await signIn();
 
   const id = await create(headers);
 
-  const ownerId = (await conversationOwner(id)) ?? '';
+  const ownerId = await idOf(headers);
 
   const latest = async () =>
     (await call(headers, 'GET', '/milestones')).body.milestone;
@@ -70,21 +69,8 @@ test('a first app, a hundredth chat and a hundredth run each count once, for a d
 
   const past = await latest();
 
-  const tasks = await db
-    .insert(schema.scheduledTask)
-    .values(
-      ['foo', 'bar'].map((title) => ({
-        cron: '0 9 * * *',
-        description: 'foo',
-        ownerId,
-        prompt: 'foo',
-        timezone: 'UTC',
-        title,
-      }))
-    )
-    .returning({ id: schema.scheduledTask.id });
-
-  const [foo = 0, bar = 0] = tasks.map((task) => task.id);
+  const { id: foo } = await saveTask(ownerId);
+  const { id: bar } = await saveTask(ownerId);
 
   const runs = [
     await run(100, null),

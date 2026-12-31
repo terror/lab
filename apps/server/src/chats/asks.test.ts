@@ -4,22 +4,22 @@ import {
   fauxAssistantMessage,
   fauxToolCall,
 } from '@earendil-works/pi-ai';
-import { type Extension, defineExtension } from '@earendil-works/pi-durable';
+import {
+  type Conversation,
+  type Extension,
+  defineExtension,
+} from '@earendil-works/pi-durable';
 import {
   type Connector,
   QuestionsDoc,
   connectorsExtension,
   createRegistry,
   obj,
-  openHarness,
   requestApproval,
   text,
   waitingTool,
 } from '@lab/harness';
 import { expect, mock, test } from 'bun:test';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import {
@@ -32,25 +32,21 @@ import {
   settle,
   spent,
   toolOutputs,
+  until,
 } from '../../test/client';
+import { newChat, openEngine, storePath, toolResults } from '../../test/engine';
 import { script, toolCall } from '../../test/models';
+import { startServer } from '../../test/serve';
 import { env } from '../env';
-import { models } from '../models/models';
 import { chatState } from './activity';
 import { ask } from './asks';
 
-async function untilWaiting(headers: Headers) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
+function untilWaiting(headers: Headers) {
+  return until('a titled chat to ask', async () => {
     const { body } = await call(headers, 'GET', '/conversations/unread');
 
-    if (body.waiting[0]?.ask && body.waiting[0].title) {
-      return;
-    }
-
-    await Bun.sleep(20);
-  }
-
-  throw new Error('Not waiting');
+    return body.waiting[0]?.ask && body.waiting[0].title;
+  });
 }
 
 async function lists(headers: Headers) {
@@ -275,9 +271,10 @@ test('answers given together are all taken or all refused', async () => {
     content: 'foo',
   });
 
-  while ((await chatState(body.id)).calls.filter(ask).length < 2) {
-    await Bun.sleep(5);
-  }
+  await until(
+    'both asks',
+    async () => (await chatState(body.id)).calls.filter(ask).length === 2
+  );
 
   const give = async (answers: [callId: string, answer: string][]) =>
     (
@@ -345,16 +342,12 @@ test('a chat stops waiting once its approval is answered', async () => {
 
   const released = Promise.withResolvers<void>();
 
-  const server = Bun.serve({
-    fetch: async () => {
-      reached.resolve();
+  const server = startServer(async () => {
+    reached.resolve();
 
-      await released.promise;
+    await released.promise;
 
-      return new Response(null, { status: 500 });
-    },
-    hostname: '127.0.0.1',
-    port: 0,
+    return new Response(null, { status: 500 });
   });
 
   script(
@@ -384,8 +377,6 @@ test('a chat stops waiting once its approval is answered', async () => {
   released.resolve();
 
   await settle(body.id);
-
-  await server.stop(true);
 
   for (const { id } of (await call(headers, 'GET', '/connectors')).body
     .connectors) {
@@ -458,24 +449,24 @@ test('an approval can be denied but not approved over the monthly limit', async 
   });
 });
 
+async function store(chat: Conversation, value: string) {
+  await chat.commit(async (tx) => {
+    (await tx.doc(QuestionsDoc, chat.id)).answers.bar = value;
+  }, BACKGROUND_CONTEXT);
+}
+
 async function afterRestart(
   extension: Extension,
   steps: readonly FauxResponseStep[],
   ready: Promise<void>,
   answers: { after?: string; before?: string }
 ) {
-  const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
+  const path = await storePath();
 
   const open = async () => {
     const registry = createRegistry();
 
-    const opened = await openHarness({
-      extensions: [],
-      hiddenTools: async () => new Set(),
-      models,
-      path,
-      registry,
-    });
+    const opened = await openEngine(path, { registry });
 
     await Bun.sleep(10);
 
@@ -487,30 +478,9 @@ async function afterRestart(
 
   const first = await open();
 
-  const store = async (
-    chat: Awaited<ReturnType<typeof first.createConversation>>,
-    value: string
-  ) => {
-    await chat.commit(async (tx) => {
-      (await tx.doc(QuestionsDoc, chat.id)).answers.bar = value;
-    }, BACKGROUND_CONTEXT);
-  };
-
   script(...steps, fauxAssistantMessage('baz'));
 
-  const conversation = await first.createConversation(
-    {
-      agent: {
-        extensions: { add: [extension] },
-        model: {
-          modelId: 'anthropic/claude-sonnet-5.5',
-          provider: 'vercel-ai-gateway',
-        },
-      },
-      ownership: { kind: 'ownerless' },
-    },
-    BACKGROUND_CONTEXT
-  );
+  const conversation = await newChat(first, [extension]);
 
   if (answers.before) {
     await store(conversation, answers.before);
@@ -531,24 +501,15 @@ async function afterRestart(
     BACKGROUND_CONTEXT
   );
 
-  if (reopened && answers.after) {
-    await store(reopened, answers.after);
+  if (answers.after) {
+    await store(reopened!, answers.after);
   }
 
-  await reopened?.waitForIdle(BACKGROUND_CONTEXT);
-
-  const page = await reopened?.entries(
-    { order: 'ascending' },
-    20,
-    undefined,
-    BACKGROUND_CONTEXT
-  );
+  const results = await toolResults(reopened!);
 
   await second.close(BACKGROUND_CONTEXT);
 
-  return (page?.items ?? []).flatMap(({ model: [message] = [] }) =>
-    message?.role === 'toolResult' ? [message.content] : []
-  );
+  return results;
 }
 
 test('an approval can still be given after a restart', async () => {

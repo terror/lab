@@ -4,7 +4,7 @@ import {
   fauxText,
   fauxToolCall,
 } from '@earendil-works/pi-ai';
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import {
@@ -22,10 +22,6 @@ import { openLabHarness } from '../runtime';
 import { useSandboxProvider } from './active-provider';
 import { setChatPlace } from './place';
 import type { SandboxProvider } from './provider';
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 test('a command carries on in the cloud after its chat moves', async () => {
   const headers = await signIn();

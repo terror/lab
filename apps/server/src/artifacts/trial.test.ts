@@ -4,24 +4,19 @@ import {
 } from '@earendil-works/pi-ai';
 import { expect, test } from 'bun:test';
 
-import { branch, call, create, raw, settle } from '../../test/client';
+import { branch, call, create, raw, settle, until } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
 import { toConversationId } from '../core/ids';
 import { tryApp } from './trial';
 
 async function shown(headers: Headers, path: string, version: number) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    if ((await call(headers, 'GET', path)).body?.version === version) {
-      await Bun.sleep(20);
+  await until(
+    `version ${version}`,
+    async () => (await call(headers, 'GET', path)).body?.version === version
+  );
 
-      return;
-    }
-
-    await Bun.sleep(10);
-  }
-
-  throw new Error('Not shown');
+  await Bun.sleep(20);
 }
 
 test('an app with a test is done when the test is, or as soon as it fails', async () => {

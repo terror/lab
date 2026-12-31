@@ -4,13 +4,7 @@ import { expect, test } from 'bun:test';
 import { call, chat, settle } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { type Person, person, status } from '../../test/people';
-
-const image = {
-  attachments: [
-    { data: 'Zm9v', mimeType: 'image/png', name: 'foo', type: 'image' },
-  ],
-  model: { id: 'anthropic/claude-haiku-5.5', provider: 'vercel-ai-gateway' },
-};
+import { withPictures } from '../../test/pictures';
 
 async function picture({ headers }: Person): Promise<number> {
   const { body } = await call(headers, 'GET', '/library');
@@ -43,14 +37,14 @@ test('a copy of an app keeps the pictures the app shows', async () => {
     person(),
   ]);
 
-  await chat(member.headers, { ...image, content: 'foo' });
-  await chat(owner.headers, { ...image, content: 'foo' });
+  await chat(member.headers, withPictures('foo'));
+  await chat(owner.headers, withPictures('foo'));
 
   await settle();
 
   const [theirs, elsewhere] = [await picture(member), await picture(owner)];
 
-  const id = await chat(owner.headers, { ...image, content: 'foo' });
+  const id = await chat(owner.headers, withPictures('foo'));
 
   await settle();
 

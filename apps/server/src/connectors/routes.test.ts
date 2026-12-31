@@ -16,11 +16,13 @@ import {
   settle,
   toolDetails,
   toolOutputs,
+  until,
   untilAsked,
 } from '../../test/client';
 import { clearConnectors, mcp, track } from '../../test/connectors';
 import { serveKeyedMcp, serveMcp, serveProtectedMcp } from '../../test/mcp';
 import { prompts, script, toolCall } from '../../test/models';
+import { startServer } from '../../test/serve';
 import { chatState } from '../chats/activity';
 import { db } from '../core/db';
 import { registry } from '../core/registry';
@@ -339,9 +341,10 @@ test('a connector tool pauses for its approval, which still shows once the tool 
 
   await untilAsked(headers, body.id, 'baz');
 
-  while ((await chatState(body.id)).calls[0]?.status !== 'sleeping') {
-    await Bun.sleep(5);
-  }
+  await until(
+    'the tool to pause',
+    async () => (await chatState(body.id)).calls[0]?.status === 'sleeping'
+  );
 
   await call(headers, 'PUT', `/connectors/${connector}/tools`, {
     choices: { write: 'allow' },
@@ -396,9 +399,10 @@ return [...together, await write("c"), await write("d")];`,
 
   await untilAsked(headers, body.id, 'foo/c1');
 
-  while ((await chatState(body.id)).calls[0]?.status !== 'waiting') {
-    await Bun.sleep(5);
-  }
+  await until(
+    'the tool to pause',
+    async () => (await chatState(body.id)).calls[0]?.status === 'waiting'
+  );
 
   await Bun.sleep(1_000);
 
@@ -1266,13 +1270,7 @@ test('signing in to a server that doesn’t answer fails', async () => {
 
   const { id } = body.connectors[0];
 
-  const silent = Bun.serve({
-    fetch: () => new Promise<Response>(() => {}),
-    hostname: '127.0.0.1',
-    port: 0,
-  });
-
-  track({ stop: () => silent.stop(true) });
+  const silent = startServer(() => new Promise<Response>(() => {}));
 
   await db
     .update(schema.connector)

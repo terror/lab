@@ -1,15 +1,11 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
 import { chat, ran, toolDetails, toolOutputs } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
 import { useSandboxProvider } from './active-provider';
-
-afterEach(() => {
-  useSandboxProvider(undefined);
-});
 
 test('part of a file is changed only when every edit fits', async () => {
   const headers = await signIn();

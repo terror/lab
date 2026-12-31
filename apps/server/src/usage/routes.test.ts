@@ -2,7 +2,7 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 
-import { signIn, signInAdmin } from '../../test/auth';
+import { idOf, signIn, signInAdmin } from '../../test/auth';
 import {
   artifactChat,
   call,
@@ -13,11 +13,10 @@ import {
   spent,
 } from '../../test/client';
 import { prompts, script, toolCall } from '../../test/models';
-import { person, say } from '../../test/people';
+import { blocked, person, say } from '../../test/people';
 import { db } from '../core/db';
-import { conversationOwner } from '../core/records';
 import { env } from '../env';
-import { blocked } from '../extensions';
+import { blocked as overspent } from '../extensions';
 import { table as tableText } from '../http/table';
 import { usagePipeline } from './events';
 
@@ -102,7 +101,7 @@ test('cached tokens count as input', async () => {
     input: 4,
     model: 'foo',
     output: 8,
-    ownerId: (await conversationOwner(id)) ?? '',
+    ownerId: await idOf(headers),
     provider: 'bar',
   });
 
@@ -154,7 +153,7 @@ test('models outside the catalog get a readable name', async () => {
     kind: 'image',
     model: 'foo/bar-1.5-baz',
     output: 0,
-    ownerId: (await conversationOwner(id)) ?? '',
+    ownerId: await idOf(headers),
     provider: 'vercel-ai-gateway',
   });
 
@@ -205,31 +204,19 @@ test('a budget set twice at once is saved once', async () => {
 
   const table = schema.spendBudget;
 
-  const statuses = new Set<number>();
+  await db.delete(table);
 
-  for (let round = 0; round < 8; round += 1) {
-    await db.delete(table);
-
-    const { runs } = await db.transaction(async (tx) => {
-      await tx.execute('lock table spend_budget in exclusive mode');
-
-      const started = Array.from({ length: 8 }, () =>
-        call(headers, 'PUT', '/usage/budget', { limit: 2 })
-      );
-
-      await Bun.sleep(50);
-
-      return { runs: started };
-    });
-
-    for (const { status } of await Promise.all(runs)) {
-      statuses.add(status);
-    }
-  }
+  const statuses = await blocked(
+    (tx) => tx.execute('lock table spend_budget in exclusive mode'),
+    Array.from(
+      { length: 8 },
+      () => () => call(headers, 'PUT', '/usage/budget', { limit: 2 })
+    )
+  );
 
   expect({
     limits: await db.select({ limit: table.monthlyLimit }).from(table),
-    statuses,
+    statuses: new Set(statuses),
   }).toEqual({ limits: [{ limit: 2 }], statuses: new Set([200]) });
 });
 
@@ -325,7 +312,7 @@ test('a run stops when its owner can’t use Lab', async () => {
   await settle();
   await db.delete(schema.workspaceMember);
 
-  expect(await blocked(id)).toBe(true);
+  expect(await overspent(id)).toBe(true);
 });
 
 test('a run stops once it reaches the monthly limit', async () => {

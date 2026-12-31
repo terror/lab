@@ -703,8 +703,6 @@ test('guesses from one address don’t stop sign-ins from another', async () => 
 
   const after = await from('192.0.2.3');
 
-  setSystemTime();
-
   expect([before, refused, after]).toEqual([
     200,
     Array.from({ length: 10 }, () => 429),

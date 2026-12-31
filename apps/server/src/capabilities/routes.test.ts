@@ -2,7 +2,7 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 
-import { signIn } from '../../test/auth';
+import { idOf, signIn } from '../../test/auth';
 import { branch, call, chat, entries } from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { db } from '../core/db';
@@ -19,13 +19,11 @@ test('a capability counts as tried once a chat has used it', async () => {
 
   const id = await chat(headers, { content: 'baz' });
 
-  const { body: session } = await call(headers, 'GET', '/auth/get-session');
-
   await db.insert(schema.artifactState).values({
     artifactId: 'foo',
     conversationId: id,
     key: 'bar',
-    ownerId: session.user.id,
+    ownerId: await idOf(headers),
     value: '1',
   });
 
