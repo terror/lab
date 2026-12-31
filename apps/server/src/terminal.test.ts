@@ -526,6 +526,64 @@ function away(...argv: string[]) {
   return runAway([join(folder, 'bin/lab'), ...argv]);
 }
 
+async function refusal(...argv: string[]) {
+  const { stderr } = await away(...argv);
+
+  return stderr.split('\n')[0];
+}
+
+test('another computer can use commands that are newer than its `lab`', async () => {
+  const { body: list } = await call(admin, 'GET', '/commands');
+
+  const skills = list.commands.find(
+    ({ name }: { name: string }) => name === 'skill_list'
+  );
+
+  const later = {
+    commands: [
+      ...list.commands,
+      { ...skills, about: 'See the foo', command: ['foo'] },
+      { ...skills, command: ['bar'], method: 'BAZ' },
+    ],
+    version: list.version,
+  };
+
+  const newer = Bun.serve({
+    fetch: (request) =>
+      new URL(request.url).pathname === '/api/commands'
+        ? Response.json(later)
+        : send(request),
+    port: 0,
+  });
+
+  try {
+    await away('sign-in', `http://127.0.0.1:${newer.port}`);
+
+    const help = (await away('help')).stdout.split('\n');
+
+    const ran = await away('foo');
+
+    const missing = await refusal('bar');
+
+    later.version = list.version + 1;
+
+    expect({
+      help: help.slice(help.indexOf('More')).filter(Boolean),
+      later: await refusal('foo'),
+      missing,
+      ran,
+    }).toEqual({
+      help: ['More', expect.stringMatching(/^ {2}foo {2,}See the foo$/)],
+      later: "error: unrecognized subcommand 'foo'",
+      missing: "error: unrecognized subcommand 'bar'",
+      ran: { stderr: '', stdout: 'No skills yet\n' },
+    });
+  } finally {
+    await away('sign-out');
+    await newer.stop(true);
+  }
+});
+
 test('another computer can sign in, use Lab and sign out', async () => {
   const before = await sessions();
 

@@ -7,6 +7,8 @@ pub(crate) struct Api {
 }
 
 impl Api {
+  const COMMANDS_TIMEOUT: Duration = Duration::from_secs(3);
+
   pub(crate) fn accept(origin: &Origin, code: &str, pair: &Pair) -> Result<String> {
     let response = succeed(
       secure_agent()
@@ -109,6 +111,19 @@ impl Api {
     ensure! { !reads, error::LabOld }
 
     Ok("Done".into())
+  }
+
+  pub(crate) fn commands(&self) -> Result<CommandList> {
+    json(
+      self.read(
+        self
+          .request(self.agent.get(self.url("commands")))
+          .config()
+          .timeout_global(Some(Self::COMMANDS_TIMEOUT))
+          .build()
+          .call(),
+      )?,
+    )
   }
 
   pub(crate) fn delete(&self, path: &str) -> Result {

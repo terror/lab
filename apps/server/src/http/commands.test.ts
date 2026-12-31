@@ -1,7 +1,9 @@
 import { expect, test } from 'bun:test';
 
+import { signIn } from '../../test/auth';
+import { call, raw } from '../../test/client';
 import app from '../app';
-import { listCommands, routedCommands } from './commands';
+import { COMMANDS_VERSION, listCommands, routedCommands } from './commands';
 import { withoutCommands } from './without-commands';
 
 const list = Bun.file(new URL('../../../cli/commands.json', import.meta.url));
@@ -39,4 +41,17 @@ test('every route has a command or a reason not to have one', async () => {
     needless: explained.filter((route) => commanded.has(route)),
     twice: explained.filter((route, i) => explained.indexOf(route) !== i),
   }).toEqual({ gone: [], missing: [], needless: [], twice: [] });
+});
+
+test('people who are signed in can list the commands', async () => {
+  const headers = await signIn();
+
+  const anonymous = await raw(new Headers(), '/commands');
+
+  const { body } = await call(headers, 'GET', '/commands');
+
+  expect({ anonymous: anonymous.status, body }).toEqual({
+    anonymous: 401,
+    body: { commands: await list.json(), version: COMMANDS_VERSION },
+  });
 });

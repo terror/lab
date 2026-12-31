@@ -27,6 +27,7 @@ import documents, { chatDocumentRoutes } from './documents/routes';
 import { env } from './env';
 import uploads from './files/routes';
 import frame, { framePaths } from './frame';
+import { COMMANDS_VERSION, listCommands } from './http/commands';
 import { docsPage } from './http/docs';
 import { errorResponse, errorResponses, tagByResource } from './http/openapi';
 import { contentSecurityPolicy, docsSecurityPolicy } from './http/security';
@@ -193,6 +194,7 @@ app.get('/api/openapi.json', requireUser, async (c) =>
         defaultValidationErrorResponse: errorResponse('Invalid request'),
         includeEmptyPaths: true,
         exclude: [
+          '/api/commands',
           '/api/openapi.json',
           '/api/docs',
           /^\/frame/,
@@ -201,6 +203,10 @@ app.get('/api/openapi.json', requireUser, async (c) =>
       })
     )
   )
+);
+
+app.get('/api/commands', requireUser, async (c) =>
+  c.json({ commands: await listCommands(app), version: COMMANDS_VERSION })
 );
 
 app.get('/api/docs', requireUser, (c) => c.html(docsPage));

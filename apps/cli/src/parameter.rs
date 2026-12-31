@@ -2,11 +2,11 @@ use super::*;
 
 #[derive(Deserialize)]
 pub(crate) struct Parameter {
-  about: String,
-  default: Option<u32>,
+  pub(crate) about: String,
+  pub(crate) default: Option<u32>,
   pub(crate) field: String,
   kind: Kind,
-  name: String,
+  pub(crate) name: String,
   pub(crate) place: Place,
 }
 
@@ -24,7 +24,7 @@ impl Parameter {
 
     let argument = argument.required(true).value_name(self.name.to_uppercase());
 
-    if self.place == Place::Query {
+    if self.takes_words() {
       return argument.num_args(1..);
     }
 
@@ -33,6 +33,10 @@ impl Parameter {
       Kind::Number => argument.value_parser(clap::value_parser!(Dollars)),
       Kind::String => argument.value_parser(clap::builder::NonEmptyStringValueParser::new()),
     }
+  }
+
+  pub(crate) fn takes_words(&self) -> bool {
+    self.default.is_none() && self.place == Place::Query && matches!(self.kind, Kind::String)
   }
 
   pub(crate) fn value(&self, matches: &ArgMatches) -> Option<Value> {
