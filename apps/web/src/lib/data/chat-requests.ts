@@ -5,19 +5,21 @@ import type { Attachment } from './attachments';
 import { call, client } from './client';
 import { chatKeys } from './conversations';
 import type { ModelChoice } from './models';
-import { useRefreshMutation } from './mutations';
+import { useOneAtATime, useRefreshMutation } from './mutations';
 
 export function useAnswer<T extends string>(id: number, callId: string) {
-  return useRefreshMutation(
-    async (answer: T) => {
-      await call(
-        client.conversations[':id'].answers.$post({
-          json: { answer, callId },
-          param: { id: String(id) },
-        })
-      );
-    },
-    { invalidate: [chatKeys.all] }
+  return useOneAtATime(
+    useRefreshMutation(
+      async (answer: T) => {
+        await call(
+          client.conversations[':id'].answers.$post({
+            json: { answer, callId },
+            param: { id: String(id) },
+          })
+        );
+      },
+      { invalidate: [chatKeys.all] }
+    )
   );
 }
 
