@@ -36,9 +36,11 @@ const layout =
 async function open({
   content,
   kind,
+  mimeType = documentTypes[kind],
 }: {
   content: Blob;
   kind: keyof typeof documentTypes;
+  mimeType?: string;
 }) {
   const state = {
     restored: Promise.resolve(),
@@ -83,7 +85,7 @@ async function open({
     if (pathname === '/api/conversations/1/documents/upload-1') {
       return Response.json({
         id: state.versions.length > 1 ? 'bar' : null,
-        mimeType: documentTypes[kind],
+        mimeType,
         name: `foo.${kind}`,
         versions: state.versions.map((version) => ({ ...version, author })),
       });
@@ -131,6 +133,18 @@ async function open({
 
   return { requests, router, screen, state };
 }
+
+test('a file Lab can’t edit is unavailable', async () => {
+  const { screen } = await open({
+    content: wordDocument,
+    kind: 'docx',
+    mimeType: 'image/png',
+  });
+
+  await expect
+    .element(screen.getByText('This file isn’t available'))
+    .toBeVisible();
+});
 
 async function openWord() {
   const opened = await open({ content: wordDocument, kind: 'docx' });

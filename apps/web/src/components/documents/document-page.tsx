@@ -285,7 +285,7 @@ export function DocumentPage() {
 
   const kind = documentKindFor(data?.mimeType);
 
-  if (data === null || kind === 'pdf') {
+  if (data === null || (data && !kind) || kind === 'pdf') {
     return <Unavailable subject='file' />;
   }
 
