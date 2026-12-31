@@ -24,7 +24,9 @@ export default function WordEditor({
 
   useImperativeHandle(handle, () => ({
     commit: async () => {
-      await editor.current?.flushPendingInput();
+      if (!readOnly) {
+        await editor.current?.flushPendingInput();
+      }
     },
     save: async () => {
       await editor.current?.save();
