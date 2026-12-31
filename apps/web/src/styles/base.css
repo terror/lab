@@ -111,6 +111,14 @@
   }
 }
 
+[data-sonner-toast] :is([data-button], [data-close-button]) {
+  @apply hit-area;
+}
+
+[data-sonner-toast] [data-button] {
+  position: relative;
+}
+
 #root {
   --visible-height: initial;
   pointer-events: auto;
