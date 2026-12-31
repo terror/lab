@@ -31,11 +31,29 @@ const FILES = ['lab.dump', 'lab.sqlite', 'version'];
 
 const NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z$/;
 
+const DAMAGED = 'damaged-';
+
 const COPY_SQLITE = `
   const { Database } = require('bun:sqlite');
   const [source, target] = process.argv.slice(1);
   new Database(source).run('VACUUM INTO ?', [target]);
 `;
+
+const CHECK_SQLITE = `
+  const { Database } = require('bun:sqlite');
+
+  try {
+    const chats = new Database(process.argv[1], { readonly: true });
+    const [[answer]] = chats.query('pragma integrity_check(1)').values();
+
+    if (answer !== 'ok') throw new Error(answer);
+  } catch ({ message }) {
+    console.error(message);
+    process.exit(1);
+  }
+`;
+
+const READING = 'Nothing was changed, because reading the backup';
 
 const EMPTY_POSTGRES =
   'drop schema if exists drizzle cascade; drop schema public cascade; create schema public';
@@ -188,7 +206,11 @@ async function isUnchanged(backup: string) {
 async function giveToOwner(folder: string) {
   const { gid, uid } = await stat(folder);
 
-  const names = await listBackups(folder);
+  const entries = await readdir(folder);
+
+  const names = entries
+    .filter((name) => NAME.test(name.replace(DAMAGED, '')))
+    .toSorted();
 
   await run('Sharing the backups', [
     'chown',
@@ -198,9 +220,35 @@ async function giveToOwner(folder: string) {
   ]).catch(report);
 }
 
-export async function backUp(folder: string, now = new Date()) {
-  const name = nameOf(now);
+function check(what: string, chats: string) {
+  return run(what, [process.execPath, '-e', CHECK_SQLITE, chats]);
+}
 
+function copyChats(target: string) {
+  return run('The backup', [
+    process.execPath,
+    '-e',
+    COPY_SQLITE,
+    env.LAB_STORAGE_PATH,
+    target,
+  ]);
+}
+
+async function copyDamagedChats(target: string) {
+  for (const suffix of ['', '-wal']) {
+    const source = `${env.LAB_STORAGE_PATH}${suffix}`;
+
+    if (existsSync(source)) {
+      await copyFile(source, `${target}${suffix}`);
+    }
+  }
+}
+
+async function save(
+  folder: string,
+  name: string,
+  copy: (target: string) => Promise<void>
+) {
   await mkdir(folder, { recursive: true });
   await clearInterrupted(folder);
 
@@ -218,14 +266,7 @@ export async function backUp(folder: string, now = new Date()) {
       connection()
     );
 
-    await run('The backup', [
-      process.execPath,
-      '-e',
-      COPY_SQLITE,
-      env.LAB_STORAGE_PATH,
-      join(partial, 'lab.sqlite'),
-    ]);
-
+    await copy(join(partial, 'lab.sqlite'));
     await Bun.write(join(partial, SUMS), await sumsOf(partial));
     await Bun.write(join(partial, 'version'), env.RAILWAY_GIT_COMMIT_SHA);
 
@@ -239,6 +280,25 @@ export async function backUp(folder: string, now = new Date()) {
   await giveToOwner(folder);
 
   return name;
+}
+
+export function backUp(folder: string, now = new Date()) {
+  return save(folder, nameOf(now), copyChats);
+}
+
+async function setAside(folder: string) {
+  const damaged =
+    existsSync(env.LAB_STORAGE_PATH) &&
+    (await check('The check', env.LAB_STORAGE_PATH).then(
+      () => false,
+      () => true
+    ));
+
+  const name = damaged
+    ? await save(folder, `${DAMAGED}${nameOf(new Date())}`, copyDamagedChats)
+    : await backUp(folder);
+
+  return { damaged, name };
 }
 
 export async function backUpBeforeUpdate(folder: string) {
@@ -289,14 +349,16 @@ export async function restore(folder: string, name: string) {
   const source = join(folder, name);
 
   if (!(await listBackups(folder)).includes(name)) {
-    throw new Error(`There is no backup named ${name}`);
+    throw new Error(
+      NAME.test(name) && existsSync(source)
+        ? `The backup ${name} is incomplete, so nothing was changed`
+        : `There is no backup named ${name}`
+    );
   }
 
   if (!(await isUnchanged(source))) {
     throw new Error(`The backup ${name} is damaged, so nothing was changed`);
   }
-
-  const saved = await backUp(folder);
 
   const workspace = await mkdtemp(join(tmpdir(), 'lab-restore-'));
 
@@ -306,13 +368,16 @@ export async function restore(folder: string, name: string) {
 
   try {
     await copyFile(join(source, 'lab.sqlite'), incoming);
+    await check(READING, incoming);
 
-    await run('The restore', [
+    await run(READING, [
       'pg_restore',
       '--no-owner',
       `--file=${script}`,
       join(source, 'lab.dump'),
     ]);
+
+    const saved = await setAside(folder);
 
     await run(
       'The restore',
@@ -325,21 +390,18 @@ export async function restore(folder: string, name: string) {
       ],
       connection()
     );
-  } catch (error) {
-    await rm(incoming, { force: true });
 
-    throw error;
+    for (const suffix of ['-shm', '-wal']) {
+      await rm(`${env.LAB_STORAGE_PATH}${suffix}`, { force: true });
+    }
+
+    await rename(incoming, env.LAB_STORAGE_PATH);
+
+    return saved;
   } finally {
+    await rm(incoming, { force: true });
     await rm(workspace, { force: true, recursive: true });
   }
-
-  for (const suffix of ['-shm', '-wal']) {
-    await rm(`${env.LAB_STORAGE_PATH}${suffix}`, { force: true });
-  }
-
-  await rename(incoming, env.LAB_STORAGE_PATH);
-
-  return saved;
 }
 
 export function startBackups() {

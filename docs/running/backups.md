@@ -36,7 +36,9 @@ backup.
 ```
 
 Lab stops, goes back to that moment and starts again. It first backs up what you
-have now, so you can undo it.
+have now, so you can undo it. If the chats you have now are damaged, it puts
+their files aside in a folder whose name starts with `damaged`. Lab never
+deletes that folder, so delete it once you no longer need it.
 
 A backup from a newer version may not work with an older one. If you go back to
 an older version, use a backup from before you updated.

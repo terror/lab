@@ -49,7 +49,11 @@ async function restoreBackup(name = '') {
 
   const saved = await restore(backupFolder(), name);
 
-  console.log(`Restored ${name}. What was there before is in ${saved}`);
+  console.log(
+    saved.damaged
+      ? `Restored ${name}. The chats that were there are damaged, so they can’t be restored. Their files are in ${saved.name}`
+      : `Restored ${name}. What was there before is in ${saved.name}`
+  );
 }
 
 async function session() {
