@@ -33,7 +33,7 @@ import { cn } from '@/lib/utils';
 import { assertNever } from '@lab/protocol/assert';
 import { conversationTitle } from '@lab/protocol/chats';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { m } from 'motion/react';
 import {
@@ -180,20 +180,16 @@ function ArrowKeys({
   return null;
 }
 
-function ItemDetails({
-  item,
-  onClose,
-}: {
-  item: LibraryItem;
-  onClose: () => void;
-}) {
+function ItemDetails({ item }: { item: LibraryItem }) {
+  const covered = useLocation({ select: ({ state }) => state.covered });
+
   return (
     <>
       {shortDate(item.createdAt)} · {formatBytes(item.size)} · From{' '}
       <Link
         className='text-foreground underline-offset-4 hover:underline'
-        onClick={onClose}
         params={{ id: item.conversation.id }}
+        replace={covered}
         to='/c/$id'
       >
         {conversationTitle(item.conversation.title)}
@@ -259,7 +255,7 @@ export function Viewer({
           }
         }}
         pictures={images.map((image) => ({
-          details: <ItemDetails item={image} onClose={onClose} />,
+          details: <ItemDetails item={image} />,
           download: libraryItemUrl(image.id, true),
           name: image.name,
           src: libraryItemUrl(image.id),
@@ -302,7 +298,7 @@ export function Viewer({
         <DialogHeader>
           <DialogTitle className='truncate pr-8'>{item.name}</DialogTitle>
           <DialogDescription>
-            <ItemDetails item={item} onClose={onClose} />
+            <ItemDetails item={item} />
           </DialogDescription>
         </DialogHeader>
         <ItemPreview grow={grow} item={item} />
