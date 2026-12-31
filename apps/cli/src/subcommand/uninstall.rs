@@ -22,6 +22,8 @@ impl Uninstall {
   fn back_up(installation: &Installation) -> Result {
     let mut command = if installation.running()? {
       installation.inside()
+    } else if !Installation::has_database()? {
+      return Ok(());
     } else {
       installation
         .start_database()

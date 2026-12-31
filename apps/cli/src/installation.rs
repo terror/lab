@@ -16,6 +16,7 @@ impl Installation {
   const PROJECT: &str = "label=com.docker.compose.project=lab-server";
   const SETTINGS: &str = ".env";
   const SETUP_LINK: &str = "Open this link to set up Lab: ";
+  const VOLUME: &str = "name=lab-server_postgres";
 
   pub(crate) fn admin_link(&self) -> Result<String> {
     let output = self
@@ -110,6 +111,14 @@ impl Installation {
     let folder = Self::find_folder()?;
 
     Ok(FOLDER.get_or_init(|| folder).clone())
+  }
+
+  pub(crate) fn has_database() -> Result<bool> {
+    let volumes = Command::new("docker")
+      .args(["volume", "ls", "--quiet", "--filter", Self::VOLUME])
+      .read()?;
+
+    Ok(!volumes.is_empty())
   }
 
   pub(crate) fn healthy(&self) -> bool {

@@ -54,12 +54,22 @@ docker compose exec -T lab lab backup
   );
 
   case(
+    Test::new().answer("docker volume ls", "echo foo"),
+    ["uninstall", "--yes"],
+    "\
+docker compose ps --quiet --status running lab
+docker volume ls --quiet --filter name=lab-server_postgres
+docker compose up --detach --quiet-pull --wait postgres
+docker compose --progress quiet run --rm --no-deps -T lab lab backup
+",
+  );
+
+  case(
     Test::new(),
     ["uninstall", "--yes"],
     "\
 docker compose ps --quiet --status running lab
-docker compose up --detach --quiet-pull --wait postgres
-docker compose --progress quiet run --rm --no-deps -T lab lab backup
+docker volume ls --quiet --filter name=lab-server_postgres
 ",
   );
 
