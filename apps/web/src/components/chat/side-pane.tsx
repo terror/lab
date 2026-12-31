@@ -135,11 +135,7 @@ function placeSides(
   for (const side of sides) {
     const row = rowAt(keyed, side.after)?.row;
 
-    if (
-      row?.kind === 'assistant' &&
-      row.state === 'saved' &&
-      answerEnd(row) >= side.after
-    ) {
+    if (row?.kind === 'assistant' && answerEnd(row) >= side.after) {
       placed.set(row, [...(placed.get(row) ?? []), side]);
     }
   }
@@ -227,11 +223,7 @@ export function useSidePane({
 
     const row = keyed.find((each) => each.key === key)?.row;
 
-    if (
-      row?.kind !== 'assistant' ||
-      row.state !== 'saved' ||
-      (live && row === last)
-    ) {
+    if (row?.kind !== 'assistant' || (live && row === last)) {
       return undefined;
     }
 

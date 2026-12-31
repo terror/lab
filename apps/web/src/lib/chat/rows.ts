@@ -49,6 +49,8 @@ export type Row =
     }
   | { key: string; kind: 'compaction' };
 
+export type SavedRow = Exclude<Row, { state: 'streaming' }>;
+
 export type Reply = Extract<Row, { kind: 'assistant' }>;
 
 export type Span = { end: number; start: number };
@@ -62,7 +64,7 @@ export type Round = {
 
 const userKinds = new Set([MESSAGE_KIND, 'pi.user']);
 
-function rowsFor(chatId: number, item: TranscriptItem): Row[] {
+function rowsFor(chatId: number, item: TranscriptItem): SavedRow[] {
   switch (item.kind) {
     case 'earlier':
       return [{ key: 'earlier', kind: 'earlier' }];
@@ -75,7 +77,7 @@ function rowsFor(chatId: number, item: TranscriptItem): Row[] {
   }
 }
 
-function entryRows(chatId: number, entry: EntryRecord): Row[] {
+function entryRows(chatId: number, entry: EntryRecord): SavedRow[] {
   const key = `entry-${entry.id}`;
   const message = entry.model?.[0];
 
@@ -135,7 +137,7 @@ function entryRows(chatId: number, entry: EntryRecord): Row[] {
   ];
 }
 
-const rowCache = new WeakMap<object, Row[]>();
+const rowCache = new WeakMap<object, SavedRow[]>();
 
 export function cachedRows(chatId: number, item: TranscriptItem) {
   const source = item.kind === 'entry' ? item.entry : item;
