@@ -1,5 +1,5 @@
 import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useEffectEvent } from 'react';
 
 import type { SettingsSection } from './data/settings';
 import { notifyError } from './feel/notify';
@@ -22,6 +22,24 @@ export function useCurrentPath() {
   const router = useRouter();
 
   return useCallback(() => router.state.location.pathname, [router]);
+}
+
+export function useCloseOnLeave(open: boolean, onClose: () => void) {
+  const router = useRouter();
+
+  const close = useEffectEvent(onClose);
+
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+
+    return router.subscribe('onBeforeNavigate', (change) => {
+      if (change.pathChanged || !change.hrefChanged) {
+        close();
+      }
+    });
+  }, [open, router]);
 }
 
 export function useAddressError(describe: (error: string) => string) {

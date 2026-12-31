@@ -8,7 +8,7 @@ import { useDraft } from '@/lib/data/drafts';
 import { useSeen } from '@/lib/data/hints';
 import { usePreference } from '@/lib/data/preferences';
 import { type DesktopCommand, onNative } from '@/lib/desktop/native';
-import { useOpenSettings } from '@/lib/location';
+import { useCloseOnLeave, useOpenSettings } from '@/lib/location';
 import { shortcutCommand } from '@/lib/shortcuts';
 import type { ShortcutCommand } from '@lab/protocol/preferences';
 import { useLocation, useNavigate } from '@tanstack/react-router';
@@ -68,6 +68,11 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   );
 
   useSeen('palette', open);
+
+  useCloseOnLeave(open || editing !== undefined, () => {
+    setOpen(false);
+    setEditing(undefined);
+  });
 
   const [shortcuts] = usePreference('shortcuts');
 
