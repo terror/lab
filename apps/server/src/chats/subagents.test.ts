@@ -34,13 +34,13 @@ import { toConversationId } from '../core/ids';
 import { conversationOwner } from '../core/records';
 import { env } from '../env';
 import { extensions, grants } from '../extensions';
+import { searchChats } from '../history/tools';
 import { models } from '../models/models';
 import { useSandboxProvider } from '../sandbox/active-provider';
 import { computerFor } from '../sandbox/chat-computer';
 import { readComputerFile } from '../sandbox/files';
 import { usagePipeline } from '../usage/events';
 import { recordUsage } from '../usage/helpers';
-import { searchChats } from './history-tools';
 
 type Harness = ReturnType<typeof harness>;
 
