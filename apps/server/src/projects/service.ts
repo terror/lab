@@ -11,6 +11,7 @@ import {
   notTrashed,
   withAsides,
 } from '../core/records';
+import { report } from '../core/report';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
 
@@ -189,7 +190,7 @@ export async function trashProject(
     return chats.map((chat) => chat.id);
   });
 
-  await abortChats(trashed ?? [], { except: running });
+  await abortChats(trashed ?? [], { except: running }).catch(report);
 
   return trashed;
 }

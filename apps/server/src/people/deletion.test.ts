@@ -74,6 +74,45 @@ test('deleting an account removes its data and signs it out', async () => {
   });
 });
 
+test('an account isn’t deleted while a chat can’t be stopped', async () => {
+  const headers = await signIn();
+
+  const ids = [
+    await chat(headers, { content: 'foo' }),
+    await chat(headers, { content: 'bar' }),
+  ];
+
+  const destroyed = spyOn(sandbox, 'destroyComputer');
+
+  const stopping = spyOn(harness(), 'conversation').mockRejectedValue(
+    new Error('baz')
+  );
+
+  destroyed.mockClear();
+
+  const refused = await call(headers, 'DELETE', '/profile');
+
+  const asked = new Set(stopping.mock.calls.map(([id]) => id));
+
+  stopping.mockRestore();
+
+  expect({
+    chats: (await call(headers, 'GET', '/conversations')).body.conversations
+      .length,
+    destroyed: destroyed.mock.calls,
+    refused,
+    stopped: ids.filter((id) => asked.has(id)),
+  }).toEqual({
+    chats: 2,
+    destroyed: [],
+    refused: {
+      body: { error: 'Couldn’t finish that. Try again.' },
+      status: 500,
+    },
+    stopped: ids,
+  });
+});
+
 test('memories written while an account is deleted are removed too', async () => {
   const headers = await signIn();
 

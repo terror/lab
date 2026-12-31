@@ -11,16 +11,26 @@ export function harness() {
   return installed.harness;
 }
 
+async function abortChat(id: ConversationId) {
+  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
+
+  await conversation?.abort(BACKGROUND_CONTEXT);
+}
+
 export async function abortChats(
   ids: readonly ConversationId[],
   { except }: { except?: ConversationId } = {}
 ) {
+  const failures = new Array<unknown>();
+
   for (const id of ids) {
     if (id !== except) {
-      const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
-
-      await conversation?.abort(BACKGROUND_CONTEXT);
+      await abortChat(id).catch((error: unknown) => failures.push(error));
     }
+  }
+
+  if (failures.length > 0) {
+    throw new AggregateError(failures, 'Some chats couldn’t be stopped');
   }
 }
 

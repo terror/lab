@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { removeConnector } from '../connectors/connections';
 import { type Reader, type Transaction, db, lockOwner } from '../core/db';
 import { abortChats, harness } from '../core/harness';
+import { report } from '../core/report';
 import { destroyComputer } from '../sandbox/service';
 
 async function ownedChats(client: Reader, ownerId: string) {
@@ -71,7 +72,7 @@ export async function deleteAccount(
     return owned.map(({ id }) => id);
   });
 
-  await abortChats(deleted);
+  await abortChats(deleted).catch(report);
 
   await retireDocs(ownerId);
 }
