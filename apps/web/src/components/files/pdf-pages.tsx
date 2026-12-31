@@ -1,4 +1,5 @@
 import { LoadError } from '@/components/shared/load-error';
+import { UnavailableNotice } from '@/components/shared/unavailable';
 import { Skeleton } from '@/components/ui/skeleton';
 import { renderPage, openPdf } from '@/lib/files/pdf';
 import { assertNever } from '@lab/protocol/assert';
@@ -6,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const MAX_PAGES = 50;
 
-type Status = 'error' | 'loading' | 'ready';
+type Status = 'error' | 'loading' | 'missing' | 'ready';
 
 function Notice({
   onRetry,
@@ -25,6 +26,8 @@ function Notice({
           <Skeleton className='aspect-3/4 h-auto w-full rounded-md' />
         </>
       );
+    case 'missing':
+      return <UnavailableNotice subject='file' />;
     case 'ready':
       return null;
     default:
@@ -58,6 +61,12 @@ export function PdfPages({ url }: { url: string }) {
         cache: attempt === 0 ? 'default' : 'reload',
         signal,
       });
+
+      if (response.status === 404) {
+        setStatus('missing');
+
+        return;
+      }
 
       if (!response.ok) {
         throw new Error('Unable to load PDF');

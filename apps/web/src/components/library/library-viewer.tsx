@@ -1,10 +1,10 @@
+import { FileLoadError } from '@/components/files/file-load-error';
 import { MediaPlayer, isMedia } from '@/components/files/media-player';
 import { NoPreview } from '@/components/files/no-preview';
 import { OfficePages } from '@/components/files/office-pages';
 import { PdfPages } from '@/components/files/pdf-pages';
 import { PictureScreen } from '@/components/files/picture-screen';
 import { TextFile } from '@/components/files/text-file';
-import { LoadError } from '@/components/shared/load-error';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -52,7 +52,7 @@ function TextPreview({ item }: { item: LibraryItem }) {
   }
 
   if (text.isLoadingError) {
-    return <LoadError onRetry={() => text.refetch()} subject='this file' />;
+    return <FileLoadError error={text.error} onRetry={() => text.refetch()} />;
   }
 
   if (isBinary(item, text.data)) {

@@ -1,6 +1,6 @@
 import { FileDialog } from '@/components/files/file-dialog';
+import { FileLoadError } from '@/components/files/file-load-error';
 import { TextFile } from '@/components/files/text-file';
-import { LoadError } from '@/components/shared/load-error';
 import { Skeleton } from '@/components/ui/skeleton';
 import { uploadTextQueryOptions } from '@/lib/data/text-files';
 import { useQuery } from '@tanstack/react-query';
@@ -16,7 +16,7 @@ function Contents({ name, uploadId }: { name: string; uploadId: string }) {
   }
 
   if (text.isLoadingError) {
-    return <LoadError onRetry={() => text.refetch()} subject='this file' />;
+    return <FileLoadError error={text.error} onRetry={() => text.refetch()} />;
   }
 
   return <TextFile name={name} text={text.data} />;

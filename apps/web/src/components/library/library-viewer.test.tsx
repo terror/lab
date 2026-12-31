@@ -69,6 +69,16 @@ test('a file that can’t load can be tried again', async () => {
   await expect.element(dialog.getByText('bar', { exact: true })).toBeVisible();
 });
 
+test('a file that is gone says so and offers no retry', async () => {
+  const dialog = await openFile(() => new Response(null, { status: 404 }));
+
+  await expect
+    .element(dialog.getByText('This file isn’t available'))
+    .toBeVisible();
+
+  expect(dialog.getByRole('button', { name: 'Retry' }).elements()).toEqual([]);
+});
+
 test('a closed viewer stays closed when the next page arrives', async () => {
   const held = Promise.withResolvers<void>();
 

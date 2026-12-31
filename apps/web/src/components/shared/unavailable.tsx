@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 
 const hints = {
   app: 'It may have been deleted with its chat, or the chat isn’t shared with you. Chats you delete wait in the Trash until you restore them.',
@@ -10,10 +11,28 @@ const hints = {
     'It may have been deleted. Deleted projects wait in the Trash until you restore them.',
 };
 
-export function Unavailable({ subject }: { subject: keyof typeof hints }) {
+type Subject = keyof typeof hints;
+
+export function UnavailableNotice({
+  action,
+  subject,
+}: {
+  action?: ReactNode;
+  subject: Subject;
+}) {
+  return (
+    <EmptyState
+      action={action}
+      description={hints[subject]}
+      title={`This ${subject} isn’t available`}
+    />
+  );
+}
+
+export function Unavailable({ subject }: { subject: Subject }) {
   return (
     <div className='flex flex-1 items-center justify-center px-6'>
-      <EmptyState
+      <UnavailableNotice
         action={
           <div className='flex gap-2'>
             <Button asChild size='sm' variant='outline'>
@@ -26,8 +45,7 @@ export function Unavailable({ subject }: { subject: keyof typeof hints }) {
             </Button>
           </div>
         }
-        description={hints[subject]}
-        title={`This ${subject} isn’t available`}
+        subject={subject}
       />
     </div>
   );
