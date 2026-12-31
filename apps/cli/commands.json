@@ -1,5 +1,24 @@
 [
   {
+    "about": "Sum up a long chat, so Lab has less to read",
+    "asks": null,
+    "command": ["chats", "compact"],
+    "method": "POST",
+    "name": "chat_compact",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/compact",
+    "set": {}
+  },
+  {
     "about": "Move a chat to the trash",
     "asks": null,
     "command": ["chats", "delete"],
@@ -7,7 +26,7 @@
     "name": "chat_delete",
     "parameters": [
       {
-        "about": "Number of the chat, from `lab chats`",
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
         "default": null,
         "field": "id",
         "kind": "integer",
@@ -16,6 +35,25 @@
       }
     ],
     "path": "conversations/{id}",
+    "set": {}
+  },
+  {
+    "about": "Leave a chat someone shared with you",
+    "asks": "You can’t open it again unless they share it with you again.",
+    "command": ["chats", "leave"],
+    "method": "POST",
+    "name": "chat_leave",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/leave",
     "set": {}
   },
   {
@@ -36,6 +74,54 @@
     ],
     "path": "conversations",
     "set": {}
+  },
+  {
+    "about": "Move a chat into a project",
+    "asks": null,
+    "command": ["chats", "move"],
+    "method": "PATCH",
+    "name": "chat_move",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      },
+      {
+        "about": "Number of the project, from `lab projects`",
+        "default": null,
+        "field": "projectId",
+        "kind": "integer",
+        "name": "project",
+        "place": "body"
+      }
+    ],
+    "path": "conversations/{id}",
+    "set": {}
+  },
+  {
+    "about": "Pin a chat to the top of your list",
+    "asks": null,
+    "command": ["chats", "pin"],
+    "method": "PATCH",
+    "name": "chat_pin",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}",
+    "set": {
+      "pinned": true
+    }
   },
   {
     "about": "Delete a chat in the Trash forever",
@@ -64,7 +150,7 @@
     "name": "chat_rename",
     "parameters": [
       {
-        "about": "Number of the chat, from `lab chats`",
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
         "default": null,
         "field": "id",
         "kind": "integer",
@@ -103,6 +189,25 @@
     "set": {}
   },
   {
+    "about": "Try again after an answer failed",
+    "asks": null,
+    "command": ["chats", "retry"],
+    "method": "POST",
+    "name": "chat_retry",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/retry",
+    "set": {}
+  },
+  {
     "about": "Search your chats",
     "asks": null,
     "command": ["search"],
@@ -120,6 +225,77 @@
     ],
     "path": "search",
     "set": {}
+  },
+  {
+    "about": "See the chats you share with others",
+    "asks": null,
+    "command": ["chats", "shared"],
+    "method": "GET",
+    "name": "chat_shared",
+    "parameters": [],
+    "path": "conversations/shared",
+    "set": {}
+  },
+  {
+    "about": "Stop Lab while it answers",
+    "asks": null,
+    "command": ["chats", "stop"],
+    "method": "POST",
+    "name": "chat_stop",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}/abort",
+    "set": {}
+  },
+  {
+    "about": "Take a chat out of its project",
+    "asks": null,
+    "command": ["chats", "take-out"],
+    "method": "PATCH",
+    "name": "chat_take_out",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}",
+    "set": {
+      "projectId": null
+    }
+  },
+  {
+    "about": "Unpin a chat",
+    "asks": null,
+    "command": ["chats", "unpin"],
+    "method": "PATCH",
+    "name": "chat_unpin",
+    "parameters": [
+      {
+        "about": "Number of the chat, from `lab chats` or `lab chats shared`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "chat",
+        "place": "path"
+      }
+    ],
+    "path": "conversations/{id}",
+    "set": {
+      "pinned": false
+    }
   },
   {
     "about": "Have Lab remember something",
@@ -231,6 +407,25 @@
     "name": "person_list",
     "parameters": [],
     "path": "people",
+    "set": {}
+  },
+  {
+    "about": "Delete someone you removed now, with all their chats",
+    "asks": "This can’t be undone.",
+    "command": ["people", "purge"],
+    "method": "DELETE",
+    "name": "person_purge",
+    "parameters": [
+      {
+        "about": "Their email, from `lab people`",
+        "default": null,
+        "field": "id",
+        "kind": "string",
+        "name": "email",
+        "place": "path"
+      }
+    ],
+    "path": "people/{id}",
     "set": {}
   },
   {
@@ -636,6 +831,25 @@
     "set": {}
   },
   {
+    "about": "See what a scheduled task did lately",
+    "asks": null,
+    "command": ["schedules", "runs"],
+    "method": "GET",
+    "name": "schedule_runs",
+    "parameters": [
+      {
+        "about": "Number of the task, from `lab schedules`",
+        "default": null,
+        "field": "id",
+        "kind": "integer",
+        "name": "task",
+        "place": "path"
+      }
+    ],
+    "path": "schedules/{id}/runs",
+    "set": {}
+  },
+  {
     "about": "Teach Lab a skill",
     "asks": null,
     "command": ["skills", "create"],
@@ -690,6 +904,60 @@
     "set": {}
   },
   {
+    "about": "Change when Lab uses a skill",
+    "asks": null,
+    "command": ["skills", "describe"],
+    "method": "PATCH",
+    "name": "skill_describe",
+    "parameters": [
+      {
+        "about": "Its code, from `lab skills`",
+        "default": null,
+        "field": "id",
+        "kind": "string",
+        "name": "skill",
+        "place": "path"
+      },
+      {
+        "about": "One sentence saying when to use the skill",
+        "default": null,
+        "field": "description",
+        "kind": "string",
+        "name": "description",
+        "place": "body"
+      }
+    ],
+    "path": "skills/{id}",
+    "set": {}
+  },
+  {
+    "about": "Change what a skill says",
+    "asks": null,
+    "command": ["skills", "edit"],
+    "method": "PATCH",
+    "name": "skill_edit",
+    "parameters": [
+      {
+        "about": "Its code, from `lab skills`",
+        "default": null,
+        "field": "id",
+        "kind": "string",
+        "name": "skill",
+        "place": "path"
+      },
+      {
+        "about": "The full instructions to follow when using the skill",
+        "default": null,
+        "field": "instructions",
+        "kind": "string",
+        "name": "instructions",
+        "place": "body"
+      }
+    ],
+    "path": "skills/{id}",
+    "set": {}
+  },
+  {
     "about": "See your skills",
     "asks": null,
     "command": ["skills"],
@@ -697,6 +965,33 @@
     "name": "skill_list",
     "parameters": [],
     "path": "skills",
+    "set": {}
+  },
+  {
+    "about": "Rename a skill",
+    "asks": null,
+    "command": ["skills", "rename"],
+    "method": "PATCH",
+    "name": "skill_rename",
+    "parameters": [
+      {
+        "about": "Its code, from `lab skills`",
+        "default": null,
+        "field": "id",
+        "kind": "string",
+        "name": "skill",
+        "place": "path"
+      },
+      {
+        "about": "A short name for the skill",
+        "default": null,
+        "field": "name",
+        "kind": "string",
+        "name": "name",
+        "place": "body"
+      }
+    ],
+    "path": "skills/{id}",
     "set": {}
   },
   {

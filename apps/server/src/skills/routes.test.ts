@@ -227,14 +227,24 @@ test('commands say what happened to skills', async () => {
 
   const { id } = body.skills[0];
 
+  const path = `/skills/${id}`;
+
   expect([
     created,
     await say('skill_list', 'GET', '/skills'),
-    await say('skill_delete', 'DELETE', `/skills/${id}`),
+    await say('skill_describe', 'PATCH', path, { description: 'qux' }),
+    await say('skill_edit', 'PATCH', path, { instructions: 'quux' }),
+    await say('skill_rename', 'PATCH', path, { name: 'corge' }),
+    await say('skill_list', 'GET', '/skills'),
+    await say('skill_delete', 'DELETE', path),
     await say('skill_list', 'GET', '/skills'),
   ]).toEqual([
     'Created the skill',
     table(['Skill', 'Name', 'When Lab uses it'], [[id, 'foo', 'bar']], ''),
+    'Changed the skill',
+    'Changed the skill',
+    'Renamed the skill',
+    table(['Skill', 'Name', 'When Lab uses it'], [[id, 'corge', 'qux']], ''),
     'Deleted the skill',
     'No skills yet',
   ]);

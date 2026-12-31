@@ -20,6 +20,7 @@ import {
   entries,
   pendingToolCall,
   raw,
+  saying,
   settle,
   spent,
   toolOutputs,
@@ -40,6 +41,7 @@ import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { env } from '../env';
 import { extensions } from '../extensions';
+import { table } from '../http/table';
 import { chatImages, readLibrary } from '../library/service';
 import { stopAnswer } from './messages';
 import { sharedExtensions } from './sharing';
@@ -579,6 +581,52 @@ test('compacting a shared chat counts toward the limit of whoever asked last', a
     },
     status: 402,
   });
+});
+
+test('commands list shared chats, leave them and give back what was not sent', async () => {
+  const [owner, member] = await Promise.all([person(), person()]);
+
+  const { id } = await asking(owner, [member]);
+
+  await say(owner, id, '@Lab bar');
+
+  const path = `/conversations/${id}`;
+
+  const listShared = async ({ headers }: typeof owner) =>
+    saying(headers)('chat_shared', 'GET', '/conversations/shared');
+
+  const lists = [await listShared(owner), await listShared(member)];
+
+  const stopped = await saying(owner.headers)(
+    'chat_stop',
+    'POST',
+    `${path}/abort`
+  );
+
+  await settle(id);
+
+  const { title } = (await call(member.headers, 'GET', '/conversations/shared'))
+    .body.chats[0];
+
+  const shown = (whose: string) =>
+    table(
+      ['Chat', 'Title', ''],
+      [[String(id), title ?? 'New chat', whose]],
+      ''
+    );
+
+  expect([
+    ...lists,
+    stopped,
+    await saying(member.headers)('chat_leave', 'POST', `${path}/leave`),
+    await listShared(member),
+  ]).toEqual([
+    shown('Yours'),
+    shown(''),
+    `Stopped chat ${id}\n\nNot sent: @Lab bar`,
+    `Left chat ${id}`,
+    'No shared chats yet',
+  ]);
 });
 
 test('stopping or canceling in a shared chat leaves what others asked alone', async () => {

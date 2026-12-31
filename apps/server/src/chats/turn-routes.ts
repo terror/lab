@@ -8,8 +8,9 @@ import { z } from 'zod';
 
 import { harness } from '../core/harness';
 import { toSubmissionId } from '../core/ids';
+import { commands } from '../http/command';
 import { rateLimit } from '../http/limits';
-import { idParam, positiveId, validator } from '../http/validator';
+import { positiveId, validator } from '../http/validator';
 import { chosenChange } from '../models/models';
 import { ownedChat, readableChat } from '../transcript/gates';
 import { requirePayer } from '../transcript/payer';
@@ -17,6 +18,7 @@ import { checkSpend } from '../usage/spend';
 import { answerAsks } from './asks';
 import { branchChat, branchSchema } from './branches';
 import { readChat } from './changes';
+import { chatParam, chatTakes } from './chat-param';
 import {
   DRAFT_BYTES,
   draftSchema,
@@ -86,11 +88,40 @@ const branching = validator(
   DRAFT_BYTES
 );
 
+const answerRetry = commands('Try an answer that failed again', z.undefined(), {
+  about: 'Try again after an answer failed',
+  name: 'chat_retry',
+  show: (_, { id }) => `Trying again. Run \`lab chats read ${id}\` to see it.`,
+  takes: chatTakes,
+});
+
+const answerStop = commands(
+  'Stop the answer',
+  z.object({ withdrawn: z.array(z.object({ content: z.string() })) }),
+  {
+    about: 'Stop Lab while it answers',
+    name: 'chat_stop',
+    show: ({ withdrawn }, { id }) =>
+      [
+        `Stopped chat ${id}`,
+        ...withdrawn.map(({ content }) => `Not sent: ${content}`),
+      ].join('\n\n'),
+    takes: chatTakes,
+  }
+);
+
+const compaction = commands('Shorten what Lab reads', z.undefined(), {
+  about: 'Sum up a long chat, so Lab has less to read',
+  name: 'chat_compact',
+  show: (_, { id }) => `Lab sums up chat ${id} if it’s long enough`,
+  takes: chatTakes,
+});
+
 const turns = new Hono()
   .post(
     '/:id/messages',
     rateLimit('messages'),
-    idParam,
+    chatParam,
     readableChat,
     message,
     async (c) => {
@@ -122,7 +153,7 @@ const turns = new Hono()
   .post(
     '/:id/branches',
     rateLimit('messages'),
-    idParam,
+    chatParam,
     ownedChat,
     branching,
     async (c) => {
@@ -154,8 +185,9 @@ const turns = new Hono()
   )
   .post(
     '/:id/retry',
+    answerRetry,
     rateLimit('messages'),
-    idParam,
+    chatParam,
     readableChat,
     retrying,
     async (c) => {
@@ -198,7 +230,7 @@ const turns = new Hono()
       }
     }
   )
-  .put('/:id/model', idParam, readableChat, modelSelection, async (c) => {
+  .put('/:id/model', chatParam, readableChat, modelSelection, async (c) => {
     const { conversation } = c.var;
 
     await conversation.configure(
@@ -211,7 +243,7 @@ const turns = new Hono()
   .post(
     '/:id/answers',
     rateLimit('messages'),
-    idParam,
+    chatParam,
     readableChat,
     answering,
     async (c) => {
@@ -225,15 +257,16 @@ const turns = new Hono()
       return c.body(null, 204);
     }
   )
-  .put('/:id/plan', idParam, ownedChat, planning, async (c) => {
+  .put('/:id/plan', chatParam, ownedChat, planning, async (c) => {
     await changePlan(c.var.conversation, c.req.valid('json'));
 
     return c.body(null, 204);
   })
   .post(
     '/:id/compact',
+    compaction,
     rateLimit('messages'),
-    idParam,
+    chatParam,
     ownedChat,
     async (c) => {
       const { conversation } = c.var;
@@ -245,12 +278,12 @@ const turns = new Hono()
       return c.body(null, 202);
     }
   )
-  .post('/:id/read', idParam, readableChat, async (c) => {
+  .post('/:id/read', chatParam, readableChat, async (c) => {
     await readChat(c.get('user').id, c.var.conversation.id);
 
     return c.body(null, 204);
   })
-  .post('/:id/abort', idParam, readableChat, async (c) => {
+  .post('/:id/abort', answerStop, chatParam, readableChat, async (c) => {
     const { conversation } = c.var;
 
     const withdrawn = await stopAnswer(c.get('user').id, conversation);

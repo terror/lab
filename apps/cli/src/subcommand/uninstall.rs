@@ -16,7 +16,7 @@ impl Uninstall {
       installation.directory
     )?;
 
-    confirm()
+    confirm("DELETE")
   }
 
   fn back_up(installation: &Installation) -> Result {

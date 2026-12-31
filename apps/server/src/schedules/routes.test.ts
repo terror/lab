@@ -1170,6 +1170,36 @@ test('a run left behind by a failed answer does not hold up the next', async () 
   }).toEqual({ errors: [null, null], messages: ['foo', 'baz', 'bar', 'bar'] });
 });
 
+test('commands list past runs, and say when they weren’t kept', async () => {
+  const headers = await signIn();
+
+  await ask(headers, 'approved');
+
+  const [{ id }] = (await call(headers, 'GET', '/schedules')).body.tasks;
+
+  script(fauxAssistantMessage('foo'));
+
+  await call(headers, 'POST', `/schedules/${id}/run`, {
+    requestId: crypto.randomUUID(),
+  });
+
+  await settle();
+
+  const list = async () =>
+    saying(headers)('schedule_runs', 'GET', `/schedules/${id}/runs`);
+
+  const kept = await list();
+
+  await db
+    .delete(schema.scheduledRun)
+    .where(eq(schema.scheduledRun.taskId, id));
+
+  expect([
+    kept?.split('\n').map((line: string) => line.split(/ {2,}/).slice(1)),
+    await list(),
+  ]).toEqual([[['Result'], ['Done', 'foo']], 'Earlier runs weren’t kept']);
+});
+
 test('Lab lists past runs, with answers only when it can look at other chats', async () => {
   const headers = await signIn();
 
@@ -1788,6 +1818,7 @@ test('commands get an answer to read, and everyone else gets JSON', async () => 
     await say('schedule_list', 'GET', '/schedules'),
     await say('schedule_resume', 'PATCH', path, { enabled: true }),
     JSON.parse(await say('foo', 'PATCH', path, {})).task.title,
+    await say('schedule_runs', 'GET', `${path}/runs`),
     await say('schedule_delete', 'DELETE', path),
     await say('schedule_delete', 'DELETE', path),
     await say('schedule_list', 'GET', '/schedules'),
@@ -1811,6 +1842,7 @@ test('commands get an answer to read, and everyone else gets JSON', async () => 
     ),
     'Resumed bar',
     'bar',
+    'It hasn’t run yet',
     'Deleted the task',
     '{"error":"Scheduled task not found"}',
     'No scheduled tasks yet',

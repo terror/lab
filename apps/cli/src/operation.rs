@@ -28,7 +28,7 @@ impl Operation {
     command.arg(
       clap::Arg::new("yes")
         .action(clap::ArgAction::SetTrue)
-        .help("Delete without asking")
+        .help("Go on without asking")
         .long("yes"),
     )
   }
@@ -64,7 +64,7 @@ impl Operation {
       && !matches.get_flag("yes")
     {
       println!("{warning}")?;
-      confirm()?;
+      confirm("YES")?;
     }
 
     let (path, query, body) = self.request(matches);

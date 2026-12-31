@@ -152,7 +152,7 @@ test('only someone removed can be deleted right away', async () => {
   const { status } = await call(admin, 'DELETE', `/people/${id}`);
 
   expect({ early, erased: !(await exists(id)), status }).toEqual({
-    early: { body: { error: 'Person not found' }, status: 404 },
+    early: { body: { error: 'Remove this person first' }, status: 409 },
     erased: true,
     status: 200,
   });
@@ -215,7 +215,7 @@ test('people can leave, but the admin can’t leave, be removed or be deleted', 
     removing: await call(admin, 'PATCH', `/people/${id}`, { removed: true }),
     spared: await exists(id),
   }).toEqual({
-    deleted: 404,
+    deleted: 403,
     left: 204,
     leaving: { body: { error: 'The admin can’t leave Lab' }, status: 403 },
     out: ['qux@removed.com'],

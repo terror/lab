@@ -40,11 +40,20 @@ Add to it
 Chats
   ask <MESSAGE>...                                   Ask Lab something
   chats                                              See your latest chats
+  chats compact <CHAT>                               Sum up a long chat, so Lab has less to read
   chats delete <CHAT>                                Move a chat to the trash
+  chats leave <CHAT>                                 Leave a chat someone shared with you
+  chats move <CHAT> <PROJECT>                        Move a chat into a project
+  chats pin <CHAT>                                   Pin a chat to the top of your list
   chats purge <CHAT>                                 Delete a chat in the Trash forever
   chats read <CHAT>                                  Read a chat
   chats rename <CHAT> <TITLE>                        Rename a chat
   chats restore <CHAT>                               Take a chat out of the Trash
+  chats retry <CHAT>                                 Try again after an answer failed
+  chats shared                                       See the chats you share with others
+  chats stop <CHAT>                                  Stop Lab while it answers
+  chats take-out <CHAT>                              Take a chat out of its project
+  chats unpin <CHAT>                                 Unpin a chat
   search <WORDS>...                                  Search your chats
   trash                                              See what’s in your Trash
   trash empty                                        Empty the Trash
@@ -68,6 +77,9 @@ What Lab knows
   skills                                             See your skills
   skills create <NAME> <DESCRIPTION> <INSTRUCTIONS>  Teach Lab a skill
   skills delete <SKILL>                              Delete a skill
+  skills describe <SKILL> <DESCRIPTION>              Change when Lab uses a skill
+  skills edit <SKILL> <INSTRUCTIONS>                 Change what a skill says
+  skills rename <SKILL> <NAME>                       Rename a skill
 
 Scheduled tasks
   schedules                                          See your scheduled tasks
@@ -77,12 +89,14 @@ Scheduled tasks
   schedules rename <TASK> <TITLE>                    Rename a scheduled task
   schedules resume <TASK>                            Resume a paused task
   schedules run <TASK>                               Run a scheduled task now
+  schedules runs <TASK>                              See what a scheduled task did lately
 
 People
   people                                             See who uses Lab
   people invite <EMAIL>                              Invite someone
   people limit <EMAIL> <AMOUNT>                      Set how many dollars someone can spend a month
   people link [EMAIL]                                Get a link to set a password, yours if you leave out the email
+  people purge <EMAIL>                               Delete someone you removed now, with all their chats
   people remove <EMAIL>                              Remove someone, or cancel their invite
   people restore <EMAIL>                             Give someone their access back
   people suspend <EMAIL>                             Pause someone’s access

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { requireAdmin, requireUser } from '../account/auth';
 import { commands } from '../http/command';
 import { table } from '../http/table';
-import { idParam, keyParam, validator } from '../http/validator';
+import { idParam, validator } from '../http/validator';
 import { dollars, spendSchema } from '../usage/spend';
 import { remove, restore, setLimit, suspend } from './access';
 import { eraseNow } from './removal';
@@ -145,6 +145,14 @@ const personChange = commands(
   }
 );
 
+const personErasure = commands('Delete someone who was removed', listed, {
+  about: 'Delete someone you removed now, with all their chats',
+  asks: 'This can’t be undone.',
+  name: 'person_purge',
+  show: (_, { id }) => `Deleted ${id} and everything they had`,
+  takes,
+});
+
 const people = new Hono()
   .use(requireUser)
   .use(requireAdmin)
@@ -182,8 +190,8 @@ const people = new Hono()
 
     return c.json(await listPeople());
   })
-  .delete('/:id', keyParam, async (c) => {
-    await eraseNow(c.req.valid('param').id);
+  .delete('/:id', personErasure, personParam, async (c) => {
+    await eraseNow(await personId(c.req.valid('param').id, { removed: true }));
 
     return c.json(await listPeople());
   })
