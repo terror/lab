@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { usePreference } from '@/lib/data/preferences';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
-import { inDesktopApp } from '@/lib/native';
+import { inDesktopApp } from '@/lib/desktop/native';
 import { changeShortcut, shortcutLabels } from '@/lib/shortcuts';
 import { assertNever } from '@lab/protocol/assert';
 import {

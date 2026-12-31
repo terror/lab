@@ -1,7 +1,7 @@
+import { showAlert } from '@/lib/feel/alerts';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { installDesktopNotifications } from './desktop-notifications';
-import { showAlert } from './feel/alerts';
+import { installDesktopNotifications } from './notifications';
 
 const browser = window.Notification;
 

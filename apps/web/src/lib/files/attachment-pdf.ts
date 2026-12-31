@@ -1,4 +1,4 @@
-import type { ReadProgress } from '@/lib/pdf';
+import { uploadDocument } from '@/lib/data/uploads';
 import { ATTACHMENT_LIMIT, DOCUMENT_BYTES } from '@lab/protocol/lengths';
 import type { AttachedFile } from '@lab/protocol/schemas';
 
@@ -10,7 +10,7 @@ import {
   tooLarge,
   tooManyPages,
 } from './attachment-limits';
-import { uploadDocument } from './uploads';
+import type { ReadProgress } from './pdf';
 
 const MAX_PAGE_NAME = 180;
 
@@ -52,7 +52,7 @@ export async function readPdf(
     throw new Error(tooLarge(file.name));
   }
 
-  const { readPdf: parsePdf } = await import('@/lib/pdf');
+  const { readPdf: parsePdf } = await import('./pdf');
 
   const { images, pages, text, thumbnail } = await parsePdf(
     file,

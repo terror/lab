@@ -1,4 +1,4 @@
-import { installDesktopNotifications } from '@/lib/desktop-notifications';
+import { installDesktopNotifications } from '@/lib/desktop/notifications';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 

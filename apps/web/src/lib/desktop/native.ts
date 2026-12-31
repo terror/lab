@@ -15,10 +15,6 @@ type NativeEvents = {
 };
 
 declare global {
-  interface Navigator {
-    standalone?: boolean;
-  }
-
   interface Window {
     labDesktop?: {
       invoke: (
@@ -96,10 +92,6 @@ export const desktop = {
 
 export function inDesktopApp() {
   return window.labDesktop !== undefined;
-}
-
-export function inHomeScreenApp() {
-  return navigator.standalone === true && navigator.maxTouchPoints > 0;
 }
 
 export function sendCommand(command: DesktopCommand) {

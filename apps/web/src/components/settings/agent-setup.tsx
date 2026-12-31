@@ -2,7 +2,7 @@ import { CopyAction } from '@/components/shared/copy-action';
 import { LogoTile } from '@/components/shared/logo-tile';
 import { Button } from '@/components/ui/button';
 import { ChoiceMenu } from '@/components/ui/choice-menu';
-import { inDesktopApp } from '@/lib/native';
+import { inDesktopApp } from '@/lib/desktop/native';
 import { usePersistentState } from '@/lib/storage';
 import amp from '@lobehub/icons-static-svg/icons/amp.svg';
 import claudeCode from '@lobehub/icons-static-svg/icons/claudecode.svg';

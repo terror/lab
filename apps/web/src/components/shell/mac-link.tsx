@@ -5,8 +5,8 @@ import {
   useComputerChange,
   useDevice,
 } from '@/lib/data/computer';
-import { connectMac } from '@/lib/mac';
-import { desktop } from '@/lib/native';
+import { connectMac } from '@/lib/desktop/mac';
+import { desktop } from '@/lib/desktop/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 

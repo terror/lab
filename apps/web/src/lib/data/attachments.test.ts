@@ -1,9 +1,9 @@
+import { textLimit } from '@/lib/files/attachment-limits';
 import { lockedPdf, scannedPdf, wordFile } from '@/test/files';
 import { stubFetch } from '@/test/helpers';
 import { documentTypes } from '@lab/protocol/schemas';
 import { expect, test } from 'vitest';
 
-import { textLimit } from './attachment-limits';
 import { readAttachment, readLibraryItem } from './attachments';
 
 test('a long file name is shortened to fit, keeping its extension', async () => {

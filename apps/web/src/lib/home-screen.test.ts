@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 
-import { inHomeScreenApp } from './native';
+import { inHomeScreenApp } from './home-screen';
 
 test.for([
   [{ maxTouchPoints: 5, standalone: true }, true] as const,

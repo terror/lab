@@ -1,4 +1,4 @@
-import { desktop } from '@/lib/native';
+import { desktop } from '@/lib/desktop/native';
 import { currentShortcuts } from '@/lib/shortcuts';
 import { keepStored, readLastStored, readStored } from '@/lib/storage';
 import { defaultPreferences } from '@lab/protocol/preferences';

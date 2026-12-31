@@ -18,7 +18,7 @@ import { useChatTitle } from '@/lib/data/chat-title';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { usePresence } from '@/lib/data/presence';
 import { useProject } from '@/lib/data/projects';
-import { sendCommand } from '@/lib/native';
+import { sendCommand } from '@/lib/desktop/native';
 import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';

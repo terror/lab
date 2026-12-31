@@ -2,7 +2,7 @@ import { ErrorMessage } from '@/components/shared/error-message';
 import { authClient } from '@/lib/data/auth';
 import { acceptHandoff, askBrowser } from '@/lib/data/handoff';
 import { signInQueryOptions } from '@/lib/data/sign-in';
-import { inDesktopApp, onNative } from '@/lib/native';
+import { inDesktopApp, onNative } from '@/lib/desktop/native';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 

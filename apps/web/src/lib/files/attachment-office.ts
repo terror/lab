@@ -1,3 +1,4 @@
+import { uploadDocument } from '@/lib/data/uploads';
 import { DOCUMENT_BYTES } from '@lab/protocol/lengths';
 import { type AttachedFile, documentTypes } from '@lab/protocol/schemas';
 
@@ -7,7 +8,6 @@ import {
   type TextLimit,
   tooLarge,
 } from './attachment-limits';
-import { uploadDocument } from './uploads';
 
 const officeFormats = [
   {

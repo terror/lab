@@ -1,4 +1,5 @@
-import { notify, notifyError } from './feel/notify';
+import { notify, notifyError } from '@/lib/feel/notify';
+
 import { onNative } from './native';
 
 export function installDesktopDownloads() {

@@ -1,6 +1,5 @@
+import { inHomeScreenApp } from '@/lib/home-screen';
 import { createMemoryHistory } from '@tanstack/react-router';
-
-import { inHomeScreenApp } from './native';
 
 export function homeScreenHistory() {
   if (!inHomeScreenApp()) {

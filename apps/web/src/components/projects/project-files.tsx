@@ -11,7 +11,7 @@ import {
 import { uploadUrl } from '@/lib/data/uploads';
 import { emptyCopy } from '@/lib/feel/voice';
 import { formatBytes } from '@/lib/format';
-import { inHomeScreenApp } from '@/lib/native';
+import { inHomeScreenApp } from '@/lib/home-screen';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 

@@ -1,5 +1,6 @@
+import { inDesktopApp } from '@/lib/desktop/native';
+
 import { call, client } from './data/client';
-import { inDesktopApp } from './native';
 
 export function usesPush() {
   return (

@@ -1,6 +1,5 @@
+import { inDesktopApp } from '@/lib/desktop/native';
 import { z } from 'zod';
-
-import { inDesktopApp } from './native';
 
 const messageSchema = z.union([
   z.object({ chat: z.number() }),

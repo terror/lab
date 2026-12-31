@@ -1,10 +1,10 @@
+import { readAttachment } from '@/lib/data/attachments';
 import { wordFile } from '@/test/files';
 import { stubFetch } from '@/test/helpers';
 import { documentTypes } from '@lab/protocol/schemas';
 import { expect, test } from 'vitest';
 
 import { textLimit } from './attachment-limits';
-import { readAttachment } from './attachments';
 
 test('the original of a Word file is uploaded with its text', async () => {
   const uploads = new Array<unknown>();

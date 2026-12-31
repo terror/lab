@@ -1,5 +1,5 @@
+import { desktop, onNative } from '@/lib/desktop/native';
 import { notify, notifyError, notifyWhile } from '@/lib/feel/notify';
-import { desktop, onNative } from '@/lib/native';
 import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 
