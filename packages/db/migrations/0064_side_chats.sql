@@ -1,1 +1,0 @@
-ALTER TABLE "conversation" ADD COLUMN "aside" boolean DEFAULT false NOT NULL;
