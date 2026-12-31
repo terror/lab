@@ -56,34 +56,36 @@ export function SidebarPanel({
           )}
         </div>
       </div>
-      <ul className='flex flex-col gap-0.5'>
-        {listedPages.map(({ icon: Icon, title, to }) => (
-          <SidebarRow key={to} asChild selected={path === to}>
-            <Link
-              activeOptions={pageOptions}
-              onClick={() => onLeave(to)}
-              to={to}
-            >
-              <Icon aria-hidden='true' />
-              {title}
-            </Link>
-          </SidebarRow>
-        ))}
-      </ul>
-      <div className='-mx-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3'>
-        <ProjectsSection
-          onAll={() => onNavigate('/projects')}
-          onProject={onProject}
-          onSelect={onSelect}
-          selected={selected}
-        />
-        <PinnedSection onSelect={onSelect} selected={selected} />
-        <SharedSection onSelect={onSelect} selected={selected} />
-        <RecentsSection
-          onSelect={onSelect}
-          recents={recents}
-          selected={selected}
-        />
+      <div className='-mx-3 flex min-h-0 flex-1 flex-col gap-4 px-3 phone:overflow-y-auto'>
+        <ul className='flex flex-col gap-0.5'>
+          {listedPages.map(({ icon: Icon, title, to }) => (
+            <SidebarRow key={to} asChild selected={path === to}>
+              <Link
+                activeOptions={pageOptions}
+                onClick={() => onLeave(to)}
+                to={to}
+              >
+                <Icon aria-hidden='true' />
+                {title}
+              </Link>
+            </SidebarRow>
+          ))}
+        </ul>
+        <div className='-mx-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 phone:flex-none phone:overflow-visible'>
+          <ProjectsSection
+            onAll={() => onNavigate('/projects')}
+            onProject={onProject}
+            onSelect={onSelect}
+            selected={selected}
+          />
+          <PinnedSection onSelect={onSelect} selected={selected} />
+          <SharedSection onSelect={onSelect} selected={selected} />
+          <RecentsSection
+            onSelect={onSelect}
+            recents={recents}
+            selected={selected}
+          />
+        </div>
       </div>
       <AccountMenu user={user} />
     </aside>
