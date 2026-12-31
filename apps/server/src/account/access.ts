@@ -1,4 +1,5 @@
 import { schema } from '@lab/db';
+import { SIGN_IN_REFUSALS, type SignInRefusal } from '@lab/protocol/sign-in';
 import { and, eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
@@ -6,22 +7,14 @@ import { type Identity, standing } from '../core/standing';
 import { inOrder } from '../core/turns';
 import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 
+function refusal(error: SignInRefusal) {
+  return { error, errorDescription: SIGN_IN_REFUSALS[error] };
+}
+
 export const refusals = {
-  removed: {
-    error: 'removed',
-    errorDescription:
-      'You’re no longer part of Lab. Ask the admin if you want to come back.',
-  },
-  suspended: {
-    error: 'suspended',
-    errorDescription:
-      'Your access to Lab is suspended. Ask the admin to restore it.',
-  },
-  uninvited: {
-    error: 'not_allowed',
-    errorDescription:
-      'This account isn’t invited to Lab. Ask the admin for an invite.',
-  },
+  removed: refusal('removed'),
+  suspended: refusal('suspended'),
+  uninvited: refusal('not_allowed'),
 };
 
 export function accessTurn<T>(email: string, task: () => Promise<T>) {

@@ -3,26 +3,14 @@ import { authClient } from '@/lib/data/auth';
 import { acceptHandoff, askBrowser } from '@/lib/data/handoff';
 import { signInQueryOptions } from '@/lib/data/sign-in';
 import { inDesktopApp, onNative } from '@/lib/desktop/native';
+import { SIGN_IN_REFUSALS } from '@lab/protocol/sign-in';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { PasswordSignIn } from './password-sign-in';
 import { BrowserPage, preloadSignInPage, SignInPage } from './sign-in-page';
 
-const errors = new Map([
-  [
-    'not_allowed',
-    'This account isn’t invited to Lab. Ask the admin for an invite.',
-  ],
-  [
-    'removed',
-    'You’re no longer part of Lab. Ask the admin if you want to come back.',
-  ],
-  [
-    'suspended',
-    'Your access to Lab is suspended. Ask the admin to restore it.',
-  ],
-]);
+const refusals = new Map(Object.entries(SIGN_IN_REFUSALS));
 
 function BrowserSignIn() {
   const { pathname, search } = window.location;
@@ -47,7 +35,7 @@ function BrowserSignIn() {
     <SignInPage busy={signIn.isPending} onSignIn={() => signIn.mutate()}>
       {error && (
         <ErrorMessage>
-          {errors.get(error) ?? 'Couldn’t sign in. Try again.'}
+          {refusals.get(error) ?? 'Couldn’t sign in. Try again.'}
         </ErrorMessage>
       )}
     </SignInPage>
