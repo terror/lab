@@ -86,7 +86,7 @@ pub(crate) fn run(installation: Installation) -> Result {
 
   ensure! {
     problems == 0,
-    error::Problems { count: Count::new(problems, "problem") },
+    error::Problems { count: problems },
   }
 
   Ok(())

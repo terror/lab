@@ -11,7 +11,6 @@ use {
     check::Check,
     command_error::CommandError,
     command_ext::CommandExt,
-    count::Count,
     disk::Disk,
     docker::Docker,
     dollars::Dollars,
@@ -112,7 +111,6 @@ mod catalog;
 mod check;
 mod command_error;
 mod command_ext;
-mod count;
 mod disk;
 mod docker;
 mod dollars;

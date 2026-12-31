@@ -19,21 +19,17 @@ Open this link to set up Lab: foo\\u{1b}]0;bar\\u{7}
 
 #[test]
 fn extra_failure() {
-  let test = Test::new();
-
-  let settings = "\
+  Test::new()
+    .installed(
+      "\
 LAB_ORIGIN=http://localhost:3000
 LAB_PORT=1
 LAB_VERSION=foo
 COMPOSE_PROFILES=searxng,speech
-";
-
-  fs::write(test.directory().join(".env"), settings).unwrap();
-
-  test
+",
+    )
     .answer("docker compose --profile searxng up", "exit 1")
     .args(["start"])
-    .settings(settings)
     .commands(
       "\
 docker ps --format {{.Names}} --filter label=com.docker.compose.project=lab-server --filter label=com.docker.compose.oneoff=True
