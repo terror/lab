@@ -167,6 +167,19 @@ export async function createDocument(
   return db.transaction(async (tx) => {
     await lockOwner(tx, document.ownerId);
 
+    const [attached] = await tx
+      .select({ id: item.id })
+      .from(item)
+      .where(
+        and(
+          eq(item.entryId, document.entryId),
+          eq(item.position, document.position)
+        )
+      )
+      .for('share');
+
+    found(attached, 'File not found');
+
     const [created] = await tx
       .insert(table)
       .values(document)
