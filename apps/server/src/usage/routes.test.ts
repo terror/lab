@@ -61,6 +61,7 @@ test('usage is summarized from assistant responses', async () => {
       {
         cost: 0,
         input: 39,
+        maker: 'anthropic',
         model: 'anthropic/claude-haiku-5.5',
         name: 'anthropic/claude-haiku-5.5',
         output: 1,
@@ -70,6 +71,7 @@ test('usage is summarized from assistant responses', async () => {
       {
         cost: 0,
         input: written,
+        maker: 'anthropic',
         model: 'anthropic/claude-sonnet-5.5',
         name: 'anthropic/claude-sonnet-5.5',
         output: 1,

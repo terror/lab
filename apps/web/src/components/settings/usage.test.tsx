@@ -6,7 +6,7 @@ import { page } from 'vitest/browser';
 
 import { UsagePanel } from './usage';
 
-async function renderUsage(fail = '') {
+async function renderUsage(fail = '', name = 'Foo') {
   vi.useFakeTimers({ now: new Date('2026-06-01T12:00:00Z'), toFake: ['Date'] });
 
   onTestFinished(() => {
@@ -33,8 +33,9 @@ async function renderUsage(fail = '') {
               {
                 cost: 3,
                 input: 10,
+                maker: 'baz',
                 model: 'foo',
-                name: 'Foo',
+                name,
                 output: 5,
                 provider: 'bar',
                 responses: 2,
@@ -89,4 +90,26 @@ test('the ranges fit on a narrow phone', async () => {
   const { clientWidth, scrollWidth } = ranges.element();
 
   expect(scrollWidth).toBe(clientWidth);
+});
+
+test('a model shows the logo of who made it', async () => {
+  const { screen } = await renderUsage();
+
+  await expect
+    .element(screen.getByRole('row', { name: /^Foo/ }))
+    .toHaveTextContent('bFoo215$3.00');
+});
+
+test('a long model name leaves room for its spend on a phone', async () => {
+  await page.viewport(390, 800);
+
+  const { screen } = await renderUsage('', 'Foo '.repeat(20));
+
+  const table = screen.getByRole('table');
+
+  await expect.element(table).toBeVisible();
+
+  const { clientWidth = 0 } = table.element().parentElement ?? {};
+
+  expect(table.element().clientWidth).toBe(clientWidth);
 });
