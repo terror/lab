@@ -6,7 +6,13 @@ import { and, asc, desc, eq, getTableName, inArray, sql } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import { chatOf, contains, isShared, notTrashed } from '../core/records';
+import {
+  canOpenApp,
+  chatOf,
+  contains,
+  isShared,
+  notTrashed,
+} from '../core/records';
 import { queryRows } from '../core/rows';
 import { words } from '../core/text';
 import { officeTypes, uploadThumbnail } from '../files/previews';
@@ -244,7 +250,9 @@ export async function listLibrary(
 
 export async function readItem(id: number, userId: string, chat?: number) {
   const confined =
-    chat !== undefined && (await isShared(toConversationId(chat)));
+    chat !== undefined &&
+    (await canOpenApp(userId, toConversationId(chat))) &&
+    (await isShared(toConversationId(chat)));
 
   const [row] = await db
     .select({

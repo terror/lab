@@ -375,15 +375,65 @@ test('an app in a shared chat can only show images from that chat', async () => 
 
   const [own, shared] = await Promise.all([itemIn(hidden), itemIn(id)]);
 
+  const inChat = `/library/${own}?chat=${id}`;
+
+  const open = await statuses(member, [
+    inChat,
+    `/library/${own}?chat=${hidden}`,
+    `/library/${shared}?chat=${id}`,
+  ]);
+
+  await call(owner.headers, 'DELETE', `/conversations/${id}`);
+
+  expect({ open, trashed: await statuses(member, [inChat]) }).toEqual({
+    open: [404, 200, 200],
+    trashed: [404],
+  });
+});
+
+test('an app shared with someone can’t show their own images', async () => {
+  const [owner, member, guest] = await Promise.all([
+    person(),
+    person(),
+    person(),
+  ]);
+
+  const item = await itemIn(
+    await chat(guest.headers, { content: 'foo', ...image })
+  );
+
+  const id = await share(owner, [member]);
+
+  await db
+    .insert(schema.appMember)
+    .values({ artifactId: 'bar', conversationId: id, userId: guest.id });
+
+  expect(await statuses(guest, [`/library/${item}?chat=${id}`])).toEqual([404]);
+});
+
+test('the chat a file is opened from counts only for people in it', async () => {
+  const [owner, member, outsider] = await Promise.all([
+    person(),
+    person(),
+    person(),
+  ]);
+
+  const item = await itemIn(
+    await chat(outsider.headers, { content: 'foo', ...image })
+  );
+
+  const chats = [
+    await share(owner, [member]),
+    await chat(owner.headers, { content: 'foo' }),
+    1_000_000,
+  ];
+
   expect(
-    await Promise.all(
-      [
-        `/library/${own}?chat=${id}`,
-        `/library/${own}?chat=${hidden}`,
-        `/library/${shared}?chat=${id}`,
-      ].map((path) => status(member.headers, 'GET', path))
+    await statuses(
+      outsider,
+      chats.map((id) => `/library/${item}?chat=${id}`)
     )
-  ).toEqual([404, 200, 200]);
+  ).toEqual([200, 200, 200]);
 });
 
 test('only people in a shared chat can open the previews of its images', async () => {
