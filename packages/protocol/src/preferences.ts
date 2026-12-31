@@ -28,7 +28,7 @@ export type ShortcutCommand = (typeof SHORTCUT_COMMANDS)[number];
 
 export type Shortcuts = Partial<Record<ShortcutCommand, string>>;
 
-export const WELCOMES = ['none', 'waiting', 'seen'] as const;
+export const WELCOMES = ['none', 'setup', 'waiting', 'seen'] as const;
 
 export type Welcome = (typeof WELCOMES)[number];
 

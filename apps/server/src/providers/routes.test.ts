@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
-import { credentials } from '../core/credentials';
+import { apiKey, credentials } from '../core/credentials';
 import { db } from '../core/db';
 
 async function groq(headers: Headers) {
@@ -47,6 +47,21 @@ test('provider keys can be added and removed', async () => {
   ).toEqual({ body: null, status: 204 });
 
   expect(await groq(headers)).toEqual(expected(true));
+
+  expect(
+    await call(headers, 'PUT', '/providers/groq', {
+      apiKey: 'qux',
+      method: 'api_key',
+      onlyNew: true,
+    })
+  ).toEqual({
+    body: {
+      error: 'Groq is already connected. Change it in Settings → Providers.',
+    },
+    status: 409,
+  });
+
+  expect(await apiKey('groq')).toBe('foo-bar-baz');
 
   const [row] = await db
     .select()

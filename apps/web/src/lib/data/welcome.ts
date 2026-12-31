@@ -25,7 +25,7 @@ const { queryKey } = preferencesQueryOptions;
 
 export const welcomeSearchSchema = z.object({
   error: z.string().optional().catch(undefined),
-  step: z.literal('connect').optional().catch(undefined),
+  step: z.enum(['setup', 'connect', 'invite']).optional().catch(undefined),
 });
 
 export const inviterQueryOptions = queryOptions({
@@ -34,6 +34,14 @@ export const inviterQueryOptions = queryOptions({
     call(client.profile.inviter.$get(undefined, { init: { signal } })),
   staleTime: Infinity,
 });
+
+function isUnseen(welcome: Welcome | undefined) {
+  return welcome === 'setup' || welcome === 'waiting';
+}
+
+export function welcomeStart(admin: boolean) {
+  return { step: admin ? ('setup' as const) : undefined };
+}
 
 async function save(queryClient: QueryClient) {
   const change = { json: { welcome: 'seen' as const } };
@@ -55,7 +63,7 @@ export async function leaveWelcome(queryClient: QueryClient) {
 
   const current = queryClient.getQueryData(queryKey);
 
-  if (current?.welcome !== 'waiting') {
+  if (!current || !isUnseen(current.welcome)) {
     return;
   }
 
@@ -65,38 +73,44 @@ export async function leaveWelcome(queryClient: QueryClient) {
   await save(queryClient);
 }
 
-export function welcomeWaits(queryClient: QueryClient) {
+export function unseenWelcome(queryClient: QueryClient) {
   const left =
     readStored(LEFT, leftSchema, false) ||
     readLastStored(LEFT, leftSchema, false);
 
-  return !left && queryClient.getQueryData(queryKey)?.welcome === 'waiting';
+  const welcome = queryClient.getQueryData(queryKey)?.welcome;
+
+  return !left && isUnseen(welcome) ? welcome : undefined;
 }
 
-function useWaiting() {
+function useUnseen() {
   const { data, isPlaceholderData } = useQuery(preferencesQueryOptions);
   const [left] = usePersistentState(LEFT, leftSchema, false);
 
-  const waiting = data?.welcome === 'waiting' && !isPlaceholderData;
+  const welcome = isPlaceholderData ? undefined : data?.welcome;
 
-  return { left, seen: data?.welcome === 'seen', waiting };
+  return {
+    left,
+    seen: data?.welcome === 'seen',
+    unseen: isUnseen(welcome) ? welcome : undefined,
+  };
 }
 
 export function useWelcome(): Welcome {
-  const { left, seen, waiting } = useWaiting();
+  const { left, seen, unseen } = useUnseen();
 
-  if (seen || (waiting && left)) {
+  if (seen || (unseen && left)) {
     return 'seen';
   }
 
-  return waiting ? 'waiting' : 'none';
+  return unseen ?? 'none';
 }
 
 export function useWelcomeSaved() {
   const queryClient = useQueryClient();
-  const { left, waiting } = useWaiting();
+  const { left, unseen } = useUnseen();
 
-  const unsaved = waiting && left;
+  const unsaved = unseen !== undefined && left;
 
   useEffect(() => {
     if (unsaved) {
@@ -108,7 +122,7 @@ export function useWelcomeSaved() {
 export function useWelcomedElsewhere() {
   const { data } = useQuery(preferencesQueryOptions);
   const [left] = usePersistentState(LEFT, leftSchema, false);
-  const [waited] = useState(data?.welcome === 'waiting');
+  const [waited] = useState(isUnseen(data?.welcome));
 
   return waited && !left && data?.welcome === 'seen';
 }

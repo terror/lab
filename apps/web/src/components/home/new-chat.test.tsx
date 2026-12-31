@@ -1,5 +1,6 @@
 import '@/index.css';
 import { tryPrompt } from '@/lib/data/capabilities';
+import { peopleQueryOptions } from '@/lib/data/people';
 import { homeSamples } from '@/lib/data/samples';
 import { glideOrigin } from '@/lib/feel/glide';
 import { setStorageUser } from '@/lib/storage';
@@ -71,20 +72,24 @@ function settle() {
 }
 
 async function renderHome({
+  admin = false,
   apps = [],
   capabilities = { tried: {} },
   chats = [],
   connectors = [],
+  household = {},
   people,
   start = () => Response.json({ id: 1 }, { status: 201 }),
   unread = () => Response.json({ chats: [], runs: [], waiting: [] }),
   user = 'foo',
   welcome = 'none',
 }: {
+  admin?: boolean;
   apps?: object[];
   capabilities?: object;
   chats?: object[];
   connectors?: object[];
+  household?: object;
   people?: string[];
   start?: () => Response | Promise<Response>;
   unread?: () => Response | Promise<Response>;
@@ -106,7 +111,8 @@ async function renderHome({
     },
     '/api/models': { default: null, models: [model] },
     '/api/preferences': { preferences: { ...defaultPreferences, welcome } },
-    '/api/profile': {},
+    '/api/people': household,
+    '/api/profile': { admin },
   };
 
   const fetch = stubFetch(({ pathname }, init) => {
@@ -142,9 +148,11 @@ async function renderHome({
     ),
   });
 
-  const { screen } = await renderWithQuery(<RouterProvider router={router} />);
+  const { client, screen } = await renderWithQuery(
+    <RouterProvider router={router} />
+  );
 
-  return { fetch, screen };
+  return { fetch, client, screen };
 }
 
 async function homeMark(user?: string) {
@@ -320,6 +328,42 @@ test('picking a sample writes it in the message box and the samples step aside',
   await message.clear();
 
   await expect.poll(away).toBe(0);
+});
+
+async function homeLinks(
+  admin: boolean,
+  people = [{}],
+  invites: object[] = []
+) {
+  const { client, screen } = await renderHome({
+    admin,
+    capabilities: fresh,
+    household: { invites, people, removed: [] },
+    welcome: 'seen',
+  });
+
+  await expect
+    .element(screen.getByRole('link', { name: 'add a connector' }))
+    .toBeVisible();
+
+  await expect
+    .poll(() => client.getQueryState(peopleQueryOptions.queryKey)?.status)
+    .toBe(admin ? 'success' : 'pending');
+
+  const shown = screen.getByRole('link').elements();
+
+  await screen.unmount();
+
+  return shown.map((link) => link.getAttribute('href'));
+}
+
+test('only an admin on their own is offered to invite people', async () => {
+  const connect = '/welcome?step=connect';
+
+  expect(await homeLinks(true)).toEqual([connect, '/welcome?step=invite']);
+  expect(await homeLinks(false)).toEqual([connect]);
+  expect(await homeLinks(true, [{}, {}])).toEqual([connect]);
+  expect(await homeLinks(true, [{}], [{}])).toEqual([connect]);
 });
 
 test('people who came through the welcome get its starters and a way to connect', async () => {
