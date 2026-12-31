@@ -1,14 +1,10 @@
 import { act } from 'react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
 
 import { presenceFor, usePresence } from './presence';
 
 const thinking = { quiet: 0, tool: false, waiting: false, writing: false };
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 test('presence grows from the mark alone to a summary', () => {
   expect(

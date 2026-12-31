@@ -361,14 +361,8 @@ function approval(decision?: 'approved') {
   );
 }
 
-test('a pending approval clears its throat once, then swallows the answer', async ({
-  onTestFinished,
-}) => {
+test('a pending approval clears its throat once, then swallows the answer', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
 
   const { screen } = await renderWithQuery(approval());
 
@@ -526,15 +520,9 @@ function thinkingSince(at: number) {
   );
 }
 
-test('a run’s line starts as the mark alone, then counts, sums up and stalls', async ({
-  onTestFinished,
-}) => {
+test('a run’s line starts as the mark alone, then counts, sums up and stalls', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'clearTimeout', 'setTimeout'] });
   vi.setSystemTime(100_000);
-
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
 
   const { screen } = await renderWithQuery(thinkingSince(100_000));
 
@@ -663,15 +651,9 @@ test('a short one-step turn’s receipt is the step itself', async () => {
   expect(line?.textContent).toBe('Searched the web for “foo”·3 results');
 });
 
-test('a model backing off shows on the line with its countdown and reason', async ({
-  onTestFinished,
-}) => {
+test('a model backing off shows on the line with its countdown and reason', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'clearTimeout', 'setTimeout'] });
   vi.setSystemTime(100_000);
-
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
 
   const { screen } = await renderWithQuery(trying({ kind: 'thinking' }));
 

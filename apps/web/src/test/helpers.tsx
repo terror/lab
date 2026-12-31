@@ -91,10 +91,7 @@ export function stubChat({
 }
 
 export function hide(hidden: boolean) {
-  Object.defineProperty(document, 'hidden', {
-    configurable: true,
-    get: () => hidden,
-  });
+  vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden);
 
   document.dispatchEvent(new Event('visibilitychange'));
 }

@@ -130,15 +130,9 @@ test('a status does not carry over to the run that follows', async () => {
   ]);
 });
 
-test('the stream stamps when each run was seen starting, when it last spoke and whether it is still connected', async ({
-  onTestFinished,
-}) => {
+test('the stream stamps when each run was seen starting, when it last spoke and whether it is still connected', async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
   vi.useFakeTimers({ toFake: ['Date'] });
-
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
 
   vi.setSystemTime(1_000);
 
@@ -246,15 +240,9 @@ test('a subagent’s transcript streams and pages through its chat', async () =>
   });
 });
 
-test('a refused stream opens again after a wait, or as soon as the network returns', async ({
-  onTestFinished,
-}) => {
+test('a refused stream opens again after a wait, or as soon as the network returns', async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
   vi.useFakeTimers({ toFake: ['clearTimeout', 'setTimeout'] });
-
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
 
   const { act, result, unmount } = await renderHookWithQuery(() =>
     useConversation(1)
@@ -345,15 +333,9 @@ test('a chat you come back to shows what it had, then what it missed', async () 
   expect(seen).toEqual([[], [1], [1], [1, 2]]);
 });
 
-test('a stream that opens again asks for what came after the newest entry it has', async ({
-  onTestFinished,
-}) => {
+test('a stream that opens again asks for what came after the newest entry it has', async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
   vi.useFakeTimers({ toFake: ['clearTimeout', 'setTimeout'] });
-
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
 
   const { act, result, unmount } = await renderHookWithQuery(() =>
     useConversation(1)

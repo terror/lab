@@ -1,15 +1,11 @@
 import { FakeEventSource, hide } from '@/test/helpers';
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { followEvents } from './event-source';
 
 test('an event that can’t be handled opens the stream again, waiting longer until one is', () => {
   vi.stubGlobal('EventSource', FakeEventSource);
   vi.useFakeTimers({ toFake: ['clearTimeout', 'setTimeout'] });
-
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
 
   const reported = vi
     .spyOn(window, 'reportError')
@@ -68,11 +64,6 @@ test('an event that can’t be handled opens the stream again, waiting longer un
 test('a stream that gives a longest time away opens again after it', () => {
   vi.stubGlobal('EventSource', FakeEventSource);
   vi.useFakeTimers({ toFake: ['Date'] });
-
-  onTestFinished(() => {
-    hide(false);
-    vi.useRealTimers();
-  });
 
   const cases = [
     { away: 1001, longestAway: undefined },

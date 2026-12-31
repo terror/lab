@@ -2,16 +2,12 @@ import { confetti } from '@/lib/feel/confetti';
 import { setStorageUser } from '@/lib/storage';
 import { renderHookWithQuery, renderWithQuery } from '@/test/helpers';
 import { StrictMode, act } from 'react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
 import { useMoment } from './moment';
 
 vi.mock('@/lib/feel/confetti', () => ({ confetti: vi.fn() }));
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 function ledger(area: Storage) {
   return JSON.parse(area.getItem('lab:foo:moments') ?? '{}') as Record<

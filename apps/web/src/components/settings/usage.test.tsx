@@ -1,17 +1,13 @@
 import '@/index.css';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { QueryClient } from '@tanstack/react-query';
-import { expect, onTestFinished, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 
 import { UsagePanel } from './usage';
 
 async function renderUsage(fail = '', name = 'Foo') {
   vi.useFakeTimers({ now: new Date('2026-06-01T12:00:00Z'), toFake: ['Date'] });
-
-  onTestFinished(() => {
-    vi.useRealTimers();
-  });
 
   const responses: Record<string, unknown> = {
     '/api/preferences': { preferences: {} },

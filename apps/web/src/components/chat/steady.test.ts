@@ -1,12 +1,8 @@
 import { act } from 'react';
-import { afterEach, expect, test, vi } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
 
 import { useSteady } from './steady';
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 test('a value stays shown for the hold time and then jumps to the latest', async () => {
   vi.useFakeTimers();
