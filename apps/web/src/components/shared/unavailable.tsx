@@ -3,9 +3,9 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@tanstack/react-router';
 
 const hints = {
-  app: 'It may have been deleted with its chat. Deleted chats wait in the Trash until you restore them.',
-  chat: 'It may have been deleted. Deleted chats wait in the Trash until you restore them.',
-  file: 'It may have been deleted with its chat. Deleted chats wait in the Trash until you restore them.',
+  app: 'It may have been deleted with its chat, or the chat isn’t shared with you. Chats you delete wait in the Trash until you restore them.',
+  chat: 'It may have been deleted, or it isn’t shared with you. Chats you delete wait in the Trash until you restore them.',
+  file: 'It may have been deleted with its chat, or the chat isn’t shared with you. Chats you delete wait in the Trash until you restore them.',
   project:
     'It may have been deleted. Deleted projects wait in the Trash until you restore them.',
 };
