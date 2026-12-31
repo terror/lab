@@ -1,5 +1,10 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { contentText, fauxAssistantMessage } from '@earendil-works/pi-ai';
+import {
+  type AssistantMessage,
+  type Message,
+  contentText,
+  fauxAssistantMessage,
+} from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { expect, setSystemTime, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
@@ -68,35 +73,55 @@ test('messages can steer the running answer', async () => {
 
   const id = await create(headers);
 
-  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
+  const sent: unknown[] = [];
 
-  if (!conversation) {
-    throw new Error('missing conversation');
+  const heard: string[][] = [];
+
+  function hear(answer: AssistantMessage) {
+    return ({ messages }: { messages: Message[] }) => {
+      heard.push(
+        messages.flatMap(({ content, role }) =>
+          role === 'user' ? [contentText(content, '')] : []
+        )
+      );
+
+      return answer;
+    };
   }
 
-  const submit = spyOn(conversation, 'submit');
+  script(
+    async () => {
+      sent.push(
+        await call(headers, 'POST', `/conversations/${id}/messages`, {
+          content: 'baz',
+          steer: true,
+        })
+      );
 
-  await settle();
-
-  spyOn(harness(), 'conversation').mockResolvedValueOnce(conversation);
+      return toolCall('schedule_list', {});
+    },
+    hear(fauxAssistantMessage('qux'))
+  );
 
   await call(headers, 'POST', `/conversations/${id}/messages`, {
     content: 'bar',
-    steer: true,
   });
 
-  expect(submit).toHaveBeenCalledWith(
-    {
-      content: 'bar',
-      entry: { data: { files: [], text: 'bar' }, kind: 'lab.message' },
-      type: 'input',
-      whenBusy: 'steer',
-    },
-    BACKGROUND_CONTEXT
-  );
+  await settle(id);
+
+  expect({ heard, sent }).toEqual({
+    heard: [
+      [
+        expect.stringContaining('foo'),
+        expect.stringContaining('bar'),
+        expect.stringContaining('baz'),
+      ],
+    ],
+    sent: [{ body: { id: expect.any(Number) }, status: 202 }],
+  });
 });
 
-test('queued messages can be cancelled', async () => {
+test('a message that was already sent can’t be canceled', async () => {
   const headers = await signIn();
 
   const id = await create(headers);
@@ -119,16 +144,6 @@ test('queued messages can be cancelled', async () => {
   expect(
     await call(headers, 'DELETE', `/conversations/${id}/submissions/999999`)
   ).toEqual({ body: { error: 'Message not found' }, status: 404 });
-
-  const abort = spyOn(harness(), 'abortSubmission').mockResolvedValueOnce(
-    'aborted'
-  );
-
-  expect(
-    await call(headers, 'DELETE', `/conversations/${id}/submissions/${body.id}`)
-  ).toEqual({ body: null, status: 204 });
-
-  expect(abort).toHaveBeenCalledWith(body.id, BACKGROUND_CONTEXT, id);
 });
 
 test('a chat can be compacted with the helper model', async () => {
