@@ -1,13 +1,12 @@
 import { schema } from '@lab/db';
 import { SIGN_IN_REFUSALS, type SignInRefusal } from '@lab/protocol/sign-in';
 import { APIError } from 'better-auth/api';
-import { type SQL, and, eq } from 'drizzle-orm';
+import { type SQL, eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { report } from '../core/report';
-import { type Identity, roleIn, seated, standing } from '../core/standing';
+import { type Identity, memberStanding, standing } from '../core/standing';
 import { inOrder } from '../core/turns';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 
 function refusal(error: SignInRefusal) {
   return { error, errorDescription: SIGN_IN_REFUSALS[error] };
@@ -31,11 +30,8 @@ export function accessTurn<T>(email: string, task: () => Promise<T>) {
   return inOrder(`access ${email.toLowerCase()}`, task);
 }
 
-async function membership(workspaceId: number, match: SQL) {
-  const [member] = await db
-    .select()
-    .from(schema.workspaceMember)
-    .where(and(eq(schema.workspaceMember.workspaceId, workspaceId), match));
+async function membership(match: SQL) {
+  const [member] = await db.select().from(schema.workspaceMember).where(match);
 
   return member;
 }
@@ -45,24 +41,13 @@ export async function access(user: Identity) {
 
   return standing(
     user,
-    await membership(
-      LEGACY_PATH_WORKSPACE,
-      eq(schema.workspaceMember.email, email)
-    )
+    await membership(eq(schema.workspaceMember.email, email))
   );
 }
 
-export async function seat(
-  user: Identity & { id: string },
-  workspaceId: number
-) {
-  const member = await membership(
-    workspaceId,
-    eq(schema.workspaceMember.userId, user.id)
+export async function accountAccess(user: Identity & { id: string }) {
+  return memberStanding(
+    user,
+    await membership(eq(schema.workspaceMember.userId, user.id))
   );
-
-  return {
-    access: seated(user, member),
-    role: member && roleIn(user, member),
-  };
 }

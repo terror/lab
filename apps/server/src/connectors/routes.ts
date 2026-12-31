@@ -3,10 +3,8 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { requireMember } from '../account/members';
 import type { Fetch } from '../core/addresses';
 import { report } from '../core/report';
-import { LEGACY_PATH_WORKSPACE } from '../core/workspaces';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
@@ -80,61 +78,14 @@ function withoutSlash(issuer: string) {
   return issuer.replace(/\/$/, '');
 }
 
-export const connectorCallback = new Hono().get(
-  '/callback',
-  requireUser,
-  callback,
-  async (c) => {
-    const user = c.get('user');
-
-    const { code, error, iss, state } = c.req.valid('query');
-
-    const id = found(stateConnector(state), 'Connector not found');
-
-    const row = await existing(user.id, id);
-
-    return c.redirect(
-      await signIn(async () => {
-        if (!(await checkState(id, state))) {
-          return `${SETTINGS}&error=expired`;
-        }
-
-        if (error || !code) {
-          await finishAuthorization(id);
-
-          return SETTINGS;
-        }
-
-        const issuer = await connectorIssuer(row);
-
-        if (iss && issuer && withoutSlash(iss) !== withoutSlash(issuer)) {
-          return `${SETTINGS}&error=unexpected`;
-        }
-
-        await auth(connectorAuth(row), {
-          authorizationCode: code,
-          fetchFn: await signInFetch(row),
-          serverUrl: row.url,
-        });
-
-        await finishAuthorization(id);
-
-        await refreshConnector(row);
-
-        return SETTINGS;
-      })
-    );
-  }
-);
-
 const connectors = new Hono()
-  .use(requireMember)
+  .use(requireUser)
   .get('/', async (c) => c.json(await listConnectors(c.get('user').id)))
   .get('/services', (c) => c.json({ services: listServices() }))
   .post('/', rateLimit('connectors'), creation, async (c) => {
     const user = c.get('user');
 
-    await addConnector(user, LEGACY_PATH_WORKSPACE, c.req.valid('json'));
+    await addConnector(user, c.req.valid('json'));
 
     return c.json(await listConnectors(user.id), 201);
   })
@@ -188,6 +139,47 @@ const connectors = new Hono()
         );
 
         return redirects[0]?.href ?? SETTINGS;
+      })
+    );
+  })
+  .get('/callback', callback, async (c) => {
+    const user = c.get('user');
+
+    const { code, error, iss, state } = c.req.valid('query');
+
+    const id = found(stateConnector(state), 'Connector not found');
+
+    const row = await existing(user.id, id);
+
+    return c.redirect(
+      await signIn(async () => {
+        if (!(await checkState(id, state))) {
+          return `${SETTINGS}&error=expired`;
+        }
+
+        if (error || !code) {
+          await finishAuthorization(id);
+
+          return SETTINGS;
+        }
+
+        const issuer = await connectorIssuer(row);
+
+        if (iss && issuer && withoutSlash(iss) !== withoutSlash(issuer)) {
+          return `${SETTINGS}&error=unexpected`;
+        }
+
+        await auth(connectorAuth(row), {
+          authorizationCode: code,
+          fetchFn: await signInFetch(row),
+          serverUrl: row.url,
+        });
+
+        await finishAuthorization(id);
+
+        await refreshConnector(row);
+
+        return SETTINGS;
       })
     );
   })

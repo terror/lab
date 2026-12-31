@@ -3,7 +3,7 @@ import { completeHelper, helperModels, templates } from '@lab/harness';
 import { HTTPException } from 'hono/http-exception';
 
 import { answeringModel } from '../chats/model';
-import { modelsFor } from '../models/models';
+import { models } from '../models/models';
 import { recordHelperUsage } from '../usage/helpers';
 
 export const ASK_PROMPT_LENGTH = 10_000;
@@ -17,8 +17,6 @@ export async function askModel(
   signal: AbortSignal
 ) {
   const model = await answeringModel(conversationId);
-
-  const models = await modelsFor(conversationId);
 
   const answer = await completeHelper(
     models,

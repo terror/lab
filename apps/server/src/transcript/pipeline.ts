@@ -12,7 +12,7 @@ import { DrizzleQueryError, and, eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { type Place, owners } from '../core/records';
+import { owners } from '../core/records';
 import { report } from '../core/report';
 import { retrying } from '../core/retry';
 import { entryPages } from './entries';
@@ -169,7 +169,7 @@ export function entryPipeline<Row extends Keyed>({
   name: string;
   rows: (
     entries: readonly EntryRecord[],
-    owned: ReadonlyMap<ConversationId, Place>
+    owned: ReadonlyMap<ConversationId, string>
   ) => Row[] | Promise<Row[]>;
   store: (rows: Row[]) => Promise<unknown>;
   subagents?: boolean;

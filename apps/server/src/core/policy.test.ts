@@ -3,38 +3,15 @@ import { expect, test } from 'bun:test';
 
 import { env } from '../env';
 import { db } from './db';
-import { allowance, policy } from './policy';
-import { roleIn } from './standing';
-import { FIRST_WORKSPACE } from './workspaces';
+import { policy } from './policy';
 
-async function limits(role: 'admin' | 'member') {
-  await db
-    .insert(schema.workspaceMember)
-    .values({
-      email: 'policy@bar.test',
-      role,
-      userId: 'policy',
-      workspaceId: FIRST_WORKSPACE,
-    })
-    .onConflictDoUpdate({
-      set: { role },
-      target: [
-        schema.workspaceMember.workspaceId,
-        schema.workspaceMember.email,
-      ],
-    });
+async function limits() {
+  const { privateNetwork, spendLimit, storageLimit } = await policy('policy');
 
-  const { privateNetwork, storageLimit } = await policy('policy');
-
-  const { limit } = await allowance({
-    userId: 'policy',
-    workspaceId: FIRST_WORKSPACE,
-  });
-
-  return { limit, privateNetwork, storageLimit };
+  return { privateNetwork, spendLimit, storageLimit };
 }
 
-test('only the admin has no limits, whatever role is stored', async () => {
+test('only the admin has no limits', async () => {
   await db.insert(schema.user).values({
     createdAt: new Date(),
     email: 'policy@bar.test',
@@ -44,25 +21,20 @@ test('only the admin has no limits, whatever role is stored', async () => {
     updatedAt: new Date(),
   });
 
-  const former = await limits('admin');
+  await db
+    .insert(schema.workspaceMember)
+    .values({ email: 'policy@bar.test', userId: 'policy' });
+
+  const member = await limits();
 
   env.LAB_ADMIN_EMAIL = 'policy@bar.test';
 
-  expect({ admin: await limits('member'), former }).toEqual({
+  expect({ admin: await limits(), member }).toEqual({
     admin: {
-      limit: undefined,
       privateNetwork: true,
+      spendLimit: undefined,
       storageLimit: undefined,
     },
-    former: { limit: 20, privateNetwork: false, storageLimit: 1000 },
+    member: { privateNetwork: false, spendLimit: 20, storageLimit: 1000 },
   });
-});
-
-test('the stored role decides in other workspaces', () => {
-  const workspaceId = FIRST_WORKSPACE + 1;
-
-  expect([
-    roleIn({ email: 'foo@bar.test' }, { role: 'admin', workspaceId }),
-    roleIn({ email: env.LAB_ADMIN_EMAIL }, { role: 'member', workspaceId }),
-  ]).toEqual(['admin', 'member']);
 });

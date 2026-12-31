@@ -21,5 +21,6 @@ export const workspace = pgTable('workspace', {
 export function workspaceId() {
   return integer('workspace_id')
     .notNull()
+    .$default(() => 1)
     .references(() => workspace.id);
 }

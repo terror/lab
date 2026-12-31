@@ -1,7 +1,8 @@
 import { sealOAuthTokens } from './account/auth';
-import { seatEveryone } from './account/memberships';
+import { admitEveryone } from './account/memberships';
 import { setupLink } from './account/passwords';
 import app from './app';
+import { startBackups } from './backups/service';
 import { startConnectors } from './connectors/connections';
 import { warnOfHalfClients } from './connectors/services';
 import { resealSecrets } from './core/credentials';
@@ -9,18 +10,20 @@ import { harness } from './core/harness';
 import { initSentry } from './core/instrument';
 import { report } from './core/report';
 import { env } from './env';
-import { jobs } from './jobs';
 import { restoreLocal } from './models/models';
+import { startRemovals } from './people/removal';
 import { backfillAll, startPipelines } from './pipelines';
+import { startNotifier } from './push/notifier';
 import { exitOnFailure, listen, openLabHarness, shutDown } from './runtime';
 import { startGateway } from './sandbox/active-provider';
+import { startScheduler } from './schedules/scheduler';
 
 const CONNECTORS_MS = 5_000;
 
 initSentry();
 warnOfHalfClients();
 
-await seatEveryone().catch(report);
+await admitEveryone().catch(report);
 
 await openLabHarness();
 
@@ -35,7 +38,12 @@ await startConnectors(CONNECTORS_MS).catch(report);
 
 harness().resume();
 
-const stops = jobs.map((start) => start());
+const jobs = [
+  startBackups(),
+  startNotifier(),
+  startScheduler(),
+  startRemovals(),
+];
 
 if (import.meta.main) {
   const server = listen(env.LAB_HOST, app.fetch);
@@ -50,7 +58,7 @@ if (import.meta.main) {
 
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.once(signal, () => {
-      void shutDown(server, stops)
+      void shutDown(server, jobs)
         .catch(report)
         .finally(() => process.exit());
     });

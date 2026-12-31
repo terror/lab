@@ -12,7 +12,7 @@ import { unreadColumn } from '../chats/unread';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { notTrashed, requireChat } from '../core/records';
+import { notTrashed, requireOwner } from '../core/records';
 import { latestMessage, messageSchedule } from '../transcript/message-entry';
 
 const table = schema.scheduledTask;
@@ -303,7 +303,7 @@ export async function createTask(
   conversationId: ConversationId,
   input: ScheduleInput
 ) {
-  const { ownerId, workspaceId } = await requireChat(conversationId);
+  const ownerId = await requireOwner(conversationId);
 
   const [row] = await db
     .insert(table)
@@ -312,7 +312,6 @@ export async function createTask(
       conversationId,
       nextRunAt: nextRun({ ...input, enabled: true }, new Date()),
       ownerId,
-      workspaceId,
     })
     .returning();
 

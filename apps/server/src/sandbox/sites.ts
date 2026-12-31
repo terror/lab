@@ -2,7 +2,6 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 
 import { requireOwner } from '../core/records';
-import { workspaceOf } from '../core/workspaces';
 import { attended } from '../transcript/attended';
 import { requireProvider } from './active-provider';
 import { placeOf } from './place';
@@ -28,7 +27,7 @@ export async function sitesToApprove(
 
   const ownerId = await requireOwner(api.conversationId);
 
-  await requireProvider(await workspaceOf(api.conversationId), ownerId);
+  await requireProvider(ownerId);
 
   const mode = await networkMode(ownerId);
 

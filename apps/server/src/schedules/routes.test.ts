@@ -8,7 +8,7 @@ import {
 } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { QuestionsDoc, userDocs } from '@lab/harness';
+import { QuestionsDoc } from '@lab/harness';
 import { expect, onTestFinished, setSystemTime, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -33,8 +33,6 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { conversationOwner } from '../core/records';
-import { readUserDoc } from '../core/user-docs';
-import { FIRST_WORKSPACE } from '../core/workspaces';
 import { env } from '../env';
 import { models } from '../models/models';
 import { useSandboxProvider } from '../sandbox/active-provider';
@@ -171,24 +169,6 @@ test('the reported timezone must be a known one', async () => {
     body: { error: 'Unknown timezone' },
     status: 400,
   });
-});
-
-test('the timezone is saved at both of its addresses', async () => {
-  const { headers, id } = await person();
-
-  const saved = async (path: string, timezone: string) => {
-    const { status } = await call(headers, 'PUT', path, { timezone });
-
-    return [status, (await readUserDoc(userDocs.profile, id))?.timezone];
-  };
-
-  expect([
-    await saved('/profile/timezone', 'Asia/Tokyo'),
-    await saved('/schedules/timezone', 'Europe/Paris'),
-  ]).toEqual([
-    [204, 'Asia/Tokyo'],
-    [204, 'Europe/Paris'],
-  ]);
 });
 
 test('tasks skip runs while their chat is in the trash', async () => {
@@ -408,7 +388,6 @@ test('a task with no runs left can be paused but not resumed', async () => {
       ...task,
       cron: '0 0 31 2 *',
       ownerId: (await conversationOwner(id)) ?? '',
-      workspaceId: FIRST_WORKSPACE,
     })
     .returning({ id: schema.scheduledTask.id });
 
@@ -728,7 +707,6 @@ test('a task that can’t be scheduled does not hold up the others', async () =>
     cron: 'foo',
     nextRunAt: new Date('2025-12-31T00:00:00Z'),
     ownerId: (await conversationOwner(id)) ?? '',
-    workspaceId: FIRST_WORKSPACE,
   });
 
   onTestFinished(async () => {

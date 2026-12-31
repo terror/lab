@@ -12,7 +12,7 @@ import { assertNever } from '@lab/protocol/assert';
 import { SMALL_CONTEXT } from '@lab/protocol/failure';
 import { LOCAL } from '@lab/protocol/local';
 import { thinkingLevelSchema } from '@lab/protocol/schemas';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
@@ -587,26 +587,27 @@ export function localProvider(refresh: Refresh) {
   });
 }
 
-export function savedModels(workspaceId: number): ModelsStore {
-  const saved = (providerId: string) =>
-    and(eq(table.workspaceId, workspaceId), eq(table.providerId, providerId));
+export const savedModels: ModelsStore = {
+  delete: async (providerId) => {
+    await db
+      .update(table)
+      .set({ models: null })
+      .where(eq(table.providerId, providerId));
+  },
+  read: async (providerId) => {
+    const [row] = await db
+      .select({ models: table.models })
+      .from(table)
+      .where(eq(table.providerId, providerId));
 
-  return {
-    delete: async (providerId) => {
-      await db.update(table).set({ models: null }).where(saved(providerId));
-    },
-    read: async (providerId) => {
-      const [row] = await db
-        .select({ models: table.models })
-        .from(table)
-        .where(saved(providerId));
+    const models = readModels(row?.models);
 
-      const models = readModels(row?.models);
-
-      return models && { models };
-    },
-    write: async (providerId, { models }) => {
-      await db.update(table).set({ models }).where(saved(providerId));
-    },
-  };
-}
+    return models && { models };
+  },
+  write: async (providerId, { models }) => {
+    await db
+      .update(table)
+      .set({ models })
+      .where(eq(table.providerId, providerId));
+  },
+};

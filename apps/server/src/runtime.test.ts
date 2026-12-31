@@ -17,7 +17,6 @@ import app from './app';
 import * as secrets from './core/credentials';
 import { db } from './core/db';
 import { harness } from './core/harness';
-import { FIRST_WORKSPACE } from './core/workspaces';
 import { models } from './models/models';
 import {
   closeLabHarness,
@@ -77,9 +76,8 @@ test('deleted conversations are purged from storage', async () => {
   const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
 
   const first = await openHarness({
-    catalog: models,
     hiddenTools: async () => new Set(),
-    modelsFor: async () => models,
+    models,
     extensions: [],
     path,
   });
@@ -91,18 +89,15 @@ test('deleted conversations are purged from storage', async () => {
 
   await db.delete(schema.conversationDeletion);
 
-  await db
-    .insert(schema.conversationDeletion)
-    .values({ id: drop, workspaceId: FIRST_WORKSPACE });
+  await db.insert(schema.conversationDeletion).values({ id: drop });
 
   expect(await purgeDeleted(path)).toEqual([drop]);
 
   expect(stored(path)).toEqual([[keep], [keep], [keep], [keep]]);
 
   const second = await openHarness({
-    catalog: models,
     hiddenTools: async () => new Set(),
-    modelsFor: async () => models,
+    models,
     extensions: [],
     path,
   });
@@ -119,9 +114,8 @@ test('subagents are purged with the chat that started them', async () => {
   const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
 
   const opened = await openHarness({
-    catalog: models,
     hiddenTools: async () => new Set(),
-    modelsFor: async () => models,
+    models,
     extensions: [
       delegate(
         async () => {},
@@ -169,9 +163,8 @@ test('fork parents and missing stores are handled by the purge', async () => {
   const path = join(await mkdtemp(join(tmpdir(), 'lab-')), 'lab.sqlite');
 
   const opened = await openHarness({
-    catalog: models,
     hiddenTools: async () => new Set(),
-    modelsFor: async () => models,
+    models,
     extensions: [],
     path,
   });
