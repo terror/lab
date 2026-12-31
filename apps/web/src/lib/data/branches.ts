@@ -11,6 +11,7 @@ import { openConversation } from './conversation-stream';
 import { conversationsQueryKey } from './conversations';
 import { settleDraft } from './drafts';
 import type { ModelChoice } from './models';
+import { settleSkill } from './skills';
 
 type Summary = InferResponseType<
   (typeof client.conversations)[':id']['$get'],
@@ -94,6 +95,7 @@ export function useStartSide(id: number) {
       attachments: Attachment[];
       content: string;
       model: ModelChoice | undefined;
+      skill: string | undefined;
       text: string;
     }) => {
       const side = await sendOnce(
@@ -120,9 +122,10 @@ export function useStartSide(id: number) {
 
       return side.id;
     },
-    onSuccess: (_, { after, attachments, text }) => {
+    onSuccess: (_, { after, attachments, skill, text }) => {
       settleDraft(`side:${after}`, text);
       settleAttachments(`side:${after}`, attachments);
+      settleSkill(`side:${after}`, skill);
 
       return queryClient.invalidateQueries({ queryKey: conversationsQueryKey });
     },

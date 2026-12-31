@@ -23,7 +23,7 @@ export function useConversationComposer(
 ) {
   const { scrollToEnd } = useMessageScroller();
   const { composer, send } = useChatComposer(id);
-  const { attachments, inputRef, onQuotesChange, quotes, submitting } =
+  const { attachments, inputRef, onQuotesChange, quotes, skill, submitting } =
     composer;
 
   const answer = useAnswer(id, question ?? '');
@@ -47,7 +47,7 @@ export function useConversationComposer(
   const submit = (content: string) => {
     onSend();
     scrollToEnd({ behavior: 'smooth' });
-    send({ attachments, content, quotes });
+    send({ attachments, content, quotes, skill });
   };
 
   const reply = async (content: string) => {
@@ -71,6 +71,7 @@ export function useConversationComposer(
     question !== undefined &&
     (!shared || asksLab(composer.draft)) &&
     attachments.length === 0 &&
+    skill === undefined &&
     withQuotes(quotes, composer.draft.trim()).length <= ANSWER_LENGTH;
 
   const choose = useCallback(

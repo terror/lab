@@ -1,4 +1,5 @@
 import { undoToast } from '@/lib/feel/notify';
+import { type UnsentKey, changeUnsent, useUnsent } from '@/lib/storage';
 import { queryOptions } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 
@@ -58,4 +59,21 @@ export function useDeleteSkill() {
       set: skillsQueryOptions.queryKey,
     }
   );
+}
+
+function skillKey(composer: number | string): UnsentKey<string | undefined> {
+  return { empty: undefined, name: `skill:${composer}` };
+}
+
+export function settleSkill(
+  composer: number | string,
+  sent: string | undefined
+) {
+  changeUnsent(skillKey(composer), (current) =>
+    current === sent ? undefined : current
+  );
+}
+
+export function useUnsentSkill(composer: number | string) {
+  return useUnsent(skillKey(composer));
 }

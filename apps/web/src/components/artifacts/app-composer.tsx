@@ -22,7 +22,9 @@ export function AppComposer({
     title,
     shared ? askLab : undefined
   );
-  const { attachments, draft, inputRef, quotes } = composer;
+  const { attachments, draft, inputRef, onSkillChange, quotes } = composer;
+
+  const skill = shared ? undefined : composer.skill;
 
   const [blank] = useState(draft === '');
 
@@ -38,9 +40,11 @@ export function AppComposer({
       <Composer
         {...composer}
         model={undefined}
-        onSubmit={(content) => send({ attachments, content, quotes })}
+        onSubmit={(content) => send({ attachments, content, quotes, skill })}
+        onSkillChange={shared ? undefined : onSkillChange}
         placeholder={`Change ${title}…`}
         running={running}
+        skill={skill}
       />
     </div>
   );

@@ -14,11 +14,11 @@ function open(id: number) {
 async function kept(id: number) {
   const { result, unmount } = await open(id);
 
-  const { attachments, quotes } = result.current.composer;
+  const { attachments, quotes, skill } = result.current.composer;
 
   await unmount();
 
-  return { attachments, quotes };
+  return { attachments, quotes, skill };
 }
 
 async function leaveSending(status: number) {
@@ -32,10 +32,11 @@ async function leaveSending(status: number) {
 
   composer.onAttachmentsChange([file]);
   composer.onQuotesChange(['baz']);
+  composer.onSkillChange('bob');
 
   await expect.poll(() => result.current.composer.quotes).toEqual(['baz']);
 
-  send({ attachments: [file], content: 'qux', quotes: ['baz'] });
+  send({ attachments: [file], content: 'qux', quotes: ['baz'], skill: 'bob' });
 
   await unmount();
 
@@ -48,9 +49,9 @@ async function leaveSending(status: number) {
   return [...away, await kept(1)];
 }
 
-test('files and quotes stay with their chat until they are sent', async () => {
-  const unsent = { attachments: [file], quotes: ['baz'] };
-  const nothing = { attachments: [], quotes: [] };
+test('files, quotes and a skill stay with their chat until they are sent', async () => {
+  const unsent = { attachments: [file], quotes: ['baz'], skill: 'bob' };
+  const nothing = { attachments: [], quotes: [], skill: undefined };
 
   expect([await leaveSending(500), await leaveSending(200)]).toEqual([
     [unsent, nothing, unsent],

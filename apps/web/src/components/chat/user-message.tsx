@@ -23,6 +23,7 @@ import {
 import { UserAvatar } from '@/components/ui/user-avatar';
 import type { BubbleFile, UserBubble } from '@/lib/chat/bubbles';
 import { quotePreview, splitQuotes } from '@/lib/chat/quotes';
+import { splitSkill } from '@/lib/chat/skill';
 import { type Speaker, useSpeakersIn } from '@/lib/chat/speakers';
 import { ToolConversation } from '@/lib/chat/tool-history';
 import { copyText } from '@/lib/clipboard';
@@ -42,6 +43,7 @@ import {
   Copy,
   Pencil,
   Share,
+  WandSparkles,
   X,
 } from 'lucide-react';
 import {
@@ -283,7 +285,9 @@ export function UserMessage({
 
   const editing = edit !== undefined;
 
-  const { quotes, text } = splitQuotes(bubble.text);
+  const { quotes, text: said } = splitQuotes(bubble.text);
+
+  const { skill, text } = splitSkill(said);
 
   const cancelled = useRef(false);
 
@@ -373,6 +377,16 @@ export function UserMessage({
                       {quotePreview(quote)}
                     </blockquote>
                   ))}
+                  {skill !== undefined && (
+                    <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+                      <WandSparkles
+                        aria-hidden='true'
+                        className='size-4 shrink-0'
+                      />
+                      <span className='sr-only'>Skill:</span>
+                      {skill}
+                    </div>
+                  )}
                   {text && (
                     <div>
                       {bubble.author ? <SharedText text={text} /> : text}

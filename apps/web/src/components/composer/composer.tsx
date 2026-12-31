@@ -16,6 +16,7 @@ import {
 } from '@/components/composer/composer-buttons';
 import { useDroppedFiles } from '@/components/composer/composer-drop';
 import { ComposerQuotes } from '@/components/composer/composer-quotes';
+import { ComposerSkill } from '@/components/composer/composer-skill';
 import {
   Placeholder,
   useComposerTip,
@@ -101,6 +102,7 @@ export function Composer({
   onDraftChange,
   onModelChange,
   onQuotesChange = ignoreQuotes,
+  onSkillChange,
   onStop,
   onSubmit,
   people = nobody,
@@ -108,6 +110,7 @@ export function Composer({
   placeholder = shared ? sharedPlaceholder : 'Ask anything…',
   quotes = noQuotes,
   running,
+  skill,
   starters = false,
   submitting,
   tips,
@@ -124,6 +127,7 @@ export function Composer({
   onDraftChange: Dispatch<SetStateAction<string>>;
   onModelChange?: (model: ModelChoice) => void;
   onQuotesChange?: (quotes: string[]) => void;
+  onSkillChange?: (skill: string | undefined) => void;
   onStop?: () => void;
   onSubmit: (content: string) => void;
   people?: Speaker[];
@@ -131,6 +135,7 @@ export function Composer({
   quotes?: string[];
   running?: boolean;
   shared?: boolean;
+  skill?: string;
   starters?: boolean;
   submitting?: boolean;
   tips?: boolean;
@@ -155,7 +160,11 @@ export function Composer({
 
   const dictation = useDictation(onDraftChange);
 
-  const empty = !content && attachments.length === 0 && !dictation.holding;
+  const empty =
+    !content &&
+    attachments.length === 0 &&
+    skill === undefined &&
+    !dictation.holding;
 
   const listening = dictation.state.kind === 'listening';
 
@@ -306,6 +315,11 @@ export function Composer({
     focusBlank(field.current);
   };
 
+  const onSkill = (name: string) => {
+    onSkillChange?.(name);
+    field.current?.focus();
+  };
+
   const onFormSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     send('submit');
@@ -320,6 +334,12 @@ export function Composer({
         data-slot='composer-box'
       >
         <ComposerQuotes onQuotesChange={onQuotesChange} quotes={quotes} />
+        {skill !== undefined && (
+          <ComposerSkill
+            onRemove={() => onSkillChange?.(undefined)}
+            skill={skill}
+          />
+        )}
         <AttachmentPreviews
           attachments={attachments}
           onAttachmentsChange={onAttachmentsChange}
@@ -374,6 +394,7 @@ export function Composer({
               }
             }
             intake={intake}
+            onSkill={onSkillChange && !shared ? onSkill : undefined}
             onStarter={
               starters && !answering && content === '' ? onStarter : undefined
             }

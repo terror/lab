@@ -1,10 +1,12 @@
 import { Composer } from '@/components/composer/composer';
 import { useQuoteMark } from '@/lib/chat/quote-mark';
 import { withQuotes } from '@/lib/chat/quotes';
+import { withSkill } from '@/lib/chat/skill';
 import { useUnsentAttachments } from '@/lib/data/attachments';
 import { useStartSide } from '@/lib/data/branches';
 import { useOutgoingDraft } from '@/lib/data/drafts';
 import type { ModelChoice } from '@/lib/data/models';
+import { useUnsentSkill } from '@/lib/data/skills';
 import { focusAtEnd } from '@/lib/focus';
 import { useMediaQuery } from '@/lib/media';
 import { useEffect, useRef, useState } from 'react';
@@ -28,6 +30,7 @@ export function SideStart({
 }) {
   const [draft, setDraft] = useOutgoingDraft(`side:${after}`);
   const [attachments, setAttachments] = useUnsentAttachments(`side:${after}`);
+  const [skill, setSkill] = useUnsentSkill(`side:${after}`);
   const [chosen, setChosen] = useState<ModelChoice>();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const touch = useMediaQuery('(pointer: coarse)');
@@ -59,19 +62,22 @@ export function SideStart({
           onDraftChange={setDraft}
           onModelChange={setChosen}
           onQuotesChange={onQuotesChange}
+          onSkillChange={setSkill}
           onSubmit={(text) =>
             start.mutate(
               {
                 after,
                 attachments,
-                content: withQuotes(quotes, text),
+                content: withQuotes(quotes, withSkill(skill, text)),
                 model: chosen,
+                skill,
                 text,
               },
               { onSuccess: onStarted }
             )
           }
           quotes={quotes}
+          skill={skill}
           submitting={start.isPending}
         />
       </div>
