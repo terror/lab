@@ -155,6 +155,25 @@ fi
 grep "^LAB_VERSION=$version$" .env
 test "$(query 'select value from foo')" = bar
 
+./lab update broken &
+updating=$!
+
+until grep '"undoing":true' update.json &&
+  docker ps --filter label=com.docker.compose.oneoff=True | grep lab-server; do
+  kill -0 "$updating"
+  sleep 0.1
+done
+
+kill -9 "$updating"
+wait "$updating" || true
+
+{ ./lab status 2>&1 || true; } | grep "Going back to Lab $version was interrupted"
+./lab start
+./lab status
+grep "^LAB_VERSION=$version$" .env
+test "$(query 'select value from foo')" = bar
+test ! -e update.json
+
 docker tag "$LAB_IMAGE:$version" "$LAB_IMAGE:next"
 docker tag "$LAB_IMAGE:$version-computer" "$LAB_IMAGE:next-computer"
 ./lab update next

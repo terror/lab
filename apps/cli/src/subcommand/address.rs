@@ -18,7 +18,7 @@ impl Address {
       );
     };
 
-    let mut installation = Installation::lock()?;
+    let mut installation = Installation::lock_settled()?;
 
     installation.change(|settings| settings.set("LAB_ORIGIN", origin.as_ref()))?;
     installation.start()

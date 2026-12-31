@@ -48,7 +48,7 @@ impl Uninstall {
     Ok(())
   }
 
-  pub(crate) fn run(self, installation: Installation) -> Result {
+  pub(crate) fn run(self, mut installation: Installation) -> Result {
     if !self.yes {
       Self::confirm(&installation)?;
     }
@@ -66,6 +66,8 @@ impl Uninstall {
       .compose()
       .args(["--progress", "quiet", "--profile", "*", "down", "--volumes"])
       .guard()?;
+
+    UnfinishedUpdate::forget(&mut installation)?;
 
     Command::new("docker")
       .args(["image", "rm"])

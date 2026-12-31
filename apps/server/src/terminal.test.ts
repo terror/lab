@@ -67,6 +67,7 @@ beforeAll(async () => {
   await writeFile(
     join(folder, 'bin/docker'),
     `#!/bin/sh
+[ "$2" != ps ] || exec echo lab:foo
 shift 4
 [ "$1" = lab ] || exec df -Pk /
 shift

@@ -59,7 +59,10 @@ impl Installation {
       error::Busy,
     }
 
-    error::NotRunning.fail()
+    match UnfinishedUpdate::load(self)? {
+      None => error::NotRunning.fail(),
+      Some(update) => update.fail(),
+    }
   }
 
   pub(crate) fn compose(&self) -> Command {
@@ -138,6 +141,15 @@ impl Installation {
     Ok(installation)
   }
 
+  pub(crate) fn lock_settled() -> Result<Self> {
+    let installation = Self::lock()?;
+
+    match UnfinishedUpdate::load(&installation)? {
+      None => Ok(installation),
+      Some(update) => update.fail(),
+    }
+  }
+
   pub(crate) fn log_end(&self) -> Command {
     let mut command = self.compose();
 
@@ -168,6 +180,22 @@ impl Installation {
       .guard()
   }
 
+  pub(crate) fn put_back(&self, backup: &Backup, mut outside: Command) -> Result {
+    println!(
+      "Backing up what you have now, then going back to {backup}. This can take a few minutes."
+    )?;
+
+    self.remove_lab()?;
+    self.start_database()?;
+
+    outside
+      .args(["restore", backup.as_ref()])
+      .guard()
+      .context(error::BackupRestore {
+        backup: backup.clone(),
+      })
+  }
+
   pub(crate) fn remove(&self, profile: Profile) -> Result {
     Ok(
       self
@@ -178,27 +206,31 @@ impl Installation {
     )
   }
 
-  pub(crate) fn restore(&self, backup: &Backup) -> Result {
+  pub(crate) fn remove_lab(&self) -> Result<(), CommandError> {
+    self
+      .compose()
+      .args(["--progress", "quiet", "rm", "--stop", "--force", "lab"])
+      .silent()
+      .guard()
+  }
+
+  pub(crate) fn require(&self, backup: &Backup) -> Result {
     ensure! {
       self.backups()?.contains(backup),
       error::BackupMissing { backup: backup.clone() },
     }
 
-    println!(
-      "Backing up what you have now, then going back to {backup}. This can take a few minutes."
-    )?;
+    Ok(())
+  }
 
-    self.compose().args(["stop", "lab"]).guard()?;
+  pub(crate) fn restore(&self, backup: &Backup) -> Result {
+    self.require(backup)?;
 
-    self.start_database()?;
-
-    let restored = self.outside().args(["restore", backup.as_ref()]).guard();
+    let restored = self.put_back(backup, self.outside());
 
     self.start()?;
 
-    restored.context(error::BackupRestore {
-      backup: backup.clone(),
-    })
+    restored
   }
 
   pub(crate) fn running(&self) -> Result<bool> {
@@ -208,6 +240,18 @@ impl Installation {
       .read()?;
 
     Ok(!running.is_empty())
+  }
+
+  pub(crate) fn running_version(&self) -> Result<Version> {
+    let image = self
+      .compose()
+      .args(["ps", "--format", "{{.Image}}", "lab"])
+      .read()?;
+
+    match image.rsplit_once(':') {
+      None | Some(("sha256", _)) => self.settings.version(),
+      Some((_name, version)) => Ok(version.parse()?),
+    }
   }
 
   pub(crate) fn server(&self) -> String {
@@ -293,6 +337,15 @@ impl Installation {
     }
 
     Ok(())
+  }
+
+  pub(crate) fn versions(&self) -> Result<(Version, Version)> {
+    let expected = match UnfinishedUpdate::load(self)? {
+      None => self.settings.version()?,
+      Some(update) => update.expected(),
+    };
+
+    Ok((self.running_version()?, expected))
   }
 
   fn wait() -> Result {

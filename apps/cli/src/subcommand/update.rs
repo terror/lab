@@ -38,19 +38,33 @@ impl Update {
     println!("The `lab` on this computer is now version {version}")
   }
 
-  pub(crate) fn run(self) -> Result {
-    let version = match self.version {
-      None => Version::latest()?,
-      Some(version) => version,
-    };
+  fn resume(self, mut update: UnfinishedUpdate, mut installation: Installation) -> Result {
+    match self.version {
+      None => update.resume(installation),
+      Some(version) if version == update.previous => update.undo(&mut installation),
+      Some(version) if version == update.version => update.finish(installation),
+      Some(_) => update.fail(),
+    }
+  }
 
+  pub(crate) fn run(self) -> Result {
     if !Installation::exists() {
-      return Self::replace(&version);
+      return Self::replace(&self.version()?);
     }
 
     let installation = Installation::lock()?;
 
+    if let Some(update) = UnfinishedUpdate::load(&installation)? {
+      return self.resume(update, installation);
+    }
+
+    let version = self.version()?;
+
     if version == installation.settings.version()? {
+      if UnfinishedUpdate::exists(&installation) {
+        return start::run(installation);
+      }
+
       return println!("Lab {version} is the latest version");
     }
 
@@ -64,5 +78,9 @@ impl Update {
         .replace()
         .into(),
     )
+  }
+
+  fn version(self) -> Result<Version> {
+    self.version.map_or_else(Version::latest, Ok)
   }
 }

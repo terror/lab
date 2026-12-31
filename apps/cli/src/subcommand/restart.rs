@@ -1,6 +1,9 @@
 use super::*;
 
 pub(crate) fn run(installation: Installation) -> Result {
-  installation.compose().arg("stop").guard()?;
-  installation.start()
+  if UnfinishedUpdate::load(&installation)?.is_none() {
+    installation.compose().arg("stop").guard()?;
+  }
+
+  start::run(installation)
 }

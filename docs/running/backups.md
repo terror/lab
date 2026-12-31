@@ -13,6 +13,9 @@ the new one doesn’t start, Lab goes back to the version you had, with everythi
 as it was. Read what changed on the
 [releases page](https://github.com/terror/lab/releases).
 
+If an update was interrupted, for example by a power cut, `./lab start` finishes
+it. `./lab status` tells you when that’s needed.
+
 ## Back up
 
 Lab makes a backup every day and before each update, and keeps two weeks of them

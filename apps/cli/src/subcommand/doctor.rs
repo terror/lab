@@ -63,7 +63,7 @@ pub(crate) fn run(installation: Installation) -> Result {
   let api = Api::open(&installation)?;
 
   let checks = [
-    Ok("Lab is running".into()),
+    version(&installation),
     model(&api),
     computer(&api),
     address(&installation),
@@ -118,4 +118,15 @@ fn space(installation: &Installation) -> Result<String> {
   }
 
   Ok(format!("{gigabytes} GB of disk space is left"))
+}
+
+fn version(installation: &Installation) -> Result<String> {
+  let (running, version) = installation.versions()?;
+
+  ensure! {
+    running == version,
+    error::VersionBehind { running, version },
+  }
+
+  Ok("Lab is running".into())
 }

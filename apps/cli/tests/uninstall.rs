@@ -65,3 +65,20 @@ docker compose --progress quiet run --rm --no-deps -T lab lab backup
 
   case(Test::new(), ["uninstall", "--no-backup", "--yes"], "");
 }
+
+#[test]
+fn unfinished_update() {
+  let test = Test::new()
+    .args(["uninstall", "--no-backup", "--yes"])
+    .interrupted(true, false);
+
+  let stdout = format!(
+    "Lab is gone. To install it again, run `./lab start`. To delete your backups too, delete {}.\n",
+    test.directory().display(),
+  );
+
+  let test = test.stdout(&stdout).success();
+
+  assert_eq!(test.read("compose.yaml"), "old");
+  assert!(!test.directory().join("update.json").exists());
+}

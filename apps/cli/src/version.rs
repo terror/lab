@@ -1,6 +1,6 @@
 use super::*;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, DeserializeFromStr, PartialEq, SerializeDisplay)]
 pub(crate) struct Version(String);
 
 impl Version {

@@ -52,6 +52,7 @@ use {
     task_response::TaskResponse,
     time::Time,
     toggle::Toggle,
+    unfinished_update::UnfinishedUpdate,
     usage::Usage,
     usage_row::UsageRow,
     version::Version,
@@ -154,6 +155,7 @@ mod task;
 mod task_response;
 mod time;
 mod toggle;
+mod unfinished_update;
 mod usage;
 mod usage_row;
 mod version;

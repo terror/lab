@@ -29,7 +29,7 @@ fn here(installation: &Installation) -> Result<Vec<(&'static str, String)>> {
     .fold(Dollars::default(), Add::add);
 
   Ok(vec![
-    ("Version", installation.settings.version()?.to_string()),
+    ("Version", version(installation)?),
     ("Address", installation.settings.origin()?.into()),
     ("Default model", default_model(catalog)),
     ("People", people.len().to_string()),
@@ -61,4 +61,14 @@ pub(crate) fn run(lab: Lab) -> Result {
         .collect(),
     },
   )
+}
+
+fn version(installation: &Installation) -> Result<String> {
+  let (running, version) = installation.versions()?;
+
+  Ok(if running == version {
+    running.to_string()
+  } else {
+    format!("{running}, with an unfinished update to {version}")
+  })
 }
