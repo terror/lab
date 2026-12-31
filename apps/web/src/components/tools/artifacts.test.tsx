@@ -9,20 +9,23 @@ import {
   sent,
   stubFetch,
 } from '@/test/helpers';
+import { toolViewOf } from '@/test/tools';
 import { expect, test } from 'vitest';
 
 function card(active: boolean, history: ToolView['history'] = []) {
   return (
     <OpenApp value={{ open: () => undefined, shown: undefined }}>
       <ToolConversation value={7}>
-        {toolRenderer('artifact_create').inline?.({
-          active,
-          args: { content: 'foo', id: 'bar', title: 'baz' },
-          callId: 'qux',
-          details: active ? undefined : { id: 'bar', title: 'baz', version: 1 },
-          history,
-          output: '',
-        })}
+        {toolRenderer('artifact_create').inline?.(
+          toolViewOf({
+            status: active ? 'running' : 'done',
+            args: { content: 'foo', id: 'bar', title: 'baz' },
+            details: active
+              ? undefined
+              : { id: 'bar', title: 'baz', version: 1 },
+            history,
+          })
+        )}
       </ToolConversation>
     </OpenApp>
   );
@@ -71,14 +74,12 @@ test('a building artifact draws one more cell of its face for every 600 characte
 function building(content: string) {
   return (
     <ToolConversation value={7}>
-      {toolRenderer('artifact_create').inline?.({
-        active: true,
-        args: { content, id: 'bar', title: 'bar' },
-        callId: 'baz',
-        details: undefined,
-        history: [],
-        output: '',
-      })}
+      {toolRenderer('artifact_create').inline?.(
+        toolViewOf({
+          status: 'running',
+          args: { content, id: 'bar', title: 'bar' },
+        })
+      )}
     </ToolConversation>
   );
 }
@@ -108,20 +109,19 @@ function changing(shown?: string) {
   return (
     <OpenApp value={{ open: () => undefined, shown }}>
       <ToolConversation value={7}>
-        {toolRenderer('artifact_update').inline?.({
-          active: true,
-          args: { id: 'foo' },
-          callId: 'bar',
-          details: undefined,
-          history: [
-            {
-              args: { content: '<p>baz</p>', id: 'foo', title: 'Qux' },
-              details: { id: 'foo', title: 'Qux', version: 1 },
-              name: 'artifact_create',
-            },
-          ],
-          output: '',
-        })}
+        {toolRenderer('artifact_update').inline?.(
+          toolViewOf({
+            status: 'running',
+            args: { id: 'foo' },
+            history: [
+              {
+                args: { content: '<p>baz</p>', id: 'foo', title: 'Qux' },
+                details: { id: 'foo', title: 'Qux', version: 1 },
+                name: 'artifact_create',
+              },
+            ],
+          })
+        )}
       </ToolConversation>
     </OpenApp>
   );
@@ -170,14 +170,13 @@ test('a deleted app leaves a note in its chat', async () => {
 
 const trial = (active: boolean, steps?: object[]) => (
   <ToolConversation value={7}>
-    {toolRenderer('artifact_create').inline?.({
-      active,
-      args: { content: 'foo', id: 'bar', test: steps, title: 'baz' },
-      callId: 'quux',
-      details: { id: 'bar', title: 'baz', version: 1 },
-      history: [],
-      output: '',
-    })}
+    {toolRenderer('artifact_create').inline?.(
+      toolViewOf({
+        status: active ? 'running' : 'done',
+        args: { content: 'foo', id: 'bar', test: steps, title: 'baz' },
+        details: { id: 'bar', title: 'baz', version: 1 },
+      })
+    )}
   </ToolConversation>
 );
 

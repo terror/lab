@@ -64,16 +64,13 @@ export function toolView(
   working: boolean,
   history: readonly ToolRecord[]
 ) {
-  const status = callStatus(result, working);
-
   return {
-    active: status === 'running',
     args: call.arguments,
     callId: call.id,
     details: result?.details ?? progress?.details,
     history,
     output: result?.output ?? progress?.output ?? '',
-    status,
+    status: callStatus(result, working),
   };
 }
 
@@ -119,8 +116,8 @@ function took(span: Span | undefined) {
     : undefined;
 }
 
-export function stepSummary(name: string, view: ToolView, status: CallStatus) {
-  return steps[status].label ?? toolRenderer(name).summary?.(view);
+export function stepSummary(name: string, view: ToolView) {
+  return steps[view.status].label ?? toolRenderer(name).summary?.(view);
 }
 
 export function ToolStep({
@@ -130,11 +127,13 @@ export function ToolStep({
   span,
   working,
 }: CallProps & { span?: Span }) {
-  const { status, ...view } = useToolView(call, progress, result, working);
+  const view = useToolView(call, progress, result, working);
+
+  const { status } = view;
 
   const [first] = useState(status);
 
-  const summary = stepSummary(call.name, view, status);
+  const summary = stepSummary(call.name, view);
 
   const Icon = toolRenderer(call.name).icon;
 
@@ -150,7 +149,7 @@ export function ToolStep({
             {ticked && <Icon aria-hidden='true' className='absolute' />}
             <StatusIcon status={status} />
           </TraceIcon>
-          <TraceTitle>{stepTitle(call.name, view, status)}</TraceTitle>
+          <TraceTitle>{stepTitle(call.name, view)}</TraceTitle>
           {summary && (
             <span className='shrink-0 text-muted-foreground'>· {summary}</span>
           )}
@@ -191,7 +190,9 @@ function Approval(
 function Cards({ call, progress, result, working }: CallProps) {
   const view = useToolView(call, progress, result, working);
 
-  const [live] = useState(view.active);
+  const active = view.status === 'running';
+
+  const [live] = useState(active);
 
   const approvals = approvalsOf(
     { callId: call.id, name: call.name },
@@ -213,7 +214,7 @@ function Cards({ call, progress, result, working }: CallProps) {
           {approvalGroups(approvals).map((group) => (
             <Approval
               key={group[0]?.action}
-              active={view.active}
+              active={active}
               approvals={group}
               approved={approved?.(view, live)}
             />

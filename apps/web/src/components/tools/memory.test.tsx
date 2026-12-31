@@ -3,6 +3,7 @@ import { toolRenderer } from '@/components/tools';
 import { Button } from '@/components/ui/button';
 import { reduceMotion, renderWithRouter } from '@/test/helpers';
 import { springFit } from '@/test/spring';
+import { toolViewOf } from '@/test/tools';
 import { useState } from 'react';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
@@ -63,14 +64,12 @@ test.each([
   ['memory_update', 'UpdatedfooManage'],
 ])('%s shows its memory in the reply', async (name, shown) => {
   const { screen } = await renderWithRouter(() =>
-    toolRenderer(name).inline?.({
-      active: false,
-      args: { text: 'foo' },
-      callId: 'bar',
-      details: { id: 'baz', text: 'foo' },
-      history: [],
-      output: '',
-    })
+    toolRenderer(name).inline?.(
+      toolViewOf({
+        args: { text: 'foo' },
+        details: { id: 'baz', text: 'foo' },
+      })
+    )
   );
 
   await expect.element(screen.getByText('foo')).toBeVisible();
@@ -111,14 +110,13 @@ test('a remember or forget that failed with an error shows no chip', () => {
   };
 
   const inline = (name: string) =>
-    toolRenderer(name).inline?.({
-      active: false,
-      args: { id: 'baz', text: 'foo' },
-      callId: 'bar',
-      details,
-      history: [],
-      output: 'qux',
-    });
+    toolRenderer(name).inline?.(
+      toolViewOf({
+        args: { id: 'baz', text: 'foo' },
+        details,
+        output: 'qux',
+      })
+    );
 
   expect([inline('remember'), inline('forget')]).toEqual([
     undefined,

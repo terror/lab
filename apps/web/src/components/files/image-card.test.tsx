@@ -1,5 +1,6 @@
 import { toolRenderer } from '@/components/tools';
 import { renderWithQuery } from '@/test/helpers';
+import { toolViewOf } from '@/test/tools';
 import '@/index.css';
 import { expect, test, vi } from 'vitest';
 
@@ -45,17 +46,8 @@ test('an image that fails to load says so and can be tried again', async () => {
 });
 
 test('a generated image keeps the square frame it reserved while it was being made', async () => {
-  const view = {
-    active: true,
-    args: {},
-    callId: 'foo',
-    details: undefined,
-    history: [],
-    output: '',
-  };
-
   const { screen } = await renderWithQuery(
-    toolRenderer('image_generate').inline?.(view)
+    toolRenderer('image_generate').inline?.(toolViewOf({ status: 'running' }))
   );
 
   const frame = () => {
@@ -71,16 +63,16 @@ test('a generated image keeps the square frame it reserved while it was being ma
   const reserved = frame();
 
   await screen.rerender(
-    toolRenderer('image_generate').inline?.({
-      ...view,
-      active: false,
-      details: {
-        mimeType: 'image/png',
-        name: 'bar',
-        size: 1,
-        uploadId: 'baz',
-      },
-    })
+    toolRenderer('image_generate').inline?.(
+      toolViewOf({
+        details: {
+          mimeType: 'image/png',
+          name: 'bar',
+          size: 1,
+          uploadId: 'baz',
+        },
+      })
+    )
   );
 
   await expect
