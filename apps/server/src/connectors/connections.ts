@@ -10,6 +10,7 @@ import {
 } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
 import type { ToolChoice } from '@lab/protocol/connectors';
+import { cut } from '@lab/protocol/text';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
@@ -256,7 +257,7 @@ async function connect({
 
     return {
       kind: 'error',
-      message: errorMessage(error).slice(0, ERROR_LENGTH),
+      message: cut(errorMessage(error), ERROR_LENGTH),
       ownerId,
     };
   }

@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
+import { cut } from '@lab/protocol/text';
 import {
   type SQL,
   and,
@@ -154,7 +155,7 @@ async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
           from: author.name,
           id: row.id,
           mentioned,
-          preview: plain(text).slice(0, PREVIEW_LENGTH) || 'Sent a file',
+          preview: cut(plain(text), PREVIEW_LENGTH) || 'Sent a file',
           sentAt: sentAt.toISOString(),
           title: row.title,
         })),

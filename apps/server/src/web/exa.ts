@@ -1,4 +1,5 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
+import { cut } from '@lab/protocol/text';
 import { z } from 'zod';
 
 import { apiKey } from '../core/credentials';
@@ -201,7 +202,7 @@ export function exaResults({
   return results.map(({ highlights, image, publishedDate, title, url }) => ({
     image: image && isWebAddress(image) ? image : null,
     published: publishedDate ?? null,
-    snippet: highlights?.join(' ').slice(0, SNIPPET_LENGTH) ?? '',
+    snippet: cut(highlights?.join(' ') ?? '', SNIPPET_LENGTH),
     title: title ?? url,
     url,
   }));
