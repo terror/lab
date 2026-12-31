@@ -6,7 +6,7 @@ import {
   useLive,
   Verb,
 } from '@/components/chat/run';
-import { asks, callsOf, cheerOf } from '@/components/chat/run-facts';
+import { callsOf, cheerOf } from '@/components/chat/run-facts';
 import { type Step, worked } from '@/components/chat/spans';
 import type { useTranscript } from '@/components/chat/transcript-state';
 import { LiveMark } from '@/components/ui/live-mark';
@@ -26,27 +26,16 @@ import { AnimatePresence, m } from 'motion/react';
 import { useState } from 'react';
 
 function DockLive({ onJump, ...run }: Live & { onJump: () => void }) {
-  const {
-    asking,
-    band,
-    elapsed,
-    label,
-    mark,
-    paused,
-    pose,
-    prompt,
-    stall,
-    target,
-    tick,
-  } = useLive(run);
+  const { ask, band, elapsed, label, mark, paused, pose, stall, tick } =
+    useLive(run);
 
   const timed = band === 'summary' && !paused;
 
-  if (asking) {
+  if (ask) {
     return (
       <RunTab
         onClick={() => {
-          if (!(target && locate(target))) {
+          if (!locate(ask.target)) {
             onJump();
           }
         }}
@@ -55,7 +44,7 @@ function DockLive({ onJump, ...run }: Live & { onJump: () => void }) {
           <RunLineVerb className='shrink-0 text-status-attention-ink'>
             Needs you
           </RunLineVerb>
-          {prompt && <RunLineNote roomy>{prompt}</RunLineNote>}
+          {ask.prompt && <RunLineNote roomy>{ask.prompt}</RunLineNote>}
         </RunLine>
       </RunTab>
     );
@@ -122,7 +111,8 @@ function Dock({
 
 export function useRunDock(
   transcript: ReturnType<typeof useTranscript>,
-  steps: readonly Step[]
+  steps: readonly Step[],
+  asking: boolean
 ) {
   const { failure, history, live, progress, reply, results } = transcript;
 
@@ -140,8 +130,6 @@ export function useRunDock(
     failure === undefined ? cheerOf(steps, reply?.span, results) : undefined,
     { when: !busy }
   );
-
-  const asking = busy && asks(steps, progress, results);
 
   return {
     card: setCard,

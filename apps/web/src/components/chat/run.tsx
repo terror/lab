@@ -1,5 +1,7 @@
 import { useKeptWaiting } from '@/components/chat/asking';
 import {
+  type Ask,
+  askOf,
   callsOf,
   countdown,
   currentCall,
@@ -33,7 +35,7 @@ import {
   TraceCollapsible,
   TraceCollapsibleContent,
 } from '@/components/ui/trace';
-import { approvalsOf, undecided } from '@/lib/chat/approvals';
+import { approvalsOf } from '@/lib/chat/approvals';
 import type { Call } from '@/lib/chat/parts';
 import { presence, usePresence } from '@/lib/chat/presence';
 import type { Span } from '@/lib/chat/rows';
@@ -43,7 +45,6 @@ import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { duration } from '@/lib/time';
 import { cn } from '@/lib/utils';
-import { awaitsUser } from '@lab/protocol/tools';
 import { AnimatePresence, m } from 'motion/react';
 import {
   createContext,
@@ -84,6 +85,20 @@ const stages = {
   writing: 'Writing',
 };
 
+const asks = {
+  approval: 'Waiting for your approval',
+  question: 'Waiting for your answer',
+};
+
+function askPlace(ask: Ask) {
+  return ask.kind === 'approval'
+    ? { prompt: ask.approval.action, target: approvalId(ask.call.id) }
+    : {
+        prompt: text(ask.call.arguments.question),
+        target: resultId(ask.call.id),
+      };
+}
+
 export type Live = {
   calls: readonly Call[];
   live: LiveRun;
@@ -113,19 +128,15 @@ export function useLive({
     current &&
     toolView(current, progress.get(current.id), undefined, true, history);
 
-  const approvals = current
-    ? approvalsOf({ callId: current.id, name: current.name }, view?.details)
-    : [];
+  const ask = askOf(calls, progress, results);
 
-  const [pending] = undecided(approvals);
+  const asked = ask?.call.id;
 
-  const asking =
+  const denied =
     current !== undefined &&
-    (pending !== undefined || awaitsUser(current.name, view?.details));
-
-  const asked = asking ? current.id : undefined;
-
-  const denied = approvals.at(-1)?.decision === 'denied';
+    approvalsOf({ callId: current.id, name: current.name }, view?.details).at(
+      -1
+    )?.decision === 'denied';
 
   const waiting = useMoment('ask.mark');
 
@@ -134,15 +145,15 @@ export function useLive({
     when: useKeptWaiting(asked),
   });
 
-  const gulp = useMoment('ask.gulp', { when: !asking && !denied });
+  const gulp = useMoment('ask.gulp', { when: !ask && !denied });
 
-  const drift = useMoment('ask.drift', { when: !asking && denied });
+  const drift = useMoment('ask.drift', { when: !ask && denied });
 
   const settled = useSettled(done);
 
   const shown = usePresence(clock, {
     tool: current !== undefined,
-    waiting: asking,
+    waiting: ask !== undefined,
     writing,
   });
 
@@ -154,8 +165,7 @@ export function useLive({
     );
 
   const verbs = [
-    asking && pending && 'Waiting for your approval',
-    asking && 'Waiting for your answer',
+    ask && asks[ask.kind],
     retrying && 'Retrying',
     past(settled),
     current && view && stepTitle(current.name, view),
@@ -172,23 +182,17 @@ export function useLive({
 
   const state = gulp.mark ?? drift.mark ?? ahem.mark ?? pose;
 
-  const prompt = pending ? pending.action : text(current?.arguments.question);
-
-  const anchor = pending ? approvalId : resultId;
-
   return {
     ...shown,
-    asking,
+    ask: ask && askPlace(ask),
     label,
     mark:
-      asking && !waiting.on ? (
+      ask && !waiting.on ? (
         <Dot tone='attention' />
       ) : (
         <LiveMark className='size-3.5' state={state} />
       ),
-    paused: asking || retrying,
-    prompt: asking ? prompt : undefined,
-    target: asking && current ? anchor(current.id) : undefined,
+    paused: ask !== undefined || retrying,
     tick: label === past(done.at(-1)),
     verb,
   };
