@@ -90,7 +90,9 @@ async function open(id: number, entries: unknown[], sides: object[] = []) {
       '/api/conversations/4': { forks: [], id: 4, origin, sides: [] },
     };
 
-    return Response.json(replies[pathname] ?? { default: null, models: [] });
+    return Response.json(
+      replies[pathname] ?? { default: null, models: [], skills: [] }
+    );
   });
 
   const { router, screen } = await renderWithRouter(() => <Chat id={id} />);
@@ -191,6 +193,22 @@ test('a side chat from an answer’s menu is ready to type in', async () => {
         .getByRole('textbox', { name: 'Message' })
     )
     .toHaveFocus();
+});
+
+test('/ in a chat starts a side chat about nothing in particular', async () => {
+  const { screen } = await open(1, main);
+
+  await expect.element(screen.getByText('bar baz')).toBeVisible();
+  await screen.getByLabelText('Message').fill('/side');
+  await screen.getByRole('option', { name: /^Ask on the side/ }).click();
+
+  const pane = screen.getByRole('region', { name: 'Side chat' });
+
+  await expect
+    .element(pane.getByRole('textbox', { name: 'Message' }))
+    .toHaveFocus();
+
+  expect(pane.getByLabelText('Quotes').elements()).toEqual([]);
 });
 
 test('going back from a new side chat shows the one that was open', async () => {

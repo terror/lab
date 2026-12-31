@@ -26,7 +26,7 @@ const windowShortcuts: Shortcut[] = [
 const writingShortcuts: Shortcut[] = [
   { keys: ['↵'], label: 'Send' },
   { keys: ['⇧', '↵'], label: 'New line' },
-  { keys: ['/'], label: 'Commands' },
+  { keys: ['/'], label: 'Skills and actions' },
   { keys: ['⌥', '↵'], label: 'Start in background' },
 ];
 

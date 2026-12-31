@@ -153,6 +153,7 @@ function SheetLevels({
 export function ModelSheet({
   again,
   menu,
+  onCloseAutoFocus,
   onOpenChange,
   open,
   thinking,
@@ -179,6 +180,7 @@ export function ModelSheet({
       {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
       <SheetContent
         className='max-h-4/5 gap-0 rounded-t-dialog'
+        onCloseAutoFocus={onCloseAutoFocus}
         onOpenAutoFocus={(event) => event.preventDefault()}
         showCloseButton={false}
         side='bottom'

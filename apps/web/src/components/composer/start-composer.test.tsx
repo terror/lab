@@ -179,8 +179,10 @@ test('a skill starts a chat on its own and goes once it is sent', async () => {
   );
 
   await screen.getByRole('button', { name: 'Add to your message' }).click();
-  await screen.getByRole('menuitem', { name: 'Use a skill' }).click();
-  await screen.getByRole('menuitem', { name: 'baz' }).click();
+  await screen
+    .getByRole('menuitem', { name: /^Use a skill or action/ })
+    .click();
+  await screen.getByRole('option', { name: 'baz' }).click();
   await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
 
   await expect
@@ -224,7 +226,7 @@ test('a chat starts on the computer you pick', async () => {
             cloud: true,
             mac: { connected: true, folder: '/Users/foo/bar', name: 'baz' },
           }
-        : { default: null, models: [] }
+        : { default: null, models: [], ready: {}, skills: [] }
     );
   });
 
@@ -241,7 +243,15 @@ test('a chat starts on the computer you pick', async () => {
     })
     .click();
 
-  await screen.getByLabelText('Message').fill('foo');
+  const message = screen.getByLabelText('Message');
+
+  await message.fill('/cloud');
+  await screen
+    .getByRole('option', { name: /^Switch to Lab’s computer/ })
+    .click();
+  await message.fill('/mac');
+  await screen.getByRole('option', { name: /^Switch to your Mac/ }).click();
+  await message.fill('foo');
   await screen.getByRole('button', { name: 'Send' }).click();
 
   await expect

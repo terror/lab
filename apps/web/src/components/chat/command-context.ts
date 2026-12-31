@@ -1,14 +1,13 @@
 import { replyText } from '@/components/chat/assistant-message';
+import { useNewChat } from '@/lib/chat/new-chat';
 import type { Row } from '@/lib/chat/rows';
-import { focusNewChat } from '@/lib/data/capabilities';
-import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 
 export function useCommandContext(
   id: number | undefined,
   committed: readonly Row[]
 ) {
-  const navigate = useNavigate();
+  const newChat = useNewChat();
 
   const lastReply = useMemo(() => {
     const row = committed.findLast(({ kind }) => kind === 'assistant');
@@ -19,14 +18,7 @@ export function useCommandContext(
   }, [committed]);
 
   return useMemo(
-    () => ({
-      conversationId: id,
-      lastReply,
-      newChat: () => {
-        focusNewChat();
-        void navigate({ to: '/' });
-      },
-    }),
-    [id, lastReply, navigate]
+    () => ({ conversationId: id, lastReply, newChat }),
+    [id, lastReply, newChat]
   );
 }

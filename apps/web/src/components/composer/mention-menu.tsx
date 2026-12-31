@@ -1,12 +1,10 @@
+import { type CaretState, typeInto } from '@/components/composer/caret';
 import { OptionMenu, useOptionMenu } from '@/components/composer/option-menu';
 import { LabMark } from '@/components/ui/lab-mark';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import type { Speaker } from '@/lib/chat/speakers';
-import { useState } from 'react';
 
 type Mentionable = { label: string; person?: Speaker };
-
-type Caret = { at: number; field: HTMLTextAreaElement; text: string };
 
 const LIMIT = 8;
 
@@ -38,62 +36,46 @@ function matchMentions(query: string, people: readonly Speaker[]) {
 
 export function useMentionMenu(
   draft: string,
+  caret: CaretState,
   people: readonly Speaker[] | undefined
 ) {
-  const [caret, setCaret] = useState<Caret>();
-
-  const typed = caret?.text === draft ? draft.slice(0, caret.at) : '';
+  const typed = caret && people ? draft.slice(0, caret.at) : '';
 
   const query = typing.exec(typed)?.[1];
 
-  const menu = useOptionMenu<Mentionable>({
+  const options =
+    people && query !== undefined ? matchMentions(query, people) : [];
+
+  const at = query === undefined ? undefined : typed.length - query.length - 1;
+
+  return useOptionMenu<Mentionable>({
+    at,
+    draft,
+    groups: options.length > 0 ? [{ label: 'People', options }] : [],
     keyOf: ({ person }) => person?.id ?? 'lab',
     onRun: ({ label }) => {
-      if (!caret || query === undefined) {
-        return;
+      if (caret && at !== undefined) {
+        typeInto(
+          caret.field,
+          `@${label} `,
+          at,
+          draft[caret.at] === ' ' ? caret.at + 1 : caret.at
+        );
       }
-
-      const { at, field } = caret;
-
-      field.setRangeText(
-        `@${label} `,
-        at - query.length - 1,
-        draft[at] === ' ' ? at + 1 : at,
-        'end'
-      );
-
-      field.dispatchEvent(new Event('input', { bubbles: true }));
     },
-    options: people && query !== undefined ? matchMentions(query, people) : [],
-    typed,
+    query: query ?? '',
   });
-
-  return {
-    ...menu,
-    onCaret: (field: HTMLTextAreaElement) => {
-      if (!people) {
-        return;
-      }
-
-      const { selectionEnd, selectionStart, value } = field;
-
-      setCaret({
-        at: selectionStart === selectionEnd ? selectionStart : 0,
-        field,
-        text: value,
-      });
-    },
-    onLeave: () => setCaret(undefined),
-  };
 }
 
 export function MentionMenu({
+  caret,
   menu,
 }: {
+  caret: CaretState;
   menu: ReturnType<typeof useMentionMenu>;
 }) {
   return (
-    <OptionMenu label='Mention' menu={menu} verb='to mention'>
+    <OptionMenu label='Mention' menu={menu} room={caret?.room}>
       {({ label, person }) => (
         <>
           {person ? (

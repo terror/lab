@@ -189,93 +189,211 @@ test('typing @ offers Lab and the people in the chat, and adds the one chosen at
   });
 });
 
-test('slash commands run from the composer', async () => {
-  const fetch = stubFetch(() => new Response(null, { status: 202 }));
+function Slashing({
+  initial = '',
+  ...props
+}: Parameters<typeof composer>[0] & { initial?: string }) {
+  const [draft, setDraft] = useState(initial);
+  const [skill, setSkill] = useState<string>();
 
-  const onDraftChange = vi.fn();
-
-  const { screen } = await renderWithQuery(
-    composer({
-      commandContext: {
-        conversationId: 7,
-        lastReply: undefined,
-        newChat: undefined,
-      },
-      draft: '/',
-      onDraftChange,
-    })
-  );
-
-  const options = screen
-    .getByRole('listbox', { name: 'Commands' })
-    .element().textContent;
-
-  await screen.getByLabelText('Message').click();
-  await userEvent.keyboard('{Enter}');
-
-  await expect
-    .poll(() => sentPaths(fetch, 'POST'))
-    .toContain('/api/conversations/7/compact');
-
-  expect({ draft: onDraftChange.mock.calls, options }).toEqual({
-    draft: [['']],
-    options: '/compactSummarize earlier messages to free up context',
+  return composer({
+    draft,
+    onDraftChange: setDraft,
+    onSkillChange: setSkill,
+    skill,
+    ...props,
   });
-});
+}
 
-test('arrow keys move through slash commands and escape closes them until the next one', async () => {
-  stubFetch(() => Response.json({ default: null, models: [] }));
-
-  const commandContext = {
-    conversationId: 7,
-    lastReply: 'foo',
-    newChat: () => undefined,
+function stubSlash() {
+  const replies: Record<string, unknown> = {
+    '/api/capabilities': { ready: { images: false, web: false } },
+    '/api/models': {
+      default: null,
+      models: [
+        {
+          id: 'foo',
+          maker: 'bar',
+          name: 'Foo',
+          provider: 'bar',
+          thinkingLevels: ['off'],
+        },
+      ],
+    },
+    '/api/skills': {
+      skills: ['baz', 'bob'].map((name) => ({
+        description: 'foo',
+        id: name,
+        name,
+      })),
+    },
   };
 
+  return stubFetch(({ pathname }) =>
+    pathname.endsWith('/compact')
+      ? new Response(null, { status: 202 })
+      : Response.json(replies[pathname] ?? {})
+  );
+}
+
+function shownOptions() {
+  return [...document.querySelectorAll('[role=option]')].map(
+    ({ textContent }) => textContent
+  );
+}
+
+test('typing / runs an action, by its name or its old command', async () => {
+  const fetch = stubSlash();
+
   const { screen } = await renderWithQuery(
-    composer({ commandContext, draft: '/' })
+    <Slashing commandContext={{ conversationId: 7, lastReply: 'foo' }} />
   );
 
   const message = screen.getByLabelText('Message');
 
-  const current = () => {
-    const option = screen.container.querySelector(
-      '[role="option"][aria-selected="true"]'
-    );
+  await message.click();
+  await userEvent.keyboard('/');
 
-    return message.element().getAttribute('aria-activedescendant') ===
-      option?.id
-      ? option?.textContent
-      : undefined;
+  await expect
+    .poll(shownOptions)
+    .toEqual([
+      'bazfoo',
+      'bobfoo',
+      'Summarize this chatMakes room when a chat gets long',
+      'Copy the last answer',
+    ]);
+
+  await userEvent.keyboard('compact{Enter}');
+
+  await expect
+    .poll(() => sentPaths(fetch, 'POST'))
+    .toEqual(['/api/conversations/7/compact']);
+
+  await expect.element(message).toHaveValue('');
+});
+
+test('typing / inside a message offers only skills, and shows the one picked', async () => {
+  stubSlash();
+
+  const { screen } = await renderWithQuery(
+    <Slashing initial='foo ' starters />
+  );
+
+  const message = screen.getByLabelText('Message');
+
+  await message.click();
+  await userEvent.keyboard('{End}/');
+  await expect.poll(shownOptions).toEqual(['bazfoo', 'bobfoo']);
+  await userEvent.keyboard('{ArrowDown}{Enter}');
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Remove bob' }))
+    .toBeVisible();
+
+  await expect.element(message).toHaveValue('foo ');
+  await expect.element(message).toHaveFocus();
+});
+
+test('a new chat offers ideas after /, and one fills the message', async () => {
+  stubSlash();
+
+  const { screen } = await renderWithQuery(<Slashing starters />);
+
+  await screen.getByLabelText('Message').click();
+  await userEvent.keyboard('/every');
+  await expect.poll(shownOptions).toEqual(['Run something every morning']);
+  await userEvent.keyboard('{Enter}');
+
+  await expect
+    .element(screen.getByLabelText('Message'))
+    .toHaveValue('Every weekday at 8am, …');
+});
+
+test('arrow keys move through the menu, and escape closes it until the next /', async () => {
+  stubSlash();
+
+  const { screen } = await renderWithQuery(<Slashing />);
+
+  const message = screen.getByLabelText('Message');
+
+  const current = () => {
+    const id = message.element().getAttribute('aria-activedescendant');
+
+    return id === null ? undefined : document.getElementById(id)?.textContent;
   };
 
   await message.click();
+  await userEvent.keyboard('/');
+  await expect.poll(shownOptions).toEqual(['bazfoo', 'bobfoo']);
 
-  const selected = [current()];
+  const seen = [current()];
 
-  for (const key of ['{ArrowUp}', '{ArrowDown}', '{ArrowDown}']) {
-    await userEvent.keyboard(key);
-    selected.push(current());
+  for (const keys of [
+    '{ArrowUp}',
+    '{ArrowDown}',
+    '{Escape}',
+    'b',
+    '{Backspace}{Backspace}/',
+  ]) {
+    await userEvent.keyboard(keys);
+    seen.push(current());
   }
 
+  expect(seen).toEqual([
+    'bazfoo',
+    'bobfoo',
+    'bazfoo',
+    undefined,
+    undefined,
+    'bazfoo',
+  ]);
+});
+
+test('Enter sends a / that names nothing, or only might', async () => {
+  stubSlash();
+
+  const onSubmit = vi.fn();
+
+  const { screen } = await renderWithQuery(<Slashing onSubmit={onSubmit} />);
+
+  await screen.getByLabelText('Message').click();
+  await userEvent.keyboard('/foo');
+
+  await expect
+    .element(
+      screen.getByText(
+        'No skill or action called “foo”. Enter sends it as you typed it.'
+      )
+    )
+    .toBeVisible();
+
+  await userEvent.keyboard('{Enter}{Backspace}{Backspace}{Backspace}az');
+  await expect.poll(shownOptions).toEqual(['bazfoo']);
+  await userEvent.keyboard('{Enter}');
+
+  expect(onSubmit.mock.calls).toEqual([['/foo'], ['/az']]);
+});
+
+test('changing the model after / hands back the keyboard', async () => {
+  stubSlash();
+
+  const { screen } = await renderWithQuery(
+    <Slashing model={{ id: 'foo', provider: 'bar' }} />
+  );
+
+  const message = screen.getByLabelText('Message');
+
+  await message.click();
+  await userEvent.keyboard('/model');
+  await expect.poll(shownOptions).toEqual(['Change the modelNow Foo']);
+  await userEvent.keyboard('{Enter}');
+
+  await expect
+    .element(screen.getByRole('menuitemradio', { name: 'Foo' }))
+    .toBeVisible();
+
   await userEvent.keyboard('{Escape}');
-
-  const open =
-    screen.container.querySelector('[aria-label="Commands"]') !== null;
-
-  await screen.rerender(composer({ commandContext, draft: '' }));
-  await screen.rerender(composer({ commandContext, draft: '/' }));
-
-  expect({ next: current(), open, selected }).toEqual({
-    next: '/compactSummarize earlier messages to free up context',
-    open: false,
-    selected: [
-      '/compactSummarize earlier messages to free up context',
-      '/newStart a new chat',
-      '/compactSummarize earlier messages to free up context',
-      '/copyCopy the last reply',
-    ],
-  });
+  await expect.element(message).toHaveFocus();
 });
 
 test('on a touch screen the buttons sit far enough apart that their hit areas never overlap', async () => {

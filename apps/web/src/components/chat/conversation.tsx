@@ -26,6 +26,7 @@ import { MessageScrollerProvider } from '@/components/ui/message-scroller';
 import { ReadOnly } from '@/lib/chat/read-only';
 import type { Row } from '@/lib/chat/rows';
 import { bubbleSpeaker, useOthers } from '@/lib/chat/speakers';
+import { answerEnd } from '@/lib/chat/transcript';
 import { useChatComputer } from '@/lib/data/chat-changes';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { useConversationSummary } from '@/lib/data/conversations';
@@ -220,7 +221,7 @@ function ConversationView({
 
   const room = usePaneRoom();
 
-  const sideChat = useSidePane({
+  const sidePane = useSidePane({
     beside: room.beside,
     id,
     model: thread.model,
@@ -230,7 +231,14 @@ function ConversationView({
     transcript,
   });
 
-  const { onSide: onStartSide } = sideChat;
+  const { onSide: onStartSide } = sidePane;
+
+  const answer = committed.findLast(({ kind }) => kind === 'assistant');
+
+  const sideChat =
+    onStartSide && answer?.kind === 'assistant' && answer.state === 'saved'
+      ? () => onStartSide(answerEnd(answer))
+      : undefined;
 
   const { onView } = trace;
 
@@ -263,17 +271,17 @@ function ConversationView({
 
   const pane =
     subagentPane({ agent: subagent, id, onAgent: onSubagent, transcript }) ??
-    sideChat.pane;
+    sidePane.pane;
 
   return (
     <ReadOnly value={reader}>
       <OpenSubagent value={opener}>
         <ComposerDrop>
           <ChatSplit app={appPane} pane={pane} room={room}>
-            <OpenSide value={sideChat.opener}>
+            <OpenSide value={sidePane.opener}>
               <OpenApp value={appOpener}>
                 {header}
-                <SelectionMenu onQuote={quote} sideOf={sideChat.sideOf} />
+                <SelectionMenu onQuote={quote} sideOf={sidePane.sideOf} />
                 <div className='relative flex min-h-0 flex-1 flex-col'>
                   {find.open && (
                     <FindBar
@@ -299,7 +307,7 @@ function ConversationView({
                         row.kind === 'assistant' &&
                         row.state === 'saved' &&
                         row.entryId === retried,
-                      sides: sideChat.placed.get(row),
+                      sides: sidePane.placed.get(row),
                       speaker:
                         row.kind === 'user'
                           ? bubbleSpeaker(row.bubble, speakerOf)
@@ -330,6 +338,10 @@ function ConversationView({
                     {thread.dock}
                     <Composer
                       {...thread.composer}
+                      commandContext={{
+                        ...thread.composer.commandContext,
+                        sideChat,
+                      }}
                       computer={
                         summary.data?.owned && !shared
                           ? { ...computer, disabled: running }

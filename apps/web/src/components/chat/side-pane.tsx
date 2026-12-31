@@ -204,13 +204,15 @@ export function useSidePane({
     !summary.data?.shared;
 
   const start = useCallback(
-    (after: number, text: string) => {
+    (after: number, text?: string) => {
+      const added = text === undefined ? [] : [text];
+
       setFresh((current) => ({
         after,
         quotes:
           current?.after === after
-            ? [...current.quotes.filter((quote) => quote !== text), text]
-            : [text],
+            ? [...current.quotes.filter((quote) => quote !== text), ...added]
+            : added,
       }));
 
       onSide?.(undefined);
