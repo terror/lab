@@ -2,10 +2,11 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { assertNever } from '@lab/protocol/assert';
 import type { LibraryEntry } from '@lab/protocol/details';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, getTableName, sql } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { chatOf, contains, isShared, notTrashed } from '../core/records';
+import { queryRows } from '../core/rows';
 import { words } from '../core/text';
 import { lineage, shownIn, within } from '../transcript/lineage';
 
@@ -66,6 +67,18 @@ export async function readLibrary(
     default:
       return assertNever(item.kind);
   }
+}
+
+export async function reserveLibraryId() {
+  const [reserved] = await queryRows<{ id: number }>(
+    sql`select nextval(pg_get_serial_sequence(${getTableName(table)}, 'id'))::int as id`
+  );
+
+  if (!reserved) {
+    throw new Error('Unable to save the image');
+  }
+
+  return reserved.id;
 }
 
 export async function chatImages(
