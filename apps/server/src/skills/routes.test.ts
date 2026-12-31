@@ -115,7 +115,7 @@ test('the agent creates, reads, updates, and deletes skills', async () => {
       '# baz\n\nbar',
       `Updated the skill [${id}] baz.\n\nYour list of saved skills now shows this version.`,
       `Deleted the skill [${id}] baz.`,
-      'No skill has that id.',
+      'Skill not found',
     ],
     skills: [],
   });

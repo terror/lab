@@ -160,7 +160,7 @@ test('the agent remembers, updates, and forgets facts', async () => {
         error: {
           issues: [],
           kind: 'failed',
-          message: 'No memory has the id bar.',
+          message: 'Memory not found',
         },
       },
       { id, text: 'qux' },
@@ -522,7 +522,7 @@ test('a project memory is only used in its project and goes with it', async () =
     trashed,
   }).toEqual({
     kept: [],
-    loose: ['This chat is not in a project.'],
+    loose: ['This chat is not in a project'],
     missing: { body: { error: 'Project not found' }, status: 404 },
     prompts: [true, undefined],
     restored: [['bar', { id: project.id, name: 'foo' }]],
@@ -558,8 +558,8 @@ test('the agent saves, reads, and clears the details of a memory', async () => {
     'foo\n\nbar',
     `Updated [${id}]: foo\n\nYour fact list now shows this version.`,
     'foo\n\nThis memory has no details.',
-    'No memory has the id bar.',
-    'Pass a text or details to change.',
+    'Memory not found',
+    'Pass a text or details to change',
   ]);
 });
 

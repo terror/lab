@@ -4,7 +4,7 @@ import type { z } from 'zod';
 
 export type ActionName = Exclude<ToolName, 'codemode'>;
 
-type By = { chatId?: ConversationId; key: string; ownerId: string };
+export type By = { chatId?: ConversationId; key: string; ownerId: string };
 
 export type Action<
   Name extends ActionName,
@@ -14,7 +14,7 @@ export type Action<
   input: Input;
   name: Name;
   run: (by: By, input: z.output<Input>) => Promise<Details>;
-  say: (details: ToolDetails<Name>) => string;
+  say: (details: ToolDetails<Name>, by: By) => Promise<string> | string;
 };
 
 export function action<

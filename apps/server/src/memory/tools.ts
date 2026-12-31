@@ -1,31 +1,18 @@
 import { defineExtension, section } from '@earendil-works/pi-durable';
-import {
-  bool,
-  obj,
-  opt,
-  str,
-  type MemoryState,
-  failure,
-  once,
-  readTool,
-  text,
-  userDocs,
-  waitingTool,
-  whenApproved,
-  templates,
-} from '@lab/harness';
-import {
-  MEMORY_DETAILS_LENGTH,
-  MEMORY_LENGTH,
-  MEMORY_LIMIT,
-} from '@lab/protocol/lengths';
-import { randomUUID } from 'node:crypto';
+import { type MemoryState, userDocs, templates } from '@lab/harness';
 
-import { requireChat, requireOwner } from '../core/records';
+import { agentTool } from '../actions/agent-tool';
+import { requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
 import { projectOf } from '../projects/service';
-import { approve } from '../transcript/outside';
-import { addMemory, editMemory, removeMemory } from './service';
+import {
+  memoryAdd,
+  memoryForget,
+  memoryRead,
+  memoryUpdate,
+  requireChatProject,
+  requireMemory,
+} from './actions';
 import { tidy } from './tidy';
 
 type State = Pick<MemoryState, 'instructions' | 'referenceChats'> & {
@@ -59,219 +46,67 @@ function render(
   return prompt || undefined;
 }
 
-const factText = str({
-  description: 'The fact to remember, as one short sentence.',
-  maxLength: MEMORY_LENGTH,
-  minLength: 1,
-});
-
-const detailsText = str({
-  description:
-    'Longer notes behind the fact, such as steps, lists, or background. You only see them when you call memory_read.',
-  maxLength: MEMORY_DETAILS_LENGTH,
-});
-
-const memoryId = str({ description: 'The id of the memory.' });
-
-const missing = (id: string) => `No memory has the id ${id}.`;
-
-const recall = readTool({
-  name: 'memory_read',
-  parameters: obj({ id: memoryId }),
-  execute: async ({ id }, api, context) => {
-    const doc = await api.snapshot(
-      userDocs.memory,
-      await requireOwner(api.conversationId),
-      context
-    );
-
-    const found = doc?.memories.find((entry) => entry.id === id);
-
-    if (!found) {
-      return failure(missing(id));
-    }
+const remembering = agentTool(memoryAdd, {
+  before: async (by, { details, project: scoped, text }) => {
+    const project = scoped ? await requireChatProject(by) : undefined;
 
     return {
-      details: {
-        id,
-        text: found.text,
-        ...(found.details && { details: found.details }),
+      approval: {
+        request: {
+          action: 'Save a memory',
+          summary: [
+            text,
+            ...(details ? [details] : []),
+            ...(project ? [`Only in the “${project.name}” project`] : []),
+          ],
+        },
+        when: 'outside',
       },
-      output: text(
-        `${found.text}\n\n${found.details ?? 'This memory has no details.'}`
-      ),
     };
   },
+  declined: 'The user declined to save this memory.',
 });
 
-const remember = waitingTool({
-  name: 'remember',
-  trims: ['details', 'text'],
-  parameters: obj({
-    details: opt(detailsText),
-    project: opt(
-      bool({
-        description:
-          "Pass true for a fact that only matters in this chat's project, such as a deadline or a decision. Leave it out for facts about the user.",
-      })
-    ),
-    text: factText,
-  }),
-  execute: async ({ details, project: scoped, text: fact }, api, context) => {
-    const chat = await requireChat(api.conversationId);
-
-    const project = scoped ? await projectOf(chat.id) : undefined;
-
-    if (scoped && !project) {
-      return failure('This chat is not in a project.');
+const updating = agentTool(memoryUpdate, {
+  before: async ({ ownerId }, { details, id, text }) => {
+    if (details === undefined && text === undefined) {
+      return {};
     }
 
-    return whenApproved(
-      approve(api, context, {
-        action: 'Save a memory',
-        summary: [
-          fact,
-          ...(details ? [details] : []),
-          ...(project ? [`Only in the “${project.name}” project`] : []),
-        ],
-      }),
-      'The user declined to save this memory.',
-      async () => {
-        const id = await api.memo('id', randomUUID().slice(0, 8), context);
+    const current = await requireMemory(ownerId, id);
 
-        const saved = await api.commit(
-          async (tx) =>
-            addMemory(await tx.doc(userDocs.memory, chat.ownerId, null), {
-              chatId: chat.id,
-              createdAt: api.now(),
-              ...(details && { details }),
-              id,
-              ...(project && { projectId: project.id }),
-              text: fact,
-            }),
-          context
-        );
-
-        if (!saved) {
-          return failure(
-            `Memory is full (${MEMORY_LIMIT} entries). Ask the user what to forget.`
-          );
-        }
-
-        return {
-          details: { id, text: fact },
-          output: text(
-            `Remembered [${id}]: ${fact}\n\nThis is a new fact; it now also appears in your fact list.`
-          ),
-        };
-      }
-    );
+    return {
+      approval: {
+        request: {
+          action: 'Change a memory',
+          summary: [
+            `From: ${current.text}`,
+            ...(text === undefined ? [] : [`To: ${text}`]),
+            ...(details === undefined
+              ? []
+              : [`Details: ${details || 'No details.'}`]),
+          ],
+        },
+        when: 'outside',
+      },
+    };
   },
+  declined: 'The user declined to change this memory.',
 });
 
-const update = waitingTool({
-  name: 'memory_update',
-  trims: ['details', 'text'],
-  parameters: obj({
-    details: opt(detailsText),
-    id: memoryId,
-    text: opt(factText),
-  }),
-  execute: async ({ details, id, text: fact }, api, context) => {
-    if (details === undefined && fact === undefined) {
-      return failure('Pass a text or details to change.');
-    }
+const forgetting = agentTool(memoryForget, {
+  before: async ({ ownerId }, { id }) => {
+    const { text } = await requireMemory(ownerId, id);
 
-    const chat = await requireChat(api.conversationId);
-
-    const current = (
-      await api.snapshot(userDocs.memory, chat.ownerId, context)
-    )?.memories.find((entry) => entry.id === id);
-
-    if (!current) {
-      return failure(missing(id));
-    }
-
-    return whenApproved(
-      approve(api, context, {
-        action: 'Change a memory',
-        summary: [
-          `From: ${current.text}`,
-          ...(fact === undefined ? [] : [`To: ${fact}`]),
-          ...(details === undefined
-            ? []
-            : [`Details: ${details || 'No details.'}`]),
-        ],
-      }),
-      'The user declined to change this memory.',
-      async () => {
-        const updated = await api.commit(
-          async (tx) =>
-            editMemory(await tx.doc(userDocs.memory, chat.ownerId, null), {
-              chatId: chat.id,
-              details,
-              id,
-              now: api.now(),
-              text: fact,
-            }),
-          context
-        );
-
-        if (!updated) {
-          return failure(missing(id));
-        }
-
-        return {
-          details: { id, text: fact ?? current.text },
-          output: text(
-            `Updated [${id}]: ${fact ?? current.text}\n\nYour fact list now shows this version.`
-          ),
-        };
-      }
-    );
+    return {
+      approval: {
+        request: { action: 'Forget a memory', summary: [text] },
+        when: 'outside',
+      },
+      done: { id, text },
+    };
   },
-});
-
-const forget = waitingTool({
-  name: 'forget',
-  parameters: obj({
-    id: memoryId,
-  }),
-  execute: async ({ id }, api, context) => {
-    const key = await requireOwner(api.conversationId);
-
-    const fact = await once(
-      api,
-      'text',
-      context,
-      async () =>
-        (await api.snapshot(userDocs.memory, key, context))?.memories.find(
-          (entry) => entry.id === id
-        )?.text ?? null
-    );
-
-    if (fact === null) {
-      return failure(missing(id));
-    }
-
-    return whenApproved(
-      approve(api, context, {
-        action: 'Forget a memory',
-        summary: [fact],
-      }),
-      'The user declined to forget this memory.',
-      async () => {
-        await api.commit(async (tx) => {
-          removeMemory(await tx.doc(userDocs.memory, key, null), id);
-        }, context);
-
-        return {
-          details: { id, text: fact },
-          output: text(`Forgot [${id}].`),
-        };
-      }
-    );
-  },
+  declined: 'The user declined to forget this memory.',
 });
 
 export const memory = defineExtension({
@@ -293,5 +128,5 @@ export const memory = defineExtension({
         : undefined;
     }),
   ],
-  tools: [recall, remember, update, forget],
+  tools: [agentTool(memoryRead), remembering, updating, forgetting],
 });

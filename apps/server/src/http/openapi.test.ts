@@ -26,14 +26,19 @@ test('the api is described with openapi', async () => {
           maximum: Number.MAX_SAFE_INTEGER,
           type: 'integer',
         },
-        details: { maxLength: 10_000, type: 'string' },
+        details: {
+          description:
+            'Longer notes behind the fact, such as steps, lists, or background. You only see them when you call memory_read.',
+          maxLength: 10_000,
+          type: 'string',
+        },
         projectId: {
           exclusiveMinimum: 0,
           maximum: Number.MAX_SAFE_INTEGER,
           type: 'integer',
         },
         text: {
-          description: 'What to remember',
+          description: 'The fact to remember, as one short sentence.',
           maxLength: 500,
           minLength: 1,
           type: 'string',

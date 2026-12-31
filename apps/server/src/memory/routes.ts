@@ -1,25 +1,21 @@
 import { userDocs } from '@lab/harness';
-import {
-  INSTRUCTIONS_LENGTH,
-  MEMORY_DETAILS_LENGTH,
-  MEMORY_LENGTH,
-  MEMORY_LIMIT,
-} from '@lab/protocol/lengths';
+import { INSTRUCTIONS_LENGTH, MEMORY_LIMIT } from '@lab/protocol/lengths';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { byPerson } from '../actions/action';
 import { changeUserDoc, readUserDoc } from '../core/user-docs';
 import { commands } from '../http/command';
 import { found } from '../http/found';
 import { table } from '../http/table';
 import { positiveId, validator } from '../http/validator';
 import { findProject } from '../projects/service';
+import { FULL, factDetails, factText, memoryUpdate } from './actions';
 import {
   addMemory,
-  editMemory,
   keepMerges,
   listMemories,
   listMerges,
@@ -52,36 +48,30 @@ const keyParam = validator(
   z.object({ id: z.string().min(1).describe('Its code, from `lab memory`') })
 );
 
-const fact = z
-  .string()
-  .trim()
-  .min(1)
-  .max(MEMORY_LENGTH)
-  .describe('What to remember');
-
-const details = z.string().trim().max(MEMORY_DETAILS_LENGTH).optional();
-
 const addition = validator(
   'json',
   z.object({
     chatId: positiveId.optional(),
-    details,
+    details: factDetails,
     projectId: positiveId.optional(),
-    text: fact,
+    text: factText,
   })
 );
 
-const content = validator('json', z.object({ details, text: fact }));
+const content = validator(
+  'json',
+  z.object({ details: factDetails, text: factText })
+);
 
 const record = z.object({
   apart: z.boolean().optional(),
   chatId: positiveId.optional(),
   createdAt: z.number(),
-  details,
+  details: factDetails,
   id: z.string().min(1).max(36),
   projectId: positiveId.optional(),
   stale: z.boolean().optional(),
-  text: fact,
+  text: factText,
   updatedAt: z.number().optional(),
 });
 
@@ -177,7 +167,7 @@ const memory = new Hono()
     );
 
     if (!added) {
-      throw new HTTPException(400, { message: 'Memory is full' });
+      throw new HTTPException(400, { message: FULL });
     }
 
     return c.json(await read(c.get('user').id), 201);
@@ -199,7 +189,7 @@ const memory = new Hono()
     );
 
     if (!restored) {
-      throw new HTTPException(400, { message: 'Memory is full' });
+      throw new HTTPException(400, { message: FULL });
     }
 
     return c.json(await read(c.get('user').id));
@@ -217,22 +207,14 @@ const memory = new Hono()
     return c.json(await read(c.get('user').id));
   })
   .patch('/:id', memoryChange, keyParam, content, async (c) => {
-    const { id } = c.req.valid('param');
+    const { id } = c.get('user');
 
-    const edited = await changeUserDoc(
-      userDocs.memory,
-      c.get('user').id,
-      (doc) =>
-        editMemory(doc, {
-          ...c.req.valid('json'),
-          id,
-          now: Date.now(),
-        })
-    );
+    await memoryUpdate.run(byPerson(id), {
+      ...c.req.valid('json'),
+      ...c.req.valid('param'),
+    });
 
-    found(edited, 'Memory not found');
-
-    return c.json(await read(c.get('user').id));
+    return c.json(await read(id));
   })
   .delete('/:id', memoryDeletion, keyParam, async (c) => {
     const { id } = c.req.valid('param');

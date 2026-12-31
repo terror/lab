@@ -71,7 +71,7 @@ async function move(
 const projectId = int({ description: 'The project id.', minimum: 1 });
 
 const creating = agentTool(projectCreate, {
-  before: async (_ownerId, { name }) => ({
+  before: async (_by, { name }) => ({
     approval: {
       request: { action: 'Create a project', summary: [name] },
       when: 'outside',
@@ -81,7 +81,7 @@ const creating = agentTool(projectCreate, {
 });
 
 const changing = agentTool(projectUpdate, {
-  before: async (ownerId, { id, instructions, name }) => {
+  before: async ({ ownerId }, { id, instructions, name }) => {
     if (instructions === undefined && name === undefined) {
       return {};
     }
@@ -117,7 +117,7 @@ const changing = agentTool(projectUpdate, {
 });
 
 const deleting = agentTool(projectDelete, {
-  before: async (ownerId, { id }) => ({
+  before: async ({ ownerId }, { id }) => ({
     done: { project: await requireProject(ownerId, id) },
   }),
 });
@@ -291,7 +291,7 @@ const projectFileAdd = waitingTool({
 });
 
 const deletingFile = agentTool(projectFileDelete, {
-  before: async (ownerId, { id, project_id }) => {
+  before: async ({ ownerId }, { id, project_id }) => {
     const done = await requireFile(ownerId, project_id, id);
 
     return {

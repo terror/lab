@@ -160,7 +160,7 @@ const scheduleRuns = readTool({
 });
 
 const changing = agentTool(scheduleUpdate, {
-  before: async (ownerId, { id, ...change }) => {
+  before: async ({ ownerId }, { id, ...change }) => {
     const { enabled, title: name, ...sensitive } = change;
 
     if (
@@ -215,7 +215,7 @@ const changing = agentTool(scheduleUpdate, {
 });
 
 const deleting = agentTool(scheduleDelete, {
-  before: async (ownerId, { id }) => {
+  before: async ({ ownerId }, { id }) => {
     const task = await requireTask(ownerId, id);
 
     return {
@@ -233,7 +233,7 @@ const deleting = agentTool(scheduleDelete, {
 });
 
 const running = agentTool(scheduleRun, {
-  before: async (ownerId, { id }) => {
+  before: async ({ ownerId }, { id }) => {
     const task = await requireTask(ownerId, id);
 
     return {

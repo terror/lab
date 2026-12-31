@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { requireOwner } from '../core/records';
 import { refused } from '../http/refused';
 import { approve } from '../transcript/outside';
-import type { Action, ActionName } from './action';
+import type { Action, ActionName, By } from './action';
 
 const approvals = { always: requestApproval, outside: approve };
 
@@ -26,7 +26,10 @@ type Before<Name extends ActionName> = {
 };
 
 type Options<Name extends ActionName, Input extends z.ZodObject> = {
-  before: (ownerId: string, input: z.output<Input>) => Promise<Before<Name>>;
+  before: (
+    by: Omit<By, 'key'>,
+    input: z.output<Input>
+  ) => Promise<Before<Name>>;
   declined?: string;
 };
 
@@ -41,6 +44,17 @@ export function toolInput<Input extends z.ZodObject>(input: Input) {
   });
 
   return unsafe<z.input<Input>>({ ...schema, additionalProperties: false });
+}
+
+function withoutSpaces(args: unknown) {
+  return typeof args === 'object' && args !== null
+    ? Object.fromEntries(
+        Object.entries(args).map(([name, value]) => [
+          name,
+          typeof value === 'string' ? value.trim() : value,
+        ])
+      )
+    : args;
 }
 
 function missing(error: unknown) {
@@ -73,6 +87,8 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
     callers: declined ? ['model'] : ['model', 'tools'],
     name,
     parameters: toolInput(input),
+    prepareArguments: (args) =>
+      input.safeParse(args).success ? args : withoutSpaces(args),
     execute: async (args, api, context) => {
       const parsed = input.safeParse(args);
 
@@ -83,10 +99,13 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
       }
 
       try {
-        const ownerId = await requireOwner(api.conversationId);
+        const asking = {
+          chatId: api.conversationId,
+          ownerId: await requireOwner(api.conversationId),
+        };
 
         const { approval, done } = before
-          ? await prepared(api, context, () => before(ownerId, parsed.data))
+          ? await prepared(api, context, () => before(asking, parsed.data))
           : {};
 
         return await whenApproved(
@@ -99,7 +118,7 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
               crypto.randomUUID()
             );
 
-            const by = { chatId: api.conversationId, key, ownerId };
+            const by = { ...asking, key };
 
             try {
               const { details } = await once(api, 'result', context, () =>
@@ -115,7 +134,7 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
                 )
               );
 
-              return { details, output: text(say(details)) };
+              return { details, output: text(await say(details, by)) };
             } catch (error) {
               return refused(error);
             }
