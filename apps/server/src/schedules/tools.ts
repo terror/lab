@@ -47,6 +47,7 @@ import { referencesChats } from '../history/tools';
 import { refused } from '../http/refused';
 import { approve } from '../transcript/outside';
 import { listRuns, noteRun, quietRun } from '../transcript/runs';
+import { runTasks, shortenRuns } from './earlier-runs';
 import { runNow } from './scheduler';
 import {
   type ScheduleChange,
@@ -497,8 +498,12 @@ export const schedule = defineExtension({
           timeZone: await userTimezone(api.conversationId, api, context),
         });
 
+        const tasks = await runTasks(api.conversationId);
+
         return {
-          messages: messages.map((message) => withTime(message, format)),
+          messages: shortenRuns(messages, tasks).map((message) =>
+            withTime(message, format)
+          ),
         };
       },
     }),
