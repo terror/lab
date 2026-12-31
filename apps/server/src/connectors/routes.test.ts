@@ -18,7 +18,12 @@ import {
   until,
   untilAsked,
 } from '../../test/client';
-import { clearConnectors, mcp, track } from '../../test/connectors';
+import {
+  approveConnector,
+  clearConnectors,
+  mcp,
+  track,
+} from '../../test/connectors';
 import { serveKeyedMcp, serveMcp, serveProtectedMcp } from '../../test/mcp';
 import { prompts, script, toolCall } from '../../test/models';
 import { chatState } from '../chats/activity';
@@ -903,18 +908,14 @@ test('connectors that need sign-in connect after the user authorizes them', asyn
 
   const location = new URL(authorize.headers.get('location') ?? '');
 
-  const state = location.searchParams.get('state') ?? '';
+  const callback = await approveConnector(location);
 
   const expired = await raw(
     headers,
     `/connectors/callback?code=baz&state=${connector.id}.qux`
   );
 
-  const finish = () =>
-    raw(
-      headers,
-      `/connectors/callback?code=baz&state=${encodeURIComponent(state)}`
-    );
+  const finish = () => raw(headers, callback);
 
   server.setDown(true);
 
@@ -943,31 +944,41 @@ test('connectors that need sign-in connect after the user authorizes them', asyn
   });
 });
 
+async function askToSignIn(headers: Headers, id: number) {
+  const authorize = await raw(headers, `/connectors/${id}/authorize`);
+
+  return new URL(authorize.headers.get('location') ?? '');
+}
+
 async function startSignIn(headers: Headers, url: string) {
   const { body } = await call(headers, 'POST', '/connectors', {
     name: 'Foo',
     url,
   });
 
-  const [{ id }] = body.connectors;
+  const id: number = body.connectors[0].id;
 
-  const authorize = await raw(headers, `/connectors/${id}/authorize`);
-
-  const { searchParams } = new URL(authorize.headers.get('location') ?? '');
+  const asked = await askToSignIn(headers, id);
 
   return {
-    id: id as number,
-    scope: searchParams.get('scope'),
-    state: searchParams.get('state'),
+    callback: await approveConnector(asked),
+    id,
+    scope: asked.searchParams.get('scope'),
   };
 }
 
 async function signInConnector(headers: Headers, url: string) {
-  const { id, state } = await startSignIn(headers, url);
+  const { callback, id } = await startSignIn(headers, url);
 
-  await raw(headers, `/connectors/callback?code=baz&state=${state}`);
+  await raw(headers, callback);
 
   return id;
+}
+
+async function reconnected(headers: Headers, id: number) {
+  const { body } = await call(headers, 'POST', `/connectors/${id}/reconnect`);
+
+  return body.connectors[0].state.kind;
 }
 
 test('a sign-in asks to stay signed in when the server offers it', async () => {
@@ -985,13 +996,10 @@ test('a sign-in only comes back from the server it started with', async () => {
 
   const server = track(serveProtectedMcp('/'));
 
-  const { state } = await startSignIn(headers, server.url);
+  const { callback } = await startSignIn(headers, server.url);
 
   const finish = async (issuer: string) => {
-    const response = await raw(
-      headers,
-      `/connectors/callback?code=baz&state=${state}&iss=${issuer}`
-    );
+    const response = await raw(headers, `${callback}&iss=${issuer}`);
 
     return [response.status, response.headers.get('location')];
   };
@@ -1089,6 +1097,54 @@ test('a connector still refused after renewing its sign-in can be signed in to a
   ]).toEqual([{ kind: 'unauthorized' }, '/authorize']);
 });
 
+test('a connector can be signed in to again after its server forgets Lab', async () => {
+  const headers = await signInAdmin();
+
+  const server = track(serveProtectedMcp());
+
+  const id = await signInConnector(headers, server.url);
+
+  server.forgetClients();
+  server.expire();
+
+  const refused = await reconnected(headers, id);
+
+  await raw(headers, await approveConnector(await askToSignIn(headers, id)));
+
+  const again = await reconnected(headers, id);
+
+  server.expire();
+
+  expect([refused, again, await reconnected(headers, id)]).toEqual([
+    'unauthorized',
+    'connected',
+    'connected',
+  ]);
+});
+
+test('a sign-in nobody finishes leaves the one before it working', async () => {
+  const headers = await signInAdmin();
+
+  const server = track(serveProtectedMcp());
+
+  const id = await signInConnector(headers, server.url);
+
+  const callback = await approveConnector(await askToSignIn(headers, id));
+
+  server.expire();
+
+  const during = await reconnected(headers, id);
+
+  await raw(headers, callback.replace(/code=[^&]*/, 'code=foo'));
+
+  server.expire();
+
+  expect([during, await reconnected(headers, id)]).toEqual([
+    'connected',
+    'connected',
+  ]);
+});
+
 test('authorization servers can read Lab’s client metadata without signing in', async () => {
   expect(
     await call(new Headers(), 'GET', '/connectors/client-metadata.json')
@@ -1110,14 +1166,11 @@ test('reconnecting while someone signs in does not expire their sign-in', async 
 
   const server = track(serveProtectedMcp());
 
-  const { id, state } = await startSignIn(headers, server.url);
+  const { callback, id } = await startSignIn(headers, server.url);
 
   await call(headers, 'POST', `/connectors/${id}/reconnect`);
 
-  const finished = await raw(
-    headers,
-    `/connectors/callback?code=baz&state=${state}`
-  );
+  const finished = await raw(headers, callback);
 
   expect([finished.status, finished.headers.get('location')]).toEqual([
     302,

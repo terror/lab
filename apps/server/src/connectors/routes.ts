@@ -11,12 +11,13 @@ import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { idParam, validator } from '../http/validator';
 import {
-  checkState,
-  connectorAuth,
+  cancelSignIn,
   connectorFetch,
-  connectorIssuer,
-  finishAuthorization,
+  finishingAuth,
+  signInIssuer,
   signInScope,
+  startedSignIn,
+  startingAuth,
   stateConnector,
 } from './auth';
 import { refreshConnector } from './connections';
@@ -95,29 +96,29 @@ export const connectorCallback = new Hono().get(
 
     return c.redirect(
       await signIn(async () => {
-        if (!(await checkState(id, state))) {
+        const started = await startedSignIn(id, state);
+
+        if (!started) {
           return `${SETTINGS}&error=expired`;
         }
 
         if (error || !code) {
-          await finishAuthorization(id);
+          await cancelSignIn(id);
 
           return SETTINGS;
         }
 
-        const issuer = await connectorIssuer(row);
+        const issuer = signInIssuer(row, started);
 
         if (iss && issuer && withoutSlash(iss) !== withoutSlash(issuer)) {
           return `${SETTINGS}&error=unexpected`;
         }
 
-        await auth(connectorAuth(row), {
+        await auth(finishingAuth(row, started), {
           authorizationCode: code,
           fetchFn: await signInFetch(row),
           serverUrl: row.url,
         });
-
-        await finishAuthorization(id);
 
         await refreshConnector(row);
 
@@ -175,7 +176,7 @@ const connectors = new Hono()
         const redirects = new Array<URL>();
 
         await auth(
-          connectorAuth(row, (url) => {
+          startingAuth(row, (url) => {
             redirects.push(url);
           }),
           {
