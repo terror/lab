@@ -43,11 +43,9 @@ const SIDEBAR_WIDTH = 300;
 
 const SIDEBAR_ANIMATION_MS = 300;
 
-function Content({ className }: { className?: string }) {
+function Content() {
   return (
-    <main
-      className={cn('flex h-full min-h-0 min-w-0 flex-1 flex-col', className)}
-    >
+    <main className='flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background'>
       <div
         key={useShownPath()}
         className='flex min-h-0 flex-1 view-page flex-col bg-background'
@@ -83,10 +81,12 @@ function useNavigation() {
   };
 }
 
-function DesktopWorkspace({
+function WorkspaceLayout({
+  desktop,
   selected,
   user,
 }: {
+  desktop: boolean;
   selected: number | undefined;
   user: User;
 }) {
@@ -108,13 +108,17 @@ function DesktopWorkspace({
     SIDEBAR_WIDTH
   );
 
+  const [open, setOpen] = useState(false);
+
   const keep = (next: Layout) => {
+    if (next.sidebar === undefined) {
+      return;
+    }
+
     setLayout(next);
 
     if (group.current && panel.current?.isCollapsed() === false) {
-      setWidth(
-        Math.round(((next.sidebar ?? 0) / 100) * group.current.offsetWidth)
-      );
+      setWidth(Math.round((next.sidebar / 100) * group.current.offsetWidth));
     }
   };
 
@@ -131,102 +135,67 @@ function DesktopWorkspace({
   };
 
   return (
-    <div className='h-full bg-sidebar pt-safe px-safe'>
-      <ResizablePanelGroup
+    <Sheet onOpenChange={desktop ? undefined : setOpen} open={open && !desktop}>
+      <SheetSwipeArea
         className={cn(
-          animating &&
-            '[&>[data-panel]]:transition-all [&>[data-panel]]:duration-300 [&>[data-panel]]:ease-out motion-reduce:[&>[data-panel]]:transition-none'
+          'flex h-full flex-col pt-safe px-safe',
+          desktop && 'bg-sidebar'
         )}
-        defaultLayout={layout}
-        elementRef={group}
-        onLayoutChanged={keep}
-        orientation='horizontal'
       >
-        <ResizablePanel
-          className='overflow-hidden!'
-          collapsedSize={56}
-          collapsible
-          defaultSize={SIDEBAR_WIDTH}
-          groupResizeBehavior='preserve-pixel-size'
-          id='sidebar'
-          maxSize={480}
-          minSize={200}
-          onResize={() => setCollapsed(panel.current?.isCollapsed() ?? false)}
-          panelRef={panel}
-        >
-          <Sidebar
-            collapsed={collapsed}
-            selected={selected}
-            onLeave={leaveTo}
-            onNavigate={navigateTo}
-            onProject={openProject}
-            onToggle={toggle}
-            user={user}
+        {!desktop && (
+          <MobileHeader
+            onMenu={() => setOpen(true)}
+            onNewChat={() => navigateTo('/')}
           />
-        </ResizablePanel>
-        <ResizableHandle className='bg-transparent' />
-        <ResizablePanel id='main' minSize='40%'>
-          <Content className='overflow-hidden bg-background' />
-        </ResizablePanel>
-      </ResizablePanelGroup>
-    </div>
-  );
-}
-
-function MobileWorkspace({
-  selected,
-  user,
-}: {
-  selected: number | undefined;
-  user: User;
-}) {
-  const { leaveTo, navigateTo, openProject } = useNavigation();
-  const { openSearch } = useSearch();
-
-  const [open, setOpen] = useState(false);
-
-  const { id: shown } = useParams({ strict: false });
-
-  const title = usePageTitle();
-  const home = useShownPath() === '/';
-
-  return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetSwipeArea className='flex h-full flex-col pt-safe px-safe'>
-        <header className='view-header flex items-center gap-1 px-2 py-2 pointer-coarse:gap-3'>
-          <Button
-            aria-label='Open menu'
-            onClick={() => setOpen(true)}
-            size='icon'
-            variant='ghost'
-          >
-            <PanelLeft aria-hidden='true' />
-          </Button>
-          {shown === undefined ? (
-            <span className='min-w-0 flex-1 truncate text-center text-sm font-medium'>
-              {!home && title}
-            </span>
-          ) : (
-            <MobileChatHeader key={shown} id={shown} />
+        )}
+        <ResizablePanelGroup
+          className={cn(
+            'min-h-0 flex-1 max-md:touch-auto!',
+            animating &&
+              '[&>[data-panel]]:transition-all [&>[data-panel]]:duration-300 [&>[data-panel]]:ease-out motion-reduce:[&>[data-panel]]:transition-none'
           )}
-          <Button
-            aria-label='Search'
-            onClick={openSearch}
-            size='icon'
-            variant='ghost'
+          defaultLayout={layout}
+          elementRef={group}
+          onLayoutChanged={keep}
+          orientation='horizontal'
+        >
+          {desktop && (
+            <>
+              <ResizablePanel
+                className='overflow-hidden!'
+                collapsedSize={56}
+                collapsible
+                defaultSize={SIDEBAR_WIDTH}
+                groupResizeBehavior='preserve-pixel-size'
+                id='sidebar'
+                maxSize={480}
+                minSize={200}
+                onResize={() =>
+                  setCollapsed(panel.current?.isCollapsed() ?? false)
+                }
+                panelRef={panel}
+              >
+                <Sidebar
+                  collapsed={collapsed}
+                  selected={selected}
+                  onLeave={leaveTo}
+                  onNavigate={navigateTo}
+                  onProject={openProject}
+                  onToggle={toggle}
+                  user={user}
+                />
+              </ResizablePanel>
+              <ResizableHandle className='bg-transparent' />
+            </>
+          )}
+          <ResizablePanel
+            className='max-md:touch-auto!'
+            id='main'
+            minSize='40%'
           >
-            <Search aria-hidden='true' />
-          </Button>
-          <Button
-            aria-label='New chat'
-            onClick={() => navigateTo('/')}
-            size='icon'
-            variant='ghost'
-          >
-            <SquarePen aria-hidden='true' />
-          </Button>
-        </header>
-        <Content />
+            <Content />
+          </ResizablePanel>
+        </ResizablePanelGroup>
       </SheetSwipeArea>
       <SheetContent
         className='w-72 bg-sidebar p-0 pt-safe'
@@ -256,6 +225,57 @@ function MobileWorkspace({
         />
       </SheetContent>
     </Sheet>
+  );
+}
+
+function MobileHeader({
+  onMenu,
+  onNewChat,
+}: {
+  onMenu: () => void;
+  onNewChat: () => void;
+}) {
+  const { openSearch } = useSearch();
+
+  const { id: shown } = useParams({ strict: false });
+
+  const title = usePageTitle();
+  const home = useShownPath() === '/';
+
+  return (
+    <header className='view-header flex items-center gap-1 px-2 py-2 pointer-coarse:gap-3'>
+      <Button
+        aria-label='Open menu'
+        onClick={onMenu}
+        size='icon'
+        variant='ghost'
+      >
+        <PanelLeft aria-hidden='true' />
+      </Button>
+      {shown === undefined ? (
+        <span className='min-w-0 flex-1 truncate text-center text-sm font-medium'>
+          {!home && title}
+        </span>
+      ) : (
+        <MobileChatHeader key={shown} id={shown} />
+      )}
+      <Button
+        aria-label='Search'
+        onClick={openSearch}
+        size='icon'
+        variant='ghost'
+      >
+        <Search aria-hidden='true' />
+      </Button>
+      <Button
+        aria-label='New chat'
+        onClick={onNewChat}
+        size='icon'
+        variant='ghost'
+      >
+        <SquarePen aria-hidden='true' />
+      </Button>
+    </header>
   );
 }
 
@@ -293,22 +313,6 @@ function useTab() {
     seed: appSeed(conversationId, artifactId),
     title: `${title} · Lab`,
   };
-}
-
-function WorkspaceLayout({
-  desktop,
-  selected,
-  user,
-}: {
-  desktop: boolean;
-  selected: number | undefined;
-  user: User;
-}) {
-  if (desktop) {
-    return <DesktopWorkspace selected={selected} user={user} />;
-  }
-
-  return <MobileWorkspace selected={selected} user={user} />;
 }
 
 export function Workspace() {

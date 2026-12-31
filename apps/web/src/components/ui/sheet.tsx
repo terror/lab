@@ -56,10 +56,12 @@ function SheetSwipeArea(props: React.ComponentProps<'div'>) {
   const { content, onOpenChange, overlay } = useSheet();
   const area = React.useRef<HTMLDivElement>(null);
 
+  const swipeable = onOpenChange !== undefined;
+
   const change = React.useEffectEvent((open: boolean) => onOpenChange?.(open));
 
   React.useEffect(() => {
-    if (!area.current) {
+    if (!area.current || !swipeable) {
       return undefined;
     }
 
@@ -78,7 +80,7 @@ function SheetSwipeArea(props: React.ComponentProps<'div'>) {
       onStart: () => flushSync(() => change(true)),
       size: () => sizeOf(parts, 'left'),
     });
-  }, [content, overlay]);
+  }, [content, overlay, swipeable]);
 
   return <div data-slot='sheet-swipe-area' {...props} ref={area} />;
 }

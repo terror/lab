@@ -106,43 +106,42 @@ export function ChatSplit({
 }) {
   const open = pane !== undefined;
 
-  const sheet = <PaneSheet open={open && beside === false} pane={pane} />;
-
-  if (!desktop) {
-    return (
-      <>
-        {children}
-        {sheet}
-      </>
-    );
-  }
-
   const shown = open && beside === true;
 
   return (
     <>
-      <ResizablePanelGroup elementRef={setSplit} orientation='horizontal'>
-        <ResizablePanel className='flex flex-col' id='chat' minSize='40%'>
+      <ResizablePanelGroup
+        className='max-md:touch-auto!'
+        elementRef={setSplit}
+        orientation='horizontal'
+      >
+        <ResizablePanel
+          className='flex flex-col max-md:touch-auto!'
+          id='chat'
+          minSize='40%'
+        >
           {children}
         </ResizablePanel>
-        <AnimatePresence initial={false}>
-          {(app || shown) && (
-            <BesidePanel
-              key='beside'
-              id={app ? 'app' : 'pane'}
-              size={app ? '50%' : 440}
-            >
-              {app && (
-                <div className='h-full' hidden={shown}>
-                  {app}
-                </div>
-              )}
-              {shown && pane.content}
-            </BesidePanel>
-          )}
-        </AnimatePresence>
+        {desktop && (
+          <AnimatePresence initial={false}>
+            {(app || shown) && (
+              <BesidePanel
+                key='beside'
+                id={app ? 'app' : 'pane'}
+                size={app ? '50%' : 440}
+              >
+                {app && (
+                  <div className='h-full' hidden={shown}>
+                    {app}
+                  </div>
+                )}
+                {shown && pane.content}
+              </BesidePanel>
+            )}
+          </AnimatePresence>
+        )}
       </ResizablePanelGroup>
-      {sheet}
+      <PaneSheet open={open && beside === false} pane={pane} />
     </>
   );
 }

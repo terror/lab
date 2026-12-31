@@ -188,6 +188,35 @@ test('a sidebar left collapsed opens as wide as it was before Lab was reloaded',
     .toBeLessThanOrEqual(1);
 });
 
+test('a page stays as it is while the window becomes as narrow as a phone and wide again', async () => {
+  await page.viewport(1280, 800);
+
+  const screen = await renderWorkspace();
+
+  await router.navigate({ to: '/', viewTransition: false });
+
+  await expect.poll(width).toBe(300);
+
+  await screen.getByLabelText('Message').fill('foo');
+
+  const message = document.activeElement;
+
+  await page.viewport(414, 800);
+
+  await expect
+    .element(screen.getByRole('button', { name: 'Open menu' }))
+    .toBeVisible();
+
+  expect(width()).toBeUndefined();
+  expect(document.activeElement).toBe(message);
+
+  await page.viewport(1280, 800);
+
+  await expect.poll(width).toBe(300);
+
+  expect(document.activeElement).toBe(message);
+});
+
 test('the phone header keeps its title until the next chat is ready', async () => {
   await page.viewport(414, 800);
 
