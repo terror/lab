@@ -67,17 +67,13 @@ impl Settings {
   }
 
   pub(crate) fn save(&self) -> Result {
-    let new = self.path.with_extension("new");
-
     let contents = self
       .lines
       .iter()
       .flat_map(|line| [line.as_str(), "\n"])
       .collect::<String>();
 
-    filesystem::write_private(&new, &contents)?;
-
-    Ok(filesystem::rename(&new, &self.path)?)
+    Ok(filesystem::save(&self.path, &contents)?)
   }
 
   pub(crate) fn set(&mut self, name: &str, value: &str) {

@@ -490,8 +490,8 @@ test('sessions end with the command', async () => {
   expect(await sessions()).toBe(before);
 });
 
-async function away(...argv: string[]) {
-  const child = Bun.spawn([join(folder, 'bin/lab'), ...argv], {
+async function runAway(command: string[]) {
+  const child = Bun.spawn(command, {
     env: { HOME: folder },
     stderr: 'pipe',
     stdin: 'pipe',
@@ -516,6 +516,10 @@ async function away(...argv: string[]) {
   }
 
   return { stderr: await new Response(child.stderr).text(), stdout };
+}
+
+function away(...argv: string[]) {
+  return runAway([join(folder, 'bin/lab'), ...argv]);
 }
 
 test('another computer can sign in, use Lab and sign out', async () => {
@@ -579,6 +583,24 @@ test('another computer can sign in, use Lab and sign out', async () => {
       stdout: '',
     },
   });
+});
+
+test('a sign-in that is cut off keeps the account', async () => {
+  const account = join(folder, '.config/lab/account.json');
+
+  await away('sign-in', server);
+
+  const before = await readFile(account, 'utf8');
+
+  await runAway([
+    'sh',
+    '-c',
+    'ulimit -f 0; exec "$0" sign-in',
+    join(folder, 'bin/lab'),
+  ]);
+
+  expect(await readFile(account, 'utf8')).toBe(before);
+  expect((await away('sign-out')).stderr).toBe('');
 });
 
 test('signing in again replaces a damaged account', async () => {

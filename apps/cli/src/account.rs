@@ -54,6 +54,6 @@ impl Account {
       filesystem::create_dir_all(directory)?;
     }
 
-    Ok(filesystem::write_private(&path, &json!(self).to_string())?)
+    Ok(filesystem::save(&path, &json!(self).to_string())?)
   }
 }

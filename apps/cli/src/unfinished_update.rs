@@ -204,15 +204,10 @@ impl UnfinishedUpdate {
   }
 
   fn save(&self, installation: &Installation) -> Result {
-    let mark = installation.path(Self::MARK);
-
-    let new = mark.with_extension("new");
-
-    filesystem::write(&new, &json!(self).to_string())?;
-    filesystem::sync(&new)?;
-    filesystem::rename(&new, &mark)?;
-
-    Ok(filesystem::sync(&installation.directory)?)
+    Ok(filesystem::save(
+      &installation.path(Self::MARK),
+      &json!(self).to_string(),
+    )?)
   }
 
   fn settle(&self, installation: &Installation) -> Result {
