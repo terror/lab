@@ -11,6 +11,13 @@ const TEXT_FIELDS =
 
 const byTouch = () => window.matchMedia('(pointer: coarse)').matches;
 
+export function openWithoutKeyboard(event: Event) {
+  if (byTouch() && event.currentTarget instanceof HTMLElement) {
+    event.preventDefault();
+    event.currentTarget.focus();
+  }
+}
+
 function show(height: number | undefined) {
   const root = document.documentElement;
 

@@ -1,6 +1,7 @@
 import type { ScheduledTask } from '@/lib/data/schedules';
-import { renderWithQuery, sent, stubFetch } from '@/test/helpers';
-import { expect, test, vi } from 'vitest';
+import '@/index.css';
+import { emulateTouch, renderWithQuery, sent, stubFetch } from '@/test/helpers';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { TaskDialog } from './task-dialog';
 
@@ -84,6 +85,34 @@ test('everything about a task can be edited', async () => {
       title: 'qux',
     })
   );
+});
+
+test('on a phone a task opens without the keyboard and can be saved above it', async () => {
+  await emulateTouch();
+
+  const { screen } = await open();
+
+  await expect.element(screen.getByRole('dialog')).toHaveFocus();
+
+  const root = document.documentElement;
+
+  root.dataset.keyboard = 'open';
+  root.style.setProperty('--visible-height', '300px');
+
+  onTestFinished(() => {
+    delete root.dataset.keyboard;
+    root.style.removeProperty('--visible-height');
+  });
+
+  await expect
+    .poll(
+      () =>
+        screen
+          .getByRole('button', { name: 'Save' })
+          .element()
+          .getBoundingClientRect().bottom
+    )
+    .toBeLessThan(300);
 });
 
 test('saving an edit keeps what changed in the task meanwhile', async () => {
