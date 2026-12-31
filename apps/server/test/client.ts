@@ -18,7 +18,8 @@ import { toConversationId } from '../src/core/ids';
 import { requireChat } from '../src/core/records';
 import { extensions } from '../src/extensions';
 import { COMMAND_HEADER } from '../src/http/command';
-import { flushAll } from '../src/pipelines';
+import { flushAll, startPipelines } from '../src/pipelines';
+import { openLabHarness } from '../src/runtime';
 import { script, toolCall } from './models';
 
 export async function call(
@@ -120,6 +121,18 @@ export async function settle(id?: ConversationId) {
   await (id === undefined ? allIdle() : idle(id));
 
   await flushAll();
+}
+
+export async function restart(meanwhile?: () => Promise<unknown>) {
+  await flushAll();
+  await harness().close(BACKGROUND_CONTEXT);
+
+  await meanwhile?.();
+
+  await openLabHarness();
+
+  startPipelines();
+  harness().resume();
 }
 
 export async function chat(headers: Headers, body: object) {
