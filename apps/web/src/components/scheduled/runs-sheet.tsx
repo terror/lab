@@ -13,17 +13,14 @@ import { ListSkeleton } from '@/components/ui/list-row';
 import { LiveMark } from '@/components/ui/live-mark';
 import { Pills } from '@/components/ui/pills';
 import { SectionHeading } from '@/components/ui/section-heading';
-import { chatKeys } from '@/lib/data/conversations';
 import { appendDraft } from '@/lib/data/drafts';
-import { useRefreshMutation } from '@/lib/data/mutations';
 import { pagedList } from '@/lib/data/paged-list';
 import {
   type ScheduledTask,
   type TaskRun,
   changeTask,
-  runTask,
-  schedulesQueryOptions,
   taskRunsQueryOptions,
+  useRunTask,
   useScheduleAction,
 } from '@/lib/data/schedules';
 import { restoreFromTrash, useTrashAction } from '@/lib/data/trash';
@@ -165,9 +162,7 @@ function RunResult({
 function Runs({ onOpen, task }: { onOpen: () => void; task: ScheduledTask }) {
   const list = pagedList(useInfiniteQuery(taskRunsQueryOptions(task.id)));
 
-  const retry = useRefreshMutation(runTask, {
-    invalidate: [schedulesQueryOptions.queryKey, chatKeys.all],
-  });
+  const retry = useRunTask();
 
   switch (list.status) {
     case 'failed':
