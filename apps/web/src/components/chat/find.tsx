@@ -281,6 +281,7 @@ export function useFind({
 
   useEffect(() => {
     if (asked > 0) {
+      input?.focus();
       input?.select();
     }
   }, [asked, input]);

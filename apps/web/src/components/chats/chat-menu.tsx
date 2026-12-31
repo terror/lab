@@ -23,6 +23,7 @@ import {
   Pin,
   PinOff,
   ScrollText,
+  Search,
   Trash2,
   UserPlus,
   Users,
@@ -93,6 +94,7 @@ function MoveItems({
 
 export function ChatMenuItems({
   onDelete,
+  onFind,
   onFork,
   onLeave,
   onMove,
@@ -106,6 +108,7 @@ export function ChatMenuItems({
   projectId,
 }: {
   onDelete: () => void;
+  onFind?: () => void;
   onFork?: () => void;
   onLeave?: () => void;
   onMove: (projectId: number | null) => void;
@@ -120,6 +123,13 @@ export function ChatMenuItems({
 }) {
   const { Item } = parts;
 
+  const find = onFind && (
+    <Item onSelect={onFind}>
+      <Search aria-hidden='true' />
+      Find in this chat
+    </Item>
+  );
+
   const people = onPeople && (
     <Item onSelect={onPeople}>
       <Users aria-hidden='true' />
@@ -130,6 +140,7 @@ export function ChatMenuItems({
   if (onLeave) {
     return (
       <>
+        {find}
         {people}
         <Item onSelect={onLeave} variant='destructive'>
           <LogOut aria-hidden='true' />
@@ -149,6 +160,7 @@ export function ChatMenuItems({
         <Pencil aria-hidden='true' />
         Rename
       </Item>
+      {find}
       {people}
       {onShare && (
         <Item onSelect={onShare}>
