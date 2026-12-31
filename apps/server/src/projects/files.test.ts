@@ -203,7 +203,7 @@ test('Lab lists and adds project files, and deletes one only once you approve', 
   const id = await project(headers);
 
   await chat(headers, {
-    attachments: [{ name: 'bar.txt', text: 'baz', type: 'file' }],
+    attachments: [{ name: 'bar\n.txt', text: 'baz', type: 'file' }],
     content: 'foo',
   });
 
@@ -254,14 +254,14 @@ test('Lab lists and adds project files, and deletes one only once you approve', 
   expect({ added, deleted, left: await files() }).toEqual({
     added: [
       `Added [${second.id}] foo .md to "foo".`,
-      `Added [${first.id}] bar.txt to "foo".`,
+      `Added [${first.id}] bar .txt to "foo".`,
       'Pass a name and text, or the library_id of a text file.',
       'Project not found',
-      `[${first.id}] bar.txt (3 bytes)\n[${second.id}] foo .md (3 bytes)`,
+      `[${first.id}] bar .txt (3 bytes)\n[${second.id}] foo .md (3 bytes)`,
     ],
     deleted: [
       'The user declined to delete this file.',
-      `Deleted [${first.id}] bar.txt from "foo".`,
+      `Deleted [${first.id}] bar .txt from "foo".`,
       'File not found',
     ],
     left: [second],

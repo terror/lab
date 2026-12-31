@@ -24,7 +24,7 @@ export type Project = { id: number; instructions: string; name: string };
 
 type ProjectChange = { instructions?: string; name?: string };
 
-function oneLine(name: string) {
+export function oneLine(name: string) {
   return name.replace(/\s+/g, ' ');
 }
 
