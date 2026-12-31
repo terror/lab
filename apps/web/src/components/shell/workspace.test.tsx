@@ -29,12 +29,14 @@ async function renderWorkspace(style?: CSSProperties) {
       chats: [],
       conversations: [],
       items: [],
+      milestone: null,
       models: [],
       next: null,
       projects: [],
       ready: { images: false, web: false },
       runs: [],
       skills: [],
+      tasks: [],
       waiting: [],
     });
   });
@@ -126,6 +128,8 @@ test('the workspace stays in view behind an open menu', async () => {
   });
 
   const screen = await renderWorkspace();
+
+  await expect.element(screen.getByRole('main')).toBeVisible();
 
   const main = screen.getByRole('main').element();
 
