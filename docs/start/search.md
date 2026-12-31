@@ -56,5 +56,6 @@ Then add SearXNG in Settings, Providers with its address, such as
 ## When a search fails
 
 Lab says which search engines didn’t answer. They usually come back within an
-hour. If they don’t, update SearXNG by running `./lab searxng` again. Search
-engines change often, and its fixes come out most weeks.
+hour. If they don’t, [update Lab](../running/backups.md), which brings the
+SearXNG that was tested with it. Search engines change often, so a newer one may
+fix it.

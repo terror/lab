@@ -32,7 +32,7 @@ Back up
 Add to it
   computer [off]                   Give Lab a computer for code and files, or turn it off
   dictation [off]                  Write down what people say here, or turn it off
-  searxng [off]                    Search the web with your own SearXNG, update it or turn it off
+  searxng [off]                    Search the web with your own SearXNG, or turn it off
 
 Chats
   ask <MESSAGE>...                 Ask Lab something

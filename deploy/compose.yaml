@@ -92,7 +92,7 @@ services:
       - computers:/home
 
   searxng:
-    image: ghcr.io/searxng/searxng:latest
+    image: ghcr.io/searxng/searxng:latest@sha256:98cd9865379b7e9140baffe5f2f6682a707ace5360c1f8dc4b47ae94f3790fa8
     logging: *logging
     profiles: [searxng]
     restart: unless-stopped
