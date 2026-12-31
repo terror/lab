@@ -6,6 +6,8 @@ import { Readable, pipeline } from 'node:stream';
 import web from 'node:stream/web';
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 
+import { unlessStopped } from './requests';
+
 const blocked = new BlockList();
 
 for (const [network, prefix] of [
@@ -75,18 +77,20 @@ export class PrivateAddressError extends Error {
   }
 }
 
-async function find(host: string) {
-  try {
-    return await lookup(host, { all: true });
-  } catch {
+function find(host: string) {
+  return lookup(host, { all: true }).catch(() => {
     throw new Error(`Couldn’t find ${host}`);
-  }
+  });
 }
 
-export async function resolveAddress(host: string, refuse: Check) {
+export async function resolveAddress(
+  host: string,
+  refuse: Check,
+  signal?: AbortSignal | null
+) {
   const addresses = isIP(host)
     ? [host]
-    : (await find(host))
+    : (await unlessStopped(find(host), signal))
         .toSorted((a, b) => a.family - b.family)
         .map(({ address }) => address);
 
@@ -171,7 +175,7 @@ export async function guardedFetch(
 
   const host = target.hostname.replace(/^\[|\]$/g, '');
 
-  const address = await resolveAddress(host, refuse);
+  const address = await resolveAddress(host, refuse, init?.signal);
 
   const request = new Request(target.href, init);
 
