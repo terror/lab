@@ -4,7 +4,6 @@ import { dayTime, untilRun } from '@/lib/time';
 import type { ToolDetails } from '@lab/protocol/details';
 import { Link } from '@tanstack/react-router';
 import { CalendarClock } from 'lucide-react';
-import { useEffect, useState } from 'react';
 
 import { counted, namedTitle, text } from './format';
 import { PreviewList, PreviewPassage } from './previews';
@@ -46,24 +45,12 @@ function schedule(task: Task) {
 }
 
 function Scheduled({ live, task }: { live: boolean; task: Task }) {
-  const [turns, setTurns] = useState(0);
-
-  useEffect(() => {
-    if (!live) {
-      return undefined;
-    }
-
-    const frame = requestAnimationFrame(() => setTurns(1));
-
-    return () => cancelAnimationFrame(frame);
-  }, [live]);
-
   return (
     <Link
       className='flex min-w-0 items-center gap-1.5 transition-colors hover:text-muted-foreground'
       to='/scheduled'
     >
-      <TaskClock paused={!task.enabled} turns={turns} />
+      <TaskClock paused={!task.enabled} winds={live} />
       <span className='truncate'>{upcoming(task) ?? 'Scheduled'}</span>
     </Link>
   );

@@ -5,16 +5,16 @@ import * as React from 'react';
 
 function TaskClock({
   className,
-  paused,
+  paused = false,
   progress,
   since,
-  turns = 0,
+  winds = false,
   ...props
 }: Omit<React.ComponentProps<'svg'>, 'children'> & {
   paused?: boolean;
   progress?: number;
   since?: string;
-  turns?: number;
+  winds?: boolean;
 }) {
   const still = !useMoment('places.wind').on;
 
@@ -43,7 +43,25 @@ function TaskClock({
     });
   }
 
-  const wound = still ? 0 : turns;
+  const [wind, setWind] = React.useState({ paused, turns: 0 });
+
+  if (paused !== wind.paused) {
+    setWind({ paused, turns: paused ? wind.turns : wind.turns + 1 });
+  }
+
+  React.useEffect(() => {
+    if (!winds) {
+      return undefined;
+    }
+
+    const frame = requestAnimationFrame(() =>
+      setWind((current) => ({ ...current, turns: current.turns + 1 }))
+    );
+
+    return () => cancelAnimationFrame(frame);
+  }, [winds]);
+
+  const wound = still ? 0 : wind.turns;
 
   const [settled, setSettled] = React.useState(wound);
 
