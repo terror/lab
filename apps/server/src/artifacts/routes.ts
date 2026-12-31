@@ -9,7 +9,6 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { sharing } from '../chats/sharing';
-import { db } from '../core/db';
 import { canOpen } from '../core/records';
 import { fileHeaders } from '../files/headers';
 import { found } from '../http/found';
@@ -148,8 +147,7 @@ const artifacts = new Hono()
   )
   .put('/:artifactId/home', appParams, readableApp, artifact, async (c) => {
     await addToHome(
-      db,
-      [c.get('user').id],
+      c.get('user').id,
       c.var.conversation.id,
       c.req.valid('param').artifactId
     );
