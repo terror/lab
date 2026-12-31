@@ -39,7 +39,7 @@ services:
     volumes:
       - computer:/run/computer
       - lab:/data
-      - ./backups:/backups
+      - ./backups:/backups:z
     depends_on:
       postgres:
         condition: service_healthy
