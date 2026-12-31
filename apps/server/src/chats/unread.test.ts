@@ -86,6 +86,54 @@ test('unread conversations from the last day are listed with a preview', async (
   });
 });
 
+test('each unread chat shows its own newest answer, and none when its answers all came from a quiet run', async () => {
+  const headers = await signIn();
+
+  const first = await create(headers);
+
+  script(fauxAssistantMessage('bar'));
+
+  await call(headers, 'POST', `/conversations/${first}/messages`, {
+    content: 'foo',
+  });
+  await settle(first);
+
+  script(fauxAssistantMessage('baz'));
+
+  const second = await create(headers);
+
+  const silent = await create(headers);
+
+  await settle();
+
+  const messages = await entries(headers, silent);
+
+  await db.insert(schema.scheduledRun).values({
+    answerId: messages.at(-1)!.id,
+    conversationId: silent,
+    entryId: messages[0]!.id,
+    note: 'foo',
+    ownerId: await idOf(headers),
+    quiet: true,
+    reported: false,
+    requestId: crypto.randomUUID(),
+    status: 'quiet',
+  });
+
+  const { body } = await call(headers, 'GET', '/conversations/unread');
+
+  expect(
+    body.chats.map(({ id, preview }: { id: number; preview: string }) => [
+      id,
+      preview,
+    ])
+  ).toEqual([
+    [silent, ''],
+    [second, 'baz'],
+    [first, 'bar'],
+  ]);
+});
+
 test('running conversations are listed with their start and plan step instead of as unread', async () => {
   const headers = await signIn();
 
