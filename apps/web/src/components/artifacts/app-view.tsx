@@ -59,9 +59,18 @@ export type Shown = {
 };
 
 type View =
-  | { changing: boolean; kind: 'latest' }
-  | { changing: boolean; kind: 'tweaking'; values: TweakValues }
+  | { changing: boolean; kind: 'latest'; picking: boolean }
+  | {
+      changing: boolean;
+      kind: 'tweaking';
+      picking: boolean;
+      values: TweakValues;
+    }
   | { kind: 'past'; version: number };
+
+function withPicking(view: View, picking: boolean): View {
+  return view.kind === 'past' ? view : { ...view, picking };
+}
 
 type Beside = {
   focusComposer: () => void;
@@ -128,15 +137,16 @@ export function AppView({
 
   const [draft, setDraft] = useDraft(conversationId);
   const [, setQuotes] = useQuotes(conversationId);
-  const [picking, setPicking] = useState(false);
   const [pointed, setPointed] = useState(0);
 
   const [view, setView] = useState<View>({
     changing: draft !== '',
     kind: 'latest',
+    picking: false,
   });
 
   const changing = view.kind !== 'past' && view.changing;
+  const picking = view.kind !== 'past' && view.picking;
   const tweaked = view.kind === 'tweaking' ? view.values : undefined;
 
   const past = useArtifactVersion(
@@ -201,7 +211,7 @@ export function AppView({
 
     const cancel = ({ key }: KeyboardEvent) => {
       if (key === 'Escape') {
-        setPicking(false);
+        setView((current) => withPicking(current, false));
       }
     };
 
@@ -213,14 +223,14 @@ export function AppView({
   const setChanging = (next: boolean) =>
     setView((current) =>
       current.kind === 'past'
-        ? { changing: next, kind: 'latest' }
+        ? { changing: next, kind: 'latest', picking: false }
         : { ...current, changing: next }
     );
 
-  const leavePast = () =>
+  const leavePast = (version: number) =>
     setView((current) =>
-      current.kind === 'past'
-        ? { changing: draft !== '', kind: 'latest' }
+      current.kind === 'past' && current.version === version
+        ? { changing: draft !== '', kind: 'latest', picking: false }
         : current
     );
 
@@ -229,7 +239,11 @@ export function AppView({
       onSuccess: () =>
         setView((current) =>
           current.kind === 'tweaking' && current.values === values
-            ? { changing: current.changing, kind: 'latest' }
+            ? {
+                changing: current.changing,
+                kind: 'latest',
+                picking: current.picking,
+              }
             : current
         ),
     });
@@ -284,7 +298,7 @@ export function AppView({
   const pointable = changeable && !old;
 
   const onPicked = (part: AppPart) => {
-    setPicking(false);
+    setView((current) => withPicking(current, false));
     setQuotes((current) => [...current, partQuote(latest.title, part)]);
     setPointed((count) => count + 1);
 
@@ -310,7 +324,7 @@ export function AppView({
             onSelect={(next) =>
               setView(
                 next === version
-                  ? { changing, kind: 'latest' }
+                  ? { changing, kind: 'latest', picking }
                   : { kind: 'past', version: next }
               )
             }
@@ -326,7 +340,7 @@ export function AppView({
             <IconButton
               aria-pressed={picking}
               label='Point at a part'
-              onClick={() => setPicking(!picking)}
+              onClick={() => setView(withPicking(view, !picking))}
             >
               <SquareMousePointer aria-hidden='true' />
             </IconButton>
@@ -338,8 +352,8 @@ export function AppView({
               onClick={() =>
                 setView(
                   tweaked
-                    ? { changing, kind: 'latest' }
-                    : { changing, kind: 'tweaking', values: {} }
+                    ? { changing, kind: 'latest', picking }
+                    : { changing, kind: 'tweaking', picking, values: {} }
                 )
               }
             >
@@ -398,8 +412,10 @@ export function AppView({
       </header>
       {tweaked && tweaks.length > 0 && (
         <AppTweaks
-          onCancel={() => setView({ changing, kind: 'latest' })}
-          onChange={(values) => setView({ changing, kind: 'tweaking', values })}
+          onCancel={() => setView({ changing, kind: 'latest', picking })}
+          onChange={(values) =>
+            setView({ changing, kind: 'tweaking', picking, values })
+          }
           onSave={() => onSave(tweaked)}
           saving={save.isPending || running}
           tweaks={tweaks}
@@ -408,10 +424,13 @@ export function AppView({
       )}
       {old && (
         <VersionBar
-          onLatest={leavePast}
+          onLatest={() => leavePast(showing)}
           onRestore={
             owned
-              ? () => restore.mutate(showing, { onSuccess: leavePast })
+              ? () =>
+                  restore.mutate(showing, {
+                    onSuccess: () => leavePast(showing),
+                  })
               : undefined
           }
           restoring={restore.isPending || running}
