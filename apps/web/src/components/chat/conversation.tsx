@@ -309,8 +309,7 @@ function ConversationView({
                           ? { ...computer, disabled: running }
                           : undefined
                       }
-                      people={others}
-                      shared={shared}
+                      people={shared ? others : undefined}
                       starters={!shared}
                       tips={!shared}
                     />

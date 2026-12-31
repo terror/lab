@@ -26,7 +26,7 @@ export type Command = {
   icon: LucideIcon;
   id: string;
   name: string;
-  run: () => Promise<string | undefined>;
+  run: () => Promise<string> | void;
   words: readonly string[];
 };
 
@@ -80,21 +80,13 @@ export function commandsFor({
       icon: MessageSquarePlus,
       id: 'side',
       name: 'Ask on the side',
-      run: async () => {
-        sideChat();
-
-        return undefined;
-      },
+      run: sideChat,
       words: ['side'],
     },
     computer !== undefined && {
       ...moves[computer.now],
       id: 'computer',
-      run: async () => {
-        computer.change();
-
-        return undefined;
-      },
+      run: computer.change,
       words: ['computer', 'cloud', 'mac'],
     },
     model !== undefined && {
@@ -102,22 +94,14 @@ export function commandsFor({
       icon: Bot,
       id: 'model',
       name: 'Change the model',
-      run: async () => {
-        model.change();
-
-        return undefined;
-      },
+      run: model.change,
       words: ['model', 'thinking'],
     },
     newChat !== undefined && {
       icon: SquarePen,
       id: 'new',
       name: 'Start a new chat',
-      run: async () => {
-        newChat();
-
-        return undefined;
-      },
+      run: newChat,
       words: ['new', 'clear'],
     },
   ];

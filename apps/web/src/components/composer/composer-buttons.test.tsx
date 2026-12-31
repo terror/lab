@@ -25,8 +25,8 @@ async function expectHint(
     composer({
       draft: 'foo',
       onStop: () => undefined,
+      people: shared ? [] : undefined,
       running: true,
-      shared,
     })
   );
 

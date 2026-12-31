@@ -2,11 +2,9 @@ import { useQuoteMark } from '@/components/chat/quote-mark';
 import { Composer } from '@/components/composer/composer';
 import { withQuotes } from '@/lib/chat/quotes';
 import { withSkill } from '@/lib/chat/skill';
-import { useUnsentAttachments } from '@/lib/data/attachments';
 import { useStartSide } from '@/lib/data/branches';
-import { useOutgoingDraft } from '@/lib/data/drafts';
 import type { ModelChoice } from '@/lib/data/models';
-import { useUnsentSkill } from '@/lib/data/skills';
+import { useUnsentMessage } from '@/lib/data/unsent-message';
 import { focusAtEnd } from '@/lib/focus';
 import { useTouch } from '@/lib/media';
 import { useEffect, useRef, useState } from 'react';
@@ -28,13 +26,13 @@ export function SideStart({
   onStarted: (side: number) => void;
   quotes: string[];
 }) {
-  const [draft, setDraft] = useOutgoingDraft(`side:${after}`);
-  const [attachments, setAttachments] = useUnsentAttachments(`side:${after}`);
-  const [skill, setSkill] = useUnsentSkill(`side:${after}`);
+  const unsent = useUnsentMessage(`side:${after}`);
   const [chosen, setChosen] = useState<ModelChoice>();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const touch = useTouch();
   const start = useStartSide(id);
+
+  const { attachments, skill } = unsent;
 
   useQuoteMark(answer, quotes);
 
@@ -54,16 +52,11 @@ export function SideStart({
       </div>
       <div className='px-4 pb-safe-4'>
         <Composer
-          attachments={attachments}
-          draft={draft}
-          draftId={`side:${after}`}
+          {...unsent}
           inputRef={inputRef}
           model={chosen ?? model}
-          onAttachmentsChange={setAttachments}
-          onDraftChange={setDraft}
           onModelChange={setChosen}
           onQuotesChange={onQuotesChange}
-          onSkillChange={setSkill}
           onSubmit={(text) =>
             start.mutate(
               {
@@ -78,7 +71,6 @@ export function SideStart({
             )
           }
           quotes={quotes}
-          skill={skill}
           submitting={start.isPending}
         />
       </div>
