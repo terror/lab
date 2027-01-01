@@ -24,7 +24,12 @@ test('someone can be removed, brought back, or deleted right away', async () => 
       people: state === 'active' ? [person, foo] : [person],
       removed:
         state === 'removed'
-          ? [{ ...foo, deletesAt: '2026-01-02T12:00:00.000Z' }]
+          ? [
+              {
+                ...foo,
+                deletesAt: `${new Date().getFullYear()}-01-02T12:00:00.000Z`,
+              },
+            ]
           : [],
     });
   });

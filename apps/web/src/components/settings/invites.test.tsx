@@ -6,7 +6,7 @@ import { expect, test, vi } from 'vitest';
 import { People } from './people';
 
 const invite = {
-  createdAt: '2026-01-02T12:00:00.000Z',
+  createdAt: `${new Date().getFullYear()}-01-02T12:00:00.000Z`,
   email: 'foo@bar.com',
   id: 7,
 };
