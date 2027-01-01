@@ -12,8 +12,8 @@ import type { AttachedFile } from '@lab/protocol/schemas';
 import { requireNativeModule } from 'expo';
 import { File } from 'expo-file-system';
 
-import { call, client } from './client';
 import { readPhoto } from './photos';
+import { upload } from './upload';
 
 type Read = {
   images: string[];
@@ -42,21 +42,6 @@ async function readPages(name: string, { images, pages }: Read, room: number) {
   return Promise.all(
     images.map((uri, index) => readPhoto(`${title} page ${index + 1}`, uri))
   );
-}
-
-async function upload(document: File, thumbnail: string | undefined) {
-  const { id } = await call(
-    client().uploads.$post({
-      form: {
-        document: document as unknown as globalThis.File,
-        ...(thumbnail !== undefined && {
-          thumbnail: new File(thumbnail) as unknown as globalThis.File,
-        }),
-      },
-    })
-  );
-
-  return id;
 }
 
 export async function readPdf(

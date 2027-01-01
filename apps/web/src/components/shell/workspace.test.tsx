@@ -260,3 +260,42 @@ test('the menu closes when you go back', async () => {
 
   await expect.element(menu).not.toBeInTheDocument();
 });
+
+test('the menu closes when you go back to the same page with another search', async () => {
+  const screen = await renderWorkspace();
+
+  await router.navigate({ search: { filter: 'file' }, to: '/library' });
+  await router.navigate({ to: '/library' });
+  await screen.getByRole('button', { name: 'Open menu' }).click();
+
+  const menu = screen.getByRole('dialog', { name: 'Menu' });
+
+  await expect.element(menu).toBeVisible();
+
+  router.history.back();
+
+  await expect.element(menu).not.toBeInTheDocument();
+
+  expect(router.state.location.href).toBe('/library?filter=file');
+});
+
+test('the menu stays open when the page changes its own search', async () => {
+  const screen = await renderWorkspace();
+
+  await router.navigate({ to: '/library' });
+  await screen.getByRole('button', { name: 'Open menu' }).click();
+
+  const menu = screen.getByRole('dialog', { name: 'Menu' });
+
+  await expect.element(menu).toBeVisible();
+
+  await router.navigate({
+    replace: true,
+    search: { q: 'foo' },
+    to: '/library',
+  });
+
+  await expect.element(menu).toHaveAttribute('data-state', 'open');
+
+  expect(router.state.location.href).toBe('/library?q=foo');
+});

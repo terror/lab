@@ -49,6 +49,10 @@ export function shortName(name: string) {
   return `${title}${extension}`;
 }
 
+export function unreadableText(name: string) {
+  return `Couldn’t read ${name} as text. Attach text files, PDFs, Word, Excel or PowerPoint files, or images.`;
+}
+
 export function decodeText(bytes: ArrayBuffer | Uint8Array<ArrayBuffer>) {
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);

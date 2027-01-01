@@ -1,7 +1,7 @@
 import { attribute, children, parseXml } from './xml';
 import { openZip } from './zip';
 
-export async function openPackage(file: Blob) {
+export async function openPackage(file: Pick<Blob, 'arrayBuffer'>) {
   const read = await openZip(file);
 
   const document = async (path: string) => {

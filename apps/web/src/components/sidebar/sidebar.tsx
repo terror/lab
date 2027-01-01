@@ -3,26 +3,19 @@ import { useConversations } from '@/lib/data/conversations';
 import { fade } from '@/lib/feel/motion';
 import { AnimatePresence, m } from 'motion/react';
 
-import type { NavPath } from './nav-pages';
 import { SidebarPanel } from './sidebar-panel';
 import { SidebarRail } from './sidebar-rail';
 
 export function Sidebar({
   collapsed = false,
   selected,
-  onLeave,
-  onNavigate,
-  onProject,
-  onSelect,
+  onSearch,
   onToggle,
   user,
 }: {
   collapsed?: boolean;
   selected: number | undefined;
-  onLeave: (to: NavPath) => void;
-  onNavigate: (to: NavPath) => void;
-  onProject: (id: number) => void;
-  onSelect?: () => void;
+  onSearch?: () => void;
   onToggle?: () => void;
   user: User;
 }) {
@@ -41,18 +34,10 @@ export function Sidebar({
         transition={fade.fast}
       >
         {rail ? (
-          <SidebarRail
-            onLeave={onLeave}
-            onToggle={onToggle}
-            selected={selected}
-            user={user}
-          />
+          <SidebarRail onToggle={onToggle} selected={selected} user={user} />
         ) : (
           <SidebarPanel
-            onLeave={onLeave}
-            onNavigate={onNavigate}
-            onProject={onProject}
-            onSelect={onSelect}
+            onSearch={onSearch}
             onToggle={onToggle}
             recents={recents}
             selected={selected}

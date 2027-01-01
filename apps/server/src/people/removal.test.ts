@@ -6,6 +6,7 @@ import { idOf, signIn, signInAdmin } from '../../test/auth';
 import { call } from '../../test/client';
 import { access, accessTurn } from '../account/access';
 import { db } from '../core/db';
+import * as engine from '../core/harness';
 import { env } from '../env';
 import * as sandbox from '../sandbox/service';
 import * as schedules from '../schedules/service';
@@ -294,7 +295,7 @@ test('someone can be suspended while their account is being deleted', async () =
 
   const suspended = new Array<unknown>();
 
-  spyOn(sandbox, 'destroyComputer').mockImplementationOnce(async () => {
+  spyOn(engine, 'abortChats').mockImplementationOnce(async () => {
     const { status } = await Promise.race([
       call(admin, 'PATCH', `/people/${id}`, { suspended: true }),
       Bun.sleep(1_000).then(() => ({ status: 'waiting' })),
@@ -325,7 +326,7 @@ test('someone can’t be restored once Lab is deleting them, and can if that fai
   const erase = async (fails: boolean) => {
     await call(admin, 'PATCH', `/people/${id}`, { removed: true });
 
-    spyOn(sandbox, 'destroyComputer').mockImplementationOnce(async () => {
+    spyOn(engine, 'abortChats').mockImplementationOnce(async () => {
       during.push(await restore());
 
       if (fails) {
@@ -406,7 +407,7 @@ test('someone can’t be restored while Lab deletes an account that shares their
 
   const restored = new Array<number>();
 
-  spyOn(sandbox, 'destroyComputer').mockImplementationOnce(async () => {
+  spyOn(engine, 'abortChats').mockImplementationOnce(async () => {
     const { status } = await call(admin, 'PATCH', `/people/${second}`, {
       removed: false,
     });

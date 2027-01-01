@@ -1,6 +1,5 @@
 import { MobileChatHeader } from '@/components/chat/chat-header';
 import { useSearch } from '@/components/search/search-provider';
-import type { NavPath } from '@/components/sidebar/nav-pages';
 import { Sidebar } from '@/components/sidebar/sidebar';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,10 +14,10 @@ import {
   SheetSwipeArea,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { useRefocusNewChat } from '@/lib/chat/new-chat';
 import { appSeed } from '@/lib/data/artifact-ids';
 import { useArtifact } from '@/lib/data/artifacts';
 import { type User, useUser } from '@/lib/data/auth';
-import { focusNewChat } from '@/lib/data/capabilities';
 import { useChatDocument } from '@/lib/data/chat-documents';
 import { useChatTitle } from '@/lib/data/chat-title';
 import { useProjects } from '@/lib/data/projects';
@@ -26,7 +25,6 @@ import { useTimezoneReport } from '@/lib/data/schedules';
 import { useDocumentTitle } from '@/lib/feel/title';
 import {
   useCloseOnLeave,
-  useCurrentPath,
   usePathId,
   useShownPath,
   useSkipClosed,
@@ -36,9 +34,14 @@ import { pages } from '@/lib/pages';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/protocol/chats';
-import { Outlet, useNavigate, useParams } from '@tanstack/react-router';
+import {
+  Outlet,
+  useNavigate,
+  useParams,
+  useRouter,
+} from '@tanstack/react-router';
 import { PanelLeft, Search, SquarePen } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type Layout, usePanelRef } from 'react-resizable-panels';
 import { z } from 'zod';
 
@@ -63,31 +66,6 @@ function Content() {
   );
 }
 
-function useNavigation() {
-  const currentPath = useCurrentPath();
-  const navigate = useNavigate();
-
-  const leaveTo = (to: NavPath) => {
-    if (to === '/' && currentPath() === '/') {
-      focusNewChat();
-    }
-  };
-
-  return {
-    leaveTo,
-    navigateTo: (to: NavPath) => {
-      leaveTo(to);
-      void navigate({ to });
-    },
-    openProject: (id: number) => {
-      void navigate({
-        params: { projectId: id },
-        to: '/projects/$projectId',
-      });
-    },
-  };
-}
-
 function WorkspaceLayout({
   desktop,
   selected,
@@ -97,7 +75,7 @@ function WorkspaceLayout({
   selected: number | undefined;
   user: User;
 }) {
-  const { leaveTo, navigateTo, openProject } = useNavigation();
+  const { history } = useRouter();
   const group = useRef<HTMLDivElement>(null);
   const panel = usePanelRef();
   const [collapsed, setCollapsed] = useState(false);
@@ -118,6 +96,16 @@ function WorkspaceLayout({
   const [open, setOpen] = useState(false);
 
   useCloseOnLeave(open, () => setOpen(false));
+
+  useEffect(
+    () =>
+      history.subscribe(({ action }) => {
+        if (action.type !== 'REPLACE') {
+          setOpen(false);
+        }
+      }),
+    [history]
+  );
 
   const keep = (next: Layout) => {
     if (next.sidebar === undefined) {
@@ -151,12 +139,7 @@ function WorkspaceLayout({
           desktop && 'bg-sidebar'
         )}
       >
-        {!desktop && (
-          <MobileHeader
-            onMenu={() => setOpen(true)}
-            onNewChat={() => navigateTo('/')}
-          />
-        )}
+        {!desktop && <MobileHeader onMenu={() => setOpen(true)} />}
         <ResizablePanelGroup
           className={cn(
             'min-h-0 flex-1 max-md:touch-auto!',
@@ -187,9 +170,6 @@ function WorkspaceLayout({
                 <Sidebar
                   collapsed={collapsed}
                   selected={selected}
-                  onLeave={leaveTo}
-                  onNavigate={navigateTo}
-                  onProject={openProject}
                   onToggle={toggle}
                   user={user}
                 />
@@ -217,19 +197,7 @@ function WorkspaceLayout({
         </SheetDescription>
         <Sidebar
           selected={selected}
-          onLeave={(to) => {
-            setOpen(false);
-            leaveTo(to);
-          }}
-          onNavigate={(to) => {
-            setOpen(false);
-            navigateTo(to);
-          }}
-          onProject={(id) => {
-            setOpen(false);
-            openProject(id);
-          }}
-          onSelect={() => setOpen(false)}
+          onSearch={() => setOpen(false)}
           user={user}
         />
       </SheetContent>
@@ -237,14 +205,10 @@ function WorkspaceLayout({
   );
 }
 
-function MobileHeader({
-  onMenu,
-  onNewChat,
-}: {
-  onMenu: () => void;
-  onNewChat: () => void;
-}) {
+function MobileHeader({ onMenu }: { onMenu: () => void }) {
   const { openSearch } = useSearch();
+  const navigate = useNavigate();
+  const refocus = useRefocusNewChat();
 
   const { id: shown } = useParams({ strict: false });
 
@@ -278,7 +242,10 @@ function MobileHeader({
       </Button>
       <Button
         aria-label='New chat'
-        onClick={onNewChat}
+        onClick={() => {
+          refocus();
+          void navigate({ to: '/' });
+        }}
         size='icon'
         variant='ghost'
       >

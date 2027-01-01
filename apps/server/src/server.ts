@@ -10,6 +10,7 @@ import { initSentry } from './core/instrument';
 import { report } from './core/report';
 import { env } from './env';
 import { restoreLocal } from './models/models';
+import { startClearing } from './people/deletion';
 import { startRemovals } from './people/removal';
 import { backfillAll, startPipelines } from './pipelines';
 import { startNotifier } from './push/notifier';
@@ -40,6 +41,7 @@ harness().resume();
 const jobs = [
   stopConnectors,
   startBackups(),
+  startClearing(),
   startNotifier(),
   startScheduler(),
   startRemovals(),

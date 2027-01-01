@@ -64,7 +64,6 @@ export function ActivityWords({ activity }: { activity: ListedActivity }) {
 
 export const ConversationItem = memo(function ConversationItem({
   conversation,
-  onSelect,
   selected,
 }: {
   conversation: {
@@ -76,7 +75,6 @@ export const ConversationItem = memo(function ConversationItem({
     shared: boolean;
     title: string | null;
   };
-  onSelect?: () => void;
   selected: boolean;
 }) {
   const presence = useRowPresence();
@@ -155,7 +153,6 @@ export const ConversationItem = memo(function ConversationItem({
           >
             <Link
               aria-current={selected ? 'page' : undefined}
-              onClick={onSelect}
               params={{ id: conversation.id }}
               to='/c/$id'
             >

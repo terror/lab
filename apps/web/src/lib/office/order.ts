@@ -1,4 +1,4 @@
-import { openPackage } from './package';
+import { openPackage } from '@lab/office/package';
 
 const swapped =
   /(<w:contextualSpacing(?: [^>]*)?\/>)((?:<w:(?:ind|spacing)(?: [^>]*)?\/>)+)/g;

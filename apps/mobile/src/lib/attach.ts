@@ -1,3 +1,4 @@
+import { readOffice } from '@lab/office/attachment';
 import { assertNever } from '@lab/protocol/assert';
 import {
   attachmentLimitMessage,
@@ -6,6 +7,7 @@ import {
   shortName,
   textLimit,
   tooMuchText,
+  unreadableText,
 } from '@lab/protocol/attachments';
 import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
 import { useMutation } from '@tanstack/react-query';
@@ -17,6 +19,7 @@ import { type DraftKey, readDraft, writeDraft } from './drafts';
 import { takeIn } from './intake';
 import { readPdf } from './pdf';
 import { choosePhotos, readPhoto, takePhoto } from './photos';
+import { upload } from './upload';
 
 export type Source = 'camera' | 'files' | 'photos';
 
@@ -43,12 +46,6 @@ function pick(source: Source, room: number) {
 }
 
 async function readText(name: string, file: File) {
-  if (/\.(docx?|pptx?|xlsx?)$/i.test(name)) {
-    throw new Error(
-      `Couldn’t attach ${name}. Attach Word, Excel and PowerPoint files in your browser for now.`
-    );
-  }
-
   if (file.size > limit.chars * 4) {
     throw new Error(tooMuchText(name, limit));
   }
@@ -56,14 +53,36 @@ async function readText(name: string, file: File) {
   const text = decodeText(await file.bytes());
 
   if (text === undefined) {
-    throw new Error(
-      `Couldn’t read ${name} as text. Attach text files, PDFs or images.`
-    );
+    throw new Error(unreadableText(name));
   }
 
   checkText(name, text, limit);
 
   return { name, text, type: 'file' as const };
+}
+
+async function readDocument(
+  name: string,
+  file: File,
+  type: string,
+  room: number
+) {
+  if (/\.pdf$/i.test(name)) {
+    return readPdf(name, file, limit, room);
+  }
+
+  const office = await readOffice(
+    { arrayBuffer: () => file.arrayBuffer(), name, size: file.size, type },
+    limit
+  );
+
+  if (!office) {
+    return [await readText(name, file)];
+  }
+
+  const uploadId = await upload(file);
+
+  return [{ name, text: office.text, type: 'file' as const, uploadId }];
 }
 
 async function read(
@@ -78,12 +97,7 @@ async function read(
       return { files: [await readPhoto(name, uri)], name };
     }
 
-    return {
-      files: /\.pdf$/i.test(name)
-        ? await readPdf(name, file, limit, room)
-        : [await readText(name, file)],
-      name,
-    };
+    return { files: await readDocument(name, file, mimeType, room), name };
   } finally {
     file.delete();
   }

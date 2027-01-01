@@ -11,6 +11,7 @@ import {
 } from '@/lib/data/projects';
 import { assertNever } from '@lab/protocol/assert';
 import { PROJECT_NAME_LENGTH } from '@lab/protocol/lengths';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 
 export type ProjectEditing =
@@ -25,12 +26,12 @@ const copy = {
 function ProjectForm({
   editing,
   onClose,
-  onCreated,
 }: {
   editing: ProjectEditing;
   onClose: () => void;
-  onCreated?: (project: Project) => void;
 }) {
+  const navigate = useNavigate();
+
   const [name, setName] = useState(
     editing.kind === 'rename' ? editing.project.name : ''
   );
@@ -46,7 +47,10 @@ function ProjectForm({
         create.mutate(name, {
           onSuccess: (project) => {
             onClose();
-            onCreated?.(project);
+            void navigate({
+              params: { projectId: project.id },
+              to: '/projects/$projectId',
+            });
           },
         });
         break;
@@ -87,11 +91,9 @@ function ProjectForm({
 export function ProjectDialog({
   editing,
   onClose,
-  onCreated,
 }: {
   editing: ProjectEditing | undefined;
   onClose: () => void;
-  onCreated?: (project: Project) => void;
 }) {
   return (
     <Dialog onOpenChange={onClose} open={!!editing}>
@@ -101,7 +103,6 @@ export function ProjectDialog({
             key={editing.kind === 'rename' ? editing.project.id : 'new'}
             editing={editing}
             onClose={onClose}
-            onCreated={onCreated}
           />
         )}
       </DialogContent>

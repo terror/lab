@@ -1,0 +1,22 @@
+{
+  "name": "@lab/office",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./attachment": "./src/attachment.ts",
+    "./package": "./src/package.ts",
+    "./test-files": "./src/test-files.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@lab/protocol": "workspace:*",
+    "fflate": "0.8.4",
+    "saxes": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0"
+  }
+}

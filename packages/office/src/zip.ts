@@ -1,3 +1,5 @@
+import { Inflate } from 'fflate';
+
 const DIRECTORY_END = 0x06054b50;
 
 const DIRECTORY_END_BYTES = 22;
@@ -16,8 +18,8 @@ export class UnpackedTooLargeError extends Error {}
 
 type Entry = { method: number; offset: number; size: number };
 
-async function view(blob: Blob) {
-  return new DataView(await blob.arrayBuffer());
+function view(bytes: Uint8Array) {
+  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
 function directoryEnd(tail: DataView) {
@@ -34,16 +36,19 @@ function directoryEnd(tail: DataView) {
   throw new Error('Unable to find the zip directory');
 }
 
-async function directory(file: Blob) {
-  const tail = await view(
-    file.slice(-(DIRECTORY_END_BYTES + MAX_COMMENT_BYTES))
+function directory(file: Uint8Array) {
+  const from = Math.max(
+    0,
+    file.byteLength - DIRECTORY_END_BYTES - MAX_COMMENT_BYTES
   );
+
+  const tail = view(file.subarray(from));
 
   const end = directoryEnd(tail);
   const start = tail.getUint32(end + 16, true);
 
-  const records = await view(
-    file.slice(start, start + tail.getUint32(end + 12, true))
+  const records = view(
+    file.subarray(start, start + tail.getUint32(end + 12, true))
   );
 
   const entries = new Map<string, Entry>();
@@ -53,8 +58,12 @@ async function directory(file: Blob) {
   for (let left = tail.getUint16(end + 10, true); left > 0; left -= 1) {
     const nameLength = records.getUint16(offset + 28, true);
 
-    const name = new TextDecoder('latin1').decode(
-      new Uint8Array(records.buffer, offset + DIRECTORY_ENTRY_BYTES, nameLength)
+    const name = String.fromCodePoint(
+      ...new Uint8Array(
+        records.buffer,
+        records.byteOffset + offset + DIRECTORY_ENTRY_BYTES,
+        nameLength
+      )
     );
 
     entries.set(name.toLowerCase(), {
@@ -73,33 +82,42 @@ async function directory(file: Blob) {
   return entries;
 }
 
-function smallPieces() {
-  return new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
-    transform: (chunk, controller) => {
-      for (let start = 0; start < chunk.byteLength; start += PIECE_BYTES) {
-        controller.enqueue(chunk.subarray(start, start + PIECE_BYTES));
-      }
-    },
-  });
+function* pieces(data: Uint8Array) {
+  for (let start = 0; start < data.byteLength; start += PIECE_BYTES) {
+    yield data.subarray(start, start + PIECE_BYTES);
+  }
 }
 
-function unpack(data: Blob, method: number) {
+function* inflate(data: Uint8Array) {
+  const chunks = new Array<Uint8Array>();
+  const stream = new Inflate((chunk) => chunks.push(chunk));
+
+  let left = data.byteLength;
+
+  for (const piece of pieces(data)) {
+    left -= piece.byteLength;
+    stream.push(piece, left === 0);
+
+    yield* chunks.splice(0);
+  }
+}
+
+function unpack(data: Uint8Array, method: number) {
   if (method === 0) {
-    return data.stream();
+    return pieces(data);
   }
 
   if (method === 8) {
-    return data
-      .stream()
-      .pipeThrough(smallPieces())
-      .pipeThrough(new DecompressionStream('deflate-raw'));
+    return inflate(data);
   }
 
   throw new Error(`Unable to unpack zip method ${method}`);
 }
 
-export async function openZip(file: Blob) {
-  const entries = await directory(file);
+export async function openZip(blob: Pick<Blob, 'arrayBuffer'>) {
+  const file = new Uint8Array(await blob.arrayBuffer());
+
+  const entries = directory(file);
 
   let unpacked = 0;
 
@@ -110,8 +128,8 @@ export async function openZip(file: Blob) {
       return;
     }
 
-    const header = await view(
-      file.slice(entry.offset, entry.offset + FILE_HEADER_BYTES)
+    const header = view(
+      file.subarray(entry.offset, entry.offset + FILE_HEADER_BYTES)
     );
 
     const start =
@@ -120,31 +138,21 @@ export async function openZip(file: Blob) {
       header.getUint16(26, true) +
       header.getUint16(28, true);
 
-    const reader = unpack(
-      file.slice(start, start + entry.size),
-      entry.method
-    ).getReader();
-
     const decoder = new TextDecoder('utf-8', { fatal: true });
 
-    try {
-      for (
-        let chunk = await reader.read();
-        !chunk.done;
-        chunk = await reader.read()
-      ) {
-        unpacked += chunk.value.byteLength;
+    for (const chunk of unpack(
+      file.subarray(start, start + entry.size),
+      entry.method
+    )) {
+      unpacked += chunk.byteLength;
 
-        if (unpacked > MAX_UNPACKED_BYTES) {
-          throw new UnpackedTooLargeError('Too much to unpack');
-        }
-
-        yield decoder.decode(chunk.value, { stream: true });
+      if (unpacked > MAX_UNPACKED_BYTES) {
+        throw new UnpackedTooLargeError('Too much to unpack');
       }
 
-      yield decoder.decode();
-    } finally {
-      await reader.cancel().catch(() => undefined);
+      yield decoder.decode(chunk, { stream: true });
     }
+
+    yield decoder.decode();
   };
 }
