@@ -12,6 +12,7 @@ import { DrizzleQueryError, and, eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { harness } from '../core/harness';
+import { toEntryId } from '../core/ids';
 import { owners } from '../core/records';
 import { report } from '../core/report';
 import { retrying } from '../core/retry';
@@ -38,38 +39,6 @@ export function observe<T>(
   };
 }
 
-export function entryChanges(
-  changes: readonly CommitChange[],
-  keep: (entry: EntryRecord) => boolean
-) {
-  return changes.flatMap((change) =>
-    change.type === 'entry' && keep(change.value) ? [change.value] : []
-  );
-}
-
-export async function eachEntry(
-  id: ConversationId,
-  visit: (entries: readonly EntryRecord[]) => Promise<void>,
-  after?: EntryId
-): Promise<void> {
-  const conversation = await harness().conversation(id, BACKGROUND_CONTEXT);
-
-  if (!conversation) {
-    return;
-  }
-
-  const minEntryId =
-    after === undefined ? undefined : ((after + 1) as EntryRecord['id']);
-
-  for await (const items of entryPages(
-    conversation,
-    { minEntryId, order: 'ascending' },
-    100
-  )) {
-    await visit(items);
-  }
-}
-
 async function subagentsOf(id: ConversationId): Promise<ConversationId[]> {
   const children: ConversationId[] = [];
 
@@ -89,11 +58,11 @@ async function subagentsOf(id: ConversationId): Promise<ConversationId[]> {
   return children;
 }
 
-export async function backfill(
+async function backfill(
   pipeline: string,
   id: ConversationId,
   visit: (entries: readonly EntryRecord[]) => Promise<void>,
-  conversation = id
+  source = id
 ) {
   const table = schema.backfillCheckpoint;
 
@@ -102,25 +71,33 @@ export async function backfill(
     .from(table)
     .where(and(eq(table.pipeline, pipeline), eq(table.conversationId, id)));
 
-  await eachEntry(
+  const conversation = await harness().conversation(source, BACKGROUND_CONTEXT);
+
+  if (!conversation) {
+    return;
+  }
+
+  const minEntryId = checkpoint && toEntryId(checkpoint.entryId + 1);
+
+  for await (const entries of entryPages(
     conversation,
-    async (entries) => {
-      await visit(entries);
+    { minEntryId, order: 'ascending' },
+    100
+  )) {
+    await visit(entries);
 
-      const last = entries.at(-1);
+    const last = entries.at(-1);
 
-      if (last) {
-        await db
-          .insert(table)
-          .values({ conversationId: id, entryId: last.id, pipeline })
-          .onConflictDoUpdate({
-            set: { entryId: last.id },
-            target: [table.pipeline, table.conversationId],
-          });
-      }
-    },
-    checkpoint?.entryId
-  );
+    if (last) {
+      await db
+        .insert(table)
+        .values({ conversationId: id, entryId: last.id, pipeline })
+        .onConflictDoUpdate({
+          set: { entryId: last.id },
+          target: [table.pipeline, table.conversationId],
+        });
+    }
+  }
 }
 
 type Keyed = { conversationId: ConversationId; entryId: EntryId };
@@ -241,7 +218,9 @@ export function entryPipeline<Row extends Keyed>({
     },
     catchUp,
     ...observe((changes) => {
-      const entries = entryChanges(changes, keep);
+      const entries = changes.flatMap((change) =>
+        change.type === 'entry' && keep(change.value) ? [change.value] : []
+      );
 
       return entries.length > 0 ? [entries] : [];
     }, record),

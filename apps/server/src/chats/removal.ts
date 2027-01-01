@@ -47,12 +47,7 @@ type Kept =
   | 'backfillCheckpoint'
   | 'usageEvent';
 
-const detached = { scheduledTask: schema.scheduledTask };
-
-const trimmed = {
-  libraryItem: schema.libraryItem,
-  messageText: schema.messageText,
-};
+type Handled = 'libraryItem' | 'messageText' | 'scheduledTask';
 
 const cleared = {
   appSource: schema.appSource,
@@ -60,12 +55,7 @@ const cleared = {
   conversationMember: schema.conversationMember,
   scheduledRun: schema.scheduledRun,
 } satisfies {
-  [
-    Name in Exclude<
-      ChatTable,
-      Kept | keyof typeof detached | keyof typeof trimmed
-    >
-  ]: (typeof schema)[Name];
+  [Name in Exclude<ChatTable, Kept | Handled>]: (typeof schema)[Name];
 };
 
 async function removeFiles(tx: Transaction, id: ConversationId, only?: SQL) {
@@ -100,23 +90,21 @@ async function removeFiles(tx: Transaction, id: ConversationId, only?: SQL) {
 }
 
 async function clearBranched(tx: Transaction, id: ConversationId) {
+  const { libraryItem, messageText, scheduledTask } = schema;
+
   await tx
     .update(table)
     .set({ projectId: null, title: null })
     .where(eq(table.id, id));
 
-  for (const held of Object.values(detached)) {
-    await tx
-      .update(held)
-      .set({ conversationId: null })
-      .where(eq(held.conversationId, id));
-  }
+  await tx
+    .update(scheduledTask)
+    .set({ conversationId: null })
+    .where(eq(scheduledTask.conversationId, id));
 
   for (const held of Object.values(cleared)) {
     await tx.delete(held).where(eq(held.conversationId, id));
   }
-
-  const { libraryItem, messageText } = trimmed;
 
   await clearNames(tx, eq(schema.app.conversationId, id));
 

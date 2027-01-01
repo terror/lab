@@ -31,18 +31,16 @@ function thinking(view: ConversationView) {
 
 type Send = (status: string) => Promise<void>;
 
-class StatusReporter {
+class Channel {
   #at = 0;
+  readonly controller = new AbortController();
   readonly #id: ConversationId;
+  readonly listeners = new Set<Send>();
   #pending = false;
-  readonly #send: Send;
-  readonly #signal: AbortSignal;
   #summarized = 0;
 
-  constructor(id: ConversationId, send: Send, signal: AbortSignal) {
+  constructor(id: ConversationId) {
     this.#id = id;
-    this.#send = send;
-    this.#signal = signal;
   }
 
   async report(view: ConversationView) {
@@ -67,6 +65,8 @@ class StatusReporter {
     this.#summarized = text.length;
     this.#at = Date.now();
 
+    const { signal } = this.controller;
+
     try {
       await checkSpend(await requirePayer(this.#id));
 
@@ -82,20 +82,18 @@ class StatusReporter {
         maxTokens: 24,
         onUsage: (message) => recordHelperUsage(this.#id, 'status', message),
         prompt: templates.status,
-        signal: this.#signal,
+        signal,
       });
 
       const status = plainTitle(answer?.text ?? '');
 
-      if (
-        answer?.message.stopReason !== 'error' &&
-        status &&
-        !this.#signal.aborted
-      ) {
-        await this.#send(status);
+      if (answer?.message.stopReason !== 'error' && status && !signal.aborted) {
+        await Promise.allSettled(
+          [...this.listeners].map((send) => send(status))
+        );
       }
     } catch (error) {
-      if (!this.#signal.aborted && !(error instanceof HTTPException)) {
+      if (!signal.aborted && !(error instanceof HTTPException)) {
         report(error);
       }
     } finally {
@@ -104,58 +102,23 @@ class StatusReporter {
   }
 }
 
-type Channel = {
-  controller: AbortController;
-  listeners: Set<Send>;
-  reporter: StatusReporter;
-};
-
 const channels = new Map<ConversationId, Channel>();
 
-function channel(id: ConversationId) {
-  const existing = channels.get(id);
-
-  if (existing) {
-    return existing;
-  }
-
-  const controller = new AbortController();
-
-  const listeners = new Set<Send>();
-
-  const reporter = new StatusReporter(
-    id,
-    async (status) => {
-      await Promise.allSettled([...listeners].map((send) => send(status)));
-    },
-    controller.signal
-  );
-
-  const created = { controller, listeners, reporter };
-
-  channels.set(id, created);
-
-  return created;
-}
-
 export function subscribeStatus(id: ConversationId, send: Send) {
-  const subscribed = channel(id);
+  const channel = channels.get(id) ?? new Channel(id);
 
-  subscribed.listeners.add(send);
+  channels.set(id, channel);
+
+  channel.listeners.add(send);
 
   return {
-    report: (view: ConversationView) => subscribed.reporter.report(view),
+    report: (view: ConversationView) => channel.report(view),
     unsubscribe: () => {
-      if (!subscribed.listeners.delete(send)) {
-        return;
-      }
+      channel.listeners.delete(send);
 
-      if (subscribed.listeners.size === 0) {
-        subscribed.controller.abort();
-
-        if (channels.get(id) === subscribed) {
-          channels.delete(id);
-        }
+      if (channel.listeners.size === 0) {
+        channel.controller.abort();
+        channels.delete(id);
       }
     },
   };
