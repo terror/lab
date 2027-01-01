@@ -2,8 +2,10 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
+import { documentTypes } from '@lab/protocol/schemas';
 import { expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 
 import { idOf, signIn } from '../../test/auth';
 import {
@@ -13,8 +15,10 @@ import {
   chat,
   entries,
   settle,
+  upload,
 } from '../../test/client';
 import { script, toolCall } from '../../test/models';
+import { workbook } from '../../test/office';
 import { person } from '../../test/people';
 import app from '../app';
 import { db } from '../core/db';
@@ -245,6 +249,46 @@ test('users can export their artifacts, files and usage', async () => {
       `${id} title`,
     ].toSorted(),
   });
+});
+
+test('an exported document says when each version was saved, like every other time', async () => {
+  const headers = await signIn();
+
+  const file = await upload(
+    headers,
+    new File([workbook], 'foo.xlsx', { type: documentTypes.xlsx })
+  );
+
+  const uploadId: string = file.body.id;
+
+  const id = await chat(headers, {
+    attachments: [{ name: 'foo.xlsx', text: 'foo', type: 'file', uploadId }],
+    content: 'foo',
+  });
+
+  const form = new FormData();
+
+  form.set('content', new File([workbook, 'bar'], 'foo'));
+  form.set('session', randomUUID());
+  form.set('uploadId', uploadId);
+
+  await app.request(`/api/conversations/${id}/documents`, {
+    body: form,
+    headers,
+    method: 'POST',
+  });
+
+  const { body } = await call(headers, 'GET', '/profile/export');
+
+  const saved: string[] = body.documents[0].versions.map(
+    ({ savedAt }: { savedAt: string }) => savedAt
+  );
+
+  expect(saved).toEqual(
+    saved.map((savedAt) => new Date(savedAt).toISOString())
+  );
+
+  expect(saved).toHaveLength(2);
 });
 
 test('users can export which shared chats they are in', async () => {
