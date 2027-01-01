@@ -1,4 +1,4 @@
-import { inPanel } from '@/lib/extension/panel';
+import { host } from '@/lib/host';
 import type { ToolChoice } from '@lab/protocol/connectors';
 import { queryOptions } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
@@ -67,7 +67,10 @@ export function authorizeUrl(id: number, from?: 'welcome') {
 }
 
 export function openSignIn(id: number, from?: 'welcome') {
-  window.open(authorizeUrl(id, from), inPanel() ? '_blank' : '_self');
+  window.open(
+    authorizeUrl(id, from),
+    host.can('sites.visit') ? '_self' : '_blank'
+  );
 }
 
 const signInErrors = new Map([

@@ -2,7 +2,6 @@ import { ErrorMessage } from '@/components/shared/error-message';
 import { authClient, refreshSession } from '@/lib/data/auth';
 import { acceptHandoff, askBrowser } from '@/lib/data/handoff';
 import { signInQueryOptions } from '@/lib/data/sign-in';
-import { inPanel } from '@/lib/extension/panel';
 import { host } from '@/lib/host';
 import { SIGN_IN_REFUSALS } from '@lab/protocol/sign-in';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -115,7 +114,7 @@ export function SignIn() {
 
   useEffect(preloadSignInPage, []);
 
-  if (inPanel()) {
+  if (!host.can('sites.visit')) {
     return <PanelSignIn />;
   }
 

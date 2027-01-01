@@ -5,7 +5,7 @@ import {
   reconnectConnector,
   useConnectorsUpdate,
 } from '@/lib/data/connectors';
-import { inPanel } from '@/lib/extension/panel';
+import { host } from '@/lib/host';
 import { assertNever } from '@lab/protocol/assert';
 import { useState } from 'react';
 
@@ -60,7 +60,7 @@ export function Remedy({
         <Button asChild className={className} size='sm' variant='outline'>
           <a
             href={authorizeUrl(connector.id)}
-            target={inPanel() ? '_blank' : undefined}
+            target={host.can('sites.visit') ? undefined : '_blank'}
           >
             Sign in
           </a>

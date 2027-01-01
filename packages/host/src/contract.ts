@@ -1,3 +1,4 @@
+import { labPlaceSchema, panelFilesSchema } from '@lab/protocol/extension';
 import { macListingSchema } from '@lab/protocol/mac';
 import { SHORTCUT_COMMANDS } from '@lab/protocol/preferences';
 import { positionSchema } from '@lab/protocol/schemas';
@@ -72,6 +73,7 @@ export const calls = {
     input: z.object({ body: z.string(), tag: z.string(), title: z.string() }),
     reply: ignored,
   },
+  'place.show': { input: labPlaceSchema, reply: ignored },
   'position.read': { input: nothing, reply: positionSchema.nullable() },
   'shortcuts.set': {
     input: z.object({
@@ -90,13 +92,20 @@ export const events = {
     z.object({ id: z.string(), output: z.string() }),
   ]),
   'download.ended': z.enum(['failed', 'saved']),
+  'files.added': panelFilesSchema,
   'menu.picked': z.enum(['check-for-updates', 'find', ...SHORTCUT_COMMANDS]),
   'notification.opened': z.string(),
   'sign-in.finished': z.string(),
 };
 
 /** What a browser tab does by itself and some windows can't. */
-export const abilities = ['apps.open', 'page.find', 'worker.install'] as const;
+export const abilities = [
+  'apps.open',
+  'page.find',
+  'pages.open',
+  'sites.visit',
+  'worker.install',
+] as const;
 
 export type CallName = keyof typeof calls;
 
