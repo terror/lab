@@ -1,4 +1,13 @@
-import { approval, board, bubbles, phone, workbench } from '../art/things';
+import {
+  approval,
+  board,
+  bubbles,
+  keys,
+  phone,
+  sofa,
+  stairs,
+  workbench,
+} from '../art/things';
 import { Thumb } from '../art/thumb';
 import { itemsOf } from '../blocks';
 import { Markdown } from '../prose';
@@ -42,5 +51,7 @@ function stripOf(things: Things) {
 }
 
 export const AppsStrip = stripOf([bubbles, workbench, board]);
+
+export const PeopleStrip = stripOf([keys, stairs, sofa]);
 
 export const SchedulesStrip = stripOf([bubbles, approval, phone]);

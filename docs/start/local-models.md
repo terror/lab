@@ -62,7 +62,8 @@ are the usual ones:
 Older versions of llama.cpp use 8080 instead of 9931. For a server on another
 computer, use that computer’s address.
 
-You can do the same from a terminal:
+With Ollama, Lab lists only the models that can use tools. You can do the same
+from a terminal:
 
 ```sh
 ./lab providers connect local
@@ -86,7 +87,16 @@ Press Test beside Local models in Settings, or run:
 ```
 
 Lab checks that the model can use tools and tells you how long the first answer
-in a chat takes. Then make it the model for new chats:
+in a chat takes.
+
+| If it says                      | Do this                                                     |
+| ------------------------------- | ----------------------------------------------------------- |
+| Works with Lab                  | Nothing. Go on below                                        |
+| Its context length is too low   | Raise it to 32,000 or more, as in step 1                    |
+| It didn’t use a tool when asked | Pick another model. Most of Lab wouldn’t work with this one |
+| Too slow for Lab here           | Pick a smaller model                                        |
+
+Then make it the model for new chats:
 
 ```sh
 ./lab models default local/gemma4:26b-a4b-it-qat

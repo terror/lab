@@ -1,46 +1,48 @@
 # Coding agents
 
-Coding agents such as Claude Code and Codex can look at your Lab chats, find
-what went wrong in them, start chats of their own and use the rest of Lab for
-you.
+Connect Claude Code, Codex or another coding agent to Lab. It can then look at
+your chats, find what went wrong in them, start chats of its own and manage the
+rest of Lab for you.
 
-Lab gives you the exact command for your agent in Settings, then Profile. It
-adds Lab as an MCP server at your address followed by `/api/mcp`. For Claude
-Code, that is:
+## Connect one
+
+1. In Settings, then Profile, open Advanced and turn on Developer mode.
+2. Under Coding agents, pick your agent. Lab shows the exact command for it.
+3. Run it. Your browser opens and asks whether the agent may connect.
+
+There are steps for Claude Code, Codex, Cursor, VS Code, Gemini CLI, Copilot
+CLI, OpenCode, Amp and Grok Build. Any other agent that takes an MCP server
+works too, at your address followed by `/api/mcp`. For Claude Code, it looks
+like this:
 
 ```sh
 claude mcp add --scope user --transport http lab https://lab.example.com/api/mcp
 claude mcp login lab
 ```
 
-Your browser opens to ask whether the agent may connect. From then on it can use
-Lab the way you do with the `lab` command, to manage your chats, projects,
-memories, skills, scheduled tasks, Trash, apps, connectors and settings, and to
-find your files. Lab tells the agent to ask you before it deletes something,
-runs or resumes a task, or changes a project’s instructions, but can’t make it.
-Connect only an agent you trust with all of it. You can disconnect it in
-Settings, under Profile.
+You can disconnect an agent in the same place.
 
-Chats it starts are at your cost. Approvals in them stay with you.
+## What it can do
 
-Chats you share with other people stay out of the chats an agent can list and
-read. It can still rename, pin, move or delete the ones you own.
+**Connect only an agent you trust with all of this.** Lab tells it to ask you
+before it deletes something, runs a task or changes a project’s instructions,
+but can’t make it.
 
-An agent can pause, resume, rename, run and delete your scheduled tasks, and
-choose whether they tell you only about changes. It can’t change a task’s
-prompt, its times or the computer it uses.
+| With                          | An agent can                                                     | Only you can                                                 |
+| ----------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------ |
+| Chats                         | List, read, start, rename, pin, move and delete yours            | Share them, and approve what Lab asks                        |
+| Shared chats                  | Rename, pin, move and delete the ones you own                    | Read them                                                    |
+| Apps and files                | See their names, and bring back an earlier version of a document | Share them                                                   |
+| Scheduled tasks               | Run, pause, resume, rename and delete them                       | Create one, or change what it does and when                  |
+| Connectors                    | Turn one off, delete it, or block one of its tools               | Add one, turn it on, or allow more                           |
+| Memories, skills and projects | Read, add, change and delete them                                | Let Lab look at your other chats                             |
+| Settings                      | Change how Lab looks, and stop or reset Lab’s computer           | Choose websites it may reach, your budget, models and people |
+| The Trash                     | Restore, delete forever and empty it                             |                                                              |
 
-An agent sees the names of your apps and files, including ones in shared chats.
-Outside shared chats, it can also bring back an earlier version of a document.
+Lab follows your memories, skills and instructions in every chat, so an agent
+that changes them changes what Lab does later.
 
-It can turn off or delete a connector, or stop Lab from using one of its tools.
-Only you can add one, turn it back on or let Lab use more of its tools. Only you
-can share chats and apps, choose which websites Lab’s computer may reach, let
-Lab look at your other chats, change your budget or manage who uses Lab.
+## Chats it starts
 
-Lab follows what is in your memories, skills and project instructions, in chats
-and in scheduled tasks, so an agent can shape what Lab does later by changing
-them.
-
-Chats an agent starts stay out of your list of chats and out of Lab’s memory,
-unless you pin one or put it in a project.
+They’re at your cost. They stay out of your list of chats and out of Lab’s
+memory, unless you pin one or put it in a project.
