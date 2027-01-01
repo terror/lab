@@ -1,4 +1,4 @@
-import { withoutCitations } from './citations';
+import { withoutCitations } from '@lab/sdk/citations';
 
 export function plain(markdown: string) {
   return withoutCitations(markdown)

@@ -3,10 +3,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { cited, samePage } from '@/lib/chat/citations';
 import { ToolHistory, type ToolRecord } from '@/lib/chat/tool-history';
 import { assertNever } from '@lab/protocol/assert';
 import { readDetails } from '@lab/protocol/details';
+import { cited, samePage } from '@lab/sdk/citations';
 import { type ComponentProps, useContext } from 'react';
 import type { ExtraProps } from 'streamdown';
 

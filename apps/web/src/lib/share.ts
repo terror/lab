@@ -1,4 +1,5 @@
-import { withoutCitations } from './chat/citations';
+import { withoutCitations } from '@lab/sdk/citations';
+
 import { notifyError } from './feel/notify';
 
 export const canShare = 'share' in navigator;
