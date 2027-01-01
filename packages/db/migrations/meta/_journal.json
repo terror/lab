@@ -29,6 +29,13 @@
       "when": 1798775687394,
       "tag": "0003_message_owner_index",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798778239096,
+      "tag": "0004_drop_member_account",
+      "breakpoints": true
     }
   ]
 }
