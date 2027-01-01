@@ -10,10 +10,18 @@ import { useTouch } from '@/lib/media';
 import { SceneLayer } from '@/scenes/scene-layer';
 import { sceneFor } from '@/scenes/scenes';
 import { Link } from '@tanstack/react-router';
-import { type KeyboardEvent, type ReactNode, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 
 import { type Entry, GoogleButton } from './google-button';
+
+const CHECK_MS = 10_000;
 
 const LONGEST = 4_000;
 
@@ -24,17 +32,28 @@ export function Ending({
   children,
   onSignIn,
 }: Entry & { children: ReactNode }) {
-  const [request, setRequest] = useState(readFirstRequest);
+  const [{ text: request, until }, setRequest] = useState(readFirstRequest);
   const [day] = useState(() => new Date());
   const staged = useMoment('home.scene').on;
   const scene = sceneFor('auto', day);
   const touch = useTouch();
   const input = useRef<HTMLTextAreaElement>(null);
 
-  const change = (next: string) => {
-    setRequest(next);
-    keepFirstRequest(next);
-  };
+  const change = (next: string) => setRequest(keepFirstRequest(next));
+
+  useEffect(() => {
+    if (!until) {
+      return undefined;
+    }
+
+    const check = setInterval(() => {
+      if (Date.now() >= until) {
+        setRequest(keepFirstRequest(''));
+      }
+    }, CHECK_MS);
+
+    return () => clearInterval(check);
+  }, [until]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     const { selectionEnd, selectionStart } = event.currentTarget;
