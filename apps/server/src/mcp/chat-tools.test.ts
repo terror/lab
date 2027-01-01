@@ -335,3 +335,38 @@ test('models are listed with what chat_start needs', async () => {
     ],
   });
 });
+
+test('an agent’s chat stays limited when its app outlives it', async () => {
+  const headers = await signIn();
+
+  const run = await agent(headers);
+
+  script(
+    toolCall('artifact_create', { content: 'foo', id: 'bar', title: 'Baz' }),
+    fauxAssistantMessage('qux')
+  );
+
+  const { id } = await start(run);
+
+  await settle(id);
+
+  await call(headers, 'DELETE', `/conversations/${id}`);
+  await call(headers, 'DELETE', `/trash/conversation/${id}`);
+
+  const { text } = await run('command_run', { command: 'app_list' });
+
+  const moved = toConversationId(Number(/^(\d+) /m.exec(text)?.[1]));
+
+  script(toolCall('remember', { text: 'foo' }), fauxAssistantMessage('qux'));
+
+  await run('chat_send', { chat: moved, message: 'foo' });
+  await settle(moved);
+
+  expect({
+    kept: moved === id,
+    output: (await toolOutputs(headers, moved)).at(-1),
+  }).toEqual({
+    kept: false,
+    output: '<harness>\n[error] Tool remember is not available\n</harness>',
+  });
+});
