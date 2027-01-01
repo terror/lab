@@ -27,7 +27,14 @@ async function read(ownerId: string) {
 
 const listed = z.object({
   skills: z.array(
-    z.object({ description: z.string(), id: z.string(), name: z.string() })
+    z.object({
+      createdAt: z.number(),
+      description: z.string(),
+      id: z.string(),
+      instructions: z.string(),
+      name: z.string(),
+      updatedAt: z.number(),
+    })
   ),
 });
 

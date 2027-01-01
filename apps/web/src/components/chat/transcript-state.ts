@@ -1,4 +1,3 @@
-import { quietEnding } from '@/components/chat/run-failure';
 import { liveRun } from '@/components/chat/run-phase';
 import {
   foldChecks,
@@ -18,6 +17,7 @@ import {
 import type { useConversation } from '@/lib/data/conversation-stream';
 import { chatActivity, inboxState, liveState } from '@lab/protocol/activity';
 import { failureEnding } from '@lab/protocol/failure';
+import { quietEnding } from '@lab/protocol/schemas';
 import { useMutation } from '@tanstack/react-query';
 import { type RefObject, useMemo } from 'react';
 import { flushSync } from 'react-dom';

@@ -62,9 +62,24 @@ test('an agent connects by signing in and lists the tools', async () => {
     ['command_run', deletes],
   ]);
 
-  expect(
-    tools.find(({ name }) => name === 'schedule_delete')?.description
-  ).toBe('Delete a scheduled task. Ask the user first.');
+  const asks = [
+    'project_update',
+    'schedule_delete',
+    'schedule_run',
+    'schedule_update',
+  ].map((asked) =>
+    tools
+      .find(({ name }) => name === asked)
+      ?.description?.split(/(?=Ask the user)/)
+      .at(1)
+  );
+
+  expect(asks).toEqual([
+    'Ask the user before you change the instructions.',
+    'Ask the user first.',
+    'Ask the user first.',
+    'Ask the user before you resume one.',
+  ]);
 
   expect(
     tools.find(({ name }) => name === 'schedule_update')?.description

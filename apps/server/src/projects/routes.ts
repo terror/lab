@@ -67,7 +67,11 @@ const fileParam = validator(
 const takes = { id: 'project' };
 
 const oneProject = z.object({
-  project: z.object({ id: z.number(), name: z.string() }),
+  project: z.object({
+    id: z.number(),
+    instructions: z.string(),
+    name: z.string(),
+  }),
 });
 
 const projectList = commands(
@@ -78,6 +82,7 @@ const projectList = commands(
         chats: z.number(),
         files: z.number(),
         id: z.number(),
+        instructions: z.string(),
         memories: z.number(),
         name: z.string(),
       })
@@ -127,7 +132,16 @@ const projectChange = commands(
 
 const projectFiles = commands(
   'See the files in a project',
-  z.object({ files: z.array(z.object({ id: z.number(), name: z.string() })) }),
+  z.object({
+    files: z.array(
+      z.object({
+        id: z.number(),
+        name: z.string(),
+        size: z.number(),
+        uploadId: z.string().nullable(),
+      })
+    ),
+  }),
   {
     about: 'See the files in a project',
     name: 'project_files',
