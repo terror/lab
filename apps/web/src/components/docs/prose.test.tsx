@@ -1,9 +1,16 @@
+import '@/index.css';
 import { loadWords } from '@/components/markdown/load-words';
 import { renderWithRouter } from '@/test/helpers';
 import { beforeAll, expect, test } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 import { Markdown, Prose } from './prose';
+
+function table(columns: number) {
+  return ['foo', '---', 'foo bar baz bob']
+    .map((cell) => `${`| ${cell} `.repeat(columns)}|`)
+    .join('\n');
+}
 
 beforeAll(async () => {
   await loadWords();
@@ -57,4 +64,27 @@ test('headings can be linked to and links to other pages open without a reload',
   await expect.poll(() => router.state.location.href).toBe('/docs/foo#bar');
 
   expect(handled).toEqual([false, true]);
+});
+
+test('on a phone a table of two columns fits and a wider one scrolls', async () => {
+  await page.viewport(390, 844);
+
+  const { screen } = await renderWithRouter(
+    () => (
+      <Prose>
+        <Markdown>{`${table(2)}\n\n${table(4)}`}</Markdown>
+      </Prose>
+    ),
+    { path: '/docs/baz', route: '/docs/$' }
+  );
+
+  await expect
+    .poll(() =>
+      [...screen.container.querySelectorAll('[role=group]')].map(
+        (scroller) => scroller.scrollWidth > scroller.clientWidth
+      )
+    )
+    .toEqual([false, true]);
+
+  expect(document.documentElement.scrollWidth).toBe(390);
 });
