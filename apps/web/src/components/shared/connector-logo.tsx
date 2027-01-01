@@ -1,5 +1,11 @@
 import airtable from '@/assets/logos/airtable.svg';
 import gmail from '@/assets/logos/gmail.svg';
+import googleCalendar from '@/assets/logos/google-calendar.svg';
+import googleDocs from '@/assets/logos/google-docs.svg';
+import googleDrive from '@/assets/logos/google-drive.svg';
+import googleSheets from '@/assets/logos/google-sheets.svg';
+import googleSlides from '@/assets/logos/google-slides.svg';
+import googleTasks from '@/assets/logos/google-tasks.svg';
 import linear from '@/assets/logos/linear.svg';
 import render from '@/assets/logos/render.svg';
 import sentry from '@/assets/logos/sentry.svg';
@@ -27,6 +33,12 @@ const serviceLogos: Record<ConnectorServiceId, string> = {
   cloudflare,
   github,
   gmail,
+  googleCalendar,
+  googleDocs,
+  googleDrive,
+  googleSheets,
+  googleSlides,
+  googleTasks,
   linear,
   notion,
   railway,
