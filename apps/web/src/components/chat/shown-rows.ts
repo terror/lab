@@ -3,6 +3,7 @@ import type { Row, SavedRow, Span } from '@/lib/chat/rows';
 import type { Results } from '@/lib/chat/tool-results';
 import type { TranscriptItem } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
+import { wantsAnswer } from '@lab/protocol/messages';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 
 function joined(first: Span, second: Span): Span {
@@ -165,6 +166,24 @@ export function keyRows(rows: readonly SavedRow[]) {
   }
 
   return { next: `reply-${user}-${count + 1}`, rows: keyed };
+}
+
+export function taskAnswers(rows: readonly KeyedRow[]) {
+  const answers = new Set<Row>();
+
+  let scheduled = false;
+
+  for (const { row } of rows) {
+    if (row.kind === 'user' && wantsAnswer(row.bubble.sender)) {
+      scheduled = row.bubble.sender.kind === 'schedule';
+    }
+
+    if (row.kind === 'assistant' && scheduled) {
+      answers.add(row);
+    }
+  }
+
+  return answers;
 }
 
 export function taskRun(rows: readonly KeyedRow[]) {

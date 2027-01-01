@@ -348,14 +348,19 @@ export function Run({
   failed,
   hop,
   live,
+  onOpenChange,
+  open,
   progress,
   results,
   span,
   steps,
   writing,
-}: RunProps & { failed: boolean; hop: Hop }) {
-  const [open, setOpen] = useState(false);
-
+}: RunProps & {
+  failed: boolean;
+  hop: Hop;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+}) {
   const calls = callsOf(steps);
 
   const total = worked(span, calls, results);
@@ -366,7 +371,7 @@ export function Run({
     !live && calls.length === 1 && (total ?? 0) < presence.bands.summary;
 
   return (
-    <TraceCollapsible onOpenChange={setOpen} open={open}>
+    <TraceCollapsible onOpenChange={onOpenChange} open={open}>
       {live ? (
         <LiveLine
           calls={calls}

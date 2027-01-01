@@ -61,6 +61,31 @@ test('a finished turn folds only its steps behind how long it worked', async () 
   await expect.element(screen.getByText('Couldn’t read a page')).toBeVisible();
 });
 
+test('a scheduled task’s answer also folds its notes and plan behind how long it worked', async () => {
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(
+    <ToolConversation value={1}>
+      <AssistantMessage
+        plan={{ editable: false, steps: [{ status: 'done', text: 'qux' }] }}
+        progress={new Map()}
+        results={results}
+        row={savedReply(parts, { span: { end: 151_000, start: 0 } })}
+        task
+      />
+    </ToolConversation>
+  );
+
+  await expect.element(screen.getByText('baz')).toBeVisible();
+  await expect.element(screen.getByText('bar')).not.toBeInTheDocument();
+  await expect.element(screen.getByText('qux')).not.toBeInTheDocument();
+
+  await screen.getByRole('button', { name: 'Worked for 2m 31s' }).click();
+
+  await expect.element(screen.getByText('bar')).toBeVisible();
+  await expect.element(screen.getByText('qux')).toBeVisible();
+});
+
 test('a running turn says what it is doing on one line and keeps its steps folded', async () => {
   stubPreferences();
 

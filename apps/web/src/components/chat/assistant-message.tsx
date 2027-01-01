@@ -225,6 +225,7 @@ export function AssistantMessage({
   row,
   sides,
   slip = false,
+  task = false,
   versions,
 }: {
   asker?: Asker;
@@ -240,6 +241,7 @@ export function AssistantMessage({
   row: Reply;
   sides?: ReactNode;
   slip?: boolean;
+  task?: boolean;
   versions?: ReactNode;
 }) {
   const { parts, rounds = [], span } = row;
@@ -278,6 +280,12 @@ export function AssistantMessage({
     setHidden(true);
   }
 
+  const [open, setOpen] = useState(false);
+
+  const notes = !task || open;
+
+  const before = all.slice(0, split);
+
   const shared = { parts, progress, results, streaming, working };
 
   const broken = slip && !mended ? 'error' : 'broken';
@@ -292,6 +300,8 @@ export function AssistantMessage({
               failed={failure !== undefined}
               hop={hop}
               live={live}
+              onOpenChange={setOpen}
+              open={open}
               progress={progress}
               results={results}
               span={span}
@@ -300,8 +310,13 @@ export function AssistantMessage({
             />
           </Arrival>
         )}
-        <Segments segments={all.slice(0, split)} {...shared} />
-        {plan && <Plan {...plan} />}
+        <Segments
+          segments={
+            notes ? before : before.filter(({ kind }) => kind === 'tools')
+          }
+          {...shared}
+        />
+        {plan && notes && <Plan {...plan} />}
         <Choose value={latest ? choose : undefined}>
           <Segments segments={all.slice(split)} {...shared} />
         </Choose>
