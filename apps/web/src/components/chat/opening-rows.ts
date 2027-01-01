@@ -1,3 +1,5 @@
+import { type KeyedRow, taskRun } from '@/components/chat/shown-rows';
+import { useMessageScroller } from '@/components/ui/message-scroller';
 import {
   type RefObject,
   useDeferredValue,
@@ -6,6 +8,29 @@ import {
 } from 'react';
 
 export const OPENING_ROWS = 6;
+
+export function useOpenAtTaskAnswer(
+  rows: readonly KeyedRow[],
+  elsewhere: boolean
+) {
+  const { scrollToMessage } = useMessageScroller();
+
+  const [opened, setOpened] = useState<{ run: ReturnType<typeof taskRun> }>();
+
+  if (!opened && rows.length > 0) {
+    setOpened({ run: elsewhere ? undefined : taskRun(rows) });
+  }
+
+  const run = opened?.run;
+
+  useLayoutEffect(() => {
+    if (run) {
+      scrollToMessage(run.answer, { align: 'start' });
+    }
+  }, [run, scrollToMessage]);
+
+  return run?.prompt;
+}
 
 export function useRowsHeldBack(
   count: number,

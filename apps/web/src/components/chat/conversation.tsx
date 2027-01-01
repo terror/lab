@@ -2,7 +2,11 @@ import { useAppPane } from '@/components/chat/app-pane';
 import { ChatHeader } from '@/components/chat/chat-header';
 import { ChatSplit } from '@/components/chat/chat-split';
 import { type Arrival, FindBar, useFind } from '@/components/chat/find';
-import { OPENING_ROWS, useRowsHeldBack } from '@/components/chat/opening-rows';
+import {
+  OPENING_ROWS,
+  useOpenAtTaskAnswer,
+  useRowsHeldBack,
+} from '@/components/chat/opening-rows';
 import { originNote } from '@/components/chat/origin-note';
 import { usePaneRoom } from '@/components/chat/pane-room';
 import { SelectionMenu } from '@/components/chat/selection-menu';
@@ -117,6 +121,11 @@ function ConversationView({
   );
 
   const find = useFind({ arrival, id, transcript, viewport });
+
+  const openedUnder = useOpenAtTaskAnswer(
+    transcript.rows,
+    arrival !== undefined
+  );
 
   const held = useRowsHeldBack(
     transcript.rows.length,
@@ -295,6 +304,7 @@ function ConversationView({
                       ),
                       eager:
                         index >= rows.length - OPENING_ROWS || key === find.row,
+                      ...(key === openedUnder && { scrollAnchor: false }),
                     })}
                     held={held}
                     label='Transcript'
