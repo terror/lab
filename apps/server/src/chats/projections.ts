@@ -7,7 +7,7 @@ import type {
 } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { TitleDoc } from '@lab/harness';
-import { and, eq, not } from 'drizzle-orm';
+import { and, eq, not, or, sql } from 'drizzle-orm';
 
 import { db, lockChat } from '../core/db';
 import { harness } from '../core/harness';
@@ -89,6 +89,18 @@ function changedChat(change: CommitChange) {
   return news ? change.value.conversationId : undefined;
 }
 
+function differs(values: Columns) {
+  const table = schema.conversation;
+
+  return or(
+    ...Object.entries(values).map(([name, value]) => {
+      const column = table[name as keyof Columns];
+
+      return sql`${column} is distinct from ${sql.param(value, column)}`;
+    })
+  );
+}
+
 export function project(id: ConversationId) {
   return inOrder(`project ${id}`, async () => {
     const [title, lastMessage] = await Promise.all([
@@ -111,7 +123,8 @@ export function project(id: ConversationId) {
         .where(
           and(
             eq(schema.conversation.id, id),
-            not(purged(schema.conversation.id))
+            not(purged(schema.conversation.id)),
+            differs(values)
           )
         );
     });

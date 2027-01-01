@@ -1,12 +1,32 @@
 import { schema } from '@lab/db';
 import { expect, spyOn, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 import { signIn } from '../../test/auth';
 import { branch, call, create, entries, settle } from '../../test/client';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { flushProjections, project, projectAll } from './projections';
+
+test('a chat that hasn’t changed isn’t written again', async () => {
+  const headers = await signIn();
+
+  const id = await create(headers);
+
+  await flushProjections();
+
+  const written = () =>
+    db
+      .select({ by: sql<string>`${schema.conversation}.xmin::text` })
+      .from(schema.conversation)
+      .where(eq(schema.conversation.id, id));
+
+  const before = await written();
+
+  await projectAll();
+
+  expect(await written()).toEqual(before);
+});
 
 test('projections are restored from the harness', async () => {
   const headers = await signIn();
