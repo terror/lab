@@ -1,6 +1,6 @@
 export const CITED = 'cite:';
 
-export const PENDING_LINK = 'streamdown:incomplete-link';
+export const PENDING_LINK = 'pending:link';
 
 const site = /^[a-z\d-]+(\.[a-z\d-]+)+$/;
 

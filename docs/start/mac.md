@@ -27,6 +27,15 @@ Then sign in. Lab opens your browser for it, and brings you back.
 Other computers need an address that starts with `https`. If yours has none yet,
 [give Lab an address](../running/address.md).
 
+## Ask from anywhere
+
+Press `⌥ ⇧ Space` in any app to open a small message box on top of it. Type your
+question and press `↵`, and the chat opens in Lab. `Esc` closes the box and
+takes you back to what you were doing. What you typed is still there next time.
+
+The app has to be running, but its window can be closed. If another app uses the
+same keys, choose others in Settings, then Shortcuts, or turn it off there.
+
 ## Let Lab work in a folder
 
 Lab can read and change files on your Mac, and run commands there. You don’t

@@ -1,14 +1,15 @@
 use {
   self::{
-    activity::Activity, base64::Base64, chat::Chat, closing::Closing, command::Command,
-    computer_error::ComputerError, connect_error::ConnectError, connection::Connection,
-    device::Device, display_path::DisplayPath, entry::Entry, filesystem_error::FilesystemError,
-    folder::Folder, frame::Frame, job::Job, jobs::Jobs, line_match::LineMatch, listing::Listing,
-    menu::menu, menu_bar::MenuBar, notifications::Opened, permission::Permission,
-    position::Position, progress::Progress, progress_event::ProgressEvent, prompt::Prompt,
-    prompts::Prompts, requests::Requests, server::Server, server_error::ServerError,
-    settings::Settings, sharing::Sharing, status::Status, stored_settings::StoredSettings,
-    updates::Updates, visible::Visible, work::Work,
+    activity::Activity, ask::Asking, ask_error::AskError, ask_settings::AskSettings,
+    ask_shortcut::AskShortcut, ask_shortcut_error::AskShortcutError, base64::Base64, chat::Chat,
+    closing::Closing, command::Command, computer_error::ComputerError, connect_error::ConnectError,
+    connection::Connection, device::Device, display_path::DisplayPath, entry::Entry,
+    filesystem_error::FilesystemError, folder::Folder, frame::Frame, job::Job, jobs::Jobs,
+    line_match::LineMatch, listing::Listing, menu::menu, menu_bar::MenuBar, notifications::Opened,
+    permission::Permission, position::Position, progress::Progress, progress_event::ProgressEvent,
+    prompt::Prompt, prompts::Prompts, requests::Requests, server::Server,
+    server_error::ServerError, settings::Settings, sharing::Sharing, status::Status,
+    stored_settings::StoredSettings, updates::Updates, visible::Visible, work::Work,
   },
   ::base64::{DecodeError, display::Base64Display, prelude::*},
   camino::{Utf8Component, Utf8Path, Utf8PathBuf},
@@ -63,6 +64,7 @@ use {
     webview::{DownloadEvent, NewWindowResponse, PageLoadEvent},
   },
   tauri_plugin_deep_link::DeepLinkExt,
+  tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, ShortcutState},
   tauri_plugin_window_state::StateFlags,
   ureq::{
     Agent, ResponseExt,
@@ -72,9 +74,14 @@ use {
 };
 
 #[cfg(test)]
-use {self::test::tempdir, tempfile::TempDir};
+use {self::test::tempdir, tauri_plugin_global_shortcut::Code, tempfile::TempDir};
 
 mod activity;
+mod ask;
+mod ask_error;
+mod ask_settings;
+mod ask_shortcut;
+mod ask_shortcut_error;
 mod base64;
 mod chat;
 mod closing;
@@ -91,6 +98,7 @@ mod filesystem;
 mod filesystem_error;
 mod folder;
 mod frame;
+mod handler;
 mod job;
 mod jobs;
 mod line_match;
@@ -120,11 +128,20 @@ mod work;
 
 const WINDOW: &str = "main";
 
+type AskResult<T = ()> = Result<T, AskError>;
+
 type ComputerResult<T = ()> = Result<T, ComputerError>;
 
 type ConnectResult<T = ()> = Result<T, ConnectError>;
 
 type FilesystemResult<T = ()> = Result<T, FilesystemError>;
+
+fn bridge() -> String {
+  format!(
+    "window.labDesktop = {{ commands: {}, invoke: (...args) => window.__TAURI_INTERNALS__.invoke(...args) }};",
+    serde_json::json!(handler::COMMANDS),
+  )
+}
 
 fn disable_autocorrect(defaults: &NSUserDefaults) {
   unsafe {
@@ -204,11 +221,14 @@ fn main() {
 
   tauri::Builder::default()
     .plugin(tauri_plugin_deep_link::init())
+    .plugin(tauri_plugin_global_shortcut::Builder::new().build())
     .plugin(
       tauri_plugin_window_state::Builder::default()
+        .with_denylist(&[ask::WINDOW])
         .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
         .build(),
     )
+    .manage(Asking::default())
     .manage(Closing::default())
     .manage(Jobs(requests.clone()))
     .manage(Opened::default())
@@ -216,29 +236,7 @@ fn main() {
     .manage(Updates::default())
     .manage(requests)
     .register_uri_scheme_protocol(connect::SCHEME, |_context, _request| connect::respond())
-    .invoke_handler(tauri::generate_handler![
-      computer::computer_ask,
-      computer::computer_cancel,
-      computer::computer_choose,
-      computer::computer_device,
-      computer::computer_leave,
-      computer::computer_list,
-      computer::computer_read,
-      computer::computer_run,
-      computer::computer_search,
-      computer::computer_write,
-      connect::connect,
-      connect::server,
-      location::locate,
-      menu::set_shortcuts,
-      menu_bar::show_activity,
-      menu_bar::show_chats,
-      notifications::notification_permission,
-      notifications::notify,
-      notifications::request_notifications,
-      updates::check_for_update,
-      updates::install_update,
-    ])
+    .invoke_handler(handler::build())
     .menu(menu)
     .on_menu_event(|app, event| {
       let id = event.id().as_ref();
@@ -256,14 +254,22 @@ fn main() {
         eprintln!("error: failed to run `{command:?}`: {error}");
       }
     })
-    .on_window_event(|window, event| {
-      if let WindowEvent::CloseRequested { api, .. } = event {
+    .on_window_event(|window, event| match event {
+      WindowEvent::CloseRequested { api, .. } => {
         api.prevent_close();
 
-        if let Err(error) = closing::close(window) {
+        let closed = if window.label() == ask::WINDOW {
+          ask::close(window.app_handle())
+        } else {
+          closing::close(window)
+        };
+
+        if let Err(error) = closed {
           eprintln!("error: failed to close the window: {error}");
         }
       }
+      WindowEvent::Focused(true) if window.label() == WINDOW => ask::leave(window.app_handle()),
+      _ => {}
     })
     .setup(|app| {
       disable_autocorrect(&NSUserDefaults::standardUserDefaults());
@@ -292,9 +298,7 @@ fn main() {
         .background_throttling(BackgroundThrottlingPolicy::Throttle)
         .disable_drag_drop_handler()
         .with_webview_configuration(webview_configuration(main_thread))
-        .initialization_script(
-          "window.labDesktop = { invoke: (...args) => window.__TAURI_INTERNALS__.invoke(...args) };",
-        )
+        .initialization_script(bridge())
         .on_download(|webview, event| {
           if let DownloadEvent::Finished { url, success, .. } = event {
             if !success {
@@ -317,15 +321,7 @@ fn main() {
         .on_navigation({
           let origin = origin.clone();
 
-          move |url| {
-            let inside = stays(url, &origin);
-
-            if !inside {
-              open(url);
-            }
-
-            inside
-          }
+          move |url| stays_or_opens(url, &origin)
         })
         .on_new_window(|url, _features| {
           open(&url);
@@ -350,6 +346,12 @@ fn main() {
         .build()?;
 
       closing::listen(&window)?;
+
+      ask::listen(app.handle());
+
+      if let Err(error) = ask::start(app.handle()) {
+        eprintln!("error: failed to register the ask shortcut: {error}");
+      }
 
       keep_loading(window.clone(), origin, loaded);
 
@@ -441,6 +443,16 @@ fn sign_in(app: &AppHandle, token: &str) -> tauri::Result<()> {
 fn stays(url: &Url, origin: &Url) -> bool {
   matches!(url.scheme(), "about" | "blob" | "data" | connect::SCHEME)
     || url.origin() == origin.origin()
+}
+
+fn stays_or_opens(url: &Url, origin: &Url) -> bool {
+  let inside = stays(url, origin);
+
+  if !inside {
+    open(url);
+  }
+
+  inside
 }
 
 fn webview_configuration(main_thread: MainThreadMarker) -> Retained<WKWebViewConfiguration> {

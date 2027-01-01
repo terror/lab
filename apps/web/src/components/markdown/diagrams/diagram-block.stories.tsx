@@ -5,7 +5,7 @@ import { themes } from '../../../../.storybook/themes';
 import { DiagramBlock } from './diagram-block';
 
 const meta = preview.meta({
-  args: { isIncomplete: false, language: 'mermaid' },
+  args: { isIncomplete: false },
   component: DiagramBlock,
   decorators: [
     (Story) => (

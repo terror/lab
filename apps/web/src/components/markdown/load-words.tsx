@@ -5,12 +5,13 @@ import type {
   ReactiveIslands,
 } from '@pierre/words/react';
 import type { ComponentType } from 'react';
-import type { CustomRendererProps } from 'streamdown';
 
 import { Citation } from './citation';
+import type { BlockProps } from './islands';
 import { loadOnce } from './load-once';
 
 type Modules = {
+  blocks: string[];
   islands: ReactiveIslands;
   plugins: PluginConfig;
   words: typeof import('@pierre/words/react');
@@ -27,19 +28,12 @@ const cite: ReactiveIsland = {
     ) : null,
 };
 
-function block(
-  Block: ComponentType<CustomRendererProps>,
-  language: string
-): ReactiveIsland {
+function block(Block: ComponentType<BlockProps>): ReactiveIsland {
   return {
     fallback: '',
     render: ({ code, isIncomplete }) =>
       typeof code === 'string' ? (
-        <Block
-          code={code}
-          isIncomplete={isIncomplete === true}
-          language={language}
-        />
+        <Block code={code} isIncomplete={isIncomplete === true} />
       ) : null,
   };
 }
@@ -61,12 +55,11 @@ export const loadWords = loadOnce(async (): Promise<Modules> => {
     import('./diagrams/diagram-block'),
   ]);
 
+  const blocks = { card: block(CardBlock), mermaid: block(DiagramBlock) };
+
   return {
-    islands: {
-      card: block(CardBlock, 'card'),
-      cite,
-      mermaid: block(DiagramBlock, 'mermaid'),
-    },
+    blocks: Object.keys(blocks),
+    islands: { ...blocks, cite },
     plugins: {
       code: createHighlightsPlugin({
         defaultColor: false,

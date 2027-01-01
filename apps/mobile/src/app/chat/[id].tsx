@@ -50,7 +50,6 @@ function ChatScreen() {
   );
 }
 
-// Peeking at a chat from the list draws it on nothing.
 export default function Chat() {
   const { background } = useColors();
 

@@ -5,6 +5,7 @@ type StaticPath = Exclude<
   keyof RegisteredRouter['routesByPath'],
   | ''
   | '/'
+  | '/ask'
   | '/changelog'
   | '/connect'
   | '/desktop'

@@ -116,8 +116,6 @@ export async function changeModel(
 
   const change = modelChange(model, level);
 
-  // Someone may be choosing a model at the same time, so choosing only a level
-  // leaves the model out.
   await conversation.configure(
     key ? change : { thinkingLevel: change.thinkingLevel },
     BACKGROUND_CONTEXT

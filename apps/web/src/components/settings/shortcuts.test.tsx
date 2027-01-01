@@ -1,6 +1,6 @@
 import { renderWithQuery, stubFetch } from '@/test/helpers';
 import { defaultPreferences } from '@lab/protocol/preferences';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import { Shortcuts } from './shortcuts';
@@ -74,4 +74,58 @@ test('escape keeps the shortcut', async () => {
   await userEvent.keyboard('{Escape}');
 
   await expect.element(search).toHaveTextContent('⌘K');
+});
+
+test('the shortcut to ask from anywhere can be changed and turned off', async () => {
+  let shortcut: unknown = 'Alt+Shift+Space';
+
+  const invoke = vi.fn(
+    async (command: string, args: Record<string, unknown>) => {
+      if (command === 'change_ask_shortcut') {
+        ({ shortcut } = args);
+      }
+
+      return shortcut;
+    }
+  );
+
+  vi.stubGlobal('labDesktop', {
+    commands: ['ask_shortcut', 'change_ask_shortcut', 'set_shortcuts'],
+    invoke,
+  });
+
+  stubFetch(() => Response.json({ preferences: defaultPreferences }));
+
+  const { screen } = await renderWithQuery(<Shortcuts />);
+
+  const ask = screen.getByRole('button', {
+    name: 'Change Ask from anywhere shortcut',
+  });
+
+  await expect.element(ask).toHaveTextContent('⌥⇧Space');
+
+  await ask.click();
+
+  await userEvent.keyboard('{Meta>}j{/Meta}');
+
+  await expect
+    .element(screen.getByRole('alert'))
+    .toHaveTextContent('Use ⌥ or ⌃ with a letter, number, symbol, or Space.');
+
+  await userEvent.keyboard('{Control>}j{/Control}');
+
+  await expect.element(ask).toHaveTextContent('⌃J');
+
+  await ask.click();
+
+  await userEvent.keyboard('{Backspace}');
+
+  await expect.element(ask).toHaveTextContent('Off');
+
+  expect(
+    invoke.mock.calls.filter(([command]) => command === 'change_ask_shortcut')
+  ).toEqual([
+    ['change_ask_shortcut', { shortcut: 'Control+KeyJ' }],
+    ['change_ask_shortcut', { shortcut: null }],
+  ]);
 });

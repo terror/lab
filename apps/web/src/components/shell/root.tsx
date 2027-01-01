@@ -1,5 +1,6 @@
 import { SearchProvider } from '@/components/search/search-provider';
 import { BudgetAlert } from '@/components/settings/budget';
+import { AskSignIn } from '@/components/shell/ask-sign-in';
 import { MacLink } from '@/components/shell/mac-link';
 import { MenuBar } from '@/components/shell/menu-bar';
 import { PageLoadError } from '@/components/shell/page-load-error';
@@ -11,13 +12,12 @@ import { authClient } from '@/lib/data/auth';
 import { useStoredPreferences } from '@/lib/data/preferences';
 import { PresenceBeat } from '@/lib/data/presence';
 import { queryClient } from '@/lib/data/query-client';
-import { inDesktopApp } from '@/lib/desktop/native';
-import { inPanel } from '@/lib/extension/panel';
 import { Alerts } from '@/lib/feel/alerts';
 import { Badge } from '@/lib/feel/badge';
 import { useFonts } from '@/lib/feel/fonts';
 import { useThemeClass } from '@/lib/feel/theme';
 import { inHomeScreenApp } from '@/lib/home-screen';
+import { host } from '@/lib/host';
 import { opensInPanel } from '@lab/protocol/extension';
 import { Outlet, useMatches, useRouterState } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -34,7 +34,8 @@ export function Root() {
   });
 
   const allowed = useRouterState({
-    select: ({ location }) => !inPanel() || opensInPanel(location.pathname),
+    select: ({ location }) =>
+      host.can('pages.open') || opensInPanel(location.pathname),
   });
 
   if (!allowed) {
@@ -44,12 +45,19 @@ export function Root() {
   return (
     <>
       {open ? <Outlet /> : <Private />}
-      {inPanel() && <PanelLink />}
+      {host.can('place.show') && <PanelLink />}
     </>
   );
 }
 
+function useAsking() {
+  return useRouterState({
+    select: ({ location }) => location.pathname === '/ask',
+  });
+}
+
 function Private() {
+  const asking = useAsking();
   const session = authClient.useSession();
   const [checked, setChecked] = useState(false);
 
@@ -64,7 +72,7 @@ function Private() {
   }
 
   if (checked) {
-    return <SignIn />;
+    return asking ? <AskSignIn /> : <SignIn />;
   }
 
   return session.error ? (
@@ -79,6 +87,12 @@ function SignedIn({ userId }: { userId: string }) {
   useThemeClass();
   useFonts();
 
+  const asking = useAsking();
+
+  if (asking) {
+    return <Outlet />;
+  }
+
   return (
     <SearchProvider>
       <Outlet />
@@ -86,8 +100,8 @@ function SignedIn({ userId }: { userId: string }) {
       <BudgetAlert />
       <Alerts />
       <PresenceBeat />
-      {inDesktopApp() && <MacLink />}
-      {inDesktopApp() && <MenuBar />}
+      {host.can('computer.device') && <MacLink />}
+      {host.can('activity.show') && <MenuBar />}
       {inHomeScreenApp() && <Badge />}
     </SearchProvider>
   );

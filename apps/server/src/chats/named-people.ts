@@ -21,7 +21,6 @@ export const list = new Intl.ListFormat('en');
 export const nameList = (people: readonly Person[]) =>
   list.format(people.map(({ name }) => name));
 
-// People choose their own names, so one that fits two of them picks nobody.
 function findPerson(people: readonly Person[], name: string) {
   const wanted = name.trim().toLowerCase();
 

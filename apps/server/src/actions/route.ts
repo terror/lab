@@ -94,7 +94,6 @@ export function routed<
     }
   );
 
-  // Hono can't work out the types of a route it is given this way.
   return app as unknown as Hono<
     BlankEnv,
     ToSchema<M, Path, Given<Input, Path, Hidden>, Answer<Returns>>

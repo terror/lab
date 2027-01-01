@@ -1,6 +1,7 @@
 import { alertedChat } from '@/lib/feel/alerts';
+import { host } from '@/lib/host';
 
-import { desktop, onNative } from './native';
+const PERMISSION = 'lab:permission';
 
 const shown = new Map<string, DesktopNotification>();
 
@@ -10,17 +11,13 @@ class DesktopNotification extends EventTarget {
   static async refresh(permission: Promise<NotificationPermission>) {
     DesktopNotification.permission = await permission;
 
-    window.dispatchEvent(
-      new CustomEvent('lab:permission', {
-        detail: DesktopNotification.permission,
-      })
-    );
+    window.dispatchEvent(new Event(PERMISSION));
 
     return DesktopNotification.permission;
   }
 
   static requestPermission() {
-    return DesktopNotification.refresh(desktop.requestNotifications());
+    return DesktopNotification.refresh(host.call('notifications.request'));
   }
 
   readonly tag: string;
@@ -34,12 +31,18 @@ class DesktopNotification extends EventTarget {
     this.tag = tag;
     shown.set(tag, this);
 
-    void desktop.notify({ body, tag, title });
+    void host.call('notifications.show', { body, tag, title });
   }
 
   close() {
     shown.delete(this.tag);
   }
+}
+
+export function onPermissionChange(listener: () => void) {
+  window.addEventListener(PERMISSION, listener);
+
+  return () => window.removeEventListener(PERMISSION, listener);
 }
 
 export async function installDesktopNotifications(
@@ -51,7 +54,7 @@ export async function installDesktopNotifications(
     writable: true,
   });
 
-  onNative('lab:notification', (tag) => {
+  host.on('notification.opened', (tag) => {
     const notification = shown.get(tag);
 
     if (notification) {
@@ -68,8 +71,9 @@ export async function installDesktopNotifications(
 
   window.addEventListener(
     'focus',
-    () => void DesktopNotification.refresh(desktop.notificationPermission())
+    () =>
+      void DesktopNotification.refresh(host.call('notifications.permission'))
   );
 
-  await DesktopNotification.refresh(desktop.notificationPermission());
+  await DesktopNotification.refresh(host.call('notifications.permission'));
 }

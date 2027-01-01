@@ -72,7 +72,7 @@ test('finished messages are not patched as if they were cut off', async () => {
 
   await expect.element(screen.getByText('foo')).toBeVisible();
 
-  expect(screen.container.textContent).toBe('foo *bar');
+  expect(screen.container.textContent).toBe('foo *bar\n');
 });
 
 test('single line breaks are kept', async () => {
@@ -84,7 +84,7 @@ test('single line breaks are kept', async () => {
 
   await expect
     .poll(() => screen.container.querySelector('p')?.innerHTML)
-    .toBe('foo<br>\nbar');
+    .toBe('foo<br data-markdown="br">\nbar');
 });
 
 test('each paragraph starts on the side its language does', async () => {
@@ -125,91 +125,6 @@ test('each list item puts its bullet on the side its language starts', async () 
     .toEqual(['ltr', 'rtl']);
 });
 
-test('streamed words fade in', async () => {
-  stubPreferences();
-
-  const { screen } = await renderWithQuery(
-    <Markdown streaming>{'foo bar'}</Markdown>
-  );
-
-  await expect
-    .poll(() =>
-      [...screen.container.querySelectorAll('[data-sd-animate]')].map(
-        (word) => getComputedStyle(word).animationName
-      )
-    )
-    .toEqual(['sd-fadeIn', 'sd-fadeIn']);
-});
-
-test('no word waits long to fade in', async () => {
-  stubPreferences();
-
-  const { screen } = await renderWithQuery(
-    <Markdown streaming>{'foo '.repeat(500)}</Markdown>
-  );
-
-  await expect
-    .poll(() =>
-      [...screen.container.querySelectorAll('[data-sd-animate]')]
-        .map((word) => getComputedStyle(word).animationDelay)
-        .at(-1)
-    )
-    .toBe('0.4s');
-});
-
-test('only new words animate as a reply grows', async () => {
-  stubPreferences();
-
-  const { screen } = await renderWithQuery(<Markdown streaming>foo</Markdown>);
-
-  const foo = screen.getByText('foo');
-
-  await expect.element(foo).toBeVisible();
-
-  await Promise.all(
-    foo
-      .element()
-      .getAnimations()
-      .map(({ finished }) => finished)
-  );
-
-  await screen.rerender(<Markdown streaming>foo bar</Markdown>);
-
-  await expect
-    .poll(() =>
-      [...screen.container.querySelectorAll('[data-sd-animate]')].map(
-        (word) => [word.textContent, getComputedStyle(word).animationName]
-      )
-    )
-    .toEqual([
-      ['foo ', 'none'],
-      ['bar', 'sd-fadeIn'],
-    ]);
-});
-
-test('code blocks and tables can be scrolled from the keyboard', async () => {
-  stubPreferences();
-
-  const { screen } = await renderWithQuery(
-    <Markdown streaming={false}>
-      {'```ts\nfoo\n```\n\n| bar |\n| --- |\n| baz |'}
-    </Markdown>
-  );
-
-  await expect
-    .poll(() =>
-      [...screen.container.querySelectorAll('[tabindex]')].map((element) => [
-        element.getAttribute('role'),
-        element.getAttribute('aria-label'),
-        element.getAttribute('tabindex'),
-      ])
-    )
-    .toEqual([
-      ['group', 'Code', '0'],
-      ['group', 'Table', '0'],
-    ]);
-});
-
 test('a long table shows every row without scrolling by itself', async () => {
   stubPreferences();
 
@@ -239,9 +154,7 @@ test('table buttons show above the table on a touch screen', async () => {
 
   await expect
     .poll(() => {
-      const controls = screen.container.querySelector(
-        '[data-streamdown=table-wrapper] > div:first-child'
-      );
+      const controls = screen.container.querySelector('[data-table-header]');
 
       const heading = screen.container.querySelector('th');
 
@@ -257,28 +170,6 @@ test('table buttons show above the table on a touch screen', async () => {
     })
     .toEqual({ above: true, opacity: '1' });
 });
-
-async function taskStyles(words: boolean) {
-  stubPreferences({ words });
-
-  const { screen } = await renderWithQuery(
-    <Markdown streaming={false}>{'- [x] foo'}</Markdown>
-  );
-
-  const box = screen.getByRole('checkbox');
-
-  await expect.element(box).toBeInTheDocument();
-
-  const { appearance, backgroundColor } = getComputedStyle(box.element());
-
-  const bullet = getComputedStyle(
-    screen.getByRole('listitem').element()
-  ).listStyleType;
-
-  await screen.unmount();
-
-  return { appearance, backgroundColor, bullet };
-}
 
 test('code and table buttons have room for a finger on a touch screen', async () => {
   await emulateTouch();
@@ -298,7 +189,7 @@ test('code and table buttons have room for a finger on a touch screen', async ()
         return [parseFloat(height), parseFloat(width)].map(Math.round);
       })
     )
-    .toEqual(Array.from({ length: 5 }, () => [44, 44]));
+    .toEqual(Array.from({ length: 4 }, () => [44, 44]));
 
   const centers = [...screen.container.querySelectorAll('button')].map(
     (button) => {
@@ -308,43 +199,31 @@ test('code and table buttons have room for a finger on a touch screen', async ()
     }
   );
 
-  const [download = 0, copyCode = 0, copyTable = 0, save = 0, full = 0] =
-    centers;
+  const [copyCode = 0, saveCode = 0, copyTable = 0, saveTable = 0] = centers;
 
-  expect([copyCode - download, save - copyTable, full - save]).toEqual([
-    44, 44, 44,
-  ]);
+  expect([saveCode - copyCode, saveTable - copyTable]).toEqual([44, 44]);
 });
 
 test('a task list shows Lab’s checkboxes in place of bullets', async () => {
-  const shown = {
-    appearance: 'none',
-    backgroundColor: 'oklch(0.205 0 0)',
-    bullet: 'none',
-  };
-
-  expect([await taskStyles(false), await taskStyles(true)]).toEqual([
-    shown,
-    shown,
-  ]);
-});
-
-test('formulas are drawn', async () => {
   stubPreferences();
 
   const { screen } = await renderWithQuery(
-    <Markdown streaming={false}>{'foo $x$\n\n$$\\frac{1}{2}$$'}</Markdown>
+    <Markdown streaming={false}>{'- [x] foo'}</Markdown>
   );
 
-  await expect
-    .poll(() =>
-      [...screen.container.querySelectorAll('annotation')].map((formula) => [
-        formula.textContent,
-        formula.closest('.katex-display') !== null,
-      ])
-    )
-    .toEqual([
-      ['x', false],
-      ['\\frac{1}{2}', true],
-    ]);
+  const box = screen.getByRole('checkbox');
+
+  await expect.element(box).toBeInTheDocument();
+
+  const { appearance, backgroundColor } = getComputedStyle(box.element());
+
+  const bullet = getComputedStyle(
+    screen.getByRole('listitem').element()
+  ).listStyleType;
+
+  expect({ appearance, backgroundColor, bullet }).toEqual({
+    appearance: 'none',
+    backgroundColor: 'oklch(0.205 0 0)',
+    bullet: 'none',
+  });
 });

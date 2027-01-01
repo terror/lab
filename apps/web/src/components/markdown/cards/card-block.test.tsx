@@ -7,7 +7,7 @@ import { CardBlock } from './card-block';
 import { library } from './library';
 
 function block(code: string, isIncomplete = false) {
-  return <CardBlock code={code} isIncomplete={isIncomplete} language='card' />;
+  return <CardBlock code={code} isIncomplete={isIncomplete} />;
 }
 
 async function shown(code: string) {

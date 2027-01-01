@@ -42,6 +42,16 @@ const languages: Record<string, string> = {
   yml: 'yaml',
 };
 
+export function extensionOf(language: string) {
+  if (Object.hasOwn(languages, language)) {
+    return language;
+  }
+
+  return Object.keys(languages).find(
+    (extension) => languages[extension] === language
+  );
+}
+
 export function textFormat(name: string): TextFormat | undefined {
   const extension = name.split('.').at(-1)?.toLowerCase() ?? '';
 

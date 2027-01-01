@@ -1,9 +1,9 @@
 import { ChangelogLoading } from '@/components/changelog/loading';
 import { Conversation } from '@/components/chat/conversation';
 import { DocsLoading } from '@/components/docs/loading';
+import { Ask } from '@/components/home/ask';
 import { NewChat } from '@/components/home/new-chat';
-import { loadMarkdown } from '@/components/markdown/load-markdown';
-import { preloadMarkdown } from '@/components/markdown/preload';
+import { loadWords } from '@/components/markdown/load-words';
 import { ConnectAgent } from '@/components/shell/connect-agent';
 import { ErrorPage } from '@/components/shell/error-page';
 import { OpenDesktop } from '@/components/shell/open-desktop';
@@ -43,6 +43,7 @@ import {
 } from '@/lib/data/welcome';
 import { pageTransition } from '@/lib/feel/page-transition';
 import { homeScreenHistory } from '@/lib/home-screen-history';
+import { host } from '@/lib/host';
 import { lazyPage } from '@/lib/lazy-page';
 import { useIsMutating } from '@tanstack/react-query';
 import {
@@ -106,6 +107,10 @@ function NewChatPage() {
       <NewChat key={people?.join()} people={people} user={user} />
     </WelcomeFirst>
   );
+}
+
+function AskPage() {
+  return host.can('ask.close') ? <Ask /> : <Navigate replace to='/' />;
 }
 
 function LeaveWelcome() {
@@ -189,7 +194,7 @@ const chatRoute = createRoute({
       loadSidebar(),
     ]);
 
-    void preloadMarkdown().catch(() => undefined);
+    void loadWords().catch(() => undefined);
   },
 });
 
@@ -223,6 +228,17 @@ const newChatRoute = createRoute({
   },
   path: '/',
   validateSearch: (search) => newChatSearchSchema.parse(search),
+});
+
+const askRoute = createRoute({
+  component: AskPage,
+  getParentRoute: () => rootRoute,
+  loader: () =>
+    readySoon([
+      loadOnce(queryClient, { ...dictationQueryOptions, retry: false }),
+      loadOnce(queryClient, { ...modelsQueryOptions, retry: false }),
+    ]),
+  path: '/ask',
 });
 
 const libraryRoute = createRoute({
@@ -278,7 +294,7 @@ const conversationRoute = createRoute({
 
     await Promise.allSettled([
       openConversation(queryClient, params.id, at),
-      preloadMarkdown(),
+      loadWords(),
     ]);
   },
   path: '/c/$id',
@@ -442,7 +458,7 @@ const docsRoute = createRoute({
   getParentRoute: () => rootRoute,
   loader: () => {
     void DocsPage.preload?.();
-    void loadMarkdown().catch(() => undefined);
+    void loadWords().catch(() => undefined);
   },
   path: '/docs/$',
   pendingComponent: DocsPending,
@@ -469,6 +485,7 @@ const routeTree = rootRoute.addChildren([
     appRoute,
     documentRoute,
   ]),
+  askRoute,
   changelogRoute,
   connectRoute,
   desktopRoute,

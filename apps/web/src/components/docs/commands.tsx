@@ -42,7 +42,7 @@ export function Commands({ open, source }: { open: string; source: string }) {
   const groups = searching ? matching(source, query) : groupsOf(source);
 
   return (
-    <div className='max-sm:[&_:is(table,tbody,tr,td)]:block max-sm:[&_td+td]:pt-0 max-sm:[&_thead]:hidden'>
+    <div className='max-sm:[&_:is(table,tbody,tr,td)]:block max-sm:[&_td+td]:pt-0! max-sm:[&_thead]:hidden'>
       <SearchField
         className='mb-6'
         label='Find a command'

@@ -1,5 +1,7 @@
 import { client, call } from '@/lib/data/client';
 import { followEvents } from '@/lib/data/event-source';
+import { host } from '@/lib/host';
+import type { Details } from '@lab/host';
 import { assertNever } from '@lab/protocol/assert';
 import {
   type MacReply,
@@ -10,16 +12,9 @@ import {
 import type { MacEvents } from '@lab/protocol/schemas';
 import { z } from 'zod';
 
-import { desktop, onNative } from './native';
-
 const CHUNKS = 8;
 
 const addressSchema = z.object({ id: z.string() });
-
-const progressSchema = z.union([
-  z.object({ exitCode: z.number(), id: z.string() }),
-  z.object({ id: z.string(), output: z.string() }),
-]);
 
 type Run = {
   chunks: string[];
@@ -69,18 +64,18 @@ export function connectMac(device: string, onChange: () => void) {
     runs.delete(id);
     stopped.add(id);
 
-    await desktop.cancel({ id });
+    await host.call('computer.cancel', { id });
 
     if (run) {
       await run.started.catch(() => {});
-      await desktop.cancel({ id });
+      await host.call('computer.cancel', { id });
     }
   };
 
   const cancelAll = async () => {
     const cancelling = [...runs.keys()].map(cancel);
 
-    await Promise.all([...cancelling, desktop.cancel()]);
+    await Promise.all([...cancelling, host.call('computer.cancel')]);
   };
 
   const giveUp = async (id: string) => {
@@ -100,7 +95,7 @@ export function connectMac(device: string, onChange: () => void) {
   };
 
   const change = async (id: string, task: () => Promise<unknown>) => {
-    const { ask } = await desktop.device();
+    const { ask } = await host.call('computer.device');
 
     if (ask) {
       await reply(id, { asking: true });
@@ -137,31 +132,38 @@ export function connectMac(device: string, onChange: () => void) {
       case 'list': {
         const { limit, path } = request;
 
-        await reply(id, await desktop.list({ limit, path }));
+        await reply(id, await host.call('computer.list', { limit, path }));
         break;
       }
       case 'read': {
         const { limit, path } = request;
 
-        await sendFile(id, await desktop.read({ limit, path }));
+        await sendFile(id, await host.call('computer.read', { limit, path }));
         break;
       }
       case 'run': {
         const { command, timeoutMs } = request;
 
-        await start(id, () => desktop.run({ command, id, timeoutMs }));
+        await start(id, () =>
+          host.call('computer.run', { command, id, timeoutMs })
+        );
         break;
       }
       case 'search': {
         const { glob, limit, path, pattern } = request;
 
-        await reply(id, await desktop.search({ glob, limit, path, pattern }));
+        await reply(
+          id,
+          await host.call('computer.search', { glob, limit, path, pattern })
+        );
         break;
       }
       case 'write': {
         const { content, path } = request;
 
-        await start(id, () => desktop.write({ content, id, path }));
+        await start(id, () =>
+          host.call('computer.write', { content, id, path })
+        );
 
         runs.delete(id);
 
@@ -195,9 +197,7 @@ export function connectMac(device: string, onChange: () => void) {
     }
   };
 
-  const onProgress = (detail: string) => {
-    const progress = progressSchema.parse(JSON.parse(detail));
-
+  const onProgress = (progress: Details['computer.progressed']) => {
     const { id } = progress;
 
     const run = runs.get(id);
@@ -229,7 +229,7 @@ export function connectMac(device: string, onChange: () => void) {
     });
   };
 
-  const stop = onNative('lab:computer', onProgress);
+  const stop = host.on('computer.progressed', onProgress);
 
   const open = async () => {
     await cancelAll().catch(() => {});

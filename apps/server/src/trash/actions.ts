@@ -59,8 +59,6 @@ export const trashList = handRouted({
   commands: [{ name: 'trash_list' }],
 });
 
-// People can also restore or delete a side chat that went to the Trash with its
-// chat, which trash_list leaves out, so those routes don't use what these do.
 export const trashRestore = handRouted({
   effect: 'change',
   name: 'trash_restore',

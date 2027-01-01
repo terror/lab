@@ -1,9 +1,10 @@
+import { sendCommand } from '@/lib/commands';
 import { queryClient } from '@/lib/data/query-client';
 import { installDesktopDownloads } from '@/lib/desktop/downloads';
-import { inDesktopApp } from '@/lib/desktop/native';
 import { installDesktopNotifications } from '@/lib/desktop/notifications';
 import { spring } from '@/lib/feel/motion';
 import { inHomeScreenApp } from '@/lib/home-screen';
+import { host } from '@/lib/host';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 
@@ -41,9 +42,11 @@ watchModality();
 
 watchSession();
 
-if (inDesktopApp()) {
-  installDesktopDownloads();
+installDesktopDownloads();
 
+host.on('menu.picked', sendCommand);
+
+if (host.can('notifications.show')) {
   void installDesktopNotifications(openChat);
 }
 
@@ -69,7 +72,8 @@ createRoot(root, {
           <TooltipProvider>
             <RouterProvider router={router} />
             <Toaster position='top-right' />
-            {inDesktopApp() && <AppUpdates />}
+            {host.can('update.check') &&
+              window.location.pathname !== '/ask' && <AppUpdates />}
           </TooltipProvider>
         </QueryClientProvider>
       </MotionConfig>

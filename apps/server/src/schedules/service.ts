@@ -333,7 +333,6 @@ export async function deleteTask(ownerId: string, id: number) {
   return row && toTask(row);
 }
 
-// A branch of an agent's chat holds what the agent wrote too.
 async function chatAgent(id: ConversationId) {
   const chat = schema.conversation;
 
@@ -352,7 +351,6 @@ export async function createTask(
   { agent, chatId, ownerId }: Omit<By, 'key'>,
   input: ScheduleInput
 ) {
-  // Lab may make one in a chat an agent started, and that has limits too.
   const maker = agent ?? (chatId && (await chatAgent(chatId)));
 
   const [row] = await db.transaction(async (tx) => {

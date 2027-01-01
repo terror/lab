@@ -21,8 +21,8 @@ import { usePageText } from '@/lib/feel/fonts';
 import { notifyError } from '@/lib/feel/notify';
 import { Download, Maximize2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import type { CustomRendererProps } from 'streamdown';
 
+import type { BlockProps } from '../islands';
 import { type Drawing, draw, paint } from './draw';
 
 function useDrawing(code: string, ready: boolean) {
@@ -140,7 +140,7 @@ function FullScreen({
   );
 }
 
-export function DiagramBlock({ code, isIncomplete }: CustomRendererProps) {
+export function DiagramBlock({ code, isIncomplete }: BlockProps) {
   const drawing = useDrawing(code, !isIncomplete);
   const [fullScreen, setFullScreen] = useState(false);
 

@@ -1,4 +1,4 @@
-import { inDesktopApp } from '@/lib/desktop/native';
+import { host } from '@/lib/host';
 import {
   SHORTCUT_COMMANDS,
   type ShortcutCommand,
@@ -19,6 +19,7 @@ const symbols: Record<string, string> = {
   BracketRight: ']',
   CmdOrCtrl: '⌘',
   Comma: ',',
+  Control: '⌃',
   Equal: '=',
   Minus: '-',
   Period: '.',
@@ -31,11 +32,14 @@ const symbols: Record<string, string> = {
 const reserved =
   /^CmdOrCtrl\+(BracketLeft|BracketRight|Key[ACFHMNQRTVWXZ]|Alt\+KeyH|Shift\+(Key[NQTWZ]|Digit[345]))$/;
 
+const askShortcut =
+  /^(?=.*(Alt|Control)\+)(Control\+)?(Alt\+)?(Shift\+)?(CmdOrCtrl\+)?(Key[A-Z]|Digit[0-9]|Backslash|BracketLeft|BracketRight|Comma|Equal|Minus|Period|Quote|Semicolon|Slash|Space)$/;
+
 const modifiers = new Set(['Alt', 'Control', 'Meta', 'Shift']);
 
 function defaultShortcuts(command: ShortcutCommand) {
   const defaults: Record<ShortcutCommand, [string, ...string[]]> = {
-    'new-chat': inDesktopApp()
+    'new-chat': host.can('shortcuts.set')
       ? ['CmdOrCtrl+KeyN', 'CmdOrCtrl+Shift+KeyO']
       : ['CmdOrCtrl+Shift+KeyO'],
     search: ['CmdOrCtrl+KeyK'],
@@ -67,7 +71,9 @@ function pressedShortcut({
   metaKey,
   shiftKey,
 }: KeyboardEvent) {
-  const command = inDesktopApp() ? metaKey && !ctrlKey : metaKey || ctrlKey;
+  const command = host.can('shortcuts.set')
+    ? metaKey && !ctrlKey
+    : metaKey || ctrlKey;
 
   return shortcutSchema.safeParse(
     [
@@ -166,4 +172,41 @@ export function changeShortcut(
     kind: 'changed',
     shortcuts: { ...others, [command]: shortcut },
   };
+}
+
+type AskShortcutChange =
+  | { error: string; kind: 'refused' }
+  | { kind: 'changed'; shortcut: string | null }
+  | { kind: 'waiting' };
+
+export function changeAskShortcut({
+  altKey,
+  code,
+  ctrlKey,
+  key,
+  metaKey,
+  shiftKey,
+}: KeyboardEvent): AskShortcutChange {
+  if (modifiers.has(key)) {
+    return { kind: 'waiting' };
+  }
+
+  if (key === 'Backspace') {
+    return { kind: 'changed', shortcut: null };
+  }
+
+  const shortcut = [
+    ...(ctrlKey ? ['Control'] : []),
+    ...(altKey ? ['Alt'] : []),
+    ...(shiftKey ? ['Shift'] : []),
+    ...(metaKey ? ['CmdOrCtrl'] : []),
+    code,
+  ].join('+');
+
+  return askShortcut.test(shortcut)
+    ? { kind: 'changed', shortcut }
+    : {
+        error: 'Use ⌥ or ⌃ with a letter, number, symbol, or Space.',
+        kind: 'refused',
+      };
 }

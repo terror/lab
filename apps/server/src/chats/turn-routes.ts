@@ -379,8 +379,6 @@ const turns = new Hono()
     readableChat,
     reply,
     async (c) => {
-      // Someone else may answer first, and then this would answer what Lab
-      // asks next.
       if (c.var.shared) {
         throw new HTTPException(409, {
           message: 'Others can answer in this chat too, so open it in Lab',

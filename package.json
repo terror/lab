@@ -13,7 +13,7 @@
     "db:migrate": "bun run --filter @lab/db migrate",
     "dev": "bun run --parallel --filter '@lab/*' dev",
     "knip": "knip",
-    "lint": "oxlint",
+    "lint": "oxlint && bin/check-comments",
     "start": "bun run --filter @lab/server start",
     "storybook": "bun run --filter @lab/web storybook",
     "test": "bun run --filter '@lab/*' test"

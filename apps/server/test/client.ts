@@ -27,7 +27,6 @@ const PATIENCE_MS = 4_500;
 
 type Found<T> = T | false | null | undefined;
 
-// The SDK's types are made from what routes declare.
 function checkDeclared(method: string, path: string, body: unknown) {
   const { pathname } = new URL(`/api${path}`, 'http://localhost');
 

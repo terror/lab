@@ -1,9 +1,8 @@
 import { notify, notifyError } from '@/lib/feel/notify';
-
-import { onNative } from './native';
+import { host } from '@/lib/host';
 
 export function installDesktopDownloads() {
-  return onNative('lab:download', (outcome) => {
+  return host.on('download.ended', (outcome) => {
     if (outcome === 'saved') {
       notify('Saved to your Downloads folder.');
       return;

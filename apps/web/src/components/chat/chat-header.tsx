@@ -12,11 +12,11 @@ import {
 import { IconButton } from '@/components/ui/icon-button';
 import { UserAvatar } from '@/components/ui/user-avatar';
 import { type Speaker, speakersIn } from '@/lib/chat/speakers';
+import { sendCommand } from '@/lib/commands';
 import { useChatTitle } from '@/lib/data/chat-title';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { usePresence } from '@/lib/data/presence';
 import { useProject } from '@/lib/data/projects';
-import { sendCommand } from '@/lib/desktop/native';
 import { cn } from '@/lib/utils';
 import { conversationTitle } from '@lab/protocol/chats';
 import { Link } from '@tanstack/react-router';

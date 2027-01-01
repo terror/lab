@@ -37,14 +37,12 @@ function retireDocs(ownerId: string) {
 type Account = { email: string; id: string };
 
 type Options = {
-  // Whether to go ahead, asked when nothing else can change their access.
   due?: () => Promise<boolean>;
   forget?: (tx: Transaction) => Promise<void>;
 };
 
 const running = new Map<string, { done: Promise<void>; email: string }>();
 
-// By address, since accounts that differ only in capitals share their access.
 export function checkNotDeleting(email: string) {
   if ([...running.values()].some((deletion) => deletion.email === email)) {
     throw new HTTPException(409, {
@@ -63,8 +61,6 @@ async function clearAccount(id: string) {
   await Promise.all([destroyComputer(id), retireDocs(id)]);
 }
 
-// A request that was already running can still write something after its account
-// is gone, so everyone is cleared again for a day.
 export async function clearDeleted(now = new Date()) {
   const rows = await db.select().from(table);
 
@@ -83,8 +79,6 @@ export function startClearing() {
   return every(POLL_MS, clearDeleted, { immediately: true });
 }
 
-// Nothing a person has is deleted before their account is, since that can fail
-// and leave them with an account that lost it.
 async function purge(
   { email, id: ownerId }: Account,
   forget: Options['forget']
@@ -93,7 +87,6 @@ async function purge(
 
   const { chats, connectors } = await accessTurn(email, () =>
     db.transaction(async (tx) => {
-      // This also keeps anything new of theirs out until the account is gone.
       await tx
         .select({ id: schema.user.id })
         .from(schema.user)
@@ -141,9 +134,6 @@ async function purge(
   ]);
 }
 
-// This decides in the person's turn and then deletes outside it, since stopping
-// their computer can take a while. `checkNotDeleting` keeps them from being
-// restored in between.
 export async function deleteAccount(
   account: Account,
   { due, forget }: Options = {}

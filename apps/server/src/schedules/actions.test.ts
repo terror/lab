@@ -293,9 +293,11 @@ test('a later quiet run doesn’t hide what an agent’s task found', async () =
 
   const { id: taskId } = await onlyTask(headers);
 
+  const due = new Date(0);
+
   await db
     .update(schema.scheduledTask)
-    .set({ nextRunAt: new Date(0) })
+    .set({ nextRunAt: due })
     .where(eq(schema.scheduledTask.id, taskId));
 
   script(
@@ -304,7 +306,7 @@ test('a later quiet run doesn’t hide what an agent’s task found', async () =
     })
   );
 
-  await runDueTasks();
+  await runDueTasks(due);
   await settle(id);
 
   const runs = await db

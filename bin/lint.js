@@ -72,6 +72,8 @@ const layers = {
   ],
 };
 
+const directive = /^\s*(@ts-expect-error|oxlint-disable)|^\/\s*<reference\s/;
+
 function layerOf(path) {
   return path.split('/', path.startsWith('components/') ? 2 : 1).join('/');
 }
@@ -137,7 +139,7 @@ const orderedLayers = {
         Program() {
           context.report({
             loc: { column: 0, line: 1 },
-            message: `Add ${layer} to the list in lint/lab.js, after every directory it imports.`,
+            message: `Add ${layer} to the list in bin/lint.js, after every directory it imports.`,
           });
         },
       };
@@ -160,7 +162,7 @@ const orderedLayers = {
 
       if (target !== undefined && !allowed.includes(layerOf(target))) {
         context.report({
-          message: `${layer} can’t import ${target}. A directory may import only the ones before it in lint/lab.js. Move what you need into one of those, or move this code to a directory after ${layerOf(target)}.`,
+          message: `${layer} can’t import ${target}. A directory may import only the ones before it in bin/lint.js. Move what you need into one of those, or move this code to a directory after ${layerOf(target)}.`,
           node: source,
         });
       }
@@ -186,10 +188,33 @@ const routesWithoutQueries = {
   },
 };
 
+const noComments = {
+  create(context) {
+    return {
+      Program() {
+        const comments = context.sourceCode
+          .getAllComments()
+          .filter(
+            ({ type, value }) => type !== 'Shebang' && !directive.test(value)
+          );
+
+        for (const comment of comments) {
+          context.report({
+            loc: comment.loc,
+            message:
+              'Apps and packages have no comments. Say it with a name or a test instead.',
+          });
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: 'lab' },
   rules: {
     layers: orderedLayers,
+    'no-comments': noComments,
     'paired-tests': pairedTests,
     'routes-without-queries': routesWithoutQueries,
   },

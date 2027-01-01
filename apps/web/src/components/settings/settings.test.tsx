@@ -89,7 +89,6 @@ test('settings go from you, to Lab, to upkeep, to the workspace', async () => {
       ['Memory', 'Skills', 'Connectors', 'Computer'],
       ['Usage', 'Trash'],
       ['Workspace', 'Providers'],
-      ['Labs'],
     ]);
 });
 

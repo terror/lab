@@ -1,16 +1,11 @@
 import { useDroppedFiles } from '@/components/composer/composer-drop';
 import { refreshSession } from '@/lib/data/auth';
-import { onPanelFiles, tellPanel } from '@/lib/extension/panel';
+import { host } from '@/lib/host';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { useRouterState } from '@tanstack/react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { PanelLink } from './panel-link';
-
-vi.mock('@/lib/extension/panel', () => ({
-  onPanelFiles: vi.fn(() => () => undefined),
-  tellPanel: vi.fn(),
-}));
 
 const received = vi.fn();
 
@@ -34,10 +29,13 @@ function App() {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  received.mockClear();
+
+  vi.spyOn(host, 'call').mockResolvedValue(undefined);
+  vi.spyOn(host, 'on').mockReturnValue(() => undefined);
 });
 
-const told = () => vi.mocked(tellPanel).mock.lastCall;
+const told = () => vi.mocked(host.call).mock.lastCall?.[1];
 
 test('the panel hears where Lab is and how it looks', async () => {
   stubFetch(() =>
@@ -48,11 +46,11 @@ test('the panel hears where Lab is and how it looks', async () => {
 
   await renderWithRouter(PanelLink);
 
-  await expect.poll(told).toEqual([{ dark: false, path: '/', signedIn: true }]);
+  await expect.poll(told).toEqual({ dark: false, path: '/', signedIn: true });
 
   document.documentElement.classList.add('dark');
 
-  await expect.poll(told).toEqual([{ dark: true, path: '/', signedIn: true }]);
+  await expect.poll(told).toEqual({ dark: true, path: '/', signedIn: true });
 
   document.documentElement.classList.remove('dark');
 });
@@ -64,13 +62,13 @@ test('files from the panel go to the message box, on a new chat if none is open'
 
   const source = 'https://foo.example';
 
-  vi.mocked(onPanelFiles).mock.lastCall?.[0]({ files: [file], source });
+  vi.mocked(host.on).mock.lastCall?.[1]({ files: [file], source });
 
   await expect
     .poll(() => received.mock.calls, { timeout: 5000 })
     .toEqual([[[file], source]]);
 
-  vi.mocked(onPanelFiles).mock.lastCall?.[0]({ files: [file], source });
+  vi.mocked(host.on).mock.lastCall?.[1]({ files: [file], source });
 
   expect(received.mock.calls).toEqual([
     [[file], source],

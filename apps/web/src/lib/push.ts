@@ -1,10 +1,11 @@
-import { inDesktopApp } from '@/lib/desktop/native';
-
 import { call, client } from './data/client';
+import { host } from './host';
 
 export function usesPush() {
   return (
-    navigator.maxTouchPoints > 0 && 'PushManager' in window && !inDesktopApp()
+    navigator.maxTouchPoints > 0 &&
+    'PushManager' in window &&
+    !host.can('notifications.show')
   );
 }
 

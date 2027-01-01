@@ -34,7 +34,14 @@ function blockOf(node: Node) {
 }
 
 function textPieces(root: Element) {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(
+    root,
+    NodeFilter.SHOW_TEXT,
+    ({ parentElement }) =>
+      parentElement?.closest('[aria-hidden=true], button')
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT
+  );
 
   const pieces: { node: Node; start: number }[] = [];
 

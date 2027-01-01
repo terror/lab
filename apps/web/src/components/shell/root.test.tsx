@@ -1,10 +1,22 @@
-import { inPanel } from '@/lib/extension/panel';
+import { host } from '@/lib/host';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 import { Root } from './root';
 
-vi.mock('@/lib/extension/panel', { spy: true });
+test('the message box for any app sends you to Lab to sign in', async () => {
+  const invoke = vi.fn(async () => null);
+
+  vi.stubGlobal('labDesktop', { commands: ['ask_open'], invoke });
+
+  stubFetch(() => Response.json(null));
+
+  const { screen } = await renderWithRouter(Root, { path: '/ask' });
+
+  await screen.getByRole('button', { name: 'Open Lab' }).click();
+
+  expect(invoke.mock.calls).toEqual([['ask_open', {}]]);
+});
 
 test('a page that hands out access stays empty in the panel', async () => {
   stubFetch(() => Response.json(null));
@@ -17,7 +29,7 @@ test('a page that hands out access stays empty in the panel', async () => {
 
   await connect.screen.unmount();
 
-  vi.mocked(inPanel).mockReturnValue(true);
+  vi.spyOn(host, 'can').mockReturnValue(false);
 
   const { screen } = await renderWithRouter(Root, { path: '/connect' });
 

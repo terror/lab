@@ -104,7 +104,6 @@ type Catalog = {
 function part(value: number | string) {
   const text = String(value);
 
-  // An address drops these, so they would lead to something else.
   if (/^\.{0,2}$/.test(text)) {
     throw new LabError(`“${text}” isn’t the name of anything in Lab`);
   }
@@ -138,7 +137,6 @@ async function* piecesOf(
   try {
     yield* (await request).body ?? [];
   } catch (error) {
-    // `ask` says that the connection was lost when no ending has come.
     if (error instanceof LabError && error.status !== undefined) {
       throw error;
     }
@@ -184,7 +182,6 @@ export class Client {
       throw new LabError('The address of Lab has to start with https://');
     }
 
-    // Without this, the error of a request would show the cookie.
     if (!/^[!-~]+=[ -~]+$/.test(cookie)) {
       throw new LabError('That isn’t a cookie of Lab');
     }
@@ -286,7 +283,6 @@ export class Client {
       'conversations/active'
     );
 
-    // Its answer would otherwise come back as the answer to this question.
     if (chats.some(({ id }) => id === chat)) {
       throw new LabError('Lab is still answering in this chat', { chat });
     }

@@ -11,14 +11,10 @@ export type Method = 'delete' | 'patch' | 'post';
 
 export type Field<Input extends z.ZodObject> = keyof z.input<Input> & string;
 
-// How people or an outside agent give a field, where it differs from how Lab's
-// agent does.
 type Fields<Input extends z.ZodObject> = {
   [K in Field<Input>]?: z.ZodType<z.output<Input>[K]>;
 };
 
-// What an agent connected from outside may do. It has no approval cards, so
-// `asks` tells it when to ask.
 export type ForAgents<Input extends z.ZodObject> =
   | {
       about?: string;
@@ -27,7 +23,6 @@ export type ForAgents<Input extends z.ZodObject> =
       limit?: Bucket;
       only?: readonly Field<Input>[];
     }
-  // It has no tool of its own, but an agent may run these of its commands.
   | { runs: readonly string[]; withheld?: string }
   | { withheld: string };
 
@@ -59,7 +54,6 @@ type Decided<
   chats: InChats<Name, Input>;
 };
 
-// What it does has to give back all that its route says it answers.
 type Answered<
   Name extends ActionName,
   Returns extends z.ZodType,
@@ -82,8 +76,6 @@ export type Operation<
       route: { answer?: never };
     })
   | (Decided<Name, Input> & {
-      // What people get back, where it isn't what was done. A screen that shows
-      // a whole list gets the new one.
       route: {
         answer: (
           by: By,
@@ -93,8 +85,6 @@ export type Operation<
     })
 );
 
-// Something a person, Lab's agent, an outside agent and `lab` can all do. Each
-// has to be decided on here, so none gets in by being forgotten.
 export function operation<
   const Name extends ActionName,
   Input extends z.ZodObject<Record<ShownArg<Name>, z.ZodType>>,
@@ -106,9 +96,6 @@ export function operation<
   return definition;
 }
 
-// One whose route is written by hand, because people give it other fields, get
-// more back than an agent does or do several of these at once. Its commands are
-// the ones on that route, or none when only agents need it.
 export function handRouted<
   const Name extends ActionName,
   Input extends z.ZodObject<Record<ShownArg<Name>, z.ZodType>>,

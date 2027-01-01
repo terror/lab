@@ -12,6 +12,7 @@ export function StartComposer({
   background = false,
   draft,
   inputRef,
+  onStart,
   people,
   placeholder,
   projectId,
@@ -20,6 +21,7 @@ export function StartComposer({
   background?: boolean;
   draft: DraftId;
   inputRef?: Ref<HTMLTextAreaElement>;
+  onStart?: (id: number) => void;
   people?: string[];
   placeholder?: string;
   projectId?: number;
@@ -42,17 +44,20 @@ export function StartComposer({
   const { attachments, onSkillChange, skill } = unsent;
 
   const send = async (via: typeof start, content: string) => {
-    try {
-      await via.mutateAsync({
+    const id = await via
+      .mutateAsync({
         attachments,
         content: prompt?.(content) ?? withSkill(skill, content),
         model,
-      });
-    } catch {
+      })
+      .catch(() => undefined);
+
+    if (id === undefined) {
       return;
     }
 
     settleMessage(draft, { attachments, content, skill });
+    onStart?.(id);
   };
 
   return (
@@ -68,7 +73,7 @@ export function StartComposer({
       }
       onModelChange={setModel}
       onSkillChange={own ? onSkillChange : undefined}
-      onSubmit={(content) => void send(start, content)}
+      onSubmit={(content) => void send(onStart ? behind : start, content)}
       people={people && chosen}
       placeholder={placeholder}
       starters={own}

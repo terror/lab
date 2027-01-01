@@ -6,9 +6,7 @@ import '@/index.css';
 import { Markdown } from './markdown';
 
 test('a cited page shows as a tag with its title and passage on hover', async () => {
-  stubFetch(() =>
-    Response.json({ preferences: { flags: {}, lineNumbers: false } })
-  );
+  stubFetch(() => Response.json({ preferences: { lineNumbers: false } }));
 
   const { screen } = await renderWithQuery(
     <ToolHistory
@@ -40,5 +38,5 @@ test('a cited page shows as a tag with its title and passage on hover', async ()
 
   await expect
     .element(screen.getByRole('link', { name: 'qux' }))
-    .toHaveAttribute('data-streamdown', 'link');
+    .toHaveAttribute('data-markdown', 'a');
 });
