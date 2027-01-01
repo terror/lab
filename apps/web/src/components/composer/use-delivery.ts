@@ -1,13 +1,11 @@
-import {
-  attachmentLimitMessage,
-  type useAttachmentIntake,
-} from '@/components/composer/attachment-intake';
+import type { useAttachmentIntake } from '@/components/composer/attachment-intake';
 import { useDictation } from '@/components/composer/dictation';
 import {
   type Delivery,
   pendingDelivery,
 } from '@/components/composer/dictation-state';
 import { notifyError } from '@/lib/feel/notify';
+import { attachmentLimitMessage } from '@lab/protocol/attachments';
 import {
   type Dispatch,
   type SetStateAction,

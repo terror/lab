@@ -14,7 +14,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const styles = StyleSheet.create({
   close: { position: 'absolute' },
-  image: { borderCurve: 'continuous', borderRadius: 16 },
+  image: {
+    borderCurve: 'continuous',
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   images: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   screen: { backgroundColor: 'black', flex: 1 },
 });
@@ -83,7 +87,12 @@ export function MessageImages({ uris }: { uris: readonly string[] }) {
             source={{ uri }}
             style={[
               styles.image,
-              { backgroundColor: colors.muted, height: size, width: size },
+              {
+                backgroundColor: colors.muted,
+                borderColor: colors.border,
+                height: size,
+                width: size,
+              },
             ]}
           />
         </Pressable>

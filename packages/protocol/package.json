@@ -9,6 +9,7 @@
     "./app-test": "./src/app-test.ts",
     "./approvals": "./src/approvals.ts",
     "./assert": "./src/assert.ts",
+    "./attachments": "./src/attachments.ts",
     "./cards": "./src/cards.ts",
     "./changelog": "./src/changelog.ts",
     "./chats": "./src/chats.ts",

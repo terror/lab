@@ -1,8 +1,7 @@
 import { readAttachment } from '@/lib/data/attachments';
 import { scannedPdf } from '@/test/files';
+import { textLimit } from '@lab/protocol/attachments';
 import { expect, test } from 'vitest';
-
-import { textLimit } from './attachment-limits';
 
 test('each page of a scanned pdf is attached as an image', async () => {
   const attachments = await readAttachment(

@@ -1,13 +1,12 @@
 import { uploadDocument } from '@/lib/data/uploads';
-import { DOCUMENT_BYTES } from '@lab/protocol/lengths';
-import { type AttachedFile, documentTypes } from '@lab/protocol/schemas';
-
 import {
   checkText,
   hasPassword,
   type TextLimit,
   tooLarge,
-} from './attachment-limits';
+} from '@lab/protocol/attachments';
+import { DOCUMENT_BYTES } from '@lab/protocol/lengths';
+import { type AttachedFile, documentTypes } from '@lab/protocol/schemas';
 
 const officeFormats = [
   {
