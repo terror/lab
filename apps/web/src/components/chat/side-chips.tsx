@@ -3,16 +3,13 @@ import type { Side } from '@/lib/data/branches';
 import { ChevronRight, MessageSquare } from 'lucide-react';
 import { createContext, useContext } from 'react';
 
-export const OpenSide = createContext<
-  { open: (id: number) => void; shown: number | undefined } | undefined
->(undefined);
+export const OpenSide = createContext<{
+  open: (id: number) => void;
+  shown: number | undefined;
+}>({ open: () => undefined, shown: undefined });
 
 export function SideChips({ sides }: { sides: readonly Side[] }) {
   const opener = useContext(OpenSide);
-
-  if (!opener) {
-    return null;
-  }
 
   return (
     <ul aria-label='Side chats' className='flex flex-wrap gap-2'>

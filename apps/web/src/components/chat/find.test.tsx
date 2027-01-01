@@ -1,10 +1,9 @@
-import { emitChat, openChat, said } from '@/test/chat';
+import { TestChat, emitChat, openChat, said } from '@/test/chat';
 import { stubFetch } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import '@/index.css';
 
-import { Conversation } from './conversation';
 import type { Arrival } from './find';
 
 function entries(from: number, to: number) {
@@ -39,7 +38,7 @@ async function open(arrival?: Arrival) {
 
   const { screen } = await openChat(
     <div className='flex h-150 flex-col'>
-      <Conversation arrival={arrival} id={1} />
+      <TestChat arrival={arrival} />
     </div>
   );
 
