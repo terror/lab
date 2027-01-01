@@ -21,11 +21,7 @@ test('a sidebar list that fails to load can be retried, and stays when a refresh
   );
 
   const { client, screen } = await renderSection(
-    <ProjectsSection
-      onAll={() => undefined}
-      onProject={() => undefined}
-      selected={undefined}
-    />
+    <ProjectsSection selected={undefined} />
   );
 
   await expect
@@ -55,11 +51,7 @@ test('a collapsed projects section shows a load error', async () => {
   stubFetch(() => new Response(null, { status: 500 }));
 
   const { screen } = await renderSection(
-    <ProjectsSection
-      onAll={() => undefined}
-      onProject={() => undefined}
-      selected={undefined}
-    />
+    <ProjectsSection selected={undefined} />
   );
 
   await expect
@@ -92,13 +84,7 @@ test('a project’s chats that fail to load can be retried', async () => {
   client.setQueryData(['projects'], projects);
 
   const { screen } = await renderWithRouter(
-    () => (
-      <ProjectsSection
-        onAll={() => undefined}
-        onProject={() => undefined}
-        selected={undefined}
-      />
-    ),
+    () => <ProjectsSection selected={undefined} />,
     { client, path: '/projects/1' }
   );
 

@@ -9,13 +9,7 @@ import { useState } from 'react';
 import { ChatRows } from './chat-rows';
 import { HeaderButton, SidebarSection } from './sidebar-section';
 
-export function SharedSection({
-  onSelect,
-  selected,
-}: {
-  onSelect?: () => void;
-  selected: number | undefined;
-}) {
+export function SharedSection({ selected }: { selected: number | undefined }) {
   const shared = useSharedChats();
   const people = useWorkspacePeople();
 
@@ -59,15 +53,11 @@ export function SharedSection({
         title='Shared'
       >
         <ul className='flex flex-col gap-0.5'>
-          <ChatRows chats={chats} onSelect={onSelect} selected={selected} />
+          <ChatRows chats={chats} selected={selected} />
         </ul>
         <MorePages className='pl-2' list={shared} subject='more shared chats' />
       </SidebarSection>
-      <NewSharedChat
-        onClose={() => setStarting(false)}
-        onContinue={onSelect}
-        open={starting}
-      />
+      <NewSharedChat onClose={() => setStarting(false)} open={starting} />
     </>
   );
 }

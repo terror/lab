@@ -15,7 +15,7 @@ import { activityLabels } from '@/lib/data/chats';
 import { type ListedProject, useProjects } from '@/lib/data/projects';
 import { emptyCopy } from '@/lib/feel/voice';
 import { plural } from '@/lib/format';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
@@ -67,7 +67,6 @@ function ProjectTile({ project }: { project: ListedProject }) {
 
 export function Projects() {
   const projects = useProjects();
-  const navigate = useNavigate();
 
   const [editing, setEditing] = useState<ProjectEditing>();
 
@@ -111,16 +110,7 @@ export function Projects() {
           </ul>
         )}
       </Page>
-      <ProjectDialog
-        editing={editing}
-        onClose={() => setEditing(undefined)}
-        onCreated={({ id }) =>
-          void navigate({
-            params: { projectId: id },
-            to: '/projects/$projectId',
-          })
-        }
-      />
+      <ProjectDialog editing={editing} onClose={() => setEditing(undefined)} />
     </div>
   );
 }

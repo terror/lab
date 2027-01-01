@@ -8,11 +8,9 @@ import { SidebarSection } from './sidebar-section';
 import { SortMenu } from './sort-menu';
 
 export function RecentsSection({
-  onSelect,
   recents,
   selected,
 }: {
-  onSelect?: () => void;
   recents: PagedList<ListedChat>;
   selected: number | undefined;
 }) {
@@ -34,11 +32,7 @@ export function RecentsSection({
       )}
       <ul className='flex flex-col gap-0.5'>
         {recents.status === 'ready' && (
-          <ChatRows
-            chats={recents.items}
-            onSelect={onSelect}
-            selected={selected}
-          />
+          <ChatRows chats={recents.items} selected={selected} />
         )}
       </ul>
       <MorePages className='pl-2' list={recents} subject='more chats' />

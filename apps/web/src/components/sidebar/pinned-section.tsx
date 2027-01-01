@@ -7,13 +7,7 @@ import { ChatRows } from './chat-rows';
 import { SidebarSection } from './sidebar-section';
 import { SortMenu } from './sort-menu';
 
-export function PinnedSection({
-  onSelect,
-  selected,
-}: {
-  onSelect?: () => void;
-  selected: number | undefined;
-}) {
+export function PinnedSection({ selected }: { selected: number | undefined }) {
   const pinned = usePinnedConversations();
 
   if (pinned.status === 'failed') {
@@ -41,7 +35,7 @@ export function PinnedSection({
       title='Pinned'
     >
       <ul className='flex flex-col gap-0.5'>
-        <ChatRows chats={chats} onSelect={onSelect} selected={selected} />
+        <ChatRows chats={chats} selected={selected} />
       </ul>
       <MorePages className='pl-2' list={pinned} subject='more pinned chats' />
     </SidebarSection>

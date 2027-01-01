@@ -23,7 +23,7 @@ import {
 import { type ListedProject, useProjects } from '@/lib/data/projects';
 import { useCloseOnLeave, usePath, usePathId } from '@/lib/location';
 import { cn } from '@/lib/utils';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { LayoutGrid, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { Fragment, type MouseEvent, useState } from 'react';
@@ -45,15 +45,12 @@ function ShowMore({ onClick }: { onClick: () => void }) {
 
 function ProjectChats({
   id,
-  onProject,
-  onSelect,
   selected,
 }: {
   id: number;
-  onProject: (id: number) => void;
-  onSelect?: () => void;
   selected: number | undefined;
 }) {
+  const navigate = useNavigate();
   const chats = useConversations({ project: id });
 
   if (chats.status === 'failed') {
@@ -74,13 +71,16 @@ function ProjectChats({
 
   return (
     <ul className='flex flex-col gap-0.5 pl-6'>
-      <ChatRows
-        chats={items.slice(0, PREVIEW)}
-        onSelect={onSelect}
-        selected={selected}
-      />
+      <ChatRows chats={items.slice(0, PREVIEW)} selected={selected} />
       {(items.length > PREVIEW || next.status !== 'none') && (
-        <ShowMore onClick={() => onProject(id)} />
+        <ShowMore
+          onClick={() =>
+            void navigate({
+              params: { projectId: id },
+              to: '/projects/$projectId',
+            })
+          }
+        />
       )}
     </ul>
   );
@@ -138,17 +138,12 @@ function ProjectRow({
 }
 
 export function ProjectsSection({
-  onAll,
-  onProject,
-  onSelect,
   selected,
 }: {
-  onAll: () => void;
-  onProject: (id: number) => void;
-  onSelect?: () => void;
   selected: number | undefined;
 }) {
   const path = usePath();
+  const navigate = useNavigate();
   const projects = useProjects();
   const summary = useConversationSummary(selected);
 
@@ -181,7 +176,6 @@ export function ProjectsSection({
 
     if (path !== `/projects/${id}`) {
       setClosed(undefined);
-      onSelect?.();
       return;
     }
 
@@ -203,7 +197,7 @@ export function ProjectsSection({
             <HeaderButton
               className='ml-auto'
               label='All projects'
-              onClick={onAll}
+              onClick={() => void navigate({ to: '/projects' })}
             >
               <LayoutGrid aria-hidden='true' className='size-3.5' />
             </HeaderButton>
@@ -241,12 +235,7 @@ export function ProjectsSection({
                 />
                 {project.id === showing && (
                   <li>
-                    <ProjectChats
-                      id={project.id}
-                      onProject={onProject}
-                      onSelect={onSelect}
-                      selected={selected}
-                    />
+                    <ProjectChats id={project.id} selected={selected} />
                   </li>
                 )}
               </Fragment>
@@ -257,11 +246,7 @@ export function ProjectsSection({
           )}
         </ul>
       </SidebarSection>
-      <ProjectDialog
-        editing={editing}
-        onClose={() => setEditing(undefined)}
-        onCreated={(project) => onProject(project.id)}
-      />
+      <ProjectDialog editing={editing} onClose={() => setEditing(undefined)} />
     </>
   );
 }
