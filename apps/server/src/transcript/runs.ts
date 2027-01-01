@@ -202,8 +202,17 @@ type Outcome =
     }
   | { answerId: EntryId; entryId: EntryId | null; status: 'done' | 'quiet' };
 
+async function hasNote(id: number) {
+  const [run] = await db
+    .select({ note: table.note })
+    .from(table)
+    .where(eq(table.id, id));
+
+  return run !== undefined && run.note !== null;
+}
+
 async function outcome(
-  { note }: Run,
+  { id }: Run,
   submission: SubmissionRecord
 ): Promise<Outcome | undefined> {
   switch (submission.status) {
@@ -225,7 +234,7 @@ async function outcome(
 
       const placed = { answerId: answer, entryId: entry ?? null };
 
-      if (note !== null) {
+      if (await hasNote(id)) {
         return { ...placed, status: 'quiet' };
       }
 
