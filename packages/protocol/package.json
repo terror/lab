@@ -15,6 +15,7 @@
     "./chats": "./src/chats.ts",
     "./connectors": "./src/connectors.ts",
     "./details": "./src/details.ts",
+    "./dictation": "./src/dictation.ts",
     "./docs": "./src/docs.ts",
     "./extension": "./src/extension.ts",
     "./failure": "./src/failure.ts",
