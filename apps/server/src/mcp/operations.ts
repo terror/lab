@@ -1,0 +1,55 @@
+import { z } from 'zod';
+
+import type { Action, ActionName } from '../actions/action';
+import type { ForAgents } from '../actions/operation';
+import {
+  scheduleCreate,
+  scheduleDelete,
+  scheduleRun,
+  scheduleUpdate,
+} from '../schedules/actions';
+import { actionTool } from './action-tool';
+
+function picked<Input extends z.ZodObject>(
+  input: Input,
+  fields: readonly string[] = Object.keys(input.shape)
+) {
+  const shape = Object.entries(input.shape).filter(([field]) =>
+    fields.includes(field)
+  );
+
+  return z.object(Object.fromEntries(shape)) as unknown as Input;
+}
+
+function offered<Name extends ActionName, Input extends z.ZodObject>({
+  agents,
+  commands,
+  ...action
+}: Action<Name, Input> & {
+  agents: ForAgents<Input>;
+  commands: readonly { name: string }[];
+}) {
+  const names = commands.map(({ name }) => name);
+
+  if ('withheld' in agents) {
+    return { commands: names, withheld: agents.withheld };
+  }
+
+  const { fields, ...options } = agents;
+
+  return {
+    commands: names,
+    name: action.name,
+    tool: actionTool(
+      { ...action, input: picked(action.input, fields) },
+      options
+    ),
+  };
+}
+
+export const operations = [
+  offered(scheduleDelete),
+  offered(scheduleRun),
+  offered(scheduleUpdate),
+  offered(scheduleCreate),
+];

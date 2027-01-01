@@ -1,5 +1,6 @@
+import { mcpDescriptions } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
-import { type ScheduledTask, computerPlaces } from '@lab/protocol/details';
+import { computerPlaces } from '@lab/protocol/details';
 import {
   SCHEDULE_CRON_LENGTH,
   SCHEDULE_PROMPT_LENGTH,
@@ -11,12 +12,15 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
 import { action } from '../actions/action';
+import { operation } from '../actions/operation';
 import { ownerTimezone } from '../core/timezone';
 import { found } from '../http/found';
-import { plainText } from '../http/validator';
+import { plainText, positiveId } from '../http/validator';
+import { savedTask } from './answers';
 import { runNow } from './scheduler';
 import {
   type ScheduleInput,
+  checkEdit,
   createTask,
   cronError,
   deleteTask,
@@ -24,10 +28,11 @@ import {
   listTasks,
   updateTask,
 } from './service';
+import { changedSummary, createdSummary, line, nextTime } from './words';
 
 const id = z.number().int().min(1).describe('The scheduled task id.');
 
-export const scheduleFields = z.object({
+const scheduleFields = z.object({
   computer: z
     .enum(computerPlaces)
     .optional()
@@ -73,29 +78,20 @@ export const scheduleFields = z.object({
     .describe('A short name for the task.'),
 } satisfies Record<keyof ScheduleInput, z.ZodType>);
 
+export const taskNumber = positiveId.describe(
+  'Number of the task, from `lab schedules`'
+);
+
+export const takes = { id: 'task' };
+
+const oneTask = z.object({ task: savedTask });
+
 const creation = scheduleFields.partial({ description: true });
 
 export const MISSING = 'Scheduled task not found';
 
-export async function requireTask(ownerId: string, taskId: number) {
+async function requireTask(ownerId: string, taskId: number) {
   return found(await findTask(ownerId, taskId), MISSING);
-}
-
-export function line(task: ScheduledTask) {
-  const waits =
-    onceAt(task.cron) && task.lastRunAt ? 'already ran' : 'not scheduled';
-
-  const state = task.enabled ? `next run ${task.nextRunAt ?? waits}` : 'paused';
-
-  const facts = [
-    task.cron,
-    task.timezone,
-    state,
-    ...(task.quiet ? ['tells the user only about changes'] : []),
-    ...(task.computer === 'mac' ? ["runs on the user's Mac"] : []),
-  ];
-
-  return `[${task.id}] ${task.title}: ${task.description} (${facts.join(', ')})`;
 }
 
 export const scheduleList = action({
@@ -110,7 +106,7 @@ export const scheduleList = action({
   say: ({ tasks }) => tasks.map(line).join('\n') || 'No scheduled tasks.',
 });
 
-export async function planned(
+async function planned(
   ownerId: string,
   { description, timezone, ...task }: z.output<typeof creation>
 ) {
@@ -135,7 +131,7 @@ export async function planned(
   };
 }
 
-export const scheduleCreate = action({
+export const scheduleCreate = operation({
   effect: 'change',
   name: 'schedule_create',
   input: creation,
@@ -143,9 +139,54 @@ export const scheduleCreate = action({
     task: await createTask(by, await planned(by.ownerId, input)),
   }),
   say: ({ task }) => `Scheduled ${line(task)}.`,
+  chats: {
+    input: scheduleFields,
+    before: async ({ ownerId }, input) => {
+      const task = await planned(ownerId, input);
+
+      return {
+        approval: {
+          request: {
+            action: `Schedule “${task.title}”`,
+            summary: createdSummary(task),
+          },
+          when: 'always',
+        },
+        given: task,
+      };
+    },
+    declined: 'The user declined to schedule this task.',
+    note: 'The user must approve it first.',
+  },
+  agents: {
+    withheld:
+      'An agent would write the prompt, so its runs need the limits of the chats agents start',
+  },
+  route: {
+    fields: {
+      cron: creation.shape.cron.describe(
+        'When to do it: a date and time like 2027-01-31T09:00, or a cron expression like "0 9 * * *" to repeat it'
+      ),
+      prompt: creation.shape.prompt.describe('What to ask Lab each time'),
+    },
+    method: 'post',
+    path: '/',
+    returns: oneTask,
+    status: 201,
+    summary: 'Schedule a task',
+  },
+  commands: [
+    {
+      about: 'Schedule something for Lab to do',
+      name: 'schedule_create',
+      show: ({ task }) =>
+        `Scheduled ${task.title} as task ${task.id}. Next run: ${nextTime(task)}`,
+      takes: { title: 'title', cron: 'when', prompt: 'prompt' },
+    },
+  ],
 });
 
-export const scheduleUpdate = action({
+export const scheduleUpdate = operation({
   effect: 'change',
   name: 'schedule_update',
   input: scheduleFields.partial().extend({
@@ -170,9 +211,79 @@ export const scheduleUpdate = action({
     }
   },
   say: ({ task }) => `Updated ${line(task)}.`,
+  chats: {
+    before: async ({ ownerId }, { id: taskId, ...change }) => {
+      const { enabled, title: _, ...sensitive } = change;
+
+      if (
+        enabled !== true &&
+        Object.values(sensitive).every((value) => value === undefined)
+      ) {
+        return {};
+      }
+
+      const task = await requireTask(ownerId, taskId);
+
+      const edit = checkEdit(task, change);
+
+      if (edit.kind === 'invalid') {
+        throw new HTTPException(400, { message: edit.message });
+      }
+
+      return {
+        approval: {
+          request: {
+            action:
+              enabled === true
+                ? `Resume the “${task.title}” scheduled task`
+                : `Change the “${task.title}” scheduled task`,
+            summary: changedSummary(change, edit.next),
+          },
+          when: 'always',
+        },
+      };
+    },
+    declined: 'The user declined to change this task.',
+    note: 'The user approves it first, unless you only pause or rename it.',
+  },
+  agents: {
+    about: mcpDescriptions.scheduleUpdate,
+    asks: 'Ask the user before you resume one.',
+    fields: ['enabled', 'id', 'quiet', 'title'],
+  },
+  route: {
+    fields: { id: taskNumber },
+    hidden: ['description'],
+    method: 'patch',
+    path: '/:id',
+    returns: oneTask,
+    summary: 'Change a scheduled task',
+  },
+  commands: [
+    {
+      about: 'Pause a scheduled task',
+      name: 'schedule_pause',
+      set: { enabled: false },
+      show: ({ task }) => `Paused ${task.title}`,
+      takes,
+    },
+    {
+      about: 'Rename a scheduled task',
+      name: 'schedule_rename',
+      show: ({ task }) => `Renamed task ${task.id} to ${task.title}`,
+      takes: { ...takes, title: 'title' },
+    },
+    {
+      about: 'Resume a paused task',
+      name: 'schedule_resume',
+      set: { enabled: true },
+      show: ({ task }) => `Resumed ${task.title}`,
+      takes,
+    },
+  ],
 });
 
-export const scheduleRun = action({
+export const scheduleRun = operation({
   effect: 'change',
   name: 'schedule_run',
   input: z.object({ id }),
@@ -180,9 +291,43 @@ export const scheduleRun = action({
     task: found(await runNow(ownerId, taskId, key), MISSING),
   }),
   say: ({ task }) => `Started ${line(task)}.`,
+  chats: {
+    before: async ({ ownerId }, { id: taskId }) => {
+      const task = await requireTask(ownerId, taskId);
+
+      return {
+        approval: {
+          request: {
+            action: `Run the “${task.title}” scheduled task now`,
+            summary: [task.prompt],
+          },
+          when: 'always',
+        },
+      };
+    },
+    declined: 'The user declined to run this task now.',
+    note: 'The user approves it first.',
+  },
+  agents: { asks: 'Ask the user first.', limit: 'agentMessages' },
+  route: {
+    fields: { id: taskNumber },
+    limit: 'messages',
+    method: 'post',
+    path: '/:id/run',
+    returns: oneTask,
+    summary: 'Run a scheduled task now',
+  },
+  commands: [
+    {
+      about: 'Run a scheduled task now',
+      name: 'schedule_run',
+      show: ({ task }) => `Started ${task.title}`,
+      takes,
+    },
+  ],
 });
 
-export const scheduleDelete = action({
+export const scheduleDelete = operation({
   effect: 'remove',
   name: 'schedule_delete',
   input: z.object({ id }),
@@ -190,4 +335,39 @@ export const scheduleDelete = action({
     task: found(await deleteTask(ownerId, taskId), MISSING),
   }),
   say: ({ task }) => `Deleted ${line(task)}.`,
+  chats: {
+    before: async ({ ownerId }, { id: taskId }) => {
+      const task = await requireTask(ownerId, taskId);
+
+      return {
+        approval: {
+          request: {
+            action: `Delete the “${task.title}” scheduled task`,
+            summary: [task.description, task.prompt],
+          },
+          when: 'outside',
+        },
+        done: { task },
+      };
+    },
+    declined: 'The user declined to delete this task.',
+    note: 'The user approves it first when this chat has read outside content.',
+  },
+  agents: { asks: 'Ask the user first.' },
+  route: {
+    fields: { id: taskNumber },
+    method: 'delete',
+    path: '/:id',
+    returns: z.undefined(),
+    summary: 'Delete a scheduled task',
+  },
+  commands: [
+    {
+      about: 'Delete a scheduled task',
+      asks: 'This can’t be undone. To stop it for a while, pause it instead.',
+      name: 'schedule_delete',
+      show: () => 'Deleted the task',
+      takes,
+    },
+  ],
 });

@@ -18,13 +18,10 @@ import {
   text,
   templates,
 } from '@lab/harness';
-import type { ComputerPlace } from '@lab/protocol/details';
-import { scheduleWords } from '@lab/protocol/schedules';
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 import { cut } from '@lab/protocol/text';
-import { HTTPException } from 'hono/http-exception';
 
-import { agentTool } from '../actions/agent-tool';
+import { agentTool, chatTool } from '../actions/agent-tool';
 import { flushProjections } from '../chats/projections';
 import { requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
@@ -33,95 +30,14 @@ import { referencesChats } from '../history/tools';
 import { listRuns, noteRun, quietRun } from '../transcript/runs';
 import {
   MISSING,
-  planned,
-  requireTask,
   scheduleCreate,
   scheduleDelete,
-  scheduleFields,
   scheduleList,
   scheduleRun,
   scheduleUpdate,
 } from './actions';
 import { runTasks, shortenRuns } from './earlier-runs';
-import { type ScheduleInput, checkEdit, findTask } from './service';
-
-const computerWords: Record<ComputerPlace, string> = {
-  cloud: 'Runs on Lab’s computer',
-  mac: 'Runs on your Mac, while the Lab app is open on it',
-};
-
-const quietWords = 'Tells you only when something changes';
-
-type Fact = (task: ScheduleInput) => string | undefined;
-
-// What a person reads before they approve a task. Every field needs words here,
-// or a reason to leave it out.
-const createdWords: Record<keyof ScheduleInput, Fact | undefined> = {
-  cron: ({ cron, description, timezone }) =>
-    scheduleWords(cron, timezone) ?? `${description} (${cron}, ${timezone})`,
-  quiet: ({ quiet }) => (quiet ? quietWords : undefined),
-  computer: ({ computer }) =>
-    computer === 'mac' ? computerWords.mac : undefined,
-  prompt: ({ prompt }) => prompt,
-  // The schedule says these.
-  description: undefined,
-  timezone: undefined,
-  // The request is named after it.
-  title: undefined,
-};
-
-type Change = (
-  change: Partial<ScheduleInput>,
-  next: Next
-) => string | undefined;
-
-type Next = Pick<ScheduleInput, 'cron' | 'timezone'>;
-
-const changedWords: Record<keyof ScheduleInput, Change | undefined> = {
-  title: ({ title }) => (title === undefined ? undefined : `Name: ${title}`),
-  description: ({ description }) =>
-    description === undefined ? undefined : `Description: ${description}`,
-  cron: ({ cron, timezone }, next) =>
-    cron === undefined && timezone === undefined
-      ? undefined
-      : `Schedule: ${scheduleWords(next.cron, next.timezone) ?? `${next.cron}, ${next.timezone}`}`,
-  // The schedule says it.
-  timezone: undefined,
-  quiet: ({ quiet }) => {
-    if (quiet === undefined) {
-      return undefined;
-    }
-
-    return quiet ? quietWords : 'Tells you about every run';
-  },
-  computer: ({ computer }) => (computer ? computerWords[computer] : undefined),
-  prompt: ({ prompt }) =>
-    prompt === undefined ? undefined : `Prompt: ${prompt}`,
-};
-
-const creating = agentTool(
-  { ...scheduleCreate, input: scheduleFields },
-  {
-    before: async ({ ownerId }, input) => {
-      const task = await planned(ownerId, input);
-
-      return {
-        approval: {
-          request: {
-            action: `Schedule “${task.title}”`,
-            summary: Object.values(createdWords).flatMap(
-              (words) => words?.(task) ?? []
-            ),
-          },
-          when: 'always',
-        },
-        given: task,
-      };
-    },
-    declined: 'The user declined to schedule this task.',
-    note: 'The user must approve it first.',
-  }
-);
+import { findTask } from './service';
 
 const RUN_LENGTH = 400;
 
@@ -182,81 +98,6 @@ const scheduleRuns = readTool({
       }),
     };
   },
-});
-
-const changing = agentTool(scheduleUpdate, {
-  before: async ({ ownerId }, { id, ...change }) => {
-    const { enabled, title: _, ...sensitive } = change;
-
-    if (
-      enabled !== true &&
-      Object.values(sensitive).every((value) => value === undefined)
-    ) {
-      return {};
-    }
-
-    const task = await requireTask(ownerId, id);
-
-    const edit = checkEdit(task, change);
-
-    if (edit.kind === 'invalid') {
-      throw new HTTPException(400, { message: edit.message });
-    }
-
-    return {
-      approval: {
-        request: {
-          action:
-            enabled === true
-              ? `Resume the “${task.title}” scheduled task`
-              : `Change the “${task.title}” scheduled task`,
-          summary: Object.values(changedWords).flatMap(
-            (words) => words?.(change, edit.next) ?? []
-          ),
-        },
-        when: 'always',
-      },
-    };
-  },
-  declined: 'The user declined to change this task.',
-  note: 'The user approves it first, unless you only pause or rename it.',
-});
-
-const deleting = agentTool(scheduleDelete, {
-  before: async ({ ownerId }, { id }) => {
-    const task = await requireTask(ownerId, id);
-
-    return {
-      done: { task },
-      approval: {
-        request: {
-          action: `Delete the “${task.title}” scheduled task`,
-          summary: [task.description, task.prompt],
-        },
-        when: 'outside',
-      },
-    };
-  },
-  declined: 'The user declined to delete this task.',
-  note: 'The user approves it first when this chat has read outside content.',
-});
-
-const running = agentTool(scheduleRun, {
-  before: async ({ ownerId }, { id }) => {
-    const task = await requireTask(ownerId, id);
-
-    return {
-      approval: {
-        request: {
-          action: `Run the “${task.title}” scheduled task now`,
-          summary: [task.prompt],
-        },
-        when: 'always',
-      },
-    };
-  },
-  declined: 'The user declined to run this task now.',
-  note: 'The user approves it first.',
 });
 
 const scheduleUnchanged = labTool({
@@ -344,12 +185,12 @@ export const schedule = defineExtension({
     ),
   ],
   tools: [
-    creating,
-    deleting,
+    chatTool(scheduleCreate),
+    chatTool(scheduleDelete),
     agentTool(scheduleList),
-    running,
+    chatTool(scheduleRun),
     scheduleRuns,
     scheduleUnchanged,
-    changing,
+    chatTool(scheduleUpdate),
   ],
 });

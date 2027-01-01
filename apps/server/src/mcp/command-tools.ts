@@ -11,6 +11,7 @@ import { env } from '../env';
 import { COMMAND_HEADER } from '../http/command';
 import { found } from '../http/found';
 import { offeredCommands } from '../http/offered';
+import { operations } from './operations';
 import { tool } from './tool';
 
 const PATH_LENGTH = 200;
@@ -73,6 +74,11 @@ export const allowedCommands: ReadonlySet<string> = new Set([
 ]);
 
 export const coveredCommands: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    operations.flatMap(({ commands, name }) =>
+      name ? commands.map((command) => [command, name]) : []
+    )
+  ),
   chat_answer: 'chat_answer',
   chat_delete: 'chat_delete',
   chat_list: 'chat_list',
@@ -97,12 +103,7 @@ export const coveredCommands: Readonly<Record<string, string>> = {
   project_purge: 'trash_purge',
   project_rename: 'project_update',
   project_restore: 'trash_restore',
-  schedule_delete: 'schedule_delete',
   schedule_list: 'schedule_list',
-  schedule_pause: 'schedule_update',
-  schedule_rename: 'schedule_update',
-  schedule_resume: 'schedule_update',
-  schedule_run: 'schedule_run',
   skill_create: 'skill_create',
   skill_delete: 'skill_delete',
   skill_describe: 'skill_update',
@@ -113,6 +114,11 @@ export const coveredCommands: Readonly<Record<string, string>> = {
 };
 
 export const withheldCommands: Readonly<Record<string, readonly string[]>> = {
+  ...Object.fromEntries(
+    operations.flatMap(({ commands, withheld }) =>
+      withheld ? [[withheld, commands]] : []
+    )
+  ),
   'A limit an agent can lift is none': [
     'usage_remove_budget',
     'usage_set_budget',
@@ -123,8 +129,6 @@ export const withheldCommands: Readonly<Record<string, readonly string[]>> = {
     'chat_share',
     'chat_unshare',
   ],
-  'An agent would write the prompt, so its runs need the limits of the chats agents start':
-    ['schedule_create'],
   'A copy would show what is in a shared chat, or look like one of the person’s own':
     ['app_copy', 'chat_fork'],
   'Only people decide what Lab may look at': ['memory_use_chats'],

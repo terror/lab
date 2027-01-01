@@ -1,12 +1,9 @@
-import { descriptions, mcpDescriptions, userDocs } from '@lab/harness';
-import type { ToolDetails } from '@lab/protocol/details';
+import { mcpDescriptions, userDocs } from '@lab/harness';
 import { z } from 'zod';
 
-import { type Action, type ActionName, byPerson } from '../actions/action';
+import { byPerson } from '../actions/action';
 import { chatDelete, chatMove, chatPin, chatRename } from '../chats/actions';
-import type { Bucket } from '../core/rate';
 import { readUserDoc } from '../core/user-docs';
-import { checkRate } from '../http/limits';
 import {
   memoryAdd,
   memoryForget,
@@ -23,12 +20,7 @@ import {
   projectUpdate,
   requireProject,
 } from '../projects/actions';
-import {
-  scheduleDelete,
-  scheduleList,
-  scheduleRun,
-  scheduleUpdate,
-} from '../schedules/actions';
+import { scheduleList } from '../schedules/actions';
 import {
   skillCreate,
   skillDelete,
@@ -36,36 +28,9 @@ import {
   skillUpdate,
 } from '../skills/actions';
 import { trashList, trashPurge, trashRestore } from '../trash/actions';
+import { actionTool } from './action-tool';
+import { operations } from './operations';
 import { tool } from './tool';
-
-function actionTool<
-  Name extends ActionName,
-  Input extends z.ZodObject,
-  Details extends ToolDetails<Name>,
->(
-  { effect, input, name, run, say }: Action<Name, Input, Details>,
-  {
-    about = descriptions[name],
-    asks = effect === 'remove' ? 'Ask the user first.' : undefined,
-    limit,
-  }: { about?: string; asks?: string; limit?: Bucket } = {}
-) {
-  return tool({
-    description: asks ? `${about} ${asks}` : about,
-    effect,
-    input,
-    name,
-    run: async ({ user }, given) => {
-      if (limit) {
-        checkRate(limit, user.id);
-      }
-
-      const by = byPerson(user.id);
-
-      return say(await run(by, given), by);
-    },
-  });
-}
 
 const memoryList = tool({
   effect: 'read',
@@ -151,27 +116,8 @@ export const actionTools = [
   actionTool(projectUpdate, {
     asks: 'Ask the user before you change the instructions.',
   }),
-  actionTool(scheduleDelete),
   actionTool(scheduleList),
-  actionTool(scheduleRun, {
-    asks: 'Ask the user first.',
-    limit: 'agentMessages',
-  }),
-  actionTool(
-    {
-      ...scheduleUpdate,
-      input: scheduleUpdate.input.pick({
-        enabled: true,
-        id: true,
-        quiet: true,
-        title: true,
-      }),
-    },
-    {
-      about: mcpDescriptions.scheduleUpdate,
-      asks: 'Ask the user before you resume one.',
-    }
-  ),
+  ...operations.flatMap((offered) => offered.tool ?? []),
   actionTool(skillCreate),
   actionTool(skillDelete),
   skillList,
