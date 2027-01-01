@@ -6,6 +6,7 @@ export function scheduledTask(
   change: Partial<ScheduledTask> = {}
 ): ScheduledTask {
   return {
+    agent: null,
     computer: null,
     conversationId: null,
     cron: '0 9 * * *',

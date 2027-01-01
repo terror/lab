@@ -61,6 +61,16 @@ test('a task that ran once is done and can’t be paused', async () => {
     .not.toBeInTheDocument();
 });
 
+test('a task says which agent made it', async () => {
+  stubSchedules([scheduledTask({ agent: 'baz' })]);
+
+  const { screen } = await renderWithRouter(Scheduled);
+
+  await expect
+    .element(screen.getByText('bar\u00a0· Made by baz'))
+    .toBeVisible();
+});
+
 test('deleting a scheduled task asks first', async () => {
   const fetch = stubSchedules([scheduledTask({ id: 7 })]);
 

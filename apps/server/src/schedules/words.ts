@@ -16,6 +16,7 @@ export function line(task: ScheduledTask) {
     state,
     ...(task.quiet ? ['tells the user only about changes'] : []),
     ...(task.computer === 'mac' ? ["runs on the user's Mac"] : []),
+    ...(task.agent ? ['made by a coding agent'] : []),
   ];
 
   return `[${task.id}] ${task.title}: ${task.description} (${facts.join(', ')})`;

@@ -3,9 +3,8 @@ import type { Conversation, ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { mcpDescriptions } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
-import { ANSWER_LENGTH, isToolName } from '@lab/protocol/details';
+import { ANSWER_LENGTH } from '@lab/protocol/details';
 import { modelSchema } from '@lab/protocol/schemas';
-import { toolPolicy } from '@lab/protocol/tools';
 import { desc, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -22,7 +21,6 @@ import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { privateChat } from '../core/records';
 import { env } from '../env';
-import { extensions } from '../extensions';
 import { flushHistory } from '../history/pipeline';
 import { found } from '../http/found';
 import { checkRate } from '../http/limits';
@@ -38,10 +36,6 @@ const MESSAGES = 50;
 const POLL_MS = 250;
 
 const WAIT_SECONDS = 45;
-
-const withheldTools = extensions
-  .flatMap(({ tools = [] }) => tools)
-  .filter(({ name }) => isToolName(name) && toolPolicy[name].withheld);
 
 const chat = z
   .number()
@@ -239,10 +233,7 @@ const chatStart = tool({
     checkRate('agentMessages', user.id);
 
     const id = await createChat(user.id, {
-      change: {
-        ...(await chosenChange(wanted)),
-        tools: { remove: withheldTools },
-      },
+      change: await chosenChange(wanted),
       draft: {
         attachments: [],
         content,

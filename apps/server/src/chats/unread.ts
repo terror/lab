@@ -13,10 +13,13 @@ import {
   inArray,
   isNotNull,
   isNull,
+  max,
+  not,
   notExists,
   or,
   sql,
 } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import type { User } from '../account/auth';
 import { db } from '../core/db';
@@ -187,6 +190,35 @@ export async function listUnread(user: User) {
       )
     );
 
+  const newest = alias(text, 'newest');
+
+  // Nobody waits for an agent's chats, unless a task had the last word in one.
+  const byTask = exists(
+    db
+      .select({ id: run.id })
+      .from(run)
+      .where(
+        and(
+          eq(run.conversationId, table.id),
+          or(
+            eq(run.status, 'running'),
+            eq(
+              run.entryId,
+              db
+                .select({ id: max(newest.entryId) })
+                .from(newest)
+                .where(
+                  and(
+                    eq(newest.conversationId, table.id),
+                    eq(newest.role, 'user')
+                  )
+                )
+            )
+          )
+        )
+      )
+  );
+
   const unread = (condition: SQL | undefined) =>
     db
       .select({
@@ -200,7 +232,7 @@ export async function listUnread(user: User) {
         and(
           owned,
           condition,
-          isNull(table.agent),
+          or(isNull(table.agent), byTask),
           isNull(table.sharedAt),
           unreadColumn,
           or(
@@ -224,12 +256,11 @@ export async function listUnread(user: User) {
       .orderBy(desc(table.lastMessageAt), desc(table.id))
       .limit(LIMIT);
 
-  const [rows, asides, runs] = await Promise.all([
+  const [rows, asides, runs, attended] = await Promise.all([
     unread(listed),
     unread(eq(table.aside, true)),
     db
       .select({
-        agent: table.agent,
         id: table.id,
         ownerId: table.ownerId,
         projectId: table.projectId,
@@ -238,6 +269,16 @@ export async function listUnread(user: User) {
       .from(table)
       .where(and(openChats(user.id), inArray(table.id, [...busyIds])))
       .orderBy(desc(table.lastMessageAt), desc(table.id)),
+    db
+      .select({ id: table.id })
+      .from(table)
+      .where(
+        and(
+          inArray(table.id, [...busyIds]),
+          isNotNull(table.agent),
+          not(byTask)
+        )
+      ),
   ]);
 
   const asked = await askedBy(user.id, runs);
@@ -246,6 +287,7 @@ export async function listUnread(user: User) {
     .filter(({ id }) => asked.has(id))
     .map(({ ownerId, projectId, ...chat }) => ({
       ...chat,
+      attended: attended.some(({ id }) => id === chat.id),
       projectId: ownerId === user.id ? projectId : null,
     }));
 
@@ -258,13 +300,15 @@ export async function listUnread(user: User) {
   const asks = ({ id }: { id: ConversationId }) =>
     states.get(id)?.activity === 'asking';
 
-  const asking = active.filter(asks).flatMap(({ agent, ...chat }) => {
-    const ask = wanted(states.get(chat.id)?.unanswered ?? []);
+  const asking = active
+    .filter(asks)
+    .flatMap(({ attended: unasked, ...chat }) => {
+      const ask = wanted(states.get(chat.id)?.unanswered ?? []);
 
-    return agent !== null && ask?.kind === 'question' ? [] : [{ ...chat, ask }];
-  });
+      return unasked && ask?.kind === 'question' ? [] : [{ ...chat, ask }];
+    });
 
-  const going = active.filter((chat) => !asks(chat) && chat.agent === null);
+  const going = active.filter((chat) => !asks(chat) && !chat.attended);
 
   const finished = [
     ...[...rows, ...asides].filter(({ id }) => !busy.has(id)),

@@ -7,7 +7,9 @@ import type {
 import { schema } from '@lab/db';
 import { TitleDoc, titleChat } from '@lab/harness';
 import { assertNever } from '@lab/protocol/assert';
-import type { ComputerPlace } from '@lab/protocol/details';
+import { type ComputerPlace, isToolName } from '@lab/protocol/details';
+import { agentOf } from '@lab/protocol/messages';
+import { toolPolicy } from '@lab/protocol/tools';
 import { and, eq } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
@@ -197,6 +199,15 @@ export async function startChat(
   return conversation.id;
 }
 
+function withheldTools() {
+  return registry
+    .snapshot()
+    .tools()
+    .flatMap(({ tool }) =>
+      isToolName(tool.name) && toolPolicy[tool.name].withheld ? [tool] : []
+    );
+}
+
 export async function createChat(
   ownerId: string,
   {
@@ -215,21 +226,27 @@ export async function createChat(
     title?: string;
   }
 ) {
+  const { writer } = draft;
+
+  const agent = agentOf(writer);
+
   const conversation = await harness().createConversation(
     {
-      agent: people ? { ...change, ...sharedAgent } : change,
+      agent: {
+        ...change,
+        ...(people && sharedAgent),
+        ...(agent !== undefined && { tools: { remove: withheldTools() } }),
+      },
       ownership: { kind: 'ownerless' },
     },
     BACKGROUND_CONTEXT
   );
 
-  const { writer } = draft;
-
   const id = await startChat(
     ownerId,
     conversation,
     {
-      agent: writer.kind === 'agent' ? writer.name : undefined,
+      agent,
       computer,
       people,
       projectId,

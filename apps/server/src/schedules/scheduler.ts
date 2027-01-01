@@ -60,7 +60,12 @@ async function sendRun(
     attachments: [],
     content: row.prompt,
     requestId,
-    writer: { kind: 'schedule' as const, run, task: row.id },
+    writer: {
+      agent: row.agent ?? undefined,
+      kind: 'schedule' as const,
+      run,
+      task: row.id,
+    },
   };
 
   const [chat] = row.conversationId

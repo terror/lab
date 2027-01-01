@@ -5,8 +5,17 @@ import { assertNever } from '@lab/protocol/assert';
 import type { ScheduledTask } from '@lab/protocol/details';
 import { onceAt, scheduleWords } from '@lab/protocol/schedules';
 import { Cron } from 'croner';
-import { and, asc, eq, getTableColumns, lte } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  lte,
+} from 'drizzle-orm';
 
+import type { By } from '../actions/action';
 import { keepChat } from '../chats/changes';
 import { chatFailure } from '../chats/ending';
 import { unreadColumn } from '../chats/unread';
@@ -14,6 +23,7 @@ import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { notTrashed } from '../core/records';
+import { lineage } from '../transcript/lineage';
 import { latestMessage, messageSchedule } from '../transcript/message-entry';
 import type { SavedTask } from './answers';
 
@@ -23,7 +33,13 @@ type Row = typeof table.$inferSelect;
 
 export type ScheduleInput = Omit<
   ScheduledTask,
-  'conversationId' | 'enabled' | 'id' | 'lastError' | 'lastRunAt' | 'nextRunAt'
+  | 'agent'
+  | 'conversationId'
+  | 'enabled'
+  | 'id'
+  | 'lastError'
+  | 'lastRunAt'
+  | 'nextRunAt'
 >;
 
 export type ScheduleChange = Partial<ScheduleInput> & { enabled?: boolean };
@@ -90,6 +106,7 @@ function nextRun(
 
 export function toTask(row: Row): SavedTask {
   return {
+    agent: row.agent,
     computer: row.computer,
     conversationId: row.conversationId,
     cron: row.cron,
@@ -316,10 +333,28 @@ export async function deleteTask(ownerId: string, id: number) {
   return row && toTask(row);
 }
 
+// A branch of an agent's chat holds what the agent wrote too.
+async function chatAgent(id: ConversationId) {
+  const chat = schema.conversation;
+
+  const ids = (await lineage(id)).map((segment) => segment.id);
+
+  const [started] = await db
+    .select({ agent: chat.agent })
+    .from(chat)
+    .where(and(inArray(chat.id, ids), isNotNull(chat.agent)))
+    .limit(1);
+
+  return started?.agent;
+}
+
 export async function createTask(
-  { chatId, ownerId }: { chatId?: ConversationId; ownerId: string },
+  { agent, chatId, ownerId }: Omit<By, 'key'>,
   input: ScheduleInput
 ) {
+  // Lab may make one in a chat an agent started, and that has limits too.
+  const maker = agent ?? (chatId && (await chatAgent(chatId)));
+
   const [row] = await db.transaction(async (tx) => {
     if (chatId !== undefined) {
       await keepChat(chatId, tx);
@@ -329,6 +364,7 @@ export async function createTask(
       .insert(table)
       .values({
         ...input,
+        agent: maker,
         conversationId: chatId,
         nextRunAt: nextRun({ ...input, enabled: true }, new Date()),
         ownerId,

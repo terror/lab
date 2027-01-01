@@ -24,12 +24,12 @@ export function actionTool<
     effect,
     input,
     name,
-    run: async ({ user }, given) => {
+    run: async ({ agent, user }, given) => {
       if (limit) {
         checkRate(limit, user.id);
       }
 
-      const by = byPerson(user.id);
+      const by = { ...byPerson(user.id), agent };
 
       return say(await run(by, given), by);
     },

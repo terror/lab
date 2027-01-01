@@ -2,6 +2,7 @@ import { type ScheduledTask, computerPlaces } from '@lab/protocol/details';
 import { z } from 'zod';
 
 export const savedTask = z.object({
+  agent: z.string().nullable(),
   computer: z.enum(computerPlaces).nullable(),
   conversationId: z.number().nullable(),
   cron: z.string(),

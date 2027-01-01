@@ -1,3 +1,4 @@
+import scheduleCreate from './agents/schedule_create.jinja' with { type: 'text' };
 import scheduleUpdate from './agents/schedule_update.jinja' with { type: 'text' };
 import { fixed, template } from './template';
 import chatAnswer from './tools/chat_answer.jinja' with { type: 'text' };
@@ -30,6 +31,7 @@ export const mcpDescriptions = {
   memoryList: fixed(memoryList),
   modelList: fixed(modelList),
   projectRead: fixed(projectRead),
+  scheduleCreate: fixed(scheduleCreate),
   scheduleUpdate: fixed(scheduleUpdate),
   skillList: fixed(skillList),
   traceFailures: template<{ chats: number }>(traceFailures),

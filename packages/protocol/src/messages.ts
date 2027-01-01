@@ -20,7 +20,11 @@ const messageDataSchema = z.object({
   mentions: z.array(z.string()).optional(),
   pointers: z.array(pointerSchema).optional().catch(undefined),
   scheduled: z
-    .object({ run: z.number(), task: z.number() })
+    .object({
+      agent: z.string().optional(),
+      run: z.number(),
+      task: z.number(),
+    })
     .optional()
     .catch(undefined),
   text: z.string().optional(),
@@ -33,7 +37,7 @@ type Person = { id: string; kind: 'person'; name: string };
 type Unasked =
   | { kind: 'agent'; name: string }
   | { kind: 'owner' }
-  | { kind: 'schedule'; run: number; task: number };
+  | { agent?: string; kind: 'schedule'; run: number; task: number };
 
 export type Writer = Person | Unasked;
 
@@ -59,7 +63,7 @@ export function senderOf({
   }
 
   if (scheduled) {
-    return { kind: 'schedule', run: scheduled.run, task: scheduled.task };
+    return { kind: 'schedule', ...scheduled };
   }
 
   if (author) {
@@ -83,9 +87,26 @@ export function storedSender(writer: Writer, asked: boolean): StoredSender {
     case 'person':
       return { asked, author: { id: writer.id, name: writer.name } };
     case 'schedule':
-      return { scheduled: { run: writer.run, task: writer.task } };
+      return {
+        scheduled: { agent: writer.agent, run: writer.run, task: writer.task },
+      };
     default:
       return assertNever(writer);
+  }
+}
+
+// The coding agent a message comes from, which wrote it or made its task.
+export function agentOf(sender: Sender | Writer) {
+  switch (sender.kind) {
+    case 'agent':
+      return sender.name;
+    case 'schedule':
+      return sender.agent;
+    case 'owner':
+    case 'person':
+      return undefined;
+    default:
+      return assertNever(sender);
   }
 }
 

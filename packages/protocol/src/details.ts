@@ -158,6 +158,7 @@ const skill = record({
 });
 
 const task = record({
+  agent: opt(nullable(str())),
   conversationId: nullable(int()),
   cron: str(),
   description: str(),

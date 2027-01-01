@@ -123,6 +123,7 @@ function TaskSummary({ now, task }: { now: number; task: ScheduledTask }) {
           {taskSchedule(task, now)}
           {task.quiet && '\u00a0· Only changes'}
           {task.computer === 'mac' && '\u00a0· On your Mac'}
+          {task.agent && `\u00a0· Made by ${task.agent}`}
         </span>
         <Problem now={now} task={task} />
       </span>
