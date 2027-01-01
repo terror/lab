@@ -43,7 +43,7 @@ function addressStep({ os, who }: Answers): Step {
   ];
 
   const other =
-    '[Or use your own domain](/docs/running/address#with-your-own-domain).';
+    '[Or use your own domain](/docs/running/address#your-own-domain).';
   const tailscale = 'Install [Tailscale](https://tailscale.com)';
 
   if (os === 'server') {

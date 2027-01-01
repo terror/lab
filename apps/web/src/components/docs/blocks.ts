@@ -84,6 +84,22 @@ export function rowsOf(table: string) {
     );
 }
 
+export function itemsOf(list: string) {
+  return list
+    .split(/^(?:-|\d+\.) /m)
+    .slice(1)
+    .map((item) => {
+      const line = item.replaceAll(/\s+/g, ' ').trim();
+      const [, name = '', rest = ''] = /^\*\*(.+?)\*\*(.*)$/.exec(line) ?? [];
+
+      return { line, name: name.replace(/\.$/, ''), rest: rest.trim() };
+    });
+}
+
+export function plainOf(source: string) {
+  return source.replaceAll(/\[(.+?)\]\([^)]+\)/g, '$1').replaceAll(/[*`]/g, '');
+}
+
 export function anchorOf(title: string) {
   return title
     .toLowerCase()

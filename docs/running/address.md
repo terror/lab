@@ -1,14 +1,30 @@
-# Open Lab on your phone
+# Give Lab an address
 
 After you install it, Lab opens only on the computer it runs on. To use it on
 phones and other computers, give it an address that starts with `https`.
-Notifications and dictation need that too.
 
-## With Tailscale
+<!-- picture doors -->
 
-[Tailscale](https://tailscale.com) connects your devices privately, so nobody
-else can open your Lab. Install it on the computer that runs Lab and on each
-phone, then:
+| Way in          | Who can open it                                                  |
+| --------------- | ---------------------------------------------------------------- |
+| No address      | Only someone at the computer Lab runs on                         |
+| Tailscale       | Only your own devices, and those of people you add               |
+| Your own domain | Everyone can see the sign-in page. Only people you invite get in |
+
+<!-- end -->
+
+**Not sure?** Take Tailscale. It has a free plan for personal use, and there is
+nothing to open on your router.
+
+## Set it up
+
+<!-- choose -->
+
+### Tailscale
+
+[Tailscale](https://tailscale.com) connects your devices privately. Install it
+on the computer that runs Lab and on each phone or computer that should open it.
+Then run:
 
 ```sh
 tailscale serve --bg 3000
@@ -22,7 +38,7 @@ cd ~/lab
 ./lab address https://computer.example.ts.net
 ```
 
-## With your own domain
+### Your own domain
 
 Put a web server that handles HTTPS in front of Lab. With
 [Caddy](https://caddyserver.com), this is the whole configuration:
@@ -33,20 +49,31 @@ lab.example.com {
 }
 ```
 
+Tell Lab about the address:
+
 ```sh
+cd ~/lab
 ./lab address https://lab.example.com
 ```
 
-Anyone can now see the sign-in page, but only people you invite get in.
+## After that
 
-## Put it on the home screen
+1. Open the address on your phone and
+   [add Lab to the home screen](../using/phone.md).
+2. [Invite people](people.md).
 
-Open the address on your phone.
+`./lab address` on its own shows the address you have now. If you chose another
+port than 3000 when you installed Lab, use that one.
 
-- **iPhone:** in Safari, tap Share, then Add to Home Screen.
-- **Android:** in Chrome, open the menu, then tap Add to home screen.
+<!-- fold -->
 
-Open Lab from there and turn on notifications in Settings.
+## If you change it later
 
-Sign-in links use the address from when you made them. After you change it, make
-new ones for people who haven’t signed in yet.
+Lab restarts when you set a new address, and works only at that one.
+
+- Links to choose a password still have the old address. Make new ones for
+  people who haven’t used theirs.
+- Add Lab to the home screen again on each phone, and turn notifications back
+  on.
+- If people sign in with Google, or you set up Gmail or GitHub, change the
+  redirect address there too.

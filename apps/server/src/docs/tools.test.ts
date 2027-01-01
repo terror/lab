@@ -25,7 +25,7 @@ test('the agent finds and reads pages of the documentation', async () => {
   );
 
   expect([list?.split('\n')[0], page, missing]).toEqual([
-    '[start/install] Install: What you need, what the command does and how to sign in.',
+    '[using/first-steps] First steps: Sign in, and five things to try first.',
     source.replaceAll(/<!--.*-->\n+/g, ''),
     'No page has that name. Call docs_read without a page to list them.',
   ]);
