@@ -1,6 +1,5 @@
 import type { DocumentKind } from '@/lib/data/documents';
-
-import { openPackage } from './package';
+import { openPackage } from '@lab/office/package';
 
 export type OfficeKind = Exclude<DocumentKind, 'pdf'>;
 

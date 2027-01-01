@@ -1,26 +1,21 @@
 import { isHeic, isImageType, readImage } from '@/lib/files/attachment-images';
-import {
-  checkOldOffice,
-  officeFormat,
-  readOffice,
-} from '@/lib/files/attachment-office';
 import { isPdf, readPdf } from '@/lib/files/attachment-pdf';
 import type { ReadProgress } from '@/lib/files/pdf';
 import { type UnsentKey, changeUnsent, useUnsent } from '@/lib/storage';
+import { readOffice } from '@lab/office/attachment';
 import { assertNever } from '@lab/protocol/assert';
 import {
   type TextLimit,
   checkText,
   decodeText,
   shortName,
-  tooLarge,
   tooMuchText,
+  unreadableText,
 } from '@lab/protocol/attachments';
-import { DOCUMENT_BYTES } from '@lab/protocol/lengths';
 import type { AttachedFile, Attachment } from '@lab/protocol/schemas';
 
 import { type LibraryItem, isBinary, libraryItemUrl } from './library';
-import { uploadUrl } from './uploads';
+import { uploadDocument, uploadUrl } from './uploads';
 
 export type { AttachedFile, Attachment };
 
@@ -48,16 +43,14 @@ export async function readAttachment(
     return readPdf(file, limit, onProgress, room);
   }
 
-  await checkOldOffice(file);
-
-  const office = officeFormat(file);
+  const office = await readOffice(file, limit);
 
   if (office) {
-    if (file.size > DOCUMENT_BYTES) {
-      throw new Error(tooLarge(file.name));
-    }
+    const uploadId = await uploadDocument(
+      new File([file], file.name, { type: office.type })
+    );
 
-    return [await readOffice(file, office, limit)];
+    return [{ name: file.name, text: office.text, type: 'file', uploadId }];
   }
 
   if (file.size > limit.chars * 4) {
@@ -67,9 +60,7 @@ export async function readAttachment(
   const text = decodeText(await file.arrayBuffer());
 
   if (text === undefined) {
-    throw new Error(
-      `Couldn’t read ${file.name} as text. Attach text files, PDFs, Word, Excel or PowerPoint files, or images.`
-    );
+    throw new Error(unreadableText(file.name));
   }
 
   checkText(file.name, text, limit);

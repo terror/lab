@@ -1,6 +1,7 @@
-import { lockedPdf, scannedPdf, wordFile } from '@/test/files';
+import { lockedPdf, scannedPdf } from '@/test/files';
 import { stubFetch } from '@/test/helpers';
 import { libraryItem } from '@/test/library';
+import { wordFile } from '@lab/office/test-files';
 import { textLimit } from '@lab/protocol/attachments';
 import { documentTypes } from '@lab/protocol/schemas';
 import { expect, test } from 'vitest';
@@ -167,4 +168,27 @@ test('a library file without its text or its original says so', async () => {
   await expect(
     readLibraryItem(libraryItem(), textLimit(undefined))
   ).rejects.toThrow(new Error('Couldn’t load foo. Try again.'));
+});
+
+test('the original of a Word file is uploaded with its text', async () => {
+  const uploads = new Array<unknown>();
+
+  stubFetch((_, init) => {
+    const document =
+      init?.body instanceof FormData ? init.body.get('document') : undefined;
+
+    if (document instanceof File) {
+      uploads.push([document.name, document.type, document.size]);
+    }
+
+    return Response.json({ id: 'bar' }, { status: 201 });
+  });
+
+  const content = wordFile(paragraph);
+
+  expect(
+    await readAttachment(new File([content], 'foo.docx'), textLimit(undefined))
+  ).toEqual([{ name: 'foo.docx', text: 'foo', type: 'file', uploadId: 'bar' }]);
+
+  expect(uploads).toEqual([['foo.docx', documentTypes.docx, content.size]]);
 });

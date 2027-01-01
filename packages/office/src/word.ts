@@ -1,5 +1,5 @@
 import { openPackage } from './package';
-import { attribute, child, children, readUnits } from './xml';
+import { type XmlElement, attribute, child, children, readUnits } from './xml';
 
 const MAX_HEADING = 6;
 
@@ -28,8 +28,11 @@ type Style = {
   parent: string | undefined;
 };
 
-function outermost(element: Element, names: readonly string[]): Element[] {
-  return [...element.children].flatMap((inner) => {
+function outermost(
+  element: XmlElement,
+  names: readonly string[]
+): XmlElement[] {
+  return element.children.flatMap((inner) => {
     if (names.includes(inner.localName)) {
       return [inner];
     }
@@ -38,7 +41,7 @@ function outermost(element: Element, names: readonly string[]): Element[] {
   });
 }
 
-function rowText(row: Element) {
+function rowText(row: XmlElement) {
   if (child(child(row, 'trPr'), 'del')) {
     return '';
   }
@@ -55,8 +58,8 @@ function rowText(row: Element) {
   return cells.some(Boolean) ? cells.join(' | ') : '';
 }
 
-function paragraphText(element: Element): string {
-  return [...element.children]
+function paragraphText(element: XmlElement): string {
+  return element.children
     .map((inner) => {
       if (skipped.has(inner.localName)) {
         return '';
@@ -75,11 +78,11 @@ function paragraphText(element: Element): string {
     .join('');
 }
 
-function blockText(element: Element): string {
+function blockText(element: XmlElement): string {
   return element.localName === 'tr' ? rowText(element) : paragraphText(element);
 }
 
-function headingLevel(properties: Element | undefined) {
+function headingLevel(properties: XmlElement | undefined) {
   const level = attribute(child(properties, 'outlineLvl'), 'val');
 
   if (level === undefined) {
@@ -89,7 +92,7 @@ function headingLevel(properties: Element | undefined) {
   return level === '9' ? 0 : Number(level) + 1;
 }
 
-function isListed(properties: Element | undefined) {
+function isListed(properties: XmlElement | undefined) {
   const id = attribute(child(child(properties, 'numPr'), 'numId'), 'val');
 
   return id === undefined ? undefined : id !== '0';
@@ -105,7 +108,7 @@ function namedLevel(name = '') {
   return name.toLowerCase() === 'title' ? 1 : undefined;
 }
 
-function readStyles(root: Element | undefined) {
+function readStyles(root: XmlElement | undefined) {
   return new Map(
     children(root, 'style').map((element): [string, Style] => {
       const name = attribute(child(element, 'name'), 'val');
@@ -138,7 +141,7 @@ function styleChain(styles: ReadonlyMap<string, Style>, id: string) {
 }
 
 function readBlock(
-  element: Element,
+  element: XmlElement,
   text: string,
   styles: ReadonlyMap<string, Style>
 ) {
@@ -175,7 +178,7 @@ function readBlock(
   return listed ? { kind: 'item', text: `- ${text}` } : { kind: 'text', text };
 }
 
-export async function readWord(file: Blob, limit: number) {
+export async function readWord(file: Pick<Blob, 'arrayBuffer'>, limit: number) {
   const { document, main, pathOf, read } = await openPackage(file);
 
   const styles = readStyles(await document(pathOf('styles')));

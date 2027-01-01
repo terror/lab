@@ -1,10 +1,10 @@
 import { openPackage } from './package';
-import { attribute, child, children } from './xml';
+import { type XmlElement, attribute, child, children } from './xml';
 
 const repeated = new Set(['dt', 'ftr', 'hdr', 'sldNum']);
 
-function paragraphText(paragraph: Element) {
-  return [...paragraph.children]
+function paragraphText(paragraph: XmlElement) {
+  return paragraph.children
     .map((inner) =>
       inner.localName === 'br'
         ? '\n'
@@ -15,11 +15,11 @@ function paragraphText(paragraph: Element) {
     .join('');
 }
 
-function bodyText(body: Element | undefined, separator: string) {
+function bodyText(body: XmlElement | undefined, separator: string) {
   return children(body, 'p').map(paragraphText).filter(Boolean).join(separator);
 }
 
-function rowText(row: Element) {
+function rowText(row: XmlElement) {
   const cells = children(row, 'tc').map((cell) =>
     bodyText(child(cell, 'txBody'), ' ').replaceAll(/\s*\n\s*/g, ' ')
   );
@@ -27,13 +27,13 @@ function rowText(row: Element) {
   return cells.some(Boolean) ? cells.join(' | ') : '';
 }
 
-function isRepeated(shape: Element) {
+function isRepeated(shape: XmlElement) {
   const properties = child(child(shape, 'nvSpPr'), 'nvPr');
 
   return repeated.has(attribute(child(properties, 'ph'), 'type') ?? '');
 }
 
-function shapeText(element: Element): string {
+function shapeText(element: XmlElement): string {
   switch (element.localName) {
     case 'Fallback':
       return '';
@@ -44,30 +44,33 @@ function shapeText(element: Element): string {
     case 'tr':
       return rowText(element);
     default:
-      return [...element.children].map(shapeText).filter(Boolean).join('\n');
+      return element.children.map(shapeText).filter(Boolean).join('\n');
   }
 }
 
-function slideText(slide: Element | undefined) {
+function slideText(slide: XmlElement | undefined) {
   const shapes = child(child(slide, 'cSld'), 'spTree');
 
   return shapes ? shapeText(shapes) : '';
 }
 
-function diagramText(diagram: Element | undefined) {
+function diagramText(diagram: XmlElement | undefined) {
   return children(child(diagram, 'ptLst'), 'pt')
     .map((point) => bodyText(child(point, 't'), '\n'))
     .filter(Boolean)
     .join('\n');
 }
 
-function relationshipId(element: Element) {
-  return [...element.attributes].find(
+function relationshipId(element: XmlElement) {
+  return element.attributes.find(
     ({ localName, name }) => localName === 'id' && name !== 'id'
   )?.value;
 }
 
-export async function readPowerPoint(file: Blob, limit: number) {
+export async function readPowerPoint(
+  file: Pick<Blob, 'arrayBuffer'>,
+  limit: number
+) {
   const { document, main, related, relationships } = await openPackage(file);
 
   const presentation = await document(main);
