@@ -1,6 +1,6 @@
 import { markOutline } from '@/components/ui/lab-mark';
-import { useMoment } from '@/lib/feel/moment';
 import { story } from '@/lib/feel/motion';
+import { useReduced } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 
@@ -63,10 +63,10 @@ function Flask({
   value: number;
 }) {
   const id = React.useId();
-  const pours = useMoment('places.pour').on;
+  const reduced = useReduced();
 
   const [phase, setPhase] = React.useState<'empty' | 'full' | 'pouring'>(
-    pour && pours ? 'empty' : 'full'
+    pour && !reduced ? 'empty' : 'full'
   );
 
   React.useEffect(() => {

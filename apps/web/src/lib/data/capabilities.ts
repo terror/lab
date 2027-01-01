@@ -1,4 +1,3 @@
-import { useMoment } from '@/lib/feel/moment';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { createAtom, useSelector } from '@tanstack/react-store';
 import type { InferResponseType } from 'hono/client';
@@ -130,13 +129,12 @@ export function useCapabilities(enabled = true) {
 }
 
 export function useTip(enabled: boolean, idle: boolean) {
-  const offered = useMoment('discovery.tip').on;
   const { seen } = useLedger();
   const [picked, setPicked] = useState<Capability>();
 
   const tips = seen.filter((id) => id.startsWith('tip:')).length;
 
-  const capabilities = useCapabilities(enabled && offered && tips < TIPS);
+  const capabilities = useCapabilities(enabled && tips < TIPS);
 
   const next =
     tips < TIPS

@@ -1,6 +1,5 @@
 import { markOutline } from '@/components/ui/lab-mark';
 import { interior, surface } from '@/components/ui/meter';
-import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 
@@ -22,7 +21,6 @@ function ReadingFlask({
   valueText?: string;
 }) {
   const id = React.useId();
-  const still = !useMoment('file.read').on;
 
   const level = Math.min(surface(value ?? UNKNOWN), 27);
   const landing = pour === undefined ? level : surface(UNKNOWN);
@@ -36,7 +34,6 @@ function ReadingFlask({
       aria-valuetext={valueText}
       className={cn('size-10 shrink-0', className)}
       data-slot='reading-flask'
-      data-still={still || undefined}
       role='progressbar'
       style={{ '--surface': `${landing - PAGE_HEIGHT}px` }}
     >

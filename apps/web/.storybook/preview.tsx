@@ -54,7 +54,6 @@ export default definePreview({
             'Typography',
             'Shape and elevation',
             'Motion',
-            'Moments',
             'Voice',
             'Wording',
           ],

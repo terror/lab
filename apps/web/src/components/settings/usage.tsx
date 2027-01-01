@@ -8,8 +8,8 @@ import { RollingNumber } from '@/components/ui/rolling-number';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { Skeleton } from '@/components/ui/skeleton';
 import { USAGE_YEAR, usageQueryOptions, usageRange } from '@/lib/data/usage';
-import { useMoment } from '@/lib/feel/moment';
 import { compactFormat, spendFormat } from '@/lib/format';
+import { useReduced } from '@/lib/media';
 import { usePersistentState } from '@/lib/storage';
 import type { Format } from '@number-flow/react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -83,7 +83,7 @@ export function UsagePanel() {
 
   const { data } = usage;
 
-  const rises = useMoment('places.ledger').on;
+  const reduced = useReduced();
 
   const [shown, setShown] = useState({ days, risen: false });
 
@@ -149,7 +149,7 @@ export function UsagePanel() {
             <SpendChart
               key={shown.days}
               daily={data.daily}
-              rise={shown.risen && rises}
+              rise={shown.risen && !reduced}
             />
           </div>
         )}

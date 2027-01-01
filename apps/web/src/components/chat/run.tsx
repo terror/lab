@@ -19,7 +19,6 @@ import {
 } from '@/components/chat/tool-steps';
 import { stepTitle, ToolBody } from '@/components/tools';
 import { text } from '@/components/tools/format';
-import { Dot } from '@/components/ui/dot';
 import { LiveMark } from '@/components/ui/live-mark';
 import {
   RunLine,
@@ -138,8 +137,6 @@ export function useLive({
       -1
     )?.decision === 'denied';
 
-  const waiting = useMoment('ask.mark');
-
   const ahem = useMoment('ask.ahem', {
     subject: asked,
     when: useKeptWaiting(asked),
@@ -186,12 +183,7 @@ export function useLive({
     ...shown,
     ask: ask && askPlace(ask),
     label,
-    mark:
-      ask && !waiting.on ? (
-        <Dot tone='attention' />
-      ) : (
-        <LiveMark className='size-3.5' state={state} />
-      ),
+    mark: <LiveMark className='size-3.5' state={state} />,
     paused: ask !== undefined || retrying,
     tick: label === past(done.at(-1)),
     verb,
@@ -362,8 +354,6 @@ export function Run({
   steps,
   writing,
 }: RunProps & { failed: boolean; hop: Hop }) {
-  const living = useMoment('run.mark');
-
   const [open, setOpen] = useState(false);
 
   const calls = callsOf(steps);
@@ -390,7 +380,6 @@ export function Run({
         <Receipt
           calls={calls}
           mark={
-            living.on &&
             !failed && <LiveMark className='size-3.5' state={hop ?? 'idle'} />
           }
           open={open}

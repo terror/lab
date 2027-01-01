@@ -35,7 +35,6 @@ export function FileDrop({
   const [over, setOver] = useState(false);
   const entered = useRef<EventTarget>(null);
   const mark = useRef<SVGSVGElement>(null);
-  const open = useMoment('drop.open');
   const swallow = useMoment('drop.swallow');
 
   return (
@@ -100,7 +99,7 @@ export function FileDrop({
           <LiveMark
             ref={mark}
             className='size-16'
-            state={swallow.mark ?? open.mark}
+            state={swallow.mark ?? 'open'}
           />
           <span className={cn(!over && 'invisible')}>{label}</span>
         </div>

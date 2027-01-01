@@ -1,4 +1,3 @@
-import { useMoment } from '@/lib/feel/moment';
 import { stagger } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
@@ -29,15 +28,11 @@ function Dissolve({
   className?: string;
   order?: number;
 }) {
-  const on = useMoment('places.dissolve').on;
-
   const delay = Math.min(order, 5) * stagger;
-
-  const dissolving = active && on;
 
   return (
     <span
-      data-active={dissolving || undefined}
+      data-active={active || undefined}
       data-slot='dissolve'
       className='group/dissolve relative flex w-fit max-w-full min-w-0'
       style={{ '--dissolve-delay': `${delay}s` }}
@@ -50,7 +45,7 @@ function Dissolve({
       >
         {children}
       </span>
-      {dissolving &&
+      {active &&
         order <= 5 &&
         grains.map(({ size, x, y }) => (
           <span
