@@ -175,3 +175,21 @@ test('a title cut to one line keeps the tails of its letters', async () => {
 
   expect(title.scrollHeight).toBe(title.clientHeight);
 });
+
+test('a long name in a dialog is cut short instead of widening it', async () => {
+  const screen = await render(
+    <Dialog open>
+      <DialogContent>
+        <DialogTitle>foo</DialogTitle>
+        <DialogDescription>bar</DialogDescription>
+        <div>
+          <p className='truncate'>{'baz'.repeat(200)}</p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+
+  const dialog = screen.getByRole('dialog').element();
+
+  expect(dialog.scrollWidth).toBe(dialog.clientWidth);
+});
