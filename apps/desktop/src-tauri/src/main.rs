@@ -417,7 +417,7 @@ fn saved_server(config: &Config) -> ConnectResult<Option<Server>> {
     return Ok(None);
   };
 
-  Ok(Connection::load(&dir.join(&config.identifier), running_server(config))?.server)
+  Ok(Connection::load(&dir.join(&config.identifier))?.server)
 }
 
 fn show(window: &WebviewWindow) -> tauri::Result<()> {

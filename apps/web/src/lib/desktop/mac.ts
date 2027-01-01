@@ -102,12 +102,6 @@ export function connectMac(device: string, onChange: () => void) {
   const change = async (id: string, task: () => Promise<unknown>) => {
     const { ask } = await desktop.device();
 
-    if (ask === undefined) {
-      throw new Error(
-        "Lab on the user's Mac is out of date, so it can't make changes. Ask them to update it."
-      );
-    }
-
     if (ask) {
       await reply(id, { asking: true });
     }

@@ -29,8 +29,8 @@ desktop:
 
 [group: 'desktop']
 [working-directory: 'apps/desktop']
-desktop-build origin='http://127.0.0.1:3000':
-  bun run tauri build --config '{"build":{"frontendDist":"{{origin}}"}}'
+desktop-build:
+  bun run tauri build
 
 [group: 'dev']
 dev: services migrate
