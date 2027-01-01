@@ -44,10 +44,14 @@ function actionTool<
   Details extends ToolDetails<Name>,
 >(
   { effect, input, name, run, say }: Action<Name, Input, Details>,
-  { about = descriptions[name], limit }: { about?: string; limit?: Bucket } = {}
+  {
+    about = descriptions[name],
+    asks = effect === 'remove' ? 'Ask the user first.' : undefined,
+    limit,
+  }: { about?: string; asks?: string; limit?: Bucket } = {}
 ) {
   return tool({
-    description: effect === 'remove' ? `${about} Ask the user first.` : about,
+    description: asks ? `${about} ${asks}` : about,
     effect,
     input,
     name,
@@ -144,10 +148,15 @@ export const actionTools = [
   actionTool(projectFileList),
   actionTool(projectList),
   projectRead,
-  actionTool(projectUpdate),
+  actionTool(projectUpdate, {
+    asks: 'Ask the user before you change the instructions.',
+  }),
   actionTool(scheduleDelete),
   actionTool(scheduleList),
-  actionTool(scheduleRun, { limit: 'agentMessages' }),
+  actionTool(scheduleRun, {
+    asks: 'Ask the user first.',
+    limit: 'agentMessages',
+  }),
   actionTool(
     {
       ...scheduleUpdate,
@@ -158,7 +167,10 @@ export const actionTools = [
         title: true,
       }),
     },
-    { about: mcpDescriptions.scheduleUpdate }
+    {
+      about: mcpDescriptions.scheduleUpdate,
+      asks: 'Ask the user before you resume one.',
+    }
   ),
   actionTool(skillCreate),
   actionTool(skillDelete),
