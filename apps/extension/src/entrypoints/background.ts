@@ -1,3 +1,4 @@
+import { keepBadge } from '@/lib/badge';
 import { MENU, capture, subjectOf } from '@/lib/capture';
 import { openFromToolbar, openPanel } from '@/lib/panel';
 import { disconnect } from '@/lib/server';
@@ -7,6 +8,7 @@ import { defineBackground } from 'wxt/utils/define-background';
 const ANOTHER_LAB = 'another-lab';
 
 export default defineBackground(() => {
+  keepBadge();
   openFromToolbar();
 
   browser.runtime.onInstalled.addListener(() => {
