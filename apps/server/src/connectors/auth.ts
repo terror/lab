@@ -112,7 +112,7 @@ function opened(
     return {};
   }
 
-  const { client, from, nonce, pendingClient = client, verifier } = saved;
+  const { client, from, nonce, pendingClient, verifier } = saved;
 
   return {
     client,
