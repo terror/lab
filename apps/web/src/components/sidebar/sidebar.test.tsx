@@ -1,4 +1,4 @@
-import { emulateTouch } from '@/test/helpers';
+import { emulateTouch, listedChat } from '@/test/helpers';
 import { renderSidebar } from '@/test/sidebar';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
@@ -85,4 +85,24 @@ test('pages scroll with the chats on a phone', async () => {
   expect(
     scroller(screen.getByRole('navigation', { name: 'Chats' }).element())
   ).toBe(pages);
+});
+
+test('a hidden label on a chat stays inside the list that scrolls', async () => {
+  await import('@/index.css');
+
+  const { screen } = await renderSidebar({
+    recents: [{ ...listedChat(9, 'qux'), activity: 'unread' }],
+  });
+
+  const row = screen.getByRole('link', { name: /qux/ });
+
+  await expect.element(row).toBeVisible();
+
+  const label = row.element().querySelector<HTMLElement>('.sr-only');
+  const scroller = row.element().closest('.overflow-y-auto');
+
+  expect([
+    label === null,
+    scroller?.contains(label?.offsetParent ?? null),
+  ]).toEqual([false, true]);
 });

@@ -71,7 +71,7 @@ export function SidebarPanel({
             </SidebarRow>
           ))}
         </ul>
-        <div className='-mx-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 phone:flex-none phone:overflow-visible'>
+        <div className='relative -mx-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 phone:flex-none phone:overflow-visible'>
           <ProjectsSection selected={selected} />
           <PinnedSection selected={selected} />
           <SharedSection selected={selected} />
