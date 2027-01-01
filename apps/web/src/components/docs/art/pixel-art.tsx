@@ -77,8 +77,12 @@ export type Label = {
   y: number;
 };
 
+const LABEL_CELL = 2;
+
 function largestCell(columns: number, width: number) {
-  return Math.min(4, Math.max(1, Math.floor(width / columns)));
+  const cell = width / columns;
+
+  return cell < LABEL_CELL ? cell : Math.min(4, Math.floor(cell));
 }
 
 export function Figure({
@@ -111,6 +115,8 @@ export function Figure({
     return () => observer.disconnect();
   }, [columns, room]);
 
+  const shrink = Math.min(1, cell / LABEL_CELL);
+
   return (
     <div ref={setRoom}>
       <PixelArt cell={cell} columns={columns} draw={draw} rows={rows}>
@@ -118,10 +124,15 @@ export function Figure({
           <span
             key={name}
             className={cn(
-              'absolute text-xs/4 font-medium sm:text-sm/4.5',
+              'absolute origin-top-left text-xs/4 font-medium sm:text-sm/4.5',
               center && 'text-center'
             )}
-            style={{ left: x * cell, top: y * cell, width: width * cell }}
+            style={{
+              left: x * cell,
+              scale: shrink < 1 ? shrink : undefined,
+              top: y * cell,
+              width: width * Math.max(cell, LABEL_CELL),
+            }}
           >
             {name}
           </span>
