@@ -1,7 +1,7 @@
 import { placeFrom } from '@/lib/place';
 import { placeItem } from '@/lib/server';
 import { useTheme } from '@/lib/theme';
-import type { LabPlace } from '@lab/protocol/extension';
+import type { LabPlace, PanelFiles } from '@lab/protocol/extension';
 import { useEffect, useRef, useState } from 'react';
 
 import { Bar } from './bar';
@@ -15,7 +15,9 @@ export function Frame({
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
 
-  const [place, setPlace] = useState(start);
+  const [live, setLive] = useState<LabPlace>();
+
+  const place = live ?? start;
 
   useTheme(place?.dark);
 
@@ -28,7 +30,7 @@ export function Frame({
       const next = placeFrom(data, server);
 
       if (next) {
-        setPlace(next);
+        setLive(next);
         void placeItem.setValue(next);
       }
     };
@@ -38,9 +40,16 @@ export function Frame({
     return () => window.removeEventListener('message', onMessage);
   }, [server]);
 
+  const add = (added: PanelFiles) => {
+    frame.current?.contentWindow?.postMessage(added, server);
+  };
+
   return (
     <div className='flex h-svh flex-col'>
-      <Bar address={`${server}${place?.path ?? '/'}`} />
+      <Bar
+        address={`${server}${place?.path ?? '/'}`}
+        onAdd={live?.signedIn ? add : undefined}
+      />
       <iframe
         allow='clipboard-write; fullscreen; geolocation; microphone; screen-wake-lock; web-share'
         className='min-h-0 w-full flex-1'
