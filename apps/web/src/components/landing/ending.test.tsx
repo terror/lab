@@ -1,3 +1,4 @@
+import { keepFirstRequest, takeFirstRequest } from '@/lib/data/first-request';
 import { landingSamples } from '@/lib/data/samples';
 import { renderWithRouter } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
@@ -41,6 +42,28 @@ test('a request waits for its blank to be filled, and survives leaving the page'
   const again = await show();
 
   await expect.element(again.box).toHaveValue(filled);
+});
+
+test('a request is gone after fifteen minutes, on the page and off it', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'clearInterval', 'setInterval'] });
+
+  try {
+    const { box } = await show();
+
+    await box.fill('foo');
+    vi.advanceTimersByTime(14 * 60_000);
+    await expect.element(box).toHaveValue('foo');
+
+    vi.advanceTimersByTime(60_000);
+    await expect.element(box).toHaveValue('');
+
+    keepFirstRequest('bar');
+    vi.setSystemTime(Date.now() + 15 * 60_000);
+
+    expect(takeFirstRequest()).toBe('');
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 async function boxes(path: string) {
