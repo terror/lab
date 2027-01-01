@@ -31,6 +31,16 @@ export const calls = {
     }),
     reply: ignored,
   },
+  'ask.change': {
+    input: z.object({ shortcut: z.string().nullable() }),
+    reply: ignored,
+  },
+  'ask.close': { input: nothing, reply: ignored },
+  'ask.open': {
+    input: z.object({ tag: z.string() }).optional(),
+    reply: ignored,
+  },
+  'ask.shortcut': { input: nothing, reply: z.string().nullable() },
   'chats.show': {
     input: z.object({ running: chatsSchema, waiting: chatsSchema }),
     reply: ignored,

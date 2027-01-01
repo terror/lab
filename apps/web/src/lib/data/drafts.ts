@@ -13,6 +13,7 @@ const draftSchema = z.string();
 
 export type DraftId =
   | number
+  | 'ask'
   | 'new'
   | 'scheduled'
   | 'shared'

@@ -1,5 +1,6 @@
 import { SearchProvider } from '@/components/search/search-provider';
 import { BudgetAlert } from '@/components/settings/budget';
+import { AskSignIn } from '@/components/shell/ask-sign-in';
 import { MacLink } from '@/components/shell/mac-link';
 import { MenuBar } from '@/components/shell/menu-bar';
 import { PageLoadError } from '@/components/shell/page-load-error';
@@ -49,7 +50,14 @@ export function Root() {
   );
 }
 
+function useAsking() {
+  return useRouterState({
+    select: ({ location }) => location.pathname === '/ask',
+  });
+}
+
 function Private() {
+  const asking = useAsking();
   const session = authClient.useSession();
   const [checked, setChecked] = useState(false);
 
@@ -64,7 +72,7 @@ function Private() {
   }
 
   if (checked) {
-    return <SignIn />;
+    return asking ? <AskSignIn /> : <SignIn />;
   }
 
   return session.error ? (
@@ -78,6 +86,12 @@ function SignedIn({ userId }: { userId: string }) {
   useStoredPreferences();
   useThemeClass();
   useFonts();
+
+  const asking = useAsking();
+
+  if (asking) {
+    return <Outlet />;
+  }
 
   return (
     <SearchProvider>

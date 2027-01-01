@@ -11,6 +11,10 @@ macro_rules! commands {
 }
 
 commands![
+  ask::ask_close,
+  ask::ask_open,
+  ask::ask_shortcut,
+  ask::change_ask_shortcut,
   computer::computer_ask,
   computer::computer_cancel,
   computer::computer_choose,

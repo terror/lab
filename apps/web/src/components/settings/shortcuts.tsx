@@ -5,9 +5,14 @@ import { Keys } from '@/components/ui/kbd';
 import { PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { usePreference } from '@/lib/data/preferences';
-import { useShortcutKeys } from '@/lib/data/shortcuts';
+import { useAskShortcut, useShortcutKeys } from '@/lib/data/shortcuts';
 import { host } from '@/lib/host';
-import { changeShortcut, shortcutLabels } from '@/lib/shortcuts';
+import {
+  changeAskShortcut,
+  changeShortcut,
+  shortcutKeys,
+  shortcutLabels,
+} from '@/lib/shortcuts';
 import { assertNever } from '@lab/protocol/assert';
 import {
   SHORTCUT_COMMANDS,
@@ -37,12 +42,25 @@ const searchShortcuts: Shortcut[] = [
   { keys: ['⇥'], label: 'Filter results' },
 ];
 
-function ShortcutRow({ command }: { command: ShortcutCommand }) {
-  const [changed, setChanged] = usePreference('shortcuts');
-  const [recording, setRecording] = useState<{ error?: string }>();
-  const keys = useShortcutKeys()[command];
+type Recorded =
+  | { error: string; kind: 'refused' }
+  | { kind: 'changed' }
+  | { kind: 'waiting' };
 
-  const label = shortcutLabels[command];
+function RecordRow({
+  description,
+  hint,
+  keys,
+  label,
+  onRecord,
+}: {
+  description?: string;
+  hint?: string;
+  keys: string[];
+  label: string;
+  onRecord: (event: globalThis.KeyboardEvent) => Recorded;
+}) {
+  const [recording, setRecording] = useState<{ error?: string }>();
 
   const stop = () => setRecording(undefined);
 
@@ -60,11 +78,10 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
       return;
     }
 
-    const result = changeShortcut(command, event.nativeEvent, changed);
+    const result = onRecord(event.nativeEvent);
 
     switch (result.kind) {
       case 'changed':
-        setChanged(result.shortcuts);
         stop();
         break;
       case 'refused':
@@ -82,7 +99,7 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
     <SettingRow
       control={
         <Button
-          aria-description={keys.join(' ')}
+          aria-description={keys.join(' ') || 'Off'}
           aria-label={
             recording ? `Press keys for ${label}` : `Change ${label} shortcut`
           }
@@ -95,13 +112,65 @@ function ShortcutRow({ command }: { command: ShortcutCommand }) {
           size='sm'
           variant='outline'
         >
-          {recording ? 'Press keys…' : <Keys keys={keys} />}
+          {recording && 'Press keys…'}
+          {!recording && (keys.length > 0 ? <Keys keys={keys} /> : 'Off')}
         </Button>
       }
       description={
-        recording?.error && <FieldError>{recording.error}</FieldError>
+        recording?.error ? (
+          <FieldError>{recording.error}</FieldError>
+        ) : (
+          (recording && hint) || description
+        )
       }
       label={label}
+    />
+  );
+}
+
+function ShortcutRow({ command }: { command: ShortcutCommand }) {
+  const [changed, setChanged] = usePreference('shortcuts');
+  const keys = useShortcutKeys()[command];
+
+  return (
+    <RecordRow
+      keys={keys}
+      label={shortcutLabels[command]}
+      onRecord={(event) => {
+        const result = changeShortcut(command, event, changed);
+
+        if (result.kind === 'changed') {
+          setChanged(result.shortcuts);
+        }
+
+        return result;
+      }}
+    />
+  );
+}
+
+function AskRow() {
+  const [shortcut, setShortcut] = useAskShortcut();
+
+  if (shortcut === undefined) {
+    return null;
+  }
+
+  return (
+    <RecordRow
+      description='Opens a message box over any app on this Mac.'
+      hint='Press ⌫ to turn it off.'
+      keys={shortcut === null ? [] : shortcutKeys(shortcut)}
+      label='Ask from anywhere'
+      onRecord={(event) => {
+        const result = changeAskShortcut(event);
+
+        if (result.kind === 'changed') {
+          setShortcut(result.shortcut);
+        }
+
+        return result;
+      }}
     />
   );
 }
@@ -157,6 +226,7 @@ export function Shortcuts() {
         {SHORTCUT_COMMANDS.map((command) => (
           <ShortcutRow key={command} command={command} />
         ))}
+        <AskRow />
       </Section>
       <Section label='Writing' shortcuts={writingShortcuts} />
       <Section label='Search' shortcuts={searchShortcuts} />

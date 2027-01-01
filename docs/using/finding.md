@@ -31,20 +31,21 @@ Trash.
 
 ## Shortcuts
 
-You can change the first three in Settings, then Shortcuts. Outside a Mac, use
+You can change the first four in Settings, then Shortcuts. Outside a Mac, use
 Ctrl for ⌘ and Alt for ⌥.
 
-| Press   | To                                               |
-| ------- | ------------------------------------------------ |
-| `⌘ K`   | Search                                           |
-| `⌘ ⇧ O` | Start a new chat. `⌘ N` works too in the Mac app |
-| `⌘ ,`   | Open Settings                                    |
-| `↵`     | Send. On a phone it starts a new line            |
-| `⇧ ↵`   | Start a new line                                 |
-| `⌥ ↵`   | On the home page, send it and stay there         |
-| `/`     | Pick a skill or an action                        |
-| `@`     | Point at a file, chat, app or person             |
-| `⌘ F`   | Find in the chat you have open                   |
+| Press       | To                                               |
+| ----------- | ------------------------------------------------ |
+| `⌘ K`       | Search                                           |
+| `⌘ ⇧ O`     | Start a new chat. `⌘ N` works too in the Mac app |
+| `⌘ ,`       | Open Settings                                    |
+| `⌥ ⇧ Space` | Ask from any app, with the Mac app running       |
+| `↵`         | Send. On a phone it starts a new line            |
+| `⇧ ↵`       | Start a new line                                 |
+| `⌥ ↵`       | On the home page, send it and stay there         |
+| `/`         | Pick a skill or an action                        |
+| `@`         | Point at a file, chat, app or person             |
+| `⌘ F`       | Find in the chat you have open                   |
 
 ## Take your data with you
 
