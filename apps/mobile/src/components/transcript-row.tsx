@@ -16,6 +16,7 @@ import {
 
 import { AnswerActions } from './answer-actions';
 import { Markdown } from './markdown';
+import { MessageFiles } from './message-files';
 import { MessageImages } from './message-images';
 
 const styles = StyleSheet.create({
@@ -75,7 +76,7 @@ function Message({
 
   const { mine, name } = speakerOf(sender, reader);
 
-  const wordless = files.length === 0 && text === '' && !queued;
+  const wordless = text === '' && !queued;
 
   return (
     <View
@@ -87,13 +88,9 @@ function Message({
           uris={images.map((image) => messageImageUri(chatId, image))}
         />
       )}
+      <MessageFiles chatId={chatId} files={files} />
       {!wordless && (
         <View style={[styles.bubble, { backgroundColor: colors.muted }]}>
-          {files.map((file, index) => (
-            <Text key={index} style={muted}>
-              {file}
-            </Text>
-          ))}
           {text !== '' && (
             <Text
               selectable
