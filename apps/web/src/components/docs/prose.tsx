@@ -124,7 +124,7 @@ export function Prose({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className='text-base/7 [&_pre]:tracking-tight [&_pre]:wrap-anywhere [&_pre_code]:whitespace-pre-wrap! max-md:[&_table]:w-full! [&_td:first-child_code]:whitespace-nowrap'
+      className='text-base/7 [&_pre]:tracking-tight [&_pre]:wrap-anywhere [&_pre_code]:whitespace-pre-wrap! max-md:[&_table:not(:has(th:nth-child(3)))]:w-full! [&_td:first-child_code]:whitespace-nowrap'
       ref={prepared}
     >
       <Suspense fallback={<ProseSkeleton />}>
