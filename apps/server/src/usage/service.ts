@@ -3,7 +3,7 @@ import { and, desc, eq, gte, sql } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { policy } from '../core/policy';
-import { openChats } from '../core/records';
+import { lasting, openChats } from '../core/records';
 import { queryRows } from '../core/rows';
 import { ownerTimezone } from '../core/timezone';
 import { modelMaker, plainName } from '../models/maker';
@@ -144,7 +144,11 @@ export async function usageReport(ownerId: string, days: number) {
     .from(table)
     .innerJoin(
       schema.conversation,
-      and(eq(schema.conversation.id, table.conversationId), openChats(ownerId))
+      and(
+        eq(schema.conversation.id, table.conversationId),
+        lasting,
+        openChats(ownerId)
+      )
     )
     .where(scope)
     .groupBy(schema.conversation.id, schema.conversation.title)

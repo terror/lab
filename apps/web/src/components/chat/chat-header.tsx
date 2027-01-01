@@ -105,6 +105,7 @@ function useChatHeader(id: number) {
       pinned: summary.data?.pinned ?? false,
       projectId,
       shared: Boolean(people),
+      temporary: summary.data?.temporary,
     },
     trigger,
     { listed: false }

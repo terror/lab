@@ -9,7 +9,13 @@ import { rateLimit } from '../http/limits';
 import { BODY_BYTES, megabytes, uuidParam, validator } from '../http/validator';
 import { fileHeaders } from './headers';
 import { isZip, officeTypes, uploadPage, uploadThumbnail } from './previews';
-import { readUpload, readUploadPart, readableId, uploadSize } from './service';
+import {
+  isKept,
+  readUpload,
+  readUploadPart,
+  readableId,
+  uploadSize,
+} from './service';
 import { storeUpload } from './storage';
 
 const MAX_PAGES = 50;
@@ -94,7 +100,7 @@ const uploads = new Hono()
       const { content, mimeType } = await readUpload(id, userId);
 
       return c.body(new Uint8Array(content), 200, {
-        ...fileHeaders(mimeType),
+        ...fileHeaders(mimeType, await isKept(id)),
         'accept-ranges': 'bytes',
       });
     }
@@ -110,7 +116,7 @@ const uploads = new Hono()
     const part = await readUploadPart(id, userId, range);
 
     return c.body(new Uint8Array(part), 206, {
-      ...fileHeaders(mimeType),
+      ...fileHeaders(mimeType, await isKept(id)),
       'accept-ranges': 'bytes',
       'content-range': `bytes ${range.start}-${range.end}/${size}`,
     });
@@ -120,7 +126,11 @@ const uploads = new Hono()
 
     const thumbnail = found(await uploadThumbnail(id), 'Thumbnail not found');
 
-    return c.body(new Uint8Array(thumbnail), 200, fileHeaders('image/png'));
+    return c.body(
+      new Uint8Array(thumbnail),
+      200,
+      fileHeaders('image/png', await isKept(id))
+    );
   })
   .get('/:id/pages/:page', pageParam, async (c) => {
     const { id, page } = c.req.valid('param');
@@ -130,7 +140,11 @@ const uploads = new Hono()
       'Page not found'
     );
 
-    return c.body(new Uint8Array(picture), 200, fileHeaders('image/png'));
+    return c.body(
+      new Uint8Array(picture),
+      200,
+      fileHeaders('image/png', await isKept(id))
+    );
   })
   .post('/', rateLimit('uploads'), form, async (c) => {
     const { document, thumbnail } = c.req.valid('form');

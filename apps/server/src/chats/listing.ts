@@ -17,7 +17,7 @@ import { z } from 'zod';
 
 import type { User } from '../account/auth';
 import { db } from '../core/db';
-import { listed, notTrashed, openChats } from '../core/records';
+import { lasting, listed, notTrashed, openChats } from '../core/records';
 import { askedBy } from '../transcript/payer';
 import { running, waiting } from './activity';
 import { after, encode, sorts } from './cursor';
@@ -191,7 +191,7 @@ export async function listActive(userId: string) {
   const rows = await db
     .select({ id: table.id, ownerId: table.ownerId, title: table.title })
     .from(table)
-    .where(and(inArray(table.id, ids), openChats(userId)))
+    .where(and(inArray(table.id, ids), lasting, openChats(userId)))
     .orderBy(table.id);
 
   const asking = await waitingFor(userId, rows);

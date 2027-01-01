@@ -173,6 +173,10 @@ export function settleAttachments(
   );
 }
 
+export function clearAttachments(composer: number | string) {
+  changeUnsent(attachmentsKey(composer), () => []);
+}
+
 export function useUnsentAttachments(composer: number | string) {
   return useUnsent(attachmentsKey(composer));
 }

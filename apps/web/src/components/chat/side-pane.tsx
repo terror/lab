@@ -193,7 +193,10 @@ export function useSidePane({
 
   const opener = useMemo(() => ({ open, shown: side }), [open, side]);
 
-  const startable = summary.data?.owned !== false && !summary.data?.shared;
+  const startable =
+    summary.data?.owned !== false &&
+    !summary.data?.shared &&
+    !summary.data?.temporary;
 
   const start = useCallback(
     (after: number, text?: string) => {

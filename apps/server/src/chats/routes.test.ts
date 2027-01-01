@@ -100,6 +100,7 @@ test('conversations can be fetched', async () => {
     running: false,
     shared: null,
     sides: [],
+    temporary: false,
     title: 'foo',
   };
 

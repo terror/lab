@@ -17,6 +17,7 @@ export function StartComposer({
   placeholder,
   projectId,
   prompt,
+  temporary,
 }: {
   background?: boolean;
   draft: DraftId;
@@ -26,6 +27,7 @@ export function StartComposer({
   placeholder?: string;
   projectId?: number;
   prompt?: (content: string) => string;
+  temporary?: true;
 }) {
   const unsent = useUnsentMessage(draft);
   const [model, setModel] = useChatModel();
@@ -33,9 +35,10 @@ export function StartComposer({
 
   const [place, setPlace] = useState<ComputerPlace>();
 
-  const own = people === undefined && prompt === undefined;
+  const own =
+    people === undefined && prompt === undefined && temporary === undefined;
 
-  const target = { computer: place, draft, people, projectId };
+  const target = { computer: place, draft, people, projectId, temporary };
 
   const start = useStartChat(target);
 

@@ -106,6 +106,7 @@ export function ChatMenuItems({
   parts,
   pinned,
   projectId,
+  temporary = false,
 }: {
   onDelete: () => void;
   onFind?: () => void;
@@ -120,6 +121,7 @@ export function ChatMenuItems({
   parts: MenuParts;
   pinned: boolean;
   projectId: number | null;
+  temporary?: boolean;
 }) {
   const { Item } = parts;
 
@@ -136,6 +138,30 @@ export function ChatMenuItems({
       People
     </Item>
   );
+
+  const trace = onTrace && (
+    <Item onSelect={onTrace}>
+      <ScrollText aria-hidden='true' />
+      View trace
+    </Item>
+  );
+
+  const remove = (
+    <Item onSelect={onDelete} variant='destructive'>
+      <Trash2 aria-hidden='true' />
+      Delete
+    </Item>
+  );
+
+  if (temporary) {
+    return (
+      <>
+        {find}
+        {trace}
+        {remove}
+      </>
+    );
+  }
 
   if (onLeave) {
     return (
@@ -175,16 +201,8 @@ export function ChatMenuItems({
         </Item>
       )}
       <MoveItems onMove={onMove} parts={parts} projectId={projectId} />
-      {onTrace && (
-        <Item onSelect={onTrace}>
-          <ScrollText aria-hidden='true' />
-          View trace
-        </Item>
-      )}
-      <Item onSelect={onDelete} variant='destructive'>
-        <Trash2 aria-hidden='true' />
-        Delete
-      </Item>
+      {trace}
+      {remove}
     </>
   );
 }

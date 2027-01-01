@@ -159,3 +159,42 @@ test('a chat’s trace can be viewed before the rest of it loads', async () => {
     .element(screen.getByRole('menuitem', { name: 'View trace' }))
     .toBeVisible();
 });
+
+test('a temporary chat can only be deleted, for good', async () => {
+  const fetch = stubFetch(({ pathname }) =>
+    pathname === '/api/conversations/1'
+      ? Response.json({
+          forks: [],
+          id: 1,
+          owned: true,
+          pinned: false,
+          projectId: null,
+          running: false,
+          temporary: true,
+          title: null,
+        })
+      : new Response(null, { status: 204 })
+  );
+
+  const { screen } = await renderWithRouter(() => <ChatHeader id={1} />, {
+    path: '/c/1',
+  });
+
+  await screen
+    .getByRole('button', { name: 'Options for Temporary chat' })
+    .click();
+
+  expect(
+    screen
+      .getByRole('menuitem')
+      .elements()
+      .map((item) => item.textContent)
+  ).toEqual(['Find in this chat', 'Delete']);
+
+  await screen.getByRole('menuitem', { name: 'Delete' }).click();
+  await screen.getByRole('button', { name: 'Delete' }).click();
+
+  await expect
+    .poll(() => sent(fetch, 'DELETE').map(([, path]) => path))
+    .toEqual(['/api/conversations/1']);
+});

@@ -36,6 +36,21 @@ Press Stop to end an answer. What Lab wrote so far stays.
 
 Retrying and editing aren’t possible while Lab answers, or in shared chats.
 
+## Temporary chats
+
+For a gift, a health question or anything you’d rather not keep, press Temporary
+chat at the top of the home page. The chat stays out of your chats, search, the
+Library and Lab’s memory, and is deleted 24 hours after its last message. To
+delete it sooner, use its Options menu. It doesn’t go to the Trash.
+
+Lab can look things up on the web in it, but doesn’t use your memories,
+instructions, files, connected accounts or computer. You can’t share the chat or
+keep it, and nothing tells you when an answer is ready, so leave it open. What
+it cost still counts in Settings, then Usage.
+
+Its text leaves Lab’s own files the next time Lab restarts, and
+[backups](../running/backups.md) made in the meantime still have it.
+
 ## See where it came from
 
 When Lab looks something up, a small tag with the site’s name follows what it

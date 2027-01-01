@@ -10,10 +10,11 @@ import {
   isNotNull,
   isNull,
   not,
+  notExists,
   or,
   sql,
 } from 'drizzle-orm';
-import type { AnyPgColumn } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, alias } from 'drizzle-orm/pg-core';
 
 import { db } from './db';
 import { harness } from './harness';
@@ -65,10 +66,24 @@ export function purged(id: AnyPgColumn) {
 
 export const keepsApps = not(purged(schema.conversation.id));
 
-export const listed = and(eq(schema.conversation.aside, false), notTrashed);
+export const lasting = eq(schema.conversation.temporary, false);
+
+export const listed = and(
+  eq(schema.conversation.aside, false),
+  lasting,
+  notTrashed
+);
+
+export function ownChats(ownerId: string) {
+  return and(eq(schema.conversation.ownerId, ownerId), notTrashed);
+}
+
+export function ownChat(ownerId: string, id: ConversationId) {
+  return and(eq(schema.conversation.id, id), ownChats(ownerId));
+}
 
 export function liveChatsOf(ownerId: string) {
-  return and(eq(schema.conversation.ownerId, ownerId), notTrashed);
+  return and(ownChats(ownerId), lasting);
 }
 
 export function liveChat(ownerId: string, id: ConversationId) {
@@ -214,6 +229,43 @@ export async function requireConversation(id: ConversationId) {
   }
 
   return conversation;
+}
+
+export function inLastingChat(id: AnyPgColumn) {
+  const chat = alias(schema.conversation, 'chat');
+
+  return notExists(
+    db
+      .select({ id: chat.id })
+      .from(chat)
+      .where(and(eq(chat.id, id), eq(chat.temporary, true)))
+  );
+}
+
+export async function isTemporary(id: ConversationId) {
+  return (
+    (await db.$count(
+      schema.conversation,
+      and(
+        eq(schema.conversation.id, id),
+        eq(schema.conversation.temporary, true)
+      )
+    )) > 0
+  );
+}
+
+export const confined = or(
+  isNotNull(schema.conversation.sharedAt),
+  eq(schema.conversation.temporary, true)
+);
+
+export async function isConfined(id: ConversationId) {
+  return (
+    (await db.$count(
+      schema.conversation,
+      and(eq(schema.conversation.id, id), confined)
+    )) > 0
+  );
 }
 
 export async function isShared(id: ConversationId) {

@@ -6,13 +6,15 @@ import { HomeMark } from '@/components/home/home-mark';
 import { Samples } from '@/components/shared/samples';
 import { ArrivingWords } from '@/components/ui/arriving-words';
 import { HomeFrame } from '@/components/ui/home-frame';
+import { IconButton } from '@/components/ui/icon-button';
+import { clearAttachments } from '@/lib/data/attachments';
 import {
   focusNewChat,
   useBlank,
   useSampleSupport,
 } from '@/lib/data/capabilities';
 import { connectorsQueryOptions } from '@/lib/data/connectors';
-import { useDraft } from '@/lib/data/drafts';
+import { clearDraft, keepDraftInMemory, useDraft } from '@/lib/data/drafts';
 import { useHomeApps } from '@/lib/data/home-apps';
 import { peopleQueryOptions } from '@/lib/data/people';
 import { usePreference } from '@/lib/data/preferences';
@@ -29,9 +31,12 @@ import { cn } from '@/lib/utils';
 import type { Scene } from '@/scenes/scene';
 import { SceneLayer } from '@/scenes/scene-layer';
 import { sceneFor } from '@/scenes/scenes';
+import { TEMPORARY_HOURS } from '@lab/protocol/lengths';
 import { useIsMutating, useQuery } from '@tanstack/react-query';
-import { Link, useRouter } from '@tanstack/react-router';
+import { Link, useNavigate, useRouter } from '@tanstack/react-router';
+import { MessageCircleDashed } from 'lucide-react';
 import {
+  type Ref,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -40,6 +45,8 @@ import {
 } from 'react';
 
 const names = new Intl.ListFormat('en-US');
+
+const headings = { shared: 'New shared chat', temporary: 'Temporary chat' };
 
 function Followers({ people }: { people: string[] }) {
   const workspace = useWorkspacePeople();
@@ -58,6 +65,44 @@ function Followers({ people }: { people: string[] }) {
       chat. Lab answers when someone writes @Lab, and won’t use your memories,
       files, or connectors in it.
     </p>
+  );
+}
+
+function TemporaryComposer({
+  inputRef,
+}: {
+  inputRef: Ref<HTMLTextAreaElement>;
+}) {
+  useEffect(() => {
+    keepDraftInMemory('temporary');
+
+    return () => {
+      clearDraft('temporary');
+      clearAttachments('temporary');
+    };
+  }, []);
+
+  return <StartComposer draft='temporary' inputRef={inputRef} temporary />;
+}
+
+function TemporarySwitch({ on }: { on: boolean }) {
+  const navigate = useNavigate();
+
+  return (
+    <IconButton
+      aria-pressed={on}
+      className={cn(
+        'absolute top-2 right-3 z-10',
+        on && 'bg-muted text-foreground'
+      )}
+      label='Temporary chat'
+      onClick={() =>
+        void navigate({ search: on ? {} : { temporary: true }, to: '/' })
+      }
+      tip={on ? 'Back to an ordinary chat' : 'Temporary chat'}
+    >
+      <MessageCircleDashed aria-hidden='true' />
+    </IconButton>
   );
 }
 
@@ -144,9 +189,11 @@ function useHomeSamples(enabled: boolean) {
 
 export function NewChat({
   people,
+  temporary,
   user,
 }: {
   people?: string[];
+  temporary?: true;
   user: { id: string };
 }) {
   const router = useRouter();
@@ -155,14 +202,15 @@ export function NewChat({
   const [choice] = usePreference('scene');
   const [day] = useState(() => new Date());
   const chosen = sceneFor(choice, day);
-  const scene = people ? undefined : chosen;
-  const greeting = people
-    ? 'New shared chat'
-    : greetingFor(`${user.id}:${day.toDateString()}`);
+  const ordinary = !people && !temporary;
+  const scene = ordinary ? chosen : undefined;
+  const greeting = ordinary
+    ? greetingFor(`${user.id}:${day.toDateString()}`)
+    : headings[people ? 'shared' : 'temporary'];
   const input = useRef<HTMLTextAreaElement>(null);
   const starting = useIsMutating({ mutationKey: startChatKey }) > 0;
-  const offered = useHomeSamples(!people);
-  const home = useHomeApps(!people);
+  const offered = useHomeSamples(ordinary);
+  const home = useHomeApps(ordinary);
   const apps = home.data?.apps ?? [];
   const board = apps.length > 0 && <HomeBoard apps={apps} leaving={starting} />;
 
@@ -222,6 +270,7 @@ export function NewChat({
 
   return (
     <ComposerDrop>
+      {!people && <TemporarySwitch on={temporary === true} />}
       {scene && <Backdrop day={day} scene={scene} sending={starting} />}
       <HomeFrame
         above={
@@ -256,16 +305,26 @@ export function NewChat({
                 {first ? <ArrivingWords text={greeting} /> : greeting}
               </h1>
               {people && <Followers people={people} />}
+              {temporary && (
+                <p className='max-w-md text-sm text-balance text-muted-foreground'>
+                  This chat stays out of your chats, search, and memory, and is
+                  deleted {TEMPORARY_HOURS} hours after its last message. Lab
+                  won’t use your memories, instructions, files, or connectors in
+                  it.
+                </p>
+              )}
             </div>
           </div>
         }
-        below={!people && (board || samples)}
+        below={ordinary && (board || samples)}
         overScene={scene !== undefined}
       >
         <ComposerDock arriving={starting} place='home'>
-          {people ? (
+          {people && (
             <StartComposer draft='shared' inputRef={input} people={people} />
-          ) : (
+          )}
+          {temporary && <TemporaryComposer inputRef={input} />}
+          {ordinary && (
             <StartComposer background draft='new' inputRef={input} />
           )}
         </ComposerDock>

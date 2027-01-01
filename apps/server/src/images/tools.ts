@@ -16,7 +16,7 @@ import {
   templates,
 } from '@lab/harness';
 
-import { isShared, requireChat, requireOwner } from '../core/records';
+import { isConfined, requireChat, requireOwner } from '../core/records';
 import { preparePicture } from '../files/pictures';
 import { flushLibrary } from '../library/items';
 import { chatImages } from '../library/service';
@@ -38,7 +38,7 @@ const name = str({
 async function sources(conversationId: ConversationId) {
   const { id: chatId } = await requireChat(conversationId);
 
-  if (!(await isShared(chatId))) {
+  if (!(await isConfined(chatId))) {
     return { images: [], searchable: true };
   }
 

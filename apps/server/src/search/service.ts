@@ -3,7 +3,13 @@ import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import { openApps } from '../artifacts/people';
 import { db } from '../core/db';
-import { contains, listed, openChats, readableChats } from '../core/records';
+import {
+  contains,
+  lasting,
+  listed,
+  openChats,
+  readableChats,
+} from '../core/records';
 import { words } from '../core/text';
 import { type Segment, searchMessages } from '../history/message-search';
 import { listLibrary } from '../library/service';
@@ -43,6 +49,7 @@ async function chats(userId: string, query: string): Promise<ChatResult[]> {
     .where(
       and(
         openChats(userId),
+        lasting,
         ...words(query).map((word) => contains(conversation.title, word))
       )
     )

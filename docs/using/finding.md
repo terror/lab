@@ -26,8 +26,8 @@ A dot means something new, and “Needs you” means Lab is waiting for an answe
 ## The Trash
 
 Deleted chats and projects go to Settings, then Trash. They stay there until you
-restore them or delete them forever. Nothing is removed by itself. Apps skip the
-Trash.
+restore them or delete them forever. Nothing is removed by itself. Apps and
+[temporary chats](chat.md#temporary-chats) skip the Trash.
 
 ## Shortcuts
 

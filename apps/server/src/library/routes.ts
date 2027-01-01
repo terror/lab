@@ -117,7 +117,7 @@ const library = new Hono()
     return c.body(
       new Uint8Array(preview.content),
       200,
-      fileHeaders(preview.type)
+      fileHeaders(preview.type, image.lasting)
     );
   })
   .get('/:id', idParam, download, async (c) => {
@@ -140,7 +140,7 @@ const library = new Hono()
     const filename = original ? item.name : extractedName(item.name);
 
     return c.body(new Uint8Array(original?.content ?? item.content), 200, {
-      ...fileHeaders(type),
+      ...fileHeaders(type, item.lasting),
       'content-disposition': `${disposition}; filename*=UTF-8''${encodeURIComponent(filename)}`,
     });
   });

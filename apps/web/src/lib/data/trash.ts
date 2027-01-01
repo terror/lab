@@ -72,7 +72,7 @@ const trashable = {
   project: client.projects[':id'],
 };
 
-async function moveToTrash({ id, kind }: TrashRef) {
+export async function moveToTrash({ id, kind }: TrashRef) {
   await call(trashable[kind].$delete({ param: { id: String(id) } }));
 }
 

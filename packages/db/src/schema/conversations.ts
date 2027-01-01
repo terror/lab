@@ -37,6 +37,7 @@ export const conversation = pgTable(
     agent: text('agent'),
     computer: text('computer').$type<ComputerPlace>(),
     requestId: text('request_id'),
+    temporary: boolean('temporary').default(false).notNull(),
   },
   (table) => [
     check(

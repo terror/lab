@@ -10,6 +10,7 @@ import { answerEnd } from '@/components/chat/shown-rows';
 import { OpenSide } from '@/components/chat/side-chips';
 import { useSidePane } from '@/components/chat/side-pane';
 import { subagentPane } from '@/components/chat/subagent-pane';
+import { TemporaryNote } from '@/components/chat/temporary-note';
 import { ThreadMessages } from '@/components/chat/thread-messages';
 import { useThread } from '@/components/chat/thread-state';
 import { useTranscript } from '@/components/chat/transcript-state';
@@ -30,6 +31,7 @@ import { senderSpeaker, useOthers } from '@/lib/chat/speakers';
 import { useChatComputer } from '@/lib/data/chat-changes';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { useConversationSummary } from '@/lib/data/conversations';
+import { keepDraftInMemory } from '@/lib/data/drafts';
 import { useArrivals } from '@/lib/feel/glide';
 import { useTouch } from '@/lib/media';
 import { cn } from '@/lib/utils';
@@ -141,6 +143,14 @@ function ConversationView({
   const trace = useTrace({ id, owned: summary.data?.owned === true });
 
   const shared = Boolean(summary.data?.shared);
+
+  const temporary = summary.data?.temporary === true;
+
+  useEffect(() => {
+    if (temporary) {
+      keepDraftInMemory(id);
+    }
+  }, [id, temporary]);
 
   const computer = useChatComputer(id, summary.data?.computer ?? 'cloud');
 
@@ -288,7 +298,11 @@ function ConversationView({
                     })}
                     held={held}
                     label='Transcript'
-                    note={originNote(origin, transcript.keyed)}
+                    note={
+                      temporary
+                        ? { content: <TemporaryNote /> }
+                        : originNote(origin, transcript.keyed)
+                    }
                     onRetry={asker ? thread.onRetry : undefined}
                     thread={thread}
                     viewport={viewport}
@@ -305,13 +319,16 @@ function ConversationView({
                         sideChat,
                       }}
                       computer={
-                        summary.data?.owned && !shared
+                        summary.data?.owned && !shared && !temporary
                           ? { ...computer, disabled: running }
                           : undefined
                       }
+                      onSkillChange={
+                        temporary ? undefined : thread.composer.onSkillChange
+                      }
                       people={shared ? others : undefined}
-                      starters={!shared}
-                      tips={!shared}
+                      starters={!shared && !temporary}
+                      tips={!shared && !temporary}
                     />
                   </ComposerDock>
                 </div>

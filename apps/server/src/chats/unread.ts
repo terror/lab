@@ -24,7 +24,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { listed, liveChatsOf, openChats } from '../core/records';
+import { lasting, listed, liveChatsOf, openChats } from '../core/records';
 import { plain } from '../core/text';
 import { flushHistory } from '../history/pipeline';
 import { messageData, recentMessages } from '../transcript/message-entry';
@@ -266,7 +266,7 @@ export async function listUnread(user: User) {
         title: table.title,
       })
       .from(table)
-      .where(and(openChats(user.id), inArray(table.id, [...busyIds])))
+      .where(and(lasting, openChats(user.id), inArray(table.id, [...busyIds])))
       .orderBy(desc(table.lastMessageAt), desc(table.id)),
     db
       .select({ id: table.id })

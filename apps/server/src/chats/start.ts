@@ -15,7 +15,7 @@ import { HTTPException } from 'hono/http-exception';
 
 import { type Transaction, db, lockOwner } from '../core/db';
 import { harness } from '../core/harness';
-import { liveChatsOf } from '../core/records';
+import { isTemporary, ownChats } from '../core/records';
 import { registry } from '../core/registry';
 import { report } from '../core/report';
 import { inOrder } from '../core/turns';
@@ -32,6 +32,7 @@ import { submissionOf } from '../transcript/runs';
 import { submitMessage } from './messages';
 import { lockChats, removeChat } from './removal';
 import { addPeople, sharedAgent } from './sharing';
+import { temporaryAgent } from './temporary';
 
 const table = schema.conversation;
 
@@ -57,8 +58,12 @@ export async function markStarted(id: ConversationId, requestId: string) {
   await db.update(table).set({ requestId }).where(eq(table.id, id));
 }
 
-export function requestTitle(conversation: Conversation) {
-  return titleChat(conversation, registry, BACKGROUND_CONTEXT).catch(report);
+export async function requestTitle(conversation: Conversation) {
+  if (await isTemporary(conversation.id)) {
+    return;
+  }
+
+  await titleChat(conversation, registry, BACKGROUND_CONTEXT).catch(report);
 }
 
 export function startOnce(
@@ -75,7 +80,7 @@ export function startOnce(
     const chats = await db
       .select({ id: table.id })
       .from(table)
-      .where(and(liveChatsOf(ownerId), eq(table.requestId, requestId)));
+      .where(and(ownChats(ownerId), eq(table.requestId, requestId)));
 
     for (const { id } of chats) {
       if (!sends || (await submissionOf(id, requestId))) {
@@ -117,6 +122,7 @@ export async function startChat(
     projectId,
     relation = { kind: 'root' },
     requestId,
+    temporary,
     title,
   }: {
     agent?: string;
@@ -126,6 +132,7 @@ export async function startChat(
     projectId?: number;
     relation?: Relation;
     requestId?: string;
+    temporary?: boolean;
     title?: string;
   },
   start: () => Promise<unknown>
@@ -153,6 +160,7 @@ export async function startChat(
         ...placed(place),
         requestId,
         sharedAt: people && now,
+        temporary,
         title,
         ...(branch && { lastMessageAt: now, readAt: now }),
       });
@@ -222,6 +230,7 @@ export async function createChat(
     draft,
     people,
     projectId,
+    temporary,
     title,
   }: {
     change: AgentChange;
@@ -229,6 +238,7 @@ export async function createChat(
     draft: Parameters<typeof submitMessage>[1];
     people?: readonly string[];
     projectId?: number;
+    temporary?: boolean;
     title?: string;
   }
 ) {
@@ -241,6 +251,7 @@ export async function createChat(
       agent: {
         ...change,
         ...(people && sharedAgent),
+        ...(temporary && temporaryAgent),
         ...limitsOf(agent),
       },
       ownership: { kind: 'ownerless' },
@@ -257,6 +268,7 @@ export async function createChat(
       people,
       projectId,
       requestId: draft.requestId,
+      temporary,
       title,
     },
     () => submitMessage(conversation, draft)

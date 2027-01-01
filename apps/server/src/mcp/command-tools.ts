@@ -5,8 +5,8 @@ import { z } from 'zod';
 
 import { type User, actAs } from '../account/auth';
 import { toConversationId } from '../core/ids';
-import { isShared } from '../core/records';
-import { isInSharedChat } from '../documents/service';
+import { isConfined } from '../core/records';
+import { isInConfinedChat } from '../documents/service';
 import { env } from '../env';
 import { COMMAND_HEADER } from '../http/command';
 import { found } from '../http/found';
@@ -274,14 +274,14 @@ async function checkPrivate(name: string, values: Values) {
   if (
     /^(chat|document)_/.test(name) &&
     Number.isSafeInteger(chat) &&
-    (await isShared(toConversationId(chat)))
+    (await isConfined(toConversationId(chat)))
   ) {
     throw new HTTPException(404, { message: 'Chat not found' });
   }
 
   const document = z.uuid().safeParse(values.document);
 
-  if (document.success && (await isInSharedChat(document.data))) {
+  if (document.success && (await isInConfinedChat(document.data))) {
     throw new HTTPException(404, { message: 'Document not found' });
   }
 }

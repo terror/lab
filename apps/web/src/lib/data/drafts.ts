@@ -1,4 +1,5 @@
 import {
+  keepInMemory,
   keepStored,
   readStored,
   removeStored,
@@ -17,11 +18,16 @@ export type DraftId =
   | 'new'
   | 'scheduled'
   | 'shared'
+  | 'temporary'
   | `project:${number}`
   | `side:${number}`;
 
 function draftKey(id: DraftId) {
   return `draft:${id}`;
+}
+
+export function keepDraftInMemory(id: DraftId) {
+  keepInMemory(draftKey(id));
 }
 
 export function clearDraft(id: DraftId) {

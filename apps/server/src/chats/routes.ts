@@ -52,6 +52,7 @@ import {
 } from './sharing';
 import { chatSides } from './sides';
 import { createChat, startOnce } from './start';
+import { checkLasting, dropTemporary } from './temporary';
 import transcript from './transcript-routes';
 import turns from './turn-routes';
 import { listUnread } from './unread';
@@ -67,12 +68,21 @@ const creation = validator(
       people: peopleSchema.min(1).optional(),
       projectId: z.number().int().positive().optional(),
       requestId: z.uuid().optional(),
+      temporary: z.literal(true).optional(),
       thinkingLevel: thinkingLevelSchema.optional(),
     })
     .refine(nonEmpty, emptyMessage)
     .refine(({ people, projectId }) => !people || projectId === undefined, {
       error: 'A shared chat can’t start in a project',
-    }),
+    })
+    .refine(
+      ({ computer, people, projectId, temporary }) =>
+        !temporary || !(computer ?? people ?? projectId),
+      {
+        error:
+          'A temporary chat can’t be shared, use a computer or start in a project',
+      }
+    ),
   DRAFT_BYTES
 );
 
@@ -283,6 +293,7 @@ const conversations = new Hono()
       people,
       projectId,
       requestId,
+      temporary,
       thinkingLevel,
     } = c.req.valid('json');
 
@@ -315,6 +326,7 @@ const conversations = new Hono()
         },
         people,
         projectId,
+        temporary,
       })
     );
 
@@ -344,6 +356,7 @@ const conversations = new Hono()
       running: busy.has(conversation.id),
       shared: shared ? await chatPeople(ownerId, conversation.id) : null,
       sides: owned ? await chatSides(ownerId, conversation.id) : [],
+      temporary: c.var.temporary,
       title: doc?.title ?? null,
     });
   })
@@ -390,6 +403,8 @@ const conversations = new Hono()
   .patch('/:id', chatChange, chatParam, ownedChat, update, async (c) => {
     const { conversation } = c.var;
 
+    checkLasting(c.var.temporary);
+
     const by = byPerson(c.get('user').id);
 
     const { aside, computer, pinned, projectId, title } = c.req.valid('json');
@@ -420,6 +435,12 @@ const conversations = new Hono()
     return c.body(null, 204);
   })
   .delete('/:id', chatDeletion, chatParam, ownedChat, async (c) => {
+    if (c.var.temporary) {
+      await dropTemporary(c.get('user').id, c.var.conversation.id);
+
+      return c.body(null, 204);
+    }
+
     await chatDelete.run(byPerson(c.get('user').id), {
       chat_id: c.var.conversation.id,
     });

@@ -2,12 +2,61 @@ import { schema } from '@lab/db';
 import { and, eq, exists, or, sql } from 'drizzle-orm';
 
 import { db } from '../core/db';
+import { inLastingChat } from '../core/records';
 import { found } from '../http/found';
-import { openDocument, openItem } from '../transcript/lineage';
+import { documentItem, openDocument, openItem } from '../transcript/lineage';
 
 const table = schema.upload;
 
 const MISSING = 'Upload not found';
+
+const picture = exists(
+  db
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(
+      and(
+        eq(schema.user.id, table.ownerId),
+        eq(schema.user.image, sql`'/api/uploads/' || ${table.id}::text`)
+      )
+    )
+);
+
+export async function isKept(id: string) {
+  const item = schema.libraryItem;
+  const version = schema.documentVersion;
+
+  const lasting = inLastingChat(item.conversationId);
+
+  return (
+    (await db.$count(
+      table,
+      and(
+        eq(table.id, id),
+        or(
+          picture,
+          exists(
+            db
+              .select({ id: item.id })
+              .from(item)
+              .where(and(eq(item.uploadId, table.id), lasting))
+          ),
+          exists(
+            db
+              .select({ id: schema.document.id })
+              .from(version)
+              .innerJoin(
+                schema.document,
+                eq(schema.document.id, version.documentId)
+              )
+              .innerJoin(item, documentItem)
+              .where(and(eq(version.uploadId, table.id), lasting))
+          )
+        )
+      )
+    )) > 0
+  );
+}
 
 function readable(id: string, userId: string) {
   return and(
@@ -37,17 +86,7 @@ function readable(id: string, userId: string) {
             and(eq(schema.libraryItem.uploadId, table.id), openItem(userId))
           )
       ),
-      exists(
-        db
-          .select({ id: schema.user.id })
-          .from(schema.user)
-          .where(
-            and(
-              eq(schema.user.id, table.ownerId),
-              eq(schema.user.image, sql`'/api/uploads/' || ${table.id}::text`)
-            )
-          )
-      )
+      picture
     )
   );
 }

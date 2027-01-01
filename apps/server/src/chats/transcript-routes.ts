@@ -133,7 +133,7 @@ const transcript = new Hono()
       return c.body(
         Buffer.from(image.data, 'base64'),
         200,
-        fileHeaders(image.mimeType)
+        fileHeaders(image.mimeType, !c.var.temporary)
       );
     }
   )

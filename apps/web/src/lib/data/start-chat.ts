@@ -19,7 +19,13 @@ async function createConversation(
     computer,
     people,
     projectId,
-  }: { computer?: ComputerPlace; people?: string[]; projectId?: number }
+    temporary,
+  }: {
+    computer?: ComputerPlace;
+    people?: string[];
+    projectId?: number;
+    temporary?: true;
+  }
 ) {
   const start = {
     computer,
@@ -27,6 +33,7 @@ async function createConversation(
     model: model && { id: model.id, provider: model.provider },
     people,
     projectId,
+    temporary,
     thinkingLevel: model?.thinkingLevel,
   };
 
@@ -55,12 +62,14 @@ export function useStartChat({
   draft = 'new',
   people,
   projectId,
+  temporary,
 }: {
   background?: boolean;
   computer?: ComputerPlace;
   draft?: DraftId;
   people?: string[];
   projectId?: number;
+  temporary?: true;
 } = {}) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -81,6 +90,7 @@ export function useStartChat({
         computer,
         people,
         projectId,
+        temporary,
       }),
     onMutate: currentPath,
     onSuccess: async (id, _variables, from) => {

@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import {
   clearStored,
+  keepInMemory,
   keepStored,
   readStored,
   removeStored,
@@ -53,6 +54,22 @@ test('what one user has not sent is never shown to another or kept after signing
   await rerender();
 
   expect([other, late, back, result.current[0]]).toEqual(['', '', 'qux', '']);
+});
+
+test('what is kept in memory never stays in this browser', () => {
+  setStorageUser('foo');
+  keepStored('bar', 'baz');
+  keepInMemory('bar');
+
+  const moved = readBar();
+
+  keepStored('bar', 'qux');
+
+  expect([
+    moved,
+    readBar(),
+    window.localStorage.getItem('lab:foo:bar'),
+  ]).toEqual(['baz', 'qux', null]);
 });
 
 test('the first user to sign in clears what was kept for no one in particular', () => {

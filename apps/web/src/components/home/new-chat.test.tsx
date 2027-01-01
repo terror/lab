@@ -3,7 +3,7 @@ import { tryPrompt } from '@/lib/data/capabilities';
 import { peopleQueryOptions } from '@/lib/data/people';
 import { homeSamples } from '@/lib/data/samples';
 import { glideOrigin } from '@/lib/feel/glide';
-import { setStorageUser } from '@/lib/storage';
+import { readStored, setStorageUser } from '@/lib/storage';
 import type { Performer } from '@/scenes/scene';
 import { sceneFor } from '@/scenes/scenes';
 import { connector } from '@/test/connectors';
@@ -25,6 +25,7 @@ import {
 } from '@tanstack/react-router';
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { z } from 'zod';
 
 import { NewChat } from './new-chat';
 
@@ -80,6 +81,7 @@ async function renderHome({
   household = {},
   people,
   start = () => Response.json({ id: 1 }, { status: 201 }),
+  temporary,
   unread = () => Response.json({ chats: [], runs: [], waiting: [] }),
   user = 'foo',
   welcome = 'none',
@@ -92,6 +94,7 @@ async function renderHome({
   household?: object;
   people?: string[];
   start?: () => Response | Promise<Response>;
+  temporary?: true;
   unread?: () => Response | Promise<Response>;
   user?: string;
   welcome?: Welcome;
@@ -138,7 +141,11 @@ async function renderHome({
         createRoute({
           component: () => (
             <div className='flex h-screen flex-col'>
-              <NewChat people={people} user={{ id: user }} />
+              <NewChat
+                people={people}
+                temporary={temporary}
+                user={{ id: user }}
+              />
             </div>
           ),
           getParentRoute: () => rootRoute,
@@ -567,4 +574,43 @@ test('a shared chat says who is in it and starts with them', async () => {
         }),
       ],
     ]);
+});
+
+test('a temporary chat starts as one and leaves no draft behind', async () => {
+  const { fetch, screen } = await renderHome({ temporary: true });
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'Temporary chat' }))
+    .toBeVisible();
+
+  const requestId = stubRequestId();
+
+  await screen.getByRole('textbox').fill('baz');
+  await screen.getByRole('button', { name: 'Send' }).click();
+
+  await expect
+    .poll(() => sent(fetch, 'POST'))
+    .toEqual([
+      [
+        'POST',
+        '/api/conversations',
+        JSON.stringify({
+          content: 'baz',
+          temporary: true,
+          attachments: [],
+          requestId,
+        }),
+      ],
+    ]);
+
+  await screen.getByRole('textbox').fill('qux');
+
+  const stored = JSON.stringify(window.localStorage);
+
+  await screen.unmount();
+
+  expect([
+    stored.includes('qux'),
+    readStored('draft:temporary', z.string(), ''),
+  ]).toEqual([false, '']);
 });
