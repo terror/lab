@@ -1,8 +1,9 @@
 import { useColors } from '@/lib/colors';
 import { messageImageUri } from '@/lib/images';
 import { type Reader, speakerOf } from '@/lib/speakers';
-import type { Gap, Row } from '@/lib/transcript';
+import type { Row } from '@/lib/transcript';
 import { assertNever } from '@lab/protocol/assert';
+import type { Gap } from '@lab/sdk/chat';
 import { SymbolView } from 'expo-symbols';
 import { memo } from 'react';
 import {

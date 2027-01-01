@@ -1,15 +1,7 @@
 import { keysOf } from '@/lib/utils';
-import { assertNever } from '@lab/protocol/assert';
-
-const FIRST_RETRY_MS = 1_000;
-
-const LONGEST_RETRY_MS = 30_000;
+import { type Follower, type Transport, follow } from '@lab/sdk/stream';
 
 export const LONGEST_AWAY_MS = 30_000;
-
-type Link =
-  | { kind: 'connected'; source: EventSource }
-  | { kind: 'waiting'; timer: number };
 
 type TextName<Events> = {
   [Name in keyof Events]: Events[Name] extends string ? Name : never;
@@ -24,66 +16,33 @@ type Listeners<Events> = {
   text: { [Name in TextName<Events>]: (text: string) => void };
 };
 
-export function followEvents<Events>(
+export function overEventSource(
   url: () => string | URL,
-  { json, text }: Listeners<Events>,
-  onDown: () => void,
-  longestAway = Infinity
-) {
-  let failures = 0;
-  let left: number | undefined;
-
-  const connect = (): Link => {
+  types: readonly string[]
+): Transport {
+  return ({ ended, lost, message }) => {
     const source = new EventSource(url());
 
-    const listen = (type: string, handle: (data: string) => void) =>
-      source.addEventListener(type, (event: MessageEvent<string>) => {
-        try {
-          handle(event.data);
-          failures = 0;
-        } catch (error) {
-          source.close();
-          link = wait();
-          window.reportError(error);
-          onDown();
-        }
-      });
-
-    for (const name of keysOf(text)) {
-      listen(name, text[name]);
-    }
-
-    for (const name of keysOf(json)) {
-      listen(name, (data) =>
-        json[name](JSON.parse(data) as Events[typeof name])
+    for (const type of types) {
+      source.addEventListener(type, ({ data }: MessageEvent<string>) =>
+        message(type, data)
       );
     }
 
     source.addEventListener('error', () => {
       if (source.readyState === EventSource.CLOSED) {
-        link = wait();
+        ended();
+      } else {
+        lost();
       }
-
-      onDown();
     });
 
-    return { kind: 'connected', source };
+    return () => source.close();
   };
+}
 
-  const wait = (): Link => {
-    const delay = Math.min(FIRST_RETRY_MS * 2 ** failures, LONGEST_RETRY_MS);
-
-    failures += 1;
-
-    return { kind: 'waiting', timer: window.setTimeout(reopen, delay) };
-  };
-
-  const reopen = () => {
-    if (link.kind === 'waiting') {
-      window.clearTimeout(link.timer);
-      link = connect();
-    }
-  };
+export function whileAwake(follower: Follower, longestAway = Infinity) {
+  let left: number | undefined;
 
   const wake = () => {
     if (document.hidden) {
@@ -96,15 +55,12 @@ export function followEvents<Events>(
 
     left = undefined;
 
-    if (stale && link.kind === 'connected') {
-      link.source.close();
-      link = connect();
+    if (stale) {
+      follower.reconnect();
+    } else {
+      follower.retryNow();
     }
-
-    reopen();
   };
-
-  let link = connect();
 
   document.addEventListener('visibilitychange', wake);
   window.addEventListener('online', wake);
@@ -112,16 +68,34 @@ export function followEvents<Events>(
   return () => {
     document.removeEventListener('visibilitychange', wake);
     window.removeEventListener('online', wake);
-
-    switch (link.kind) {
-      case 'connected':
-        link.source.close();
-        break;
-      case 'waiting':
-        window.clearTimeout(link.timer);
-        break;
-      default:
-        assertNever(link);
-    }
+    follower.stop();
   };
+}
+
+export function followEvents<Events>(
+  url: () => string | URL,
+  { json, text }: Listeners<Events>,
+  onDown: () => void,
+  longestAway?: number
+) {
+  const handlers = new Map<string, (data: string) => void>();
+
+  for (const name of keysOf(text)) {
+    handlers.set(name, text[name]);
+  }
+
+  for (const name of keysOf(json)) {
+    handlers.set(name, (data) =>
+      json[name](JSON.parse(data) as Events[typeof name])
+    );
+  }
+
+  return whileAwake(
+    follow(
+      overEventSource(url, [...handlers.keys()]),
+      (type, data) => handlers.get(type)?.(data),
+      { onDown, onError: (error) => window.reportError(error) }
+    ),
+    longestAway
+  );
 }

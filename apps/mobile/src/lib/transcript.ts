@@ -17,8 +17,7 @@ import {
   quietEnding,
 } from '@lab/protocol/schemas';
 import { asksQuestion } from '@lab/protocol/tools';
-
-export type Gap = Extract<TranscriptItem, { kind: 'gap' }>;
+import type { Gap } from '@lab/sdk/chat';
 
 export type MessageImage =
   | { data: string; mimeType: string }

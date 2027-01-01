@@ -1,26 +1,26 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { applyImmutable } from '@earendil-works/chord/delta';
-import {
-  type ConversationView,
-  type Cursor,
-  type EntryRecord,
-  type EntryQuery,
-  type LiveState,
-  type Page,
-  type TranscriptItem,
-  type TranscriptView,
-  ConversationTranscript,
+import type {
+  Cursor,
+  EntryRecord,
+  EntryQuery,
+  LiveState,
+  Page,
+  TranscriptItem,
+  TranscriptView,
 } from '@earendil-works/pi-durable';
-import { liveState } from '@lab/protocol/activity';
 import { assertNever } from '@lab/protocol/assert';
 import type { Plan } from '@lab/protocol/plan';
-import type { ChatEvents } from '@lab/protocol/schemas';
+import {
+  type Gap,
+  ChatTranscript,
+  chatEvents,
+  followChat,
+} from '@lab/sdk/chat';
 import { type QueryClient, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
 import { call, client } from './client';
 import { conversationSummaryQueryOptions } from './conversations';
-import { LONGEST_AWAY_MS, followEvents } from './event-source';
+import { LONGEST_AWAY_MS, overEventSource, whileAwake } from './event-source';
 import { readySoon } from './ready';
 
 function entriesRequest(
@@ -79,8 +79,6 @@ async function loadEntries(
   return { items, next };
 }
 
-export type Gap = Extract<TranscriptItem, { kind: 'gap' }>;
-
 export function missingAt(items: readonly TranscriptItem[], entryId: number) {
   const oldest = items.find((item) => item.kind === 'entry')?.entry.id ?? 0;
 
@@ -136,27 +134,17 @@ function nextRun(
   return { ...run, id: run.id ?? id };
 }
 
-class KeptChat {
+class KeptChat extends ChatTranscript {
   plan?: Plan;
-  readonly transcript: ConversationTranscript;
-  view?: TranscriptView;
 
   constructor(id: number, agent: number | undefined) {
-    this.transcript = new ConversationTranscript((query, limit) =>
-      loadEntries(id, agent, query, limit)
-    );
+    super((query, limit) => loadEntries(id, agent, query, limit));
   }
 
   keepPlan(plan: Plan) {
     this.plan = plan;
 
     return plan;
-  }
-
-  keepView(view: TranscriptView) {
-    this.view = view;
-
-    return view;
   }
 
   async loadTo(entryId: number): Promise<TranscriptView | undefined> {
@@ -166,11 +154,7 @@ class KeptChat {
       return this.view;
     }
 
-    this.keepView(
-      missing.kind === 'gap'
-        ? await this.transcript.fillGap(missing, BACKGROUND_CONTEXT)
-        : await this.transcript.loadEarlier(BACKGROUND_CONTEXT)
-    );
+    await (missing.kind === 'gap' ? this.fillGap(missing) : this.loadEarlier());
 
     return this.loadTo(entryId);
   }
@@ -214,7 +198,7 @@ async function loadView(id: number, kept: KeptChat, signal: AbortSignal) {
   );
 
   if (kept.view === shown) {
-    kept.keepView(kept.transcript.merge(view));
+    kept.merge(view);
     kept.plan = plan;
   }
 
@@ -258,81 +242,51 @@ export function useConversation(id: number, agent?: number) {
     run: noRun(),
   }));
 
-  const show = useCallback(
-    (next: TranscriptView) => {
-      setView(kept.keepView(next));
+  useEffect(() => {
+    let run = noRun();
+
+    return whileAwake(
+      followChat(
+        kept,
+        (from) => overEventSource(() => eventsUrl(id, agent, from), chatEvents),
+        {
+          onDown: () => setPulse((last) => ({ ...last, open: false })),
+          onError: (error) => window.reportError(error),
+          onLive: (live, fresh) => {
+            const at = Date.now();
+
+            run = nextRun(run, live?.run, at, fresh);
+
+            setPulse({ at, open: true, run });
+          },
+          onPlan: (next) => setPlan(kept.keepPlan(next)),
+          onStatus: (status) => {
+            if (run.kind === 'running') {
+              run = { ...run, status };
+              setPulse({ at: Date.now(), open: true, run });
+            }
+          },
+          onView: setView,
+        }
+      ),
+      LONGEST_AWAY_MS
+    );
+  }, [agent, id, kept]);
+
+  const loadEarlier = useCallback(
+    async (commit: (update: () => void) => void) => {
+      const next = await kept.loadEarlier();
+
+      commit(() => setView(next));
     },
     [kept]
   );
 
-  useEffect(() => {
-    let base: ConversationView | undefined;
-
-    let run = noRun();
-
-    const live = () => liveState(base);
-
-    const beat = (fresh: boolean) => {
-      const at = Date.now();
-
-      run = nextRun(run, live()?.run, at, fresh);
-
-      setPulse({ at, open: true, run });
-    };
-
-    return followEvents<ChatEvents>(
-      () => eventsUrl(id, agent, kept.transcript.resume?.from),
-      {
-        json: {
-          ops: (ops) => {
-            if (base) {
-              const before = live();
-
-              base = applyImmutable(base, ops);
-              show(kept.transcript.merge(base));
-
-              if (live() !== before) {
-                beat(true);
-              }
-            }
-          },
-          plan: (next) => {
-            setPlan(kept.keepPlan(next));
-          },
-          value: (value) => {
-            base = value;
-            show(kept.transcript.merge(value));
-            beat(false);
-          },
-        },
-        text: {
-          status: (status) => {
-            if (run.kind === 'running') {
-              run = { ...run, status };
-              beat(true);
-            }
-          },
-        },
-      },
-      () => setPulse((last) => ({ ...last, open: false })),
-      LONGEST_AWAY_MS
-    );
-  }, [agent, id, kept, show]);
-
-  const loadEarlier = useCallback(
-    async (commit: (update: () => void) => void) => {
-      const next = await kept.transcript.loadEarlier(BACKGROUND_CONTEXT);
-
-      commit(() => show(next));
-    },
-    [kept, show]
-  );
-
   const fillGap = useCallback(
     async (gap: Gap) => {
-      show(await kept.transcript.fillGap(gap, BACKGROUND_CONTEXT));
+      setView(await kept.fillGap(gap));
     },
-    [kept, show]
+    [kept]
   );
 
   const loadTo = useCallback(
@@ -340,10 +294,10 @@ export function useConversation(id: number, agent?: number) {
       const next = await kept.loadTo(entryId);
 
       if (next) {
-        commit(() => show(next));
+        commit(() => setView(next));
       }
     },
-    [kept, show]
+    [kept]
   );
 
   return { view, plan, pulse, loadEarlier, loadTo, fillGap };
