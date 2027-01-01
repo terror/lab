@@ -8,19 +8,12 @@ import { schema } from '@lab/db';
 import { AppDeletionEntry, AppEntry, deleteArtifact } from '@lab/harness';
 import { readDetails } from '@lab/protocol/details';
 import { writesApp } from '@lab/protocol/tools';
-import { and, desc, eq, inArray, isNull, notExists, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { type Reader, db } from '../core/db';
 import { harness } from '../core/harness';
-import {
-  appKey,
-  contains,
-  keepsApps,
-  notTrashed,
-  ofApp,
-  purged,
-} from '../core/records';
+import { appKey, ofApp, purged } from '../core/records';
 import { storable } from '../core/text';
 import { entryPages } from '../transcript/entries';
 import { ancestors, clearNames } from '../transcript/lineage';
@@ -204,7 +197,7 @@ export async function deleteApp(
   });
 }
 
-async function inheritedApps(ownerId: string) {
+export async function inheritedApps(ownerId: string) {
   const own = alias(table, 'own');
 
   const id = sql<ConversationId>`ancestor.id`;
@@ -268,6 +261,8 @@ async function inheritedApps(ownerId: string) {
               chat: true,
               conversationId,
               entryId: shown.entryId,
+              from: null,
+              guest: false,
               title: shown.title,
               updatedAt: shown.updatedAt,
             },
@@ -276,62 +271,9 @@ async function inheritedApps(ownerId: string) {
     })
   );
 
-  return [...new Map(apps.flat().map((app) => [app.entryId, app])).values()];
-}
-
-export async function listApps(
-  ownerId: string,
-  terms: readonly string[],
-  limit?: number
-) {
-  await appPipeline.flush();
-
-  const query = db
-    .select({
-      artifactId: table.artifactId,
-      chat: sql<boolean>`${notTrashed}`,
-      conversationId: table.conversationId,
-      entryId: table.entryId,
-      title: table.title,
-      updatedAt: table.updatedAt,
-    })
-    .from(table)
-    .innerJoin(
-      schema.conversation,
-      eq(schema.conversation.id, table.conversationId)
-    )
-    .where(
-      and(
-        eq(table.ownerId, ownerId),
-        kept,
-        keepsApps,
-        ...terms.map((term) => contains(table.title, term))
-      )
-    )
-    .orderBy(desc(table.updatedAt), desc(table.entryId));
-
-  const [rows, inherited] = await Promise.all([
-    limit === undefined ? query : query.limit(limit),
-    inheritedApps(ownerId),
-  ]);
-
-  const matching = inherited.filter(({ title }) =>
-    terms.every((term) =>
-      title.toLowerCase().includes(storable(term).toLowerCase())
-    )
-  );
-
-  return [...rows, ...matching]
-    .toSorted(
-      (a, b) =>
-        b.updatedAt.getTime() - a.updatedAt.getTime() || b.entryId - a.entryId
-    )
-    .slice(0, limit)
-    .map(({ artifactId, chat, conversationId, title, updatedAt }) => ({
-      artifactId,
-      chat,
-      conversationId,
-      title,
-      updatedAt: updatedAt.toISOString(),
-    }));
+  return [
+    ...new Map(
+      apps.flat().map(({ entryId, ...app }) => [entryId, app])
+    ).values(),
+  ];
 }

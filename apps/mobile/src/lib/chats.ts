@@ -8,10 +8,11 @@ import {
 } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import { Alert } from 'react-native';
+import { z } from 'zod';
 
 import { call, client } from './client';
 import { type Draft, type DraftKey, returnToDraft } from './drafts';
-import { onServerChange } from './server';
+import { currentServer, onServerChange } from './server';
 
 export const chatKeys = { list: ['chats'], search: ['search'] };
 
@@ -70,6 +71,20 @@ const preferencesQueryOptions = queryOptions({
   queryFn: ({ signal }) =>
     call(client().preferences.$get(undefined, { init: { signal } })),
   queryKey: ['preferences'],
+});
+
+const sessionSchema = z.object({ user: z.object({ id: z.string() }) });
+
+export const meQueryOptions = queryOptions({
+  queryFn: async ({ signal }) => {
+    const response = await fetch(`${currentServer()}/api/auth/get-session`, {
+      signal,
+    });
+
+    return sessionSchema.parse(await response.json()).user.id;
+  },
+  queryKey: ['me'],
+  staleTime: 'static',
 });
 
 type Unsent = { draft: Draft; requestId: string };

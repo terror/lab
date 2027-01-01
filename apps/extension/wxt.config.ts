@@ -24,14 +24,25 @@ export default defineConfig({
     action: { default_title: 'Lab' },
     commands: {
       _execute_action: { suggested_key: { default: 'Alt+Shift+L' } },
+      'add-page': {
+        description: 'Add this page to your message',
+        suggested_key: { default: 'Alt+Shift+A' },
+      },
     },
     content_security_policy: {
       extension_pages: `script-src 'self'; object-src 'self'; frame-src https: ${THIS_COMPUTER.map((origin) => `${origin}:*`).join(' ')}`,
     },
     description: 'Your Lab, beside every page.',
     name: 'Lab',
+    omnibox: { keyword: 'lab' },
     optional_host_permissions: ['<all_urls>'],
-    permissions: ['activeTab', 'contextMenus', 'scripting', 'storage'],
+    permissions: [
+      'activeTab',
+      'alarms',
+      'contextMenus',
+      'scripting',
+      'storage',
+    ],
     ...(browser === 'firefox' ? firefox : chrome),
   }),
   manifestVersion: 3,
