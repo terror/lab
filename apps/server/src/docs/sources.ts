@@ -21,5 +21,10 @@ export function readChangelog() {
 }
 
 export function readDocs() {
-  return parseDocs(read('docs')).sections.flatMap(({ pages }) => pages);
+  return parseDocs(read('docs')).sections.flatMap(({ pages }) =>
+    pages.map((page) => ({
+      ...page,
+      source: page.source.replaceAll(/<!-- .+? -->\n+/g, ''),
+    }))
+  );
 }

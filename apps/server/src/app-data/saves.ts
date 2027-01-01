@@ -2,7 +2,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import type { AppEvents } from '@lab/protocol/schemas';
 import type { Context } from 'hono';
 
-import { canOpenApp } from '../core/records';
+import { type AppPlace, canOpenApp } from '../core/records';
 import { report } from '../core/report';
 import { eventSender, liveStream, onAbort } from '../http/live-stream';
 import { openStream, watching } from '../http/user-streams';
@@ -25,9 +25,12 @@ function listen(id: ConversationId, listener: Listener) {
   };
 }
 
-export function announceSave(id: ConversationId, saved: AppEvents['saved']) {
-  for (const listener of listeners.get(id) ?? []) {
-    listener(saved);
+export function announceSave(
+  { artifactId, conversationId }: AppPlace,
+  key: string
+) {
+  for (const listener of listeners.get(conversationId) ?? []) {
+    listener({ artifactId, key });
   }
 }
 

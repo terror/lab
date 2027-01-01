@@ -11,3 +11,17 @@ export function entryPages(
     conversation.entries(query, size, cursor, BACKGROUND_CONTEXT)
   );
 }
+
+export async function newestEntry(
+  conversation: Conversation,
+  { maxEntryId, minEntryId }: Pick<EntryQuery, 'maxEntryId' | 'minEntryId'> = {}
+) {
+  const { items } = await conversation.entries(
+    { maxEntryId, minEntryId },
+    1,
+    undefined,
+    BACKGROUND_CONTEXT
+  );
+
+  return items[0];
+}

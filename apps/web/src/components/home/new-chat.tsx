@@ -1,9 +1,6 @@
 import { ComposerDock } from '@/components/composer/composer-dock';
 import { ComposerDrop } from '@/components/composer/composer-drop';
-import {
-  SharedStartComposer,
-  StartComposer,
-} from '@/components/composer/start-composer';
+import { StartComposer } from '@/components/composer/start-composer';
 import { HomeBoard } from '@/components/home/home-board';
 import { HomeMark } from '@/components/home/home-mark';
 import { Samples } from '@/components/shared/samples';
@@ -270,7 +267,7 @@ export function NewChat({
       >
         <ComposerDock arriving={starting} place='home'>
           {people ? (
-            <SharedStartComposer inputRef={input} people={people} />
+            <StartComposer draft='shared' inputRef={input} people={people} />
           ) : (
             <StartComposer background draft='new' inputRef={input} />
           )}

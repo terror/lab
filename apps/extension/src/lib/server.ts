@@ -4,6 +4,8 @@ import { browser } from 'wxt/browser';
 import { storage } from 'wxt/utils/storage';
 import { z } from 'zod';
 
+import { forgetCapture } from './capture';
+
 const serverItem = storage.defineItem<string>('local:server');
 
 export const placeItem = storage.defineItem<LabPlace>('session:place');
@@ -55,6 +57,7 @@ export async function disconnect() {
   const server = await serverItem.getValue();
 
   await serverItem.removeValue();
+  await forgetCapture();
 
   if (server) {
     await browser.permissions.remove(accessTo(server));

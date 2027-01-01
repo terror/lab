@@ -1,9 +1,4 @@
 import '@/index.css';
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -256,22 +251,17 @@ test('the page behind a dialog or sheet is blurred, but only dimmed on a touch s
           <DialogTitle>foo</DialogTitle>
         </DialogContent>
       </Dialog>
-      <AlertDialog open>
-        <AlertDialogContent aria-describedby={undefined}>
-          <AlertDialogTitle>bar</AlertDialogTitle>
-        </AlertDialogContent>
-      </AlertDialog>
       <Sheet open>
         <SheetContent aria-describedby={undefined}>
-          <SheetTitle>baz</SheetTitle>
+          <SheetTitle>bar</SheetTitle>
         </SheetContent>
       </Sheet>
     </>
   );
 
-  expect(blurs()).toEqual(['blur(4px)', 'blur(4px)', 'blur(4px)']);
+  expect(blurs()).toEqual(['blur(4px)', 'blur(4px)']);
 
   await emulateTouch();
 
-  await expect.poll(blurs).toEqual(['none', 'none', 'none']);
+  await expect.poll(blurs).toEqual(['none', 'none']);
 });

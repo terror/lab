@@ -22,10 +22,10 @@ async function open(id: string) {
   vi.stubGlobal('EventSource', FakeEventSource);
 
   const fetch = stubFetch(({ pathname }) =>
-    pathname === '/api/computer/places'
+    pathname === '/api/computer'
       ? Response.json({
-          cloud: true,
           mac: { ask: false, folder: '/foo', id, name: 'baz' },
+          provider: 'foo',
         })
       : Response.json({ error: 'foo' }, { status: 500 })
   );
@@ -80,7 +80,7 @@ test('a folder the server missed is sent again', async () => {
 
   const fetch = stubFetch((_url, init) => {
     if (init?.method !== 'PATCH') {
-      return Response.json({ cloud: true, mac: state.mac });
+      return Response.json({ mac: state.mac, provider: 'foo' });
     }
 
     if (!state.failed) {

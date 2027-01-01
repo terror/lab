@@ -79,6 +79,34 @@ export function scheduledSamples({ images, web }: Ready): Sample[] {
   ];
 }
 
+const monster: Sample = {
+  caption: 'An app that remembers',
+  picture: 'monster',
+  prompt:
+    'Build a small app with a monster that eats finished chores. Start with three ordinary chores, let us add more and tick them off by name, and remember who fed it.',
+  title: 'A monster that eats chores',
+};
+
+const tasks: Sample = {
+  caption: 'Uses your Todoist',
+  picture: 'scale',
+  prompt:
+    'Look through my Todoist tasks. What should I do today, what can wait, and what can I drop?',
+  title: 'Sort out my tasks',
+};
+
+export const landingSamples: Sample[] = [
+  {
+    caption: 'Remembers what you tell it',
+    picture: 'dinner',
+    prompt:
+      'Remember that we don’t like …, then plan five quick dinners for this week.',
+    title: 'Dinners we all like',
+  },
+  tasks,
+  monster,
+];
+
 const personal = new Map<string, Sample>([
   [
     connectorServices.gmail.url,
@@ -90,16 +118,7 @@ const personal = new Map<string, Sample>([
       title: 'What needs a reply?',
     },
   ],
-  [
-    connectorServices.todoist.url,
-    {
-      caption: 'Uses your Todoist',
-      picture: 'scale',
-      prompt:
-        'Look through my Todoist tasks. What should I do today, what can wait, and what can I drop?',
-      title: 'Sort out my tasks',
-    },
-  ],
+  [connectorServices.todoist.url, tasks],
   [
     connectorServices.notion.url,
     {
@@ -128,13 +147,7 @@ const starters: Sample[] = [
       'Plan five quick dinners for this week. Use up what we already have: …',
     title: 'Dinners for the week',
   },
-  {
-    caption: 'An app that remembers',
-    picture: 'monster',
-    prompt:
-      'Build a small app with a monster that eats finished chores. Start with three ordinary chores, let us add more and tick them off by name, and remember who fed it.',
-    title: 'A monster that eats chores',
-  },
+  monster,
   {
     caption: 'Checks daily, quiet until there is one',
     picture: 'moon',

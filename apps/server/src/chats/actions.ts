@@ -16,7 +16,7 @@ import {
   trashChat,
 } from './changes';
 
-const MISSING = 'Chat not found';
+export const MISSING = 'Chat not found';
 
 const chatId = z
   .number()

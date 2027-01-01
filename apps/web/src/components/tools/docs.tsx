@@ -23,8 +23,10 @@ export const docsRenderers = {
         }))
       ),
     summary: ({ details }) => counted(details?.count, 'change'),
-    title: ({ active, args }) =>
-      `${active ? 'Searching' : 'Searched'} Lab’s changelog${quoted(args.query)}`,
+    title: {
+      done: ({ args }) => `Searched Lab’s changelog${quoted(args.query)}`,
+      running: ({ args }) => `Searching Lab’s changelog${quoted(args.query)}`,
+    },
     work: 'searching',
   },
   docs_read: {

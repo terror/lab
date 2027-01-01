@@ -9,6 +9,7 @@ import {
 import { Writable } from 'node:stream';
 
 import { report } from '../core/report';
+import { inOrder } from '../core/turns';
 import {
   type RunningCommand,
   type SandboxComputer,
@@ -123,18 +124,10 @@ function computerState(key: string) {
     return known;
   }
 
-  let pending: Promise<unknown> = Promise.resolve();
-
   const state: Computer = {
     approved: new Set(),
     confirmed: undefined,
-    enqueue: (task) => {
-      const next = pending.then(task, task);
-
-      pending = next;
-
-      return next;
-    },
+    enqueue: (task) => inOrder(`computer ${key}`, task),
     lingering: false,
     opening: undefined,
     running: 0,
@@ -177,26 +170,15 @@ export async function readUpTo(
   for await (const chunk of stream) {
     const bytes = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
 
-    const kept = bytes.subarray(0, limit - length);
-
-    chunks.push(kept);
-    length += kept.byteLength;
+    chunks.push(bytes);
+    length += bytes.byteLength;
 
     if (length >= limit) {
       break;
     }
   }
 
-  const content = new Uint8Array(length);
-
-  let offset = 0;
-
-  for (const chunk of chunks) {
-    content.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-
-  return content;
+  return Bun.concatArrayBuffers(chunks, limit, true);
 }
 
 async function keepRunning(sandbox: Sandbox, needed: number) {

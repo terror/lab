@@ -41,6 +41,12 @@ function DialogOverlay({
   );
 }
 
+function DialogClose({
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Close>) {
+  return <DialogPrimitive.Close data-slot='dialog-close' {...props} />;
+}
+
 const LastShown = React.memo(
   ({ children }: { children: React.ReactNode }) => children,
   (_, { children }) => !children
@@ -81,7 +87,7 @@ function DialogContent({
       >
         <LastShown key={body.key}>{children}</LastShown>
         {showCloseButton && (
-          <DialogPrimitive.Close data-slot='dialog-close' asChild>
+          <DialogClose asChild>
             <Button
               variant='ghost'
               className='absolute top-2 right-2'
@@ -90,7 +96,7 @@ function DialogContent({
               <XIcon />
               <span className='sr-only'>Close</span>
             </Button>
-          </DialogPrimitive.Close>
+          </DialogClose>
         )}
       </DialogPrimitive.Content>
     </DialogPortal>
@@ -151,6 +157,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,

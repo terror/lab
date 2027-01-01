@@ -1,4 +1,4 @@
-import { emitChat, replied, said } from '@/test/chat';
+import { TestChat, emitChat, replied, said } from '@/test/chat';
 import {
   FakeEventSource,
   drag,
@@ -11,8 +11,6 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import '@/index.css';
-
-import { Conversation } from './conversation';
 
 const main = [said(1, 'foo'), replied(3, 'bar baz')];
 
@@ -33,7 +31,7 @@ function Chat({ id }: { id: number }) {
   const navigate = useNavigate();
 
   return (
-    <Conversation
+    <TestChat
       id={id}
       onSide={(next) =>
         setTimeout(() => void navigate({ search: { side: next }, to: '.' }), 50)

@@ -31,16 +31,15 @@ export const chatRenderers = {
         }))
       ),
     summary: ({ details }) => counted(details?.count, 'chat'),
-    title: ({ active, args }) => {
-      if (!active && !text(args.query)) {
-        return 'Looked through your chats';
-      }
-
-      if (!text(args.query)) {
-        return 'Looking through your chats';
-      }
-
-      return `${active ? 'Searching' : 'Searched'} your chats${quoted(args.query)}`;
+    title: {
+      done: ({ args }) =>
+        text(args.query)
+          ? `Searched your chats${quoted(args.query)}`
+          : 'Looked through your chats',
+      running: ({ args }) =>
+        text(args.query)
+          ? `Searching your chats${quoted(args.query)}`
+          : 'Looking through your chats',
     },
     work: 'searching',
   },

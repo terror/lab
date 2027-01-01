@@ -81,7 +81,6 @@ export function PeopleForm({
     <DialogForm
       action={action}
       description={description}
-      label={title}
       onCancel={onClose}
       onSubmit={() => onSubmit(chosen)}
       ready={!pending && (optional || chosen.length > 0)}

@@ -10,7 +10,7 @@ import { approvalsOf } from '@lab/protocol/approvals';
 import { assertNever } from '@lab/protocol/assert';
 import { DENIED, readDetails } from '@lab/protocol/details';
 import { failureEnding } from '@lab/protocol/failure';
-import { type MessageData, parseMessage } from '@lab/protocol/messages';
+import { type Sender, parseMessage, senderOf } from '@lab/protocol/messages';
 import {
   CONTINUE_PROMPT,
   MESSAGE_KIND,
@@ -40,8 +40,8 @@ export type Row =
       images: MessageImage[];
       key: string;
       kind: 'message';
-      name?: string;
       queued: boolean;
+      sender: Sender;
       text: string;
     }
   | { answer: string; key: string; kind: 'receipt'; prompt: string }
@@ -70,10 +70,6 @@ function contentText(content: Content) {
   return (content ?? [])
     .map((part) => (part.type === 'text' ? (part.text ?? '') : ''))
     .join('');
-}
-
-function senderName({ agent, author, scheduled }: MessageData) {
-  return scheduled ? 'Scheduled task' : (agent ?? author?.name);
 }
 
 function messageImages(content: Content, entryId?: number): MessageImage[] {
@@ -118,7 +114,7 @@ function messageRow(
       files,
       images,
       kind: 'message',
-      name: message && senderName(message),
+      sender: senderOf(message ?? {}),
       text,
     },
   ];

@@ -90,7 +90,7 @@ const people = ['bar', 'baz'].map((name) => ({ id: name, image: null, name }));
 function SharedDraft({ initial }: { initial: string }) {
   const [draft, setDraft] = useState(initial);
 
-  return composer({ draft, onDraftChange: setDraft, people, shared: true });
+  return composer({ draft, onDraftChange: setDraft, people });
 }
 
 test('Ask Lab mentions it in the draft and hands back the keyboard', async () => {

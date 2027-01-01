@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { TitleDoc } from '@lab/harness';
+import { type ListedActivity, listedActivities } from '@lab/protocol/activity';
 import { conversationTitle } from '@lab/protocol/chats';
 import { computerPlaces } from '@lab/protocol/details';
 import { thinkingLevelSchema } from '@lab/protocol/schemas';
@@ -103,16 +104,21 @@ const update = validator(
     )
 );
 
+const activityWords: Record<ListedActivity, string> = {
+  idle: '',
+  running: 'Answering',
+  unread: 'New',
+  waiting: 'Asking',
+};
+
 const chatList = commands(
   'See your chats',
   z.object({
     conversations: z.array(
       z.object({
+        activity: z.enum(listedActivities),
         id: z.number(),
-        running: z.boolean(),
         title: z.string().nullable(),
-        unread: z.boolean(),
-        waiting: z.boolean(),
       })
     ),
   }),
@@ -123,10 +129,10 @@ const chatList = commands(
     show: ({ conversations: chats }) =>
       table(
         ['Chat', 'Title', ''],
-        chats.map((chat) => [
-          String(chat.id),
-          conversationTitle(chat.title),
-          stateOf(chat),
+        chats.map(({ activity, id, title }) => [
+          String(id),
+          conversationTitle(title),
+          activityWords[activity],
         ]),
         'No chats yet'
       ),
@@ -239,26 +245,6 @@ const chatDeletion = commands('Move a chat to the trash', z.undefined(), {
   show: (_, { id }) => `Moved chat ${id} to the trash`,
   takes: chatTakes,
 });
-
-function stateOf({
-  running: answering,
-  unread,
-  waiting,
-}: {
-  running: boolean;
-  unread: boolean;
-  waiting: boolean;
-}) {
-  if (waiting) {
-    return 'Asking';
-  }
-
-  if (answering) {
-    return 'Answering';
-  }
-
-  return unread ? 'New' : '';
-}
 
 const conversations = new Hono()
   .use(requireUser)

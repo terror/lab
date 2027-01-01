@@ -29,11 +29,12 @@ import { appSeed } from '@/lib/data/artifact-ids';
 import { refreshArtifact, useArtifact } from '@/lib/data/artifacts';
 import { addToDraft, useDraft } from '@/lib/data/drafts';
 import { useMoment } from '@/lib/feel/moment';
+import { useSteady } from '@/lib/steady';
 import { APP_KIT } from '@lab/app-kit/kit';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { AppWindow, Code, Download, Eye } from 'lucide-react';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 
 import { PreviewCode } from './previews';
 
@@ -44,26 +45,6 @@ export const OpenApp = createContext<
 const PREVIEW_HEIGHT = 360;
 
 const PREVIEW_INTERVAL = 400;
-
-function useThrottled(value: string) {
-  const [throttled, setThrottled] = useState(value);
-  const latest = useRef(value);
-
-  useEffect(() => {
-    latest.current = value;
-  }, [value]);
-
-  useEffect(() => {
-    const timer = setInterval(
-      () => setThrottled(latest.current),
-      PREVIEW_INTERVAL
-    );
-
-    return () => clearInterval(timer);
-  }, []);
-
-  return throttled;
-}
 
 const built = new Set<string>();
 
@@ -80,7 +61,6 @@ function BuildingFace({ id, length }: { id?: string; length: number }) {
   return (
     <Sigil
       filled={Math.floor(length / CELL_CHARACTERS) + 1}
-      kind='app'
       seed={appSeed(conversationId, id)}
     />
   );
@@ -120,7 +100,7 @@ function Working({ artifact }: { artifact: Shown }) {
 }
 
 function Draft({ html, title }: { html: string; title: string }) {
-  const partial = useThrottled(html);
+  const partial = useSteady(html, PREVIEW_INTERVAL);
 
   return painted(partial) ? (
     <SandboxFrame
@@ -231,7 +211,7 @@ function Beside({
       className='flex-row items-center gap-2 px-4 py-3 text-sm'
       variant='inset'
     >
-      <Sigil kind='app' seed={place} />
+      <Sigil seed={place} />
       <span className='truncate font-medium'>{title}</span>
       {version > 1 && (
         <span className='text-xs text-muted-foreground'>v{version}</span>

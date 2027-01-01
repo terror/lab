@@ -253,6 +253,30 @@ test('a list pinned to a message stays still when the keyboard opens', async () 
   await stays(1000 - 64);
 });
 
+test('a long page scrolls to its own field when the keyboard opens', async () => {
+  const screen = await render(
+    <div data-long-page=''>
+      <textarea aria-label='foo' />
+    </div>
+  );
+
+  const scrollTo = vi.spyOn(window, 'scrollTo');
+
+  const field = screen.getByLabelText('foo').element() as HTMLElement;
+
+  await emulateTouch();
+
+  field.focus();
+
+  await openKeyboard();
+
+  expect({
+    keyboard: document.documentElement.dataset.keyboard,
+    opacity: field.style.opacity,
+    scrolls: scrollTo.mock.calls.length,
+  }).toEqual({ keyboard: undefined, opacity: '', scrolls: 0 });
+});
+
 async function openKeyboard() {
   await emulateTouch();
 

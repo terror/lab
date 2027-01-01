@@ -8,23 +8,18 @@ const sizes = {
   sm: { box: 16, cell: 3 },
 };
 
-type Face =
-  | { kind: 'app'; seed: `app:${string}:${string}` }
-  | { kind: 'connector'; seed: `connector:${string}` };
-
 function Sigil({
   className,
   filled,
-  kind,
   seed,
   size = 'sm',
   style,
   ...props
-}: Omit<React.ComponentProps<'svg'>, 'children'> &
-  Face & {
-    filled?: number;
-    size?: keyof typeof sizes;
-  }) {
+}: Omit<React.ComponentProps<'svg'>, 'children'> & {
+  filled?: number;
+  seed: `app:${string}:${string}` | `connector:${string}`;
+  size?: keyof typeof sizes;
+}) {
   const cells = React.useMemo(() => {
     const pairs = sigil(seed);
 
@@ -40,7 +35,6 @@ function Sigil({
   return (
     <svg
       aria-hidden='true'
-      data-kind={kind}
       data-slot='sigil'
       className={cn(
         'shrink-0 overflow-visible forced-colors:text-[CanvasText]',

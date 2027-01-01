@@ -1,4 +1,5 @@
 import {
+  TestChat,
   called,
   emitChat,
   openChat,
@@ -10,8 +11,6 @@ import {
 import { stubChat } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import '@/index.css';
-
-import { Conversation } from './conversation';
 
 const now = Date.now();
 
@@ -43,7 +42,7 @@ test('the run line docks on the composer when it is out of view or a question is
 
   const { screen } = await openChat(
     <div className='flex h-96 flex-col'>
-      <Conversation id={1} />
+      <TestChat />
     </div>
   );
 

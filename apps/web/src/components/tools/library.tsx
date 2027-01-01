@@ -29,8 +29,10 @@ export const libraryRenderers = {
       ),
     icon: Search,
     summary: ({ details }) => counted(details?.count, 'file'),
-    title: ({ active, args }) =>
-      `${active ? 'Searching' : 'Searched'} your library${quoted(args.query)}`,
+    title: {
+      done: ({ args }) => `Searched your library${quoted(args.query)}`,
+      running: ({ args }) => `Searching your library${quoted(args.query)}`,
+    },
     work: 'searching',
   },
 } satisfies Partial<ToolRenderers>;

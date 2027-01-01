@@ -14,7 +14,7 @@ import { codemodeRenderers } from './codemode';
 import { connectorRenderers } from './connectors';
 import { delegateRenderers } from './delegate';
 import { docsRenderers } from './docs';
-import { declinedTitle, failedTitle } from './format';
+import { declinedTitle, failedTitle, worded } from './format';
 import { connectorImages, imageRenderers } from './images';
 import { libraryRenderers } from './library';
 import { manageRenderers } from './manage';
@@ -77,7 +77,10 @@ function typed<Name extends ToolName>(
     inline: inline && ((view) => inline(read(view))),
     preview: preview && ((view) => preview(read(view))),
     summary: summary && ((view) => summary(read(view))),
-    title: (view) => title(read(view)),
+    title: {
+      done: (view) => worded(title.done, read(view)),
+      running: (view) => worded(title.running, read(view)),
+    },
   };
 }
 
@@ -87,8 +90,7 @@ function fallback(name: string): FallbackRenderer {
   if (name === 'tool_search') {
     return {
       icon: PackageSearch,
-      title: ({ status }) =>
-        status === 'running' ? 'Finding tools' : 'Found tools',
+      title: { done: 'Found tools', running: 'Finding tools' },
       work: 'thinking',
     };
   }
@@ -99,16 +101,17 @@ function fallback(name: string): FallbackRenderer {
     return {
       icon: Cable,
       inline: connectorImages,
-      title: ({ status }) =>
-        `${status === 'running' ? 'Using' : 'Used'} ${tool} from ${connector}`,
+      title: {
+        done: `Used ${tool} from ${connector}`,
+        running: `Using ${tool} from ${connector}`,
+      },
       work: 'thinking',
     };
   }
 
   return {
     icon: Wrench,
-    title: ({ status }) =>
-      `${status === 'running' ? 'Running' : 'Ran'} ${name}`,
+    title: { done: `Ran ${name}`, running: `Running ${name}` },
     work: 'thinking',
   };
 }
@@ -118,19 +121,19 @@ export function toolRenderer(name: string): FallbackRenderer {
 }
 
 export function stepTitle(name: string, view: ToolView) {
-  const renderer = toolRenderer(name);
+  const { declined, title } = toolRenderer(name);
 
-  const active = renderer.title({ ...view, status: 'running' });
+  const running = worded(title.running, view);
 
   if (readApproval(view.details)?.decision === 'denied') {
-    return renderer.declined ?? declinedTitle(active);
+    return declined ?? declinedTitle(running);
   }
 
   const titles: Record<CallStatus, string> = {
-    done: renderer.title({ ...view, status: 'done' }),
-    failed: failedTitle(active),
-    running: active,
-    stopped: active,
+    done: worded(title.done, view),
+    failed: failedTitle(running),
+    running,
+    stopped: running,
   };
 
   return titles[view.status];

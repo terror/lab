@@ -22,15 +22,21 @@ export async function findArtifact(
   context: Context,
   { chat, id }: Target
 ) {
-  const place = await appChat(
+  const reached = await appChat(
     api.conversationId,
     id,
     chat === undefined ? undefined : toConversationId(chat)
   );
 
-  const artifact = place && (await readArtifact(place.id, id, context));
+  if (!reached) {
+    return undefined;
+  }
 
-  return place && artifact && { ...place, artifact, title: artifact.title };
+  const place = { artifactId: id, conversationId: reached.id };
+
+  const artifact = await readArtifact(place, context);
+
+  return artifact && { ...reached, artifact, place, title: artifact.title };
 }
 
 type Found = NonNullable<Awaited<ReturnType<typeof findArtifact>>>;

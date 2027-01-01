@@ -9,10 +9,7 @@ test('shared chats are listed and a new one starts with the people chosen', asyn
         activity: 'idle',
         id: 3,
         owned: false,
-        running: false,
         title: 'corge',
-        unread: false,
-        waiting: false,
       },
     ],
   });

@@ -86,12 +86,7 @@ export default function ExcelEditor({
             editor.current = null;
           };
         }}
-        onSave={(saved) =>
-          onSave(new Blob([new Uint8Array(saved)]), {
-            dropped: false,
-            unformatted: false,
-          })
-        }
+        onSave={(saved) => onSave(new Blob([new Uint8Array(saved)]))}
         readOnly={readOnly}
         showSheetHeaders
         style={{ height: '100%' }}

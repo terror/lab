@@ -9,11 +9,8 @@ test('shared chats load a page at a time, keep their identity between renders an
     activity: 'idle',
     id: 2,
     owned: false,
-    running: false,
     shared: true,
     title: 'foo',
-    unread: false,
-    waiting: false,
   };
 
   const older = { ...chat, id: 1 };

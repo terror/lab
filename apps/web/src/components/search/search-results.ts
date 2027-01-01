@@ -10,8 +10,7 @@ import {
 import {
   type SettingsSection,
   settingMatches,
-  settingsIcons,
-  settingsLabels,
+  settings,
   useSettingsSections,
 } from '@/lib/data/settings';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
@@ -237,11 +236,11 @@ export function useResultGroups(query: string, onDone: () => void) {
             settingMatches(id, query)
         )
         .map((id) => ({
-          icon: settingsIcons[id],
+          icon: settings[id].icon,
           key: `settings-${id}`,
           meta: 'Settings',
           onSelect: () => go.settings(id),
-          title: settingsLabels[id],
+          title: settings[id].label,
         })),
     }),
     [data, go, projectNames, query, sections, shortcutKeys]

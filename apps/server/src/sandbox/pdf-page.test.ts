@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { signIn } from '../../test/auth';
-import { chat, toolOutputs } from '../../test/client';
+import { call, chat, stopsQuickly, toolOutputs } from '../../test/client';
 import { memoryProvider, png, shownImages } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
 import { useSandboxProvider } from './active-provider';
@@ -95,4 +95,37 @@ echo pages=3
     removed: 4,
     seen: [`image/png ${png.toString('base64')}`],
   });
+});
+
+test('a page stopped while it is drawn leaves nothing behind', async () => {
+  const headers = await signIn();
+
+  const drawing = Promise.withResolvers<void>();
+
+  const removed = Promise.withResolvers<string>();
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    read: async () => Buffer.from('%PDF-1.4'),
+    remove: async (_computer, path) => removed.resolve(path),
+    run: (_computer, { signal }) => {
+      drawing.resolve();
+
+      return new Promise((_resolve, reject) => {
+        signal?.addEventListener('abort', () => reject(signal.reason));
+      });
+    },
+  });
+
+  script(toolCall('sandbox_read', { path: 'foo' }));
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'bar',
+  });
+
+  await drawing.promise;
+
+  await stopsQuickly(headers, body.id);
+
+  expect(await removed.promise).toMatch(/^\/tmp\/lab-[\da-f-]{36}\.png$/);
 });

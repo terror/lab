@@ -86,14 +86,11 @@ const stateRead = readTool({
   parameters: obj({ chat: chatParameter, id: artifactId }),
   execute: ({ chat, id }, api, context) =>
     withArtifact(api, context, { chat, id }, async (artifact) => {
-      const { title } = artifact;
+      const { place, title } = artifact;
 
-      const values = await readValues(artifact.id, id);
+      const values = await readValues(place);
 
-      const sources = await listSources({
-        artifactId: id,
-        conversationId: artifact.id,
-      });
+      const sources = await listSources(place);
 
       return {
         details: { id, keys: values.length, title },
@@ -148,12 +145,11 @@ const stateUpdate = labTool({
     }
 
     return withArtifact(api, context, { chat, id }, async (artifact) => {
-      const { ownerId, title } = artifact;
+      const { ownerId, place, title } = artifact;
 
       const result = await changeValue(
         { ownerId, userId: await requirePayer(api.conversationId) },
-        artifact.id,
-        id,
+        place,
         key,
         (current) => {
           if (value !== undefined) {
@@ -252,19 +248,10 @@ const arrange = labTool({
       )
     );
 
-    const places = chosen.flatMap(({ id, size: room }, index) => {
+    const places = chosen.flatMap(({ size: room }, index) => {
       const app = found[index];
 
-      return app
-        ? [
-            {
-              artifactId: id,
-              conversationId: app.id,
-              size: room,
-              title: app.title,
-            },
-          ]
-        : [];
+      return app ? [{ ...app.place, size: room, title: app.title }] : [];
     });
 
     const missing = chosen.filter((_, index) => !found[index]);
@@ -301,21 +288,17 @@ const home = labTool({
   }),
   execute: ({ chat, id, shown, size: chosen }, api, context) =>
     withArtifact(api, context, { chat, id }, async (artifact) => {
-      const { title } = artifact;
+      const { place, title } = artifact;
       const userId = await requirePayer(api.conversationId);
 
       if (shown) {
-        await addToHome(userId, artifact.id, id);
+        await addToHome(userId, place);
 
         if (chosen) {
-          await sizeOnHome(
-            userId,
-            { artifactId: id, conversationId: artifact.id },
-            chosen
-          );
+          await sizeOnHome(userId, place, chosen);
         }
       } else {
-        await removeFromHome(userId, artifact.id, id);
+        await removeFromHome(userId, place);
       }
 
       return {

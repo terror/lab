@@ -11,15 +11,13 @@ function line(
   args: Record<string, unknown> = {},
   details?: unknown
 ) {
-  const renderer = toolRenderer(name);
-
   const view = toolViewOf({
     args,
     details,
     status: active ? 'running' : 'done',
   });
 
-  return [renderer.title(view), renderer.summary?.(view)];
+  return [stepTitle(name, view), toolRenderer(name).summary?.(view)];
 }
 
 const place = {

@@ -10,7 +10,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Pills } from '@/components/ui/pills';
 import { Textarea } from '@/components/ui/textarea';
-import { computerPlacesQueryOptions } from '@/lib/data/computer';
+import { computerQueryOptions } from '@/lib/data/computer';
 import {
   type ScheduledTask,
   changeTask,
@@ -91,7 +91,7 @@ function TaskForm({
 
   const { computer, prompt, quiet, timezone, timing, title } = fields;
 
-  const { data: places } = useQuery(computerPlacesQueryOptions);
+  const { data: status } = useQuery(computerQueryOptions);
 
   const save = useScheduleAction((next: Fields) =>
     changeTask({ ...changesTo(from, next), id: task.id })
@@ -126,7 +126,6 @@ function TaskForm({
     <DialogForm
       action='Save'
       description='Changes apply from the next run.'
-      label='Scheduled task'
       onCancel={onCancel}
       onSubmit={onSubmit}
       ready={Boolean(complete) && !save.isPending}
@@ -164,7 +163,7 @@ function TaskForm({
           timing={timing}
           timezone={timezone}
         />
-        {places?.cloud && (places.mac || saved.computer === 'mac') && (
+        {status?.provider && (status.mac || saved.computer === 'mac') && (
           <Field>
             <FieldTitle>Computer</FieldTitle>
             <Pills

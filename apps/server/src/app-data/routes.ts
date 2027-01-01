@@ -77,17 +77,8 @@ const appData = new Hono()
     readableApp,
     artifact,
     stateKey,
-    async (c) => {
-      const { artifactId } = c.req.valid('param');
-
-      return c.json({
-        value: await readValue(
-          c.var.conversation.id,
-          artifactId,
-          c.req.valid('query').key
-        ),
-      });
-    }
+    async (c) =>
+      c.json({ value: await readValue(c.var.app, c.req.valid('query').key) })
   )
   .put(
     '/:artifactId/state',
@@ -99,8 +90,7 @@ const appData = new Hono()
     async (c) => {
       await saveValue(
         { ownerId: c.var.ownerId, userId: c.get('user').id },
-        c.var.conversation.id,
-        c.req.valid('param').artifactId,
+        c.var.app,
         { key: c.req.valid('query').key, value: c.req.valid('json').value }
       );
 
@@ -118,8 +108,7 @@ const appData = new Hono()
       c.json(
         await saveValue(
           { ownerId: c.var.ownerId, userId: c.get('user').id },
-          c.var.conversation.id,
-          c.req.valid('param').artifactId,
+          c.var.app,
           { ...c.req.valid('json'), key: c.req.valid('query').key }
         )
       )
@@ -131,11 +120,7 @@ const appData = new Hono()
     artifact,
     stateKey,
     async (c) => {
-      await deleteValue(
-        c.var.conversation.id,
-        c.req.valid('param').artifactId,
-        c.req.valid('query').key
-      );
+      await deleteValue(c.var.app, c.req.valid('query').key);
 
       return c.body(null, 204);
     }
@@ -168,25 +153,15 @@ const appData = new Hono()
       c.json(await live(readHolidays(c.req.valid('query')), 'holidays'))
   )
   .get('/:artifactId/sources', appParams, changeableApp, async (c) =>
-    c.json({
-      sources: await listSources({
-        artifactId: c.req.valid('param').artifactId,
-        conversationId: c.var.conversation.id,
-      }),
-    })
+    c.json({ sources: await listSources(c.var.app) })
   )
   .delete(
     '/:artifactId/sources/:name',
     sourceParams,
     changeableApp,
     async (c) => {
-      const { artifactId, name } = c.req.valid('param');
-
       found(
-        await removeSource(
-          { artifactId, conversationId: c.var.conversation.id },
-          name
-        ),
+        await removeSource(c.var.app, c.req.valid('param').name),
         'Live data not found'
       );
 
@@ -199,14 +174,11 @@ const appData = new Hono()
     sourceParams,
     readableApp,
     async (c) => {
-      const { artifactId, name } = c.req.valid('param');
+      const { name } = c.req.valid('param');
 
       return c.json(
         found(
-          await readSource(
-            { artifactId, conversationId: c.var.conversation.id },
-            name
-          ),
+          await readSource(c.var.app, name),
           `This app has no live source called “${name}” yet.`
         )
       );

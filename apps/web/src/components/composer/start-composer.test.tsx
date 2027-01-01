@@ -186,10 +186,10 @@ test('a chat starts on the computer you pick', async () => {
     }
 
     return Response.json(
-      pathname === '/api/computer/places'
+      pathname === '/api/computer'
         ? {
-            cloud: true,
             mac: { connected: true, folder: '/Users/foo/bar', name: 'baz' },
+            provider: 'qux',
           }
         : { default: null, models: [], ready: {}, skills: [] }
     );

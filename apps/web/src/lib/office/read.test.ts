@@ -18,7 +18,7 @@ function cell(content: string) {
 test('a Word document is read as markdown', async () => {
   const listed = '<w:numPr><w:numId w:val="1"/></w:numPr>';
 
-  const document = await wordFile(
+  const document = wordFile(
     [
       paragraph(run('foo'), '<w:pStyle w:val="Child"/>'),
       paragraph(run('foo'), '<w:outlineLvl w:val="1"/>'),
@@ -90,7 +90,7 @@ function workbook({ date1904 = 0, rows }: { date1904?: number; rows: string }) {
 }
 
 async function reads(cells: string, expected: string, date1904?: number) {
-  const file = await workbook({
+  const file = workbook({
     date1904,
     rows: `<x:row/><x:row>${cells.replaceAll(/<(\/?)/g, '<$1x:')}</x:row>`,
   });
@@ -169,7 +169,7 @@ test('visible PowerPoint slides are read with their notes', async () => {
     )
     .join('')}</a:tr></a:tbl></p:graphicFrame>`;
 
-  const deck = await presentation({
+  const deck = presentation({
     'foo.xml': slide(
       [
         shape('foo</a:t></a:r><a:br/><a:r><a:t>bar', 'title'),
@@ -190,14 +190,14 @@ test('visible PowerPoint slides are read with their notes', async () => {
     '# Slide 1\nfoo\nbar\nbaz\nqux\nfoo | bar\nbob\nNotes: foo'
   );
   expect(
-    await readers.pptx(await presentation({ 'bar.xml': slide('') }), 1_000)
+    await readers.pptx(presentation({ 'bar.xml': slide('') }), 1_000)
   ).toBe('');
 });
 
 test('large sheets are read in batches until the limit', async () => {
   const count = 20_000;
 
-  const file = await workbook({
+  const file = workbook({
     rows: Array.from(
       { length: count },
       (_, index) => `<x:row><x:c><x:v>${index}</x:v></x:c></x:row>`

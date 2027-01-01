@@ -61,7 +61,6 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
     <DialogForm
       action='Invite'
       description='They get their own chats and memory, and use your providers.'
-      label='Invite person'
       onCancel={onClose}
       onSubmit={onSubmit}
       ready={Boolean(email.trim()) && !add.isPending}

@@ -99,18 +99,18 @@ test('files that can’t be attached say why', async () => {
   );
   await refused(
     'foo.docx',
-    [await wordFile('<w:p/>')],
+    [wordFile('<w:p/>')],
     'Couldn’t read any text in foo.docx. Try a file with text in it.'
   );
   await refused(
     'foo.docx',
-    [await wordFile(paragraph)],
+    [wordFile(paragraph)],
     'Couldn’t attach foo.docx because it has too much text for bar. Try a shorter file.',
     2
   );
   await refused(
     'foo.docx',
-    [await wordFile(' '.repeat(200_000_000))],
+    [wordFile(' '.repeat(200_000_000))],
     'Couldn’t attach foo.docx because it’s too large. Try a smaller file.'
   );
   await refused(
@@ -143,13 +143,13 @@ test('a library file that can’t be reached says so', async () => {
 });
 
 test('a library file saved without its text is read from the original', async () => {
-  const content = await wordFile(paragraph);
+  const content = wordFile(paragraph);
 
   stubFetch(({ pathname }) => {
     switch (pathname) {
       case '/api/library/1':
         return new Response('');
-      case '/api/library/1/original':
+      case '/api/uploads/bar':
         return new Response(content);
       default:
         return Response.json({ id: 'baz' }, { status: 201 });
@@ -159,4 +159,12 @@ test('a library file saved without its text is read from the original', async ()
   expect(await readLibraryItem(saved, textLimit(undefined))).toEqual([
     { libraryId: 1, name: 'foo', text: 'foo', type: 'file', uploadId: 'baz' },
   ]);
+});
+
+test('a library file without its text or its original says so', async () => {
+  stubFetch(() => new Response(''));
+
+  await expect(
+    readLibraryItem(libraryItem(), textLimit(undefined))
+  ).rejects.toThrow(new Error('Couldn’t load foo. Try again.'));
 });

@@ -217,11 +217,8 @@ export function listed(id: number, overrides: object = {}) {
     owned: true,
     pinned: false,
     projectId: null,
-    running: false,
     shared: false,
     title: 'foo',
-    unread: true,
-    waiting: false,
     ...overrides,
   };
 }

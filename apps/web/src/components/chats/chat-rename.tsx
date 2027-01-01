@@ -74,7 +74,6 @@ export function RenameInput({
 
 export function useRenaming(trigger: RefObject<HTMLElement | null>) {
   const [editing, setEditing] = useState(false);
-  const renaming = useRef(false);
   const restoring = useRef(false);
 
   useEffect(() => {
@@ -89,16 +88,7 @@ export function useRenaming(trigger: RefObject<HTMLElement | null>) {
 
   return {
     editing,
-    onCloseAutoFocus: (event: Event) => {
-      if (renaming.current) {
-        renaming.current = false;
-        event.preventDefault();
-        setEditing(true);
-      }
-    },
-    start: () => {
-      renaming.current = true;
-    },
+    start: () => setEditing(true),
     stop: () => {
       restoring.current = true;
       setEditing(false);

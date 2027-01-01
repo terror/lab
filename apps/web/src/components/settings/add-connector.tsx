@@ -93,7 +93,6 @@ function ByUrl({
           ? 'Connect with an API key. Lab can do whatever the key allows.'
           : 'Connect a remote MCP server by its URL. If it needs you to sign in, Lab will ask after you add it.'
       }
-      label='Connector'
       onCancel={onBack}
       onSubmit={onSubmit}
       ready={

@@ -15,7 +15,7 @@ import {
 } from '../core/records';
 import { queryRows } from '../core/rows';
 import { words } from '../core/text';
-import { officeTypes, uploadThumbnail } from '../files/previews';
+import { officeTypes } from '../files/previews';
 import { lineage, openItem, shownIn, within } from '../transcript/lineage';
 import { flushLibrary } from './items';
 
@@ -102,47 +102,6 @@ export async function chatImages(
     )
     .orderBy(desc(table.createdAt), desc(table.id))
     .limit(limit);
-}
-
-export async function searchLibrary(
-  ownerId: string,
-  {
-    kind,
-    limit,
-    search,
-  }: { kind?: LibraryEntry['kind']; limit: number; search?: string }
-): Promise<LibraryEntry[]> {
-  const rows = await db
-    .select({
-      chat: schema.conversation.title,
-      createdAt: table.createdAt,
-      id: table.id,
-      kind: table.kind,
-      name: table.name,
-      size: table.size,
-    })
-    .from(table)
-    .innerJoin(
-      schema.conversation,
-      eq(schema.conversation.id, shownIn(ownerId, table))
-    )
-    .where(
-      and(
-        eq(table.ownerId, ownerId),
-        notTrashed,
-        kind === undefined ? undefined : eq(table.kind, kind),
-        ...(search === undefined ? [] : words(search)).map((word) =>
-          contains(table.name, word)
-        )
-      )
-    )
-    .orderBy(desc(table.createdAt), desc(table.id))
-    .limit(limit);
-
-  return rows.map((row) => ({
-    ...row,
-    createdAt: row.createdAt.toISOString(),
-  }));
 }
 
 function after(cursor: string) {
@@ -286,15 +245,6 @@ export async function itemUpload(id: number, userId: string) {
     .where(and(eq(table.id, id), openItem(userId)));
 
   return row;
-}
-
-export async function itemThumbnail(id: number, userId: string) {
-  const [row] = await db
-    .select({ uploadId: table.uploadId })
-    .from(table)
-    .where(and(eq(table.id, id), openItem(userId)));
-
-  return row?.uploadId ? uploadThumbnail(row.uploadId) : undefined;
 }
 
 export async function itemImage(id: number, userId: string) {

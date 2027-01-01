@@ -7,8 +7,8 @@ import { Sigil } from './sigil';
 test('a sigil fills a mirrored pair at a time', async () => {
   const screen = await render(
     <>
-      <Sigil data-testid='foo' filled={2} kind='app' seed='app:1:bar' />
-      <Sigil data-testid='bar' kind='connector' seed='connector:1' size='md' />
+      <Sigil data-testid='foo' filled={2} seed='app:1:bar' />
+      <Sigil data-testid='bar' seed='connector:1' size='md' />
     </>
   );
 

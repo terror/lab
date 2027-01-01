@@ -1,5 +1,5 @@
 import { Conversation } from '@/components/chat/conversation';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { expect, vi } from 'vitest';
 
 import { FakeEventSource, renderWithRouter } from './helpers';
@@ -87,8 +87,20 @@ export function emitDoc(name: 'inbox' | 'live', doc: object) {
   FakeEventSource.current?.emit('ops', [['s', ['docs', `pi.${name}`], doc]]);
 }
 
+export function TestChat(props: Partial<ComponentProps<typeof Conversation>>) {
+  return (
+    <Conversation
+      id={1}
+      onAgent={() => undefined}
+      onApp={() => undefined}
+      onSide={() => undefined}
+      {...props}
+    />
+  );
+}
+
 export async function openChat(
-  chat: ReactNode = <Conversation id={1} />,
+  chat: ReactNode = <TestChat />,
   options?: Parameters<typeof renderWithRouter>[1]
 ) {
   vi.stubGlobal('EventSource', FakeEventSource);

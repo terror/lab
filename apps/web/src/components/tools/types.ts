@@ -29,6 +29,10 @@ type Work = 'painting' | 'running' | 'searching' | 'thinking' | 'writing';
 
 type Render<View> = (view: View) => ReactNode;
 
+export type Words<View> = string | ((view: View) => string);
+
+export type Title<View> = { done: Words<View>; running: Words<View> };
+
 type ToolLabel<View> = {
   actions?: ReactNode;
   approved?: (view: View, live: boolean) => ApprovedAnswer | undefined;
@@ -36,7 +40,7 @@ type ToolLabel<View> = {
   icon: LucideIcon;
   quiet?: boolean;
   summary?: (view: View) => string | undefined;
-  title: (view: View) => string;
+  title: Title<View>;
   work: Work;
 };
 

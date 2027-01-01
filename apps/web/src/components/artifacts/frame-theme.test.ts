@@ -5,7 +5,7 @@ import { openFrame } from '@/test/frame';
 import { emulateTouch } from '@/test/helpers';
 import { APP_KIT, appClasses, appColors, appVariables } from '@lab/app-kit/kit';
 import kit from '@lab/app-kit/kit.css?raw';
-import { expect, test } from 'vitest';
+import { expect, onTestFinished, test } from 'vitest';
 
 import { type FrameView, frameTheme, framed } from './frame-theme';
 
@@ -138,13 +138,18 @@ test('only an app made with the kit gets its styles and icons', () => {
 });
 
 async function loadFrame(html: string, view: Partial<FrameView> = {}) {
-  const frame = await openFrame(
-    framed(html, { dark: false, fill: true, kit: APP_KIT, ...view })
+  // A pointer left here by another test would start a control's hover fade.
+  const still = document.createElement('div');
+
+  onTestFinished(() => still.remove());
+
+  still.style.pointerEvents = 'none';
+  document.body.append(still);
+
+  return openFrame(
+    framed(html, { dark: false, fill: true, kit: APP_KIT, ...view }),
+    still
   );
-
-  frame.style.pointerEvents = 'none';
-
-  return frame;
 }
 
 test('a submit input looks like a button of the same class', async () => {

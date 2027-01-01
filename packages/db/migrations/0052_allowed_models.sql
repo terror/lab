@@ -1,1 +1,0 @@
-ALTER TABLE "workspace" ADD COLUMN "allowed_models" jsonb;

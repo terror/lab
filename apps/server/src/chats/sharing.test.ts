@@ -162,7 +162,6 @@ test('people in a shared chat can read it but not manage it, and nobody else can
     `${path}/artifacts/bar`,
     `${path}/artifacts/bar/state?key=foo`,
     `/library/${item}`,
-    `/library/${item}/original`,
     `/uploads/${uploadId}`,
   ];
 
@@ -1145,22 +1144,22 @@ test('a shared chat is unread until each person opens it', async () => {
 
   const id = await share(owner, [member]);
 
-  const unread = async () =>
+  const activity = async () =>
     Promise.all(
       [owner, member].map(
         async ({ headers }) =>
           (await call(headers, 'GET', '/conversations/shared')).body.chats[0]
-            .unread
+            .activity
       )
     );
 
-  const before = await unread();
+  const before = await activity();
 
   await call(member.headers, 'POST', `/conversations/${id}/read`);
 
-  expect([before, await unread()]).toEqual([
-    [true, true],
-    [true, false],
+  expect([before, await activity()]).toEqual([
+    ['unread', 'unread'],
+    ['unread', 'idle'],
   ]);
 });
 

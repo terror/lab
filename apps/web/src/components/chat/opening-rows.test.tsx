@@ -1,16 +1,14 @@
 import '@/index.css';
-import { emitChat, openChat, said } from '@/test/chat';
+import { TestChat, emitChat, openChat, said } from '@/test/chat';
 import { stubChat } from '@/test/helpers';
 import { expect, onTestFinished, test } from 'vitest';
-
-import { Conversation } from './conversation';
 
 async function drawn(height: number) {
   stubChat();
 
   const { screen } = await openChat(
     <div className='flex flex-col' style={{ height }}>
-      <Conversation id={1} />
+      <TestChat />
     </div>
   );
 

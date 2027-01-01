@@ -1,5 +1,7 @@
 import { plural } from '@/lib/format';
 
+import type { Title, Words } from './types';
+
 export function text(value: unknown) {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
@@ -32,38 +34,35 @@ export function parse(args: string) {
   }
 }
 
-export function pathTitle(running: string, done: string) {
-  return ({ active, args }: { active: boolean; args: { path: unknown } }) => {
-    const target = text(args.path);
+export function worded<View>(words: Words<View>, view: View) {
+  return typeof words === 'string' ? words : words(view);
+}
 
-    if (active) {
-      return running;
-    }
-
-    return target ? `${done} ${target}` : done;
+export function pathTitle(
+  running: string,
+  done: string
+): Title<{ args: { path: unknown } }> {
+  return {
+    done: ({ args }) => [done, text(args.path)].filter(Boolean).join(' '),
+    running,
   };
 }
 
-export function namedTitle<View extends { active: boolean }>(
+export function namedTitle<View>(
   name: (view: View) => string | undefined,
   {
     named = (value) => `“${value}”`,
     unnamed,
-  }: { named?: (value: string) => string; unnamed?: string } = {}
+  }: { named?: (value: string) => string; unnamed: string }
 ) {
-  return (running: string, done: string) => (view: View) => {
-    const value = text(name(view));
+  return (running: string, done: string): Title<View> => ({
+    done: (view) => {
+      const value = text(name(view));
 
-    if (view.active) {
-      return running;
-    }
-
-    if (value) {
-      return `${done} ${named(value)}`;
-    }
-
-    return unnamed ? `${done} ${unnamed}` : running;
-  };
+      return `${done} ${value ? named(value) : unnamed}`;
+    },
+    running,
+  });
 }
 
 const bases: Record<string, string> = {

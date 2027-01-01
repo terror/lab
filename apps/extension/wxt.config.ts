@@ -9,7 +9,7 @@ const THIS_COMPUTER = ['http://127.0.0.1', 'http://localhost'];
 const firefox = {
   browser_specific_settings: {
     gecko: {
-      data_collection_permissions: { required: ['none'] },
+      data_collection_permissions: { required: ['websiteContent'] },
       id: 'lab@scalzulli.com',
       strict_min_version: '162.0',
     },
@@ -24,17 +24,25 @@ export default defineConfig({
     action: { default_title: 'Lab' },
     commands: {
       _execute_action: { suggested_key: { default: 'Alt+Shift+L' } },
+      'add-page': {
+        description: 'Add this page to your message',
+        suggested_key: { default: 'Alt+Shift+A' },
+      },
     },
     content_security_policy: {
       extension_pages: `script-src 'self'; object-src 'self'; frame-src https: ${THIS_COMPUTER.map((origin) => `${origin}:*`).join(' ')}`,
     },
     description: 'Your Lab, beside every page.',
     name: 'Lab',
-    optional_host_permissions: [
-      'https://*/*',
-      ...THIS_COMPUTER.map((origin) => `${origin}/*`),
+    omnibox: { keyword: 'lab' },
+    optional_host_permissions: ['<all_urls>'],
+    permissions: [
+      'activeTab',
+      'alarms',
+      'contextMenus',
+      'scripting',
+      'storage',
     ],
-    permissions: ['contextMenus', 'storage'],
     ...(browser === 'firefox' ? firefox : chrome),
   }),
   manifestVersion: 3,

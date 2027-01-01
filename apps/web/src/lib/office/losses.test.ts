@@ -13,11 +13,11 @@ function pages(type: string, parts: Record<string, string>) {
 }
 
 test('content that a save left out of a Word file is named', async () => {
-  const before = await wordFile(
+  const before = wordFile(
     '<w:p><w:moveFrom/><w:fldSimple/></w:p><w:altChunk/>'
   );
 
-  const after = await wordFile('<w:p><w:fldSimple/><w:sdt/></w:p>');
+  const after = wordFile('<w:p><w:fldSimple/><w:sdt/></w:p>');
 
   expect(await losses('docx', before, after)).toEqual([
     'a tracked move',
@@ -26,12 +26,12 @@ test('content that a save left out of a Word file is named', async () => {
 });
 
 test('only sheets and slides that are still there are compared', async () => {
-  const before = await pages('slide', {
+  const before = pages('slide', {
     'bar.xml': '<p:pic/><p:timing/>',
     'baz.xml': '<p:pic/>',
   });
 
-  const after = await pages('slide', { 'bar.xml': '<p:pic/>' });
+  const after = pages('slide', { 'bar.xml': '<p:pic/>' });
 
   expect(await losses('pptx', before, after)).toEqual(['an animation']);
 });
@@ -39,7 +39,7 @@ test('only sheets and slides that are still there are compared', async () => {
 test('rows stay fixed in a workbook with a table or sparklines', async () => {
   const fixed = await Promise.all(
     ['<x:tablePart/>', '<x14:sparkline/>', '<drawing/>'].map(async (xml) =>
-      hasFixedRows(await pages('worksheet', { 'bar.xml': xml }))
+      hasFixedRows(pages('worksheet', { 'bar.xml': xml }))
     )
   );
 

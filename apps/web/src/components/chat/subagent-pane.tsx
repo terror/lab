@@ -122,10 +122,10 @@ export function subagentPane({
 }: {
   agent: number | undefined;
   id: number;
-  onAgent: ((agent: number | undefined) => void) | undefined;
+  onAgent: (agent: number | undefined) => void;
   transcript: ReturnType<typeof useTranscript>;
 }): Pane | undefined {
-  if (agent === undefined || !onAgent) {
+  if (agent === undefined) {
     return undefined;
   }
 

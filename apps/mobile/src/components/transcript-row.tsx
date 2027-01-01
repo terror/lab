@@ -1,5 +1,6 @@
 import { useColors } from '@/lib/colors';
 import { messageImageUri } from '@/lib/images';
+import { type Reader, speakerOf } from '@/lib/speakers';
 import type { Gap, Row } from '@/lib/transcript';
 import { assertNever } from '@lab/protocol/assert';
 import { memo } from 'react';
@@ -17,7 +18,6 @@ import { MessageImages } from './message-images';
 
 const styles = StyleSheet.create({
   bubble: {
-    alignSelf: 'flex-end',
     borderCurve: 'continuous',
     borderRadius: 20,
     gap: 4,
@@ -25,8 +25,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  message: { gap: 6 },
+  message: { alignItems: 'flex-start', gap: 6 },
   messageText: { fontSize: 17, lineHeight: 24 },
+  mine: { alignItems: 'flex-end' },
   more: { alignSelf: 'center', padding: 12 },
   queued: { opacity: 0.6 },
   receipt: {
@@ -49,18 +50,24 @@ function Message({
   chatId,
   files,
   images,
-  name,
   queued,
+  reader,
+  sender,
   text,
-}: MessageRow & { chatId: number }) {
+}: MessageRow & { chatId: number; reader: Reader }) {
   const colors = useColors();
 
   const muted = [styles.small, { color: colors.mutedForeground }];
 
-  const wordless = !name && files.length === 0 && text === '' && !queued;
+  const { mine, name } = speakerOf(sender, reader);
+
+  const wordless = files.length === 0 && text === '' && !queued;
 
   return (
-    <View style={[styles.message, queued && styles.queued]}>
+    <View
+      style={[styles.message, mine && styles.mine, queued && styles.queued]}
+    >
+      {name && <Text style={muted}>{name}</Text>}
       {images.length > 0 && (
         <MessageImages
           uris={images.map((image) => messageImageUri(chatId, image))}
@@ -68,7 +75,6 @@ function Message({
       )}
       {!wordless && (
         <View style={[styles.bubble, { backgroundColor: colors.muted }]}>
-          {name && <Text style={muted}>{name}</Text>}
           {files.map((file, index) => (
             <Text key={index} style={muted}>
               {file}
@@ -121,6 +127,7 @@ type TranscriptRowProps = {
   loading: boolean;
   onEarlier: () => void;
   onGap: (gap: Gap) => void;
+  reader: Reader;
   row: Row;
 };
 
@@ -129,6 +136,7 @@ function RowContent({
   loading,
   onEarlier,
   onGap,
+  reader,
   row,
 }: TranscriptRowProps) {
   const colors = useColors();
@@ -160,7 +168,7 @@ function RowContent({
         />
       );
     case 'message':
-      return <Message {...row} chatId={chatId} />;
+      return <Message {...row} chatId={chatId} reader={reader} />;
     case 'notice':
       return <Text style={muted}>{row.text}</Text>;
     case 'receipt':

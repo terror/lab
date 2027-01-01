@@ -1,5 +1,6 @@
 import { Toaster } from '@/components/ui/sonner';
 import {
+  TestChat,
   answering,
   called,
   emitChat,
@@ -17,8 +18,6 @@ import {
 } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import '@/index.css';
-
-import { Conversation } from './conversation';
 
 function reply(id: number, label: string) {
   return replied(
@@ -82,7 +81,7 @@ test('an answer or a message that fails says so and keeps what you typed', async
 
   const { screen } = await openChat(
     <>
-      <Conversation id={1} />
+      <TestChat />
       <Toaster />
     </>
   );
@@ -225,7 +224,7 @@ test('sending a message posts it and empties the composer', async () => {
     );
   });
 
-  const { screen } = await openChat(<Conversation id={3} />);
+  const { screen } = await openChat(<TestChat id={3} />);
 
   emitChat([], { conversation: { id: 3 } });
 
@@ -261,7 +260,7 @@ test('stopping puts queued messages back in the composer', async () => {
     );
   });
 
-  const { screen } = await openChat(<Conversation id={2} />);
+  const { screen } = await openChat(<TestChat id={2} />);
 
   emitChat([], { conversation: { id: 2 }, ...answering });
 

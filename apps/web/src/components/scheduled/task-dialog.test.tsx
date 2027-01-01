@@ -18,8 +18,11 @@ async function open(shown: Partial<ScheduledTask> = {}) {
 
   const fetch = stubFetch(({ pathname }) =>
     Response.json(
-      pathname === '/api/computer/places'
-        ? { cloud: true, mac: { connected: true, folder: '/foo', name: 'bar' } }
+      pathname === '/api/computer'
+        ? {
+            mac: { connected: true, folder: '/foo', name: 'bar' },
+            provider: 'baz',
+          }
         : {}
     )
   );

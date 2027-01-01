@@ -54,7 +54,7 @@ export function useSaves({
   const ordered = async (content: Blob) =>
     kind === 'docx' ? inOrder(content) : content;
 
-  const store = async (before: Held, edited: Blob, dropped: boolean) => {
+  const store = async (before: Held, edited: Blob, dropped?: boolean) => {
     const content = await ordered(edited);
 
     const now = Date.now();
@@ -89,12 +89,12 @@ export function useSaves({
     return { ...saved, content };
   };
 
-  const onSave = (content: Blob, { dropped, unformatted }: SaveReport) => {
+  const onSave = (content: Blob, report?: SaveReport) => {
     const { made } = edits.current;
 
     latest.current = content;
 
-    if (unformatted && !told.current) {
+    if (report?.unformatted && !told.current) {
       told.current = true;
 
       notify(
@@ -106,7 +106,7 @@ export function useSaves({
 
     held.current = held.current.then(async (before) => {
       try {
-        const saved = await store(before, content, dropped);
+        const saved = await store(before, content, report?.dropped);
 
         edits.current.saved = made;
 

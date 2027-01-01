@@ -157,10 +157,10 @@ test.skipIf(!gnuGrep)('files are searched by text and by name', async () => {
   });
 });
 
-test('stopping an answer stops its search on the computer', async () => {
+test('stopping an answer stops what it runs on the computer', async () => {
   const headers = await signIn();
 
-  const runs = [0, 1].map(() =>
+  const runs = [0, 1, 2].map(() =>
     Promise.withResolvers<AbortSignal | undefined>()
   );
 
@@ -177,7 +177,8 @@ test('stopping an answer stops its search on the computer', async () => {
 
   script(
     toolCall('sandbox_list', {}),
-    toolCall('sandbox_search', { glob: 'foo' })
+    toolCall('sandbox_search', { glob: 'foo' }),
+    toolCall('sandbox_exec', { command: 'foo' })
   );
 
   const stopped: (boolean | undefined)[] = [];
@@ -195,7 +196,7 @@ test('stopping an answer stops its search on the computer', async () => {
     stopped.push(signal?.aborted);
   }
 
-  expect(stopped).toEqual([true, true]);
+  expect(stopped).toEqual([true, true, true]);
 });
 
 test('a long folder says when it leaves files out', async () => {

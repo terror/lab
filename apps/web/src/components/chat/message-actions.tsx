@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { MessageFooter } from '@/components/ui/message';
+import { useAfterClose } from '@/components/ui/use-after-close';
 import { AnswerActions } from '@/lib/chat/answer-actions';
 import { plain } from '@/lib/chat/plain';
 import { copyText } from '@/lib/clipboard';
@@ -158,11 +159,11 @@ type Action = {
 };
 
 function MoreMenu({ groups }: { groups: Action[][] }) {
-  const waiting = useRef<(() => void) | null>(null);
+  const { afterClose, onCloseAutoFocus } = useAfterClose();
 
   const choose = ({ movesFocus, onSelect }: Action) => {
     if (movesFocus) {
-      waiting.current = onSelect;
+      afterClose(onSelect);
     } else {
       onSelect();
     }
@@ -175,15 +176,7 @@ function MoreMenu({ groups }: { groups: Action[][] }) {
           <Ellipsis aria-hidden='true' className='size-4' />
         </IconButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        onCloseAutoFocus={(event) => {
-          if (waiting.current) {
-            event.preventDefault();
-            waiting.current();
-            waiting.current = null;
-          }
-        }}
-      >
+      <DropdownMenuContent onCloseAutoFocus={onCloseAutoFocus}>
         {groups.map((actions, index) => (
           <Fragment key={index}>
             {index > 0 && <DropdownMenuSeparator />}

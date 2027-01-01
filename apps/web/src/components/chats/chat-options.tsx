@@ -1,3 +1,4 @@
+import { useAfterClose } from '@/components/ui/use-after-close';
 import type { RefObject } from 'react';
 
 import { useChatActions } from './chat-actions';
@@ -12,7 +13,9 @@ export function useChatOptions(
   trigger: RefObject<HTMLElement | null>,
   { listed }: { listed: boolean }
 ) {
-  const { editing, onCloseAutoFocus, start, stop } = useRenaming(trigger);
+  const { afterClose, onCloseAutoFocus } = useAfterClose();
+
+  const { editing, start, stop } = useRenaming(trigger);
 
   const actions = useChatActions(chat, listed ? trigger : undefined);
 
@@ -27,6 +30,7 @@ export function useChatOptions(
   });
 
   return {
+    afterClose,
     dialogs: (
       <>
         {dialogs}
@@ -36,7 +40,7 @@ export function useChatOptions(
     items: {
       ...actions.menu,
       ...items,
-      onRename: start,
+      onRename: () => afterClose(start),
       onTrace: onView && (() => onView()),
     },
     onCloseAutoFocus: (event: Event) => {

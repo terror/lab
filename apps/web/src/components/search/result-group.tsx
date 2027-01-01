@@ -19,9 +19,7 @@ function Highlighted({ segments }: { segments: readonly Segment[] }) {
 
 function RowIcon({ icon: Icon }: { icon: Row['icon'] }) {
   if (typeof Icon === 'string') {
-    return (
-      <Sigil className='mt-0.5 text-muted-foreground' kind='app' seed={Icon} />
-    );
+    return <Sigil className='mt-0.5 text-muted-foreground' seed={Icon} />;
   }
 
   return <Icon aria-hidden='true' className='mt-0.5 text-muted-foreground' />;

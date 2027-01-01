@@ -32,6 +32,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { useAfterClose } from '@/components/ui/use-after-close';
 import type { LibraryItem } from '@/lib/data/library';
 import { lazyPage } from '@/lib/lazy-page';
 import { usePhone } from '@/lib/media';
@@ -277,7 +278,7 @@ export function AttachMenu({
   const [picker, setPicker] = useState<'closed' | 'open' | 'unloaded'>(
     'unloaded'
   );
-  const afterClose = useRef<() => void>(undefined);
+  const { afterClose, onCloseAutoFocus } = useAfterClose();
 
   const upload = ({ accept = '', camera = false }: Upload) => {
     if (!input.current) {
@@ -297,7 +298,7 @@ export function AttachMenu({
 
   const choose = ({ run, when }: AttachAction) => {
     if (when === 'closed') {
-      afterClose.current = run;
+      afterClose(run);
       return;
     }
 
@@ -351,15 +352,7 @@ export function AttachMenu({
       />
       <Menu
         onChoose={choose}
-        onCloseAutoFocus={(event) => {
-          const next = afterClose.current;
-
-          if (next) {
-            afterClose.current = undefined;
-            event.preventDefault();
-            next();
-          }
-        }}
+        onCloseAutoFocus={onCloseAutoFocus}
         onOpenChange={changeOpen}
         onUpload={upload}
         open={open}

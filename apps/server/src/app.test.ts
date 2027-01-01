@@ -646,15 +646,7 @@ async function seed(headers: Headers): Promise<Fixtures> {
         },
       ],
       documents: [{ id: document }],
-      library: [
-        {
-          id: named<{ id: number; name: string; upload: unknown }>(
-            library.body.items.filter(
-              (item: { upload: unknown }) => item.upload
-            )
-          ).id,
-        },
-      ],
+      library: [{ id: image }],
       mcp: [{ id: defined(agents.body.agents[0] as { id: string }).id }],
       memory: [
         { id: named<{ id: string; text: string }>(memory.body.memories).id },

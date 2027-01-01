@@ -75,7 +75,6 @@ export async function readComputerFile(
 export function changingFile<T>(
   computer: Computer,
   path: string,
-  signal: AbortSignal | undefined,
   change: () => Promise<T>
 ) {
   const place = computer.mac ? 'mac' : 'cloud';
@@ -83,7 +82,7 @@ export function changingFile<T>(
   const target = resolvePath(computer, path);
 
   return inOrder(`${place} ${computer.ownerId} ${target}`, () => {
-    signal?.throwIfAborted();
+    computer.signal?.throwIfAborted();
 
     return change();
   });

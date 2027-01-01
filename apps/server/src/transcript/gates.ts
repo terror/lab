@@ -11,7 +11,13 @@ import type { User } from '../account/auth';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { liveChat, openApp, openChat, ownedApp } from '../core/records';
+import {
+  type AppPlace,
+  liveChat,
+  openApp,
+  openChat,
+  ownedApp,
+} from '../core/records';
 import { found } from '../http/found';
 import { readArtifact } from './artifacts';
 
@@ -26,6 +32,7 @@ function chatGate(
 ) {
   return defineMiddleware<{
     Variables: {
+      app: AppPlace;
       computer: ComputerPlace | null;
       conversation: Conversation;
       ownerId: string;
@@ -60,6 +67,10 @@ function chatGate(
       throw new HTTPException(404, { message: 'Conversation not found' });
     }
 
+    c.set('app', {
+      artifactId: c.req.param('artifactId') ?? '',
+      conversationId: record.id,
+    });
     c.set('computer', record.computer);
     c.set('conversation', conversation);
     c.set('ownerId', record.ownerId);
@@ -80,14 +91,9 @@ export const changeableApp = chatGate(ownedApp);
 export const readableApp = chatGate(openApp);
 
 export const artifact = defineMiddleware<{
-  Variables: { artifact: Artifact; conversation: Conversation };
+  Variables: { app: AppPlace; artifact: Artifact };
 }>(async (c, next) => {
-  const read = await readArtifact(
-    c.var.conversation.id,
-    c.req.param('artifactId') ?? ''
-  );
-
-  c.set('artifact', found(read, 'App not found'));
+  c.set('artifact', found(await readArtifact(c.var.app), 'App not found'));
 
   await next();
 });

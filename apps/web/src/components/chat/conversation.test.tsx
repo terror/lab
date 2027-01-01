@@ -2,6 +2,7 @@ import { chatKeys } from '@/lib/data/conversations';
 import '@/index.css';
 import { createQueryClient } from '@/lib/data/query-client';
 import {
+  TestChat,
   called,
   emitChat,
   emitDoc,
@@ -17,8 +18,6 @@ import * as trace from '@/test/trace';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
-
-import { Conversation } from './conversation';
 
 const user = said(1, 'foo');
 
@@ -61,9 +60,9 @@ test('a chat moves to the computer you pick', async () => {
     }
 
     const replies: Record<string, object> = {
-      '/api/computer/places': {
-        cloud: true,
+      '/api/computer': {
         mac: { connected: true, folder: '/foo', name: 'bar' },
+        provider: 'baz',
       },
       '/api/conversations/1': chat,
     };
@@ -155,7 +154,7 @@ async function openShort(
 
   return openChat(
     <div className='flex h-96 flex-col'>
-      <Conversation id={1} />
+      <TestChat />
     </div>
   );
 }

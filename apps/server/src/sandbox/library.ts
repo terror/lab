@@ -88,7 +88,7 @@ export async function saveFile(
     );
   }
 
-  where.change?.signal?.throwIfAborted();
+  computer.signal?.throwIfAborted();
 
   const fileName = name ?? posix.basename(path);
 
@@ -123,7 +123,7 @@ export async function uploadFile(
 
   const target = resolvePath(computer, path ?? file.name);
 
-  await changingFile(computer, target, where.change?.signal, () =>
+  await changingFile(computer, target, () =>
     computer.provider.write(computer, target, new Uint8Array(file.content))
   );
 
