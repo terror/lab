@@ -167,6 +167,19 @@ export function keyRows(rows: readonly SavedRow[]) {
   return { next: `reply-${user}-${count + 1}`, rows: keyed };
 }
 
+export function taskRun(rows: readonly KeyedRow[]) {
+  const asked = rows.findLastIndex(({ row }) => row.kind === 'user');
+
+  const prompt = rows[asked];
+  const answer = rows[asked + 1];
+
+  return prompt?.row.kind === 'user' &&
+    prompt.row.bubble.sender.kind === 'schedule' &&
+    answer
+    ? { answer: answer.key, prompt: prompt.key }
+    : undefined;
+}
+
 export function rowAt(rows: readonly KeyedRow<SavedRow>[], entryId: number) {
   return rows.findLast(({ row }) => 'entryId' in row && row.entryId <= entryId);
 }
