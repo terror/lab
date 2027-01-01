@@ -1,1 +1,0 @@
-ALTER TABLE "workspace" ADD COLUMN "image_model" text;

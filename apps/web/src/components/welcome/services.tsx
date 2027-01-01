@@ -26,6 +26,8 @@ const LEAVING_MS = 15_000;
 
 const offered = [
   connectorServices.gmail,
+  connectorServices.googleCalendar,
+  connectorServices.googleDrive,
   connectorServices.todoist,
   connectorServices.notion,
   connectorServices.github,

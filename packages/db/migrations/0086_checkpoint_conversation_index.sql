@@ -1,1 +1,0 @@
-CREATE INDEX "backfill_checkpoint_conversationId_idx" ON "backfill_checkpoint" USING btree ("conversation_id");

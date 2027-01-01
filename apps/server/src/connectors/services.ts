@@ -21,22 +21,48 @@ type Service = Client & {
   url: string;
 };
 
-function serviceClients(): Record<ClientServiceId, Client> {
+function clientKeys() {
   return {
-    gmail: {
-      clientId: env.GMAIL_CLIENT_ID,
-      clientSecret: env.GMAIL_CLIENT_SECRET,
-      issuer: 'https://accounts.google.com',
-      parameters: { access_type: 'offline', prompt: 'consent' },
-      scope: 'https://www.googleapis.com/auth/gmail.modify',
-    },
-    github: {
+    GITHUB: {
       clientId: env.GITHUB_CLIENT_ID,
       clientSecret: env.GITHUB_CLIENT_SECRET,
+    },
+    GMAIL: {
+      clientId: env.GMAIL_CLIENT_ID,
+      clientSecret: env.GMAIL_CLIENT_SECRET,
+    },
+  };
+}
+
+function googleClient(...scopes: string[]): Client {
+  return {
+    ...clientKeys().GMAIL,
+    issuer: 'https://accounts.google.com',
+    parameters: { access_type: 'offline', prompt: 'consent' },
+    scope: scopes
+      .map((scope) => `https://www.googleapis.com/auth/${scope}`)
+      .join(' '),
+  };
+}
+
+function serviceClients(): Record<ClientServiceId, Client> {
+  return {
+    gmail: googleClient('gmail.modify'),
+    googleCalendar: googleClient(
+      'calendar.events',
+      'calendar.calendarlist.readonly'
+    ),
+    googleDrive: googleClient('drive.readonly', 'drive.file'),
+    github: {
+      ...clientKeys().GITHUB,
       issuer: 'https://github.com/login/oauth',
       parameters: {},
       scope: 'repo read:org read:user notifications',
     },
+    googleDocs: googleClient('documents'),
+    googleSheets: googleClient('spreadsheets'),
+    googleSlides: googleClient('presentations'),
+    googleTasks: googleClient('tasks'),
   };
 }
 
@@ -55,14 +81,12 @@ function services(): Service[] {
 }
 
 export function warnOfHalfClients() {
-  for (const [id, client] of Object.entries(serviceClients())) {
-    const { clientId, clientSecret } = client;
-
+  for (const [name, { clientId, clientSecret }] of Object.entries(
+    clientKeys()
+  )) {
     if (Boolean(clientId) === Boolean(clientSecret)) {
       continue;
     }
-
-    const name = id.toUpperCase();
 
     const [given, missing] = clientId
       ? ['CLIENT_ID', 'CLIENT_SECRET']

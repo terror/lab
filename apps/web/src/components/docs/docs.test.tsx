@@ -3,6 +3,7 @@ import { renderWithRouter } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 import { Docs } from './docs';
+import { docs } from './pages';
 
 vi.mock('@/components/markdown/load-markdown', { spy: true });
 
@@ -22,4 +23,18 @@ test('a page shows its place while its text loads', async () => {
   expect(
     screen.container.querySelector('main [aria-busy=true]')
   ).not.toBeNull();
+});
+
+test('the contents lead to every page', async () => {
+  const { screen } = await renderWithRouter(() => <Docs path='' />);
+
+  const links = screen.container.querySelectorAll('main li a');
+
+  expect(new Set([...links].map((link) => link.getAttribute('href')))).toEqual(
+    new Set(
+      docs.sections.flatMap(({ pages }) =>
+        pages.map(({ path }) => `/docs/${path}`)
+      )
+    )
+  );
 });

@@ -50,6 +50,20 @@ test('only services with a client are offered', async () => {
   });
 });
 
+test('one Google client connects every Google service', () => {
+  env.GITHUB_CLIENT_ID = undefined;
+
+  expect(services.listServices().map(({ name }) => name)).toEqual([
+    'Gmail',
+    'Google Calendar',
+    'Google Drive',
+    'Google Docs',
+    'Google Sheets',
+    'Google Slides',
+    'Google Tasks',
+  ]);
+});
+
 test('a client that is only half set up is reported', () => {
   const warn = spyOn(console, 'warn').mockImplementation(() => {});
 

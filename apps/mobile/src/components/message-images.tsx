@@ -15,13 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const styles = StyleSheet.create({
   close: { position: 'absolute' },
   image: { borderCurve: 'continuous', borderRadius: 16 },
-  images: {
-    alignSelf: 'flex-end',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    justifyContent: 'flex-end',
-  },
+  images: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   screen: { backgroundColor: 'black', flex: 1 },
 });
 

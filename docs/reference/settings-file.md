@@ -47,3 +47,7 @@ Make an OAuth app there and add its details here.
 For Gmail and GitHub, the redirect address is your address followed by
 `/api/connectors/callback`. For Google sign-in, see
 [People](../running/people.md).
+
+The Gmail settings also connect Google Calendar, Drive, Docs, Sheets, Slides and
+Tasks. In the same Google Cloud project, turn on the API and the MCP API of each
+one you want, and add its scopes to the consent screen.
