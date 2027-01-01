@@ -7,6 +7,7 @@ import { modelsQueryOptions } from '@/lib/data/models';
 import { useMoment } from '@/lib/feel/moment';
 import { spring, useMaxFeatures } from '@/lib/feel/motion';
 import { outfitFor } from '@/lib/feel/outfits';
+import { useReduced } from '@/lib/media';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import type { Scene } from '@/scenes/scene';
@@ -151,9 +152,7 @@ export function HomeMark({
   scene?: Scene;
   sending?: boolean;
 }) {
-  const dressed = useMoment('home.dress').on;
-  const idle = useMoment('home.idle').on;
-  const playful = useMoment('home.toy').on;
+  const reduced = useReduced();
   const fizz = useMoment('home.fizz');
   const unread = useUnreadChats();
   const [draft] = useDraft('new');
@@ -164,7 +163,7 @@ export function HomeMark({
 
   const busy = (unread.data?.runs?.length ?? 0) + waiting.length > 0;
 
-  const lively = idle && !busy;
+  const lively = !reduced && !busy;
 
   const typing = useLean(draft);
 
@@ -206,9 +205,9 @@ export function HomeMark({
         _dragY={y}
         className={cn(
           'flex select-none',
-          playful && 'cursor-grab touch-none active:cursor-grabbing'
+          !reduced && 'cursor-grab touch-none active:cursor-grabbing'
         )}
-        drag={playful}
+        drag={!reduced}
         dragMomentum={false}
         onDrag={(_, { delta }) => {
           const direction = Math.abs(delta.x) > 0.8 ? Math.sign(delta.x) : 0;
@@ -243,11 +242,7 @@ export function HomeMark({
         >
           <LiveMark
             className='size-10'
-            outfit={
-              dressed
-                ? outfitFor({ day: today, milestone, picked, scene })
-                : undefined
-            }
+            outfit={outfitFor({ day: today, milestone, picked, scene })}
             pace={sending ? SENDING_PACE : typingPace}
             state={toy ?? states[pose]}
           />

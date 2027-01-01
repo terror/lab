@@ -1,7 +1,7 @@
 import { IconButton } from '@/components/ui/icon-button';
 import { useDark } from '@/lib/feel/dark';
-import { useMoment } from '@/lib/feel/moment';
 import { useInView, watchView } from '@/lib/in-view';
+import { useReduced } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import {
@@ -118,7 +118,7 @@ export function Film({
   following?: boolean;
   onProgress?: (progress: number) => void;
 }) {
-  const autoplay = useMoment('landing.film').on;
+  const autoplay = !useReduced();
   const dark = useDark();
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const stage = useStage(element);

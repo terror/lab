@@ -4,7 +4,6 @@ import { SampleCard } from '@/components/ui/sample-card';
 import { composing } from '@/lib/composing';
 import { keepFirstRequest, readFirstRequest } from '@/lib/data/first-request';
 import { landingSamples } from '@/lib/data/samples';
-import { useMoment } from '@/lib/feel/moment';
 import { focusBlank } from '@/lib/focus';
 import { useTouch } from '@/lib/media';
 import { SceneLayer } from '@/scenes/scene-layer';
@@ -34,7 +33,6 @@ export function Ending({
 }: Entry & { children: ReactNode }) {
   const [{ text: request, until }, setRequest] = useState(readFirstRequest);
   const [day] = useState(() => new Date());
-  const staged = useMoment('home.scene').on;
   const scene = sceneFor('auto', day);
   const touch = useTouch();
   const input = useRef<HTMLTextAreaElement>(null);
@@ -78,7 +76,7 @@ export function Ending({
       aria-labelledby='first-request'
       className='relative left-1/2 w-screen -translate-x-1/2 overflow-hidden'
     >
-      {staged && scene && (
+      {scene && (
         <SceneLayer day={day} draft={request} scene={scene} sending={busy} />
       )}
       <div className='relative mx-auto flex max-w-3xl flex-col px-3 pt-24 pb-28 md:px-6 md:pt-36 md:pb-40'>

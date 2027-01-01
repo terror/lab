@@ -49,16 +49,14 @@ const still = {
 
 function Peek({
   className,
-  rise = true,
   shown,
   ...props
 }: Omit<React.ComponentProps<'span'>, 'children'> & {
-  rise?: boolean;
   shown: boolean;
 }) {
   const reduced = useReducedMotion();
 
-  const motion = rise && !reduced ? rising : still;
+  const motion = reduced ? still : rising;
 
   return (
     <span

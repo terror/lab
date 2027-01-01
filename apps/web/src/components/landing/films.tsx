@@ -4,8 +4,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { useMoment } from '@/lib/feel/moment';
-import { useMediaQuery } from '@/lib/media';
+import { useMediaQuery, useReduced } from '@/lib/media';
 import { useCallback, useEffect, useState } from 'react';
 
 import { appFilm } from './app-film';
@@ -49,7 +48,7 @@ const entries: readonly [Entry, ...Entry[]] = [
 const steps = Array.from({ length: STEPS }, (_, step) => step);
 
 function Picker() {
-  const autoplay = useMoment('landing.film').on;
+  const autoplay = !useReduced();
   const [{ entry, run }, setShown] = useState({ entry: entries[0], run: 0 });
   const [step, setStep] = useState(0);
   const [ended, setEnded] = useState(false);

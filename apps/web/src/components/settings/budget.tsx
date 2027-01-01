@@ -11,10 +11,10 @@ import {
   useBudgetSave,
   useRemoveBudget,
 } from '@/lib/data/usage';
-import { useMoment } from '@/lib/feel/moment';
 import { notify } from '@/lib/feel/notify';
 import { formatSpend } from '@/lib/format';
 import { useOpenSettings } from '@/lib/location';
+import { useReduced } from '@/lib/media';
 import { usePersistentState } from '@/lib/storage';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
@@ -29,13 +29,13 @@ const messages = {
 const pouredKey = 'lab:poured';
 
 function Flask({ limit, spent }: { limit: number; spent: number }) {
-  const on = useMoment('places.pour').on;
+  const reduced = useReduced();
 
   const [pour] = useState(
     () => window.sessionStorage.getItem(pouredKey) === null
   );
 
-  const poured = pour && on;
+  const poured = pour && !reduced;
 
   useEffect(() => {
     if (poured) {

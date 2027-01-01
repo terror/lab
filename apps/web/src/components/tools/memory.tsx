@@ -1,6 +1,5 @@
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
-import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 import { Bookmark, BookmarkCheck, BookmarkX } from 'lucide-react';
 
@@ -42,18 +41,14 @@ function MemoryChip({
   kind: keyof typeof chips;
   text: string;
 }) {
-  const saved = useMoment('memory.saved').on;
-
   const forgotten = kind === 'forgotten';
-
-  const flourish = !forgotten && saved;
 
   const { icon: Icon, label } = chips[kind];
 
   return (
     <div className='flex min-w-0 animate-in items-center gap-2 text-sm duration-base fade-in'>
       <Chip tone={forgotten ? 'neutral' : 'done'}>
-        <Icon aria-hidden='true' data-ribbon={flourish || undefined} />
+        <Icon aria-hidden='true' data-ribbon={!forgotten || undefined} />
         {label}
       </Chip>
       <span
@@ -61,7 +56,7 @@ function MemoryChip({
           'min-w-0 truncate text-muted-foreground',
           forgotten && 'line-through'
         )}
-        data-highlight={flourish || undefined}
+        data-highlight={!forgotten || undefined}
       >
         {note}
       </span>

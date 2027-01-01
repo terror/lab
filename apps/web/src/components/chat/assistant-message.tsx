@@ -20,7 +20,6 @@ import type { Reply } from '@/lib/chat/rows';
 import type { Progress, Results } from '@/lib/chat/tool-results';
 import type { BranchRequest } from '@/lib/data/branches';
 import { useAdmin } from '@/lib/data/profile';
-import { useMoment } from '@/lib/feel/moment';
 import { fade, spring } from '@/lib/feel/motion';
 import { cn } from '@/lib/utils';
 import { assertNever } from '@lab/protocol/assert';
@@ -98,8 +97,6 @@ export function RunFailure({
   reason: RunEnding;
   wrote?: boolean;
 }) {
-  const slipped = useMoment('run.failure');
-
   const stopped = reason === 'aborted';
 
   const { kept, title } = runEnding(reason, { steps: finished, wrote });
@@ -110,8 +107,8 @@ export function RunFailure({
       role='alert'
     >
       <TraceIcon className={cn('h-5', !stopped && 'text-destructive')}>
-        {stopped || !slipped.on ? (
-          <StatusIcon status={stopped ? 'stopped' : 'failed'} />
+        {stopped ? (
+          <StatusIcon status='stopped' />
         ) : (
           <LiveMark className='size-3.5' state={mark} />
         )}

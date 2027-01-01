@@ -1,5 +1,4 @@
 import { useHidden } from '@/lib/feel/hidden';
-import { useMoment } from '@/lib/feel/moment';
 import {
   type QueryClient,
   useQuery,
@@ -109,7 +108,6 @@ function retireTaught(id: string) {
 
 export function useHint(id: string, eligible: boolean) {
   const queryClient = useQueryClient();
-  const allowed = useMoment('discovery.hint').on;
   const { loaded, seen } = useLedger();
   const current = useSelector(session);
   const hidden = useHidden();
@@ -118,7 +116,6 @@ export function useHint(id: string, eligible: boolean) {
     eligible &&
     loaded &&
     !hidden &&
-    allowed &&
     current.kind === 'open' &&
     !seen.includes(id);
 
@@ -135,6 +132,6 @@ export function useHint(id: string, eligible: boolean) {
   return {
     pending: ready || (eligible && state === 'claiming'),
     retire,
-    show: eligible && state === 'teaching' && allowed,
+    show: eligible && state === 'teaching',
   };
 }

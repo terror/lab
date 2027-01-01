@@ -1,4 +1,4 @@
-import { useMediaQuery } from '@/lib/media';
+import { useReduced } from '@/lib/media';
 import {
   type RefObject,
   useCallback,
@@ -109,7 +109,7 @@ export function useMoment<Id extends MomentId>(
   ...[options]: Args<Id>
 ): Handle<Id> {
   const moment: Moment | undefined = id && moments[id];
-  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const reduced = useReduced();
   const [state, setState] = useState(rest);
 
   const {
