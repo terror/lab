@@ -14,7 +14,7 @@ import {
 } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
 
-import { agentTool } from '../actions/agent-tool';
+import { chatTool } from '../actions/agent-tool';
 import { toConversationId } from '../core/ids';
 import { isShared, requireConversation, requireOwner } from '../core/records';
 import { refused } from '../http/refused';
@@ -46,12 +46,6 @@ function sharingWords(shared: boolean, open: boolean) {
     ? 'They can read the whole chat, including what Lab looked up, and write in it.'
     : 'They can read the whole chat, including what Lab looked up, and write in it. You can’t make it private again.';
 }
-
-const deleting = agentTool(chatDelete, {
-  before: async ({ ownerId }, { chat_id }) => ({
-    done: { chat: await requireChat(ownerId, chat_id) },
-  }),
-});
 
 const chatFork = labTool({
   name: 'chat_fork',
@@ -170,11 +164,11 @@ const chatShare = waitingTool({
 export const chats = defineExtension({
   name: 'lab.chats',
   tools: [
-    deleting,
+    chatTool(chatDelete),
     chatFork,
-    agentTool(chatMove),
-    agentTool(chatPin),
-    agentTool(chatRename),
+    chatTool(chatMove),
+    chatTool(chatPin),
+    chatTool(chatRename),
     chatShare,
   ],
 });

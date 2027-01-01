@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { Action, ActionName } from '../actions/action';
 import type { ForAgents } from '../actions/operation';
+import { chatDelete, chatMove, chatPin, chatRename } from '../chats/actions';
 import {
   memoryAdd,
   memoryForget,
@@ -32,15 +33,16 @@ import {
 import { trashList, trashPurge, trashRestore } from '../trash/actions';
 import { actionTool } from './action-tool';
 
-function picked<Input extends z.ZodObject>(
-  input: Input,
-  fields: readonly string[] = Object.keys(input.shape)
+function given<Input extends z.ZodObject>(
+  { shape }: Input,
+  only: readonly string[] = Object.keys(shape),
+  fields: object = {}
 ) {
-  const shape = Object.entries(input.shape).filter(([field]) =>
-    fields.includes(field)
+  const picked = Object.entries({ ...shape, ...fields }).filter(([field]) =>
+    only.includes(field)
   );
 
-  return z.object(Object.fromEntries(shape)) as unknown as Input;
+  return z.object(Object.fromEntries(picked)) as unknown as Input;
 }
 
 function offered<Name extends ActionName, Input extends z.ZodObject>({
@@ -57,19 +59,23 @@ function offered<Name extends ActionName, Input extends z.ZodObject>({
     return { commands: names, withheld: agents.withheld };
   }
 
-  const { fields, ...options } = agents;
+  const { fields, only, ...options } = agents;
 
   return {
     commands: names,
     name: action.name,
     tool: actionTool(
-      { ...action, input: picked(action.input, fields) },
+      { ...action, input: given(action.input, only, fields) },
       options
     ),
   };
 }
 
 export const operations = [
+  offered(chatDelete),
+  offered(chatMove),
+  offered(chatPin),
+  offered(chatRename),
   offered(memoryAdd),
   offered(memoryForget),
   offered(memoryRead),

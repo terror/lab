@@ -2,7 +2,6 @@ import { mcpDescriptions, userDocs } from '@lab/harness';
 import { z } from 'zod';
 
 import { byPerson } from '../actions/action';
-import { chatDelete, chatMove, chatPin, chatRename } from '../chats/actions';
 import { readUserDoc } from '../core/user-docs';
 import { listMemories } from '../memory/service';
 import {
@@ -10,7 +9,6 @@ import {
   projectFileList,
   requireProject,
 } from '../projects/actions';
-import { actionTool } from './action-tool';
 import { operations } from './operations';
 import { tool } from './tool';
 
@@ -77,13 +75,7 @@ const skillList = tool({
   },
 });
 
-const { chat_id } = chatDelete.input.shape;
-
 export const actionTools = [
-  actionTool(chatDelete),
-  actionTool({ ...chatMove, input: chatMove.input.extend({ chat_id }) }),
-  actionTool({ ...chatPin, input: chatPin.input.extend({ chat_id }) }),
-  actionTool({ ...chatRename, input: chatRename.input.extend({ chat_id }) }),
   memoryList,
   projectRead,
   ...operations.flatMap((offered) => offered.tool ?? []),
