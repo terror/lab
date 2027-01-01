@@ -202,7 +202,7 @@ async function ownedRows(ownerId: string) {
         >`(
           select json_agg(
             json_build_object(
-              'savedAt', saved.saved_at,
+              'savedAt', to_char(saved.saved_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
               'uploadId', saved.upload_id,
               'version', saved.number
             )
