@@ -758,9 +758,8 @@ test('people added and removed at the same time stay added and removed', async (
   }
 
   await db
-    .update(schema.workspaceMember)
-    .set({ suspendedAt: new Date() })
-    .where(eq(schema.workspaceMember.userId, first.id));
+    .insert(schema.workspaceMember)
+    .values({ email: first.email, suspendedAt: new Date() });
 
   expect([
     started,

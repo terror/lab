@@ -147,7 +147,7 @@ test('an invite lets in the account with that address, whatever its capitals', a
   await matches('hank@bar.com', ['Hank@bar.com'], [200]);
   await matches('kate@bar.com', ['\u212Aate@bar.com'], [403]);
   await matches('info@bar.com', ['İnfo@bar.com'], [403]);
-  await matches('sam@bar.com', ['Sam@bar.com', 'sam@bar.com'], [403, 200]);
+  await matches('sam@bar.com', ['Sam@bar.com', 'sam@bar.com'], [200, 200]);
 
   await matches(
     'pat@bar.com',

@@ -6,7 +6,9 @@ import { idOf, signIn } from './auth';
 import { call, raw, until } from './client';
 
 export async function person() {
-  const headers = await signIn();
+  const email = `${crypto.randomUUID()}@foo.com`;
+
+  const headers = await signIn({ email, emailVerified: true });
 
   const id = await idOf(headers);
 
@@ -14,7 +16,7 @@ export async function person() {
 
   await db.update(schema.user).set({ name }).where(eq(schema.user.id, id));
 
-  return { headers, id, name };
+  return { email, headers, id, name };
 }
 
 export type Person = Awaited<ReturnType<typeof person>>;

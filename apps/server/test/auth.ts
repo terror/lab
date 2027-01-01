@@ -4,8 +4,6 @@ import { betterAuth } from 'better-auth';
 import { testUtils } from 'better-auth/plugins';
 import { eq } from 'drizzle-orm';
 
-import { access } from '../src/account/access';
-import { saveMember } from '../src/account/memberships';
 import { db } from '../src/core/db';
 import { env } from '../src/env';
 import { call } from './client';
@@ -18,15 +16,7 @@ const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
 });
 
-async function headersOf(user: {
-  email: string;
-  emailVerified: boolean;
-  id: string;
-}) {
-  if ((await access(user)) === 'active') {
-    await saveMember(user);
-  }
-
+async function headersOf(user: { id: string }) {
   const { test } = await auth.$context;
 
   return test.getAuthHeaders({ userId: user.id });

@@ -1,11 +1,11 @@
 import { schema } from '@lab/db';
 import { SIGN_IN_REFUSALS, type SignInRefusal } from '@lab/protocol/sign-in';
 import { APIError } from 'better-auth/api';
-import { type SQL, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { report } from '../core/report';
-import { type Identity, memberStanding, standing } from '../core/standing';
+import { type Identity, address, standing } from '../core/standing';
 import { inOrder } from '../core/turns';
 
 function refusal(error: SignInRefusal) {
@@ -30,24 +30,11 @@ export function accessTurn<T>(email: string, task: () => Promise<T>) {
   return inOrder(`access ${email.toLowerCase()}`, task);
 }
 
-async function membership(match: SQL) {
-  const [member] = await db.select().from(schema.workspaceMember).where(match);
-
-  return member;
-}
-
 export async function access(user: Identity) {
-  const email = user.email?.toLowerCase() ?? '';
+  const [member] = await db
+    .select()
+    .from(schema.workspaceMember)
+    .where(eq(schema.workspaceMember.email, address(user.email ?? '')));
 
-  return standing(
-    user,
-    await membership(eq(schema.workspaceMember.email, email))
-  );
-}
-
-export async function accountAccess(user: Identity & { id: string }) {
-  return memberStanding(
-    user,
-    await membership(eq(schema.workspaceMember.userId, user.id))
-  );
+  return standing(user, member);
 }

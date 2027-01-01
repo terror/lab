@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { env } from '../env';
 import { limitResponses, publicFetch } from './addresses';
 import { type Reader, db } from './db';
-import { isAdmin, memberStanding } from './standing';
+import { accountAddress, isAdmin, standing } from './standing';
 
 const DEFAULT_MONTHLY_LIMIT = 20;
 
@@ -24,12 +24,12 @@ export async function policy(ownerId: string, reader: Reader = db) {
     .from(schema.user)
     .leftJoin(
       schema.workspaceMember,
-      eq(schema.workspaceMember.userId, schema.user.id)
+      eq(accountAddress, schema.workspaceMember.email)
     )
     .where(eq(schema.user.id, ownerId));
 
   const active =
-    owner !== undefined && memberStanding(owner, owner.member) === 'active';
+    owner !== undefined && standing(owner, owner.member) === 'active';
 
   const admin = active && isAdmin(owner);
 
