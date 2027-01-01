@@ -12,9 +12,12 @@ uses little memory until Lab works on it, and at most 4 GB. Python, Node.js,
 LibreOffice and other common tools are ready to use, and Lab adds packages with
 pip and npm when it needs them.
 
-If you would rather not run it yourself, connect
-[Vercel Sandbox](https://vercel.com/sandbox) in Settings, then Providers. When
-you have both, Lab uses its computer here.
+<!-- fold -->
+
+### If you’d rather not run it yourself
+
+Connect [Vercel Sandbox](https://vercel.com/sandbox) in Settings, then
+Providers. When you have both, Lab uses its computer here.
 
 ## Who can use it
 
@@ -34,10 +37,17 @@ The computer has no network of its own. It can’t see your files, your home
 network or Lab’s database, and everything it gets from the internet goes through
 Lab. Each person chooses what Lab lets through in Settings, then Computer:
 
+<!-- picture reach -->
+
 - **Ask first**: Lab can download packages, and code from GitHub. It asks you
   before a command reaches any other site.
 - **Full**: Any site on the internet.
 - **None**: Nothing.
+
+<!-- end -->
+<!-- fold -->
+
+### How strong the wall is
 
 It isn’t as strong a wall as a separate machine, because a container shares the
 core of the system it runs on. Give it to people you trust, and keep Docker and

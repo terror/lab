@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 
 import { type Person, pickPerson } from '../chats/named-people';
 import { checkPeople, unchosen, workspacePeople } from '../chats/sharing';
@@ -8,15 +8,16 @@ import {
   type AppPlace,
   appKey,
   contains,
-  follows,
   keepsApps,
   notTrashed,
   ofApp,
+  ownsOrFollows,
 } from '../core/records';
+import { storable } from '../core/text';
 import { found } from '../http/found';
 import { closeStreams } from '../http/user-streams';
 import { readArtifact } from '../transcript/artifacts';
-import { appPipeline, kept, listApps, usedApps } from './apps';
+import { appPipeline, inheritedApps, kept, usedApps } from './apps';
 import { addToHomes } from './home';
 
 const app = schema.app;
@@ -159,40 +160,7 @@ export async function leaveApp(userId: string, place: AppPlace) {
   return left;
 }
 
-async function followedApps(userId: string, terms: readonly string[]) {
-  await appPipeline.flush();
-
-  const rows = await db
-    .select({
-      artifactId: app.artifactId,
-      chat: sql<boolean>`${notTrashed}`,
-      conversationId: app.conversationId,
-      from: schema.user.name,
-      title: app.title,
-      updatedAt: app.updatedAt,
-    })
-    .from(app)
-    .innerJoin(chats, eq(chats.id, app.conversationId))
-    .innerJoin(schema.user, eq(schema.user.id, chats.ownerId))
-    .where(
-      and(
-        follows(userId),
-        kept,
-        keepsApps,
-        ...terms.map((term) => contains(app.title, term))
-      )
-    );
-
-  return rows.map((row) => ({
-    ...row,
-    guest: false,
-    updatedAt: row.updatedAt.toISOString(),
-  }));
-}
-
-async function guestApps(userId: string, terms: readonly string[]) {
-  await appPipeline.flush();
-
+async function guestApps(userId: string) {
   const rows = await db
     .select({
       artifactId: table.artifactId,
@@ -217,17 +185,14 @@ async function guestApps(userId: string, terms: readonly string[]) {
     rows.map(async ({ joinedAt, updatedAt, ...row }) => {
       const artifact = await readArtifact(row);
 
-      const title = artifact?.title;
-
-      return title !== undefined &&
-        terms.every((term) => title.toLowerCase().includes(term.toLowerCase()))
+      return artifact
         ? [
             {
               ...row,
               chat: false,
               guest: true,
-              title,
-              updatedAt: (updatedAt ?? joinedAt).toISOString(),
+              title: artifact.title,
+              updatedAt: updatedAt ?? joinedAt,
             },
           ]
         : [];
@@ -242,20 +207,49 @@ export async function openApps(
   terms: readonly string[],
   limit?: number
 ) {
-  const [own, followed, guest] = await Promise.all([
-    listApps(userId, terms, limit),
-    followedApps(userId, terms),
-    guestApps(userId, terms),
+  await appPipeline.flush();
+
+  const [rows, inherited, guests] = await Promise.all([
+    db
+      .select({
+        artifactId: app.artifactId,
+        chat: sql<boolean>`${notTrashed}`,
+        conversationId: app.conversationId,
+        from: sql<
+          string | null
+        >`case when ${chats.ownerId} <> ${userId} then ${schema.user.name} end`,
+        guest: sql<boolean>`false`,
+        title: app.title,
+        updatedAt: app.updatedAt,
+      })
+      .from(app)
+      .innerJoin(chats, eq(chats.id, app.conversationId))
+      .innerJoin(schema.user, eq(schema.user.id, chats.ownerId))
+      .where(
+        and(
+          ownsOrFollows(userId),
+          kept,
+          keepsApps,
+          ...terms.map((term) => contains(app.title, term))
+        )
+      )
+      .orderBy(desc(app.entryId)),
+    inheritedApps(userId),
+    guestApps(userId),
   ]);
 
-  const shared = new Map(
-    [...guest, ...followed].map((shown) => [appKey(shown), shown])
+  const listed = new Set(rows.map(appKey));
+
+  const others = [...inherited, ...guests].filter(
+    (item) =>
+      !listed.has(appKey(item)) &&
+      terms.every((term) =>
+        item.title.toLowerCase().includes(storable(term).toLowerCase())
+      )
   );
 
-  return [
-    ...own.map((shown) => ({ ...shown, from: null, guest: false })),
-    ...shared.values(),
-  ]
-    .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, limit);
+  return [...rows, ...others]
+    .toSorted((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+    .slice(0, limit)
+    .map((item) => ({ ...item, updatedAt: item.updatedAt.toISOString() }));
 }

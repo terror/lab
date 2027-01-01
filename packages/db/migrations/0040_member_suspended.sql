@@ -1,1 +1,0 @@
-ALTER TABLE "workspace_member" ADD COLUMN "suspended_at" timestamp;

@@ -105,6 +105,11 @@ export const moments = {
     tier: 'run',
     use: 'An idle composer suggests something you have not tried yet.',
   },
+  'docs.picture': {
+    reduced: 'skip',
+    tier: 'ambient',
+    use: 'A picture in the documentation moves while you can see it.',
+  },
   'drop.open': {
     mark: 'open',
     reduced: 'still',
