@@ -91,6 +91,7 @@ mod filesystem;
 mod filesystem_error;
 mod folder;
 mod frame;
+mod handler;
 mod job;
 mod jobs;
 mod line_match;
@@ -216,29 +217,7 @@ fn main() {
     .manage(Updates::default())
     .manage(requests)
     .register_uri_scheme_protocol(connect::SCHEME, |_context, _request| connect::respond())
-    .invoke_handler(tauri::generate_handler![
-      computer::computer_ask,
-      computer::computer_cancel,
-      computer::computer_choose,
-      computer::computer_device,
-      computer::computer_leave,
-      computer::computer_list,
-      computer::computer_read,
-      computer::computer_run,
-      computer::computer_search,
-      computer::computer_write,
-      connect::connect,
-      connect::server,
-      location::locate,
-      menu::set_shortcuts,
-      menu_bar::show_activity,
-      menu_bar::show_chats,
-      notifications::notification_permission,
-      notifications::notify,
-      notifications::request_notifications,
-      updates::check_for_update,
-      updates::install_update,
-    ])
+    .invoke_handler(handler::build())
     .menu(menu)
     .on_menu_event(|app, event| {
       let id = event.id().as_ref();
@@ -292,9 +271,10 @@ fn main() {
         .background_throttling(BackgroundThrottlingPolicy::Throttle)
         .disable_drag_drop_handler()
         .with_webview_configuration(webview_configuration(main_thread))
-        .initialization_script(
-          "window.labDesktop = { invoke: (...args) => window.__TAURI_INTERNALS__.invoke(...args) };",
-        )
+        .initialization_script(format!(
+          "window.labDesktop = {{ commands: {}, invoke: (...args) => window.__TAURI_INTERNALS__.invoke(...args) }};",
+          serde_json::json!(handler::COMMANDS),
+        ))
         .on_download(|webview, event| {
           if let DownloadEvent::Finished { url, success, .. } = event {
             if !success {

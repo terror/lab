@@ -43,13 +43,14 @@ export function createHost(shellOf: () => Shell) {
       return replies[name].reply.parse(await call(input));
     },
     can: (name: Name) => {
-      const shell = shellOf();
+      const { abilities, calls: able, events: heard } = shellOf();
 
-      return [
-        ...shell.abilities,
-        ...Object.keys(shell.calls),
-        ...Object.keys(shell.events),
-      ].includes(name);
+      const handlers: Partial<Record<Name, unknown>> = { ...able, ...heard };
+
+      return (
+        handlers[name] !== undefined ||
+        abilities.some((ability) => ability === name)
+      );
     },
     on: <T extends EventName>(
       name: T,

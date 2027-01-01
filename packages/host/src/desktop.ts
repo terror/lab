@@ -4,12 +4,36 @@ import type { Call, Listen, Shell } from './host';
 
 type DesktopWindow = EventTarget & {
   labDesktop?: {
+    commands?: readonly string[];
     invoke: (
       command: string,
       args: Record<string, unknown>
     ) => Promise<unknown>;
   };
 };
+
+// Apps before 0.18.0 don’t list their commands, and have these.
+const unlisted = [
+  'check_for_update',
+  'computer_ask',
+  'computer_cancel',
+  'computer_choose',
+  'computer_device',
+  'computer_leave',
+  'computer_list',
+  'computer_read',
+  'computer_run',
+  'computer_search',
+  'computer_write',
+  'install_update',
+  'locate',
+  'notification_permission',
+  'notify',
+  'request_notifications',
+  'set_shortcuts',
+  'show_activity',
+  'show_chats',
+];
 
 const json = z.string().transform((text): unknown => JSON.parse(text));
 
@@ -20,10 +44,10 @@ export function desktopShell(target: DesktopWindow): Shell | undefined {
     return undefined;
   }
 
-  const command =
-    (name: string): Call =>
-    (input) =>
-      labDesktop.invoke(name, { ...input });
+  const { commands = unlisted, invoke } = labDesktop;
+
+  const command = (name: string): Call | undefined =>
+    commands.includes(name) ? (input) => invoke(name, { ...input }) : undefined;
 
   const message =
     (name: string, schema: z.ZodType = z.unknown()): Listen =>

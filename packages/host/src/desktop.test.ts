@@ -80,3 +80,25 @@ test('a page can ask what its window does', async () => {
 
   await expect(browser.call('position.read')).rejects.toThrow();
 });
+
+test('a desktop app that lists its commands does only those', async () => {
+  const invoke = mock(async () => null);
+
+  const host = createHost(
+    () =>
+      desktopShell(
+        Object.assign(new EventTarget(), {
+          labDesktop: { commands: ['locate'], invoke },
+        })
+      ) ?? browserShell
+  );
+
+  expect([host.can('position.read'), host.can('computer.run')]).toEqual([
+    true,
+    false,
+  ]);
+
+  await expect(host.call('update.check')).rejects.toThrow();
+
+  expect(invoke).not.toHaveBeenCalled();
+});
