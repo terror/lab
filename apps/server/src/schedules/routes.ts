@@ -6,7 +6,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
-import { byPerson } from '../actions/action';
+import { routed } from '../actions/route';
 import { running } from '../chats/activity';
 import { flushProjections } from '../chats/projections';
 import { toConversationId } from '../core/ids';
@@ -14,9 +14,8 @@ import { changeUserDoc } from '../core/user-docs';
 import { flushHistory } from '../history/pipeline';
 import { commands } from '../http/command';
 import { found } from '../http/found';
-import { rateLimit } from '../http/limits';
 import { table } from '../http/table';
-import { positiveId, validator } from '../http/validator';
+import { validator } from '../http/validator';
 import { isEnding, latestReports, listRuns } from '../transcript/runs';
 import {
   MISSING,
@@ -24,6 +23,8 @@ import {
   scheduleDelete,
   scheduleRun,
   scheduleUpdate,
+  takes,
+  taskNumber,
 } from './actions';
 import { savedTask } from './answers';
 import {
@@ -33,23 +34,7 @@ import {
   taskChats,
   taskFailure,
 } from './service';
-
-const change = validator(
-  'json',
-  scheduleUpdate.input.omit({ description: true, id: true })
-);
-
-const { cron, prompt } = scheduleCreate.input.shape;
-
-const creation = validator(
-  'json',
-  scheduleCreate.input.extend({
-    cron: cron.describe(
-      'When to do it: a date and time like 2027-01-31T09:00, or a cron expression like "0 9 * * *" to repeat it'
-    ),
-    prompt: prompt.describe('What to ask Lab each time'),
-  })
-);
+import { moment, nextTime } from './words';
 
 const page = validator(
   'query',
@@ -67,14 +52,7 @@ const timezone = validator(
   })
 );
 
-const idParam = validator(
-  'param',
-  z.object({
-    id: positiveId.describe('Number of the task, from `lab schedules`'),
-  })
-);
-
-const takes = { id: 'task' };
+const idParam = validator('param', z.object({ id: taskNumber }));
 
 const listed = savedTask.extend({
   failure: z.enum(Object.keys(runEndingTitles)).nullable(),
@@ -83,8 +61,6 @@ const listed = savedTask.extend({
   trashedChatId: z.number().nullable(),
   unread: z.boolean(),
 });
-
-const oneTask = z.object({ task: savedTask });
 
 const taskList = commands(
   'See your scheduled tasks',
@@ -105,46 +81,6 @@ const taskList = commands(
       ),
   }
 );
-
-const taskCreation = commands('Schedule a task', oneTask, {
-  about: 'Schedule something for Lab to do',
-  name: 'schedule_create',
-  show: ({ task }) =>
-    `Scheduled ${task.title} as task ${task.id}. Next run: ${nextTime(task)}`,
-  takes: { title: 'title', cron: 'when', prompt: 'prompt' },
-});
-
-const taskChange = commands(
-  'Change a scheduled task',
-  oneTask,
-  {
-    about: 'Pause a scheduled task',
-    name: 'schedule_pause',
-    set: { enabled: false },
-    show: ({ task }) => `Paused ${task.title}`,
-    takes,
-  },
-  {
-    about: 'Rename a scheduled task',
-    name: 'schedule_rename',
-    show: ({ task }) => `Renamed task ${task.id} to ${task.title}`,
-    takes: { ...takes, title: 'title' },
-  },
-  {
-    about: 'Resume a paused task',
-    name: 'schedule_resume',
-    set: { enabled: true },
-    show: ({ task }) => `Resumed ${task.title}`,
-    takes,
-  }
-);
-
-const taskRun = commands('Run a scheduled task now', oneTask, {
-  about: 'Run a scheduled task now',
-  name: 'schedule_run',
-  show: ({ task }) => `Started ${task.title}`,
-  takes,
-});
 
 const RESULT_LENGTH = 100;
 
@@ -196,39 +132,6 @@ const taskRuns = commands(
   }
 );
 
-const taskDeletion = commands('Delete a scheduled task', z.undefined(), {
-  about: 'Delete a scheduled task',
-  asks: 'This can’t be undone. To stop it for a while, pause it instead.',
-  name: 'schedule_delete',
-  show: () => 'Deleted the task',
-  takes,
-});
-
-function moment(time: string, timeZone: string) {
-  return new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone,
-  })
-    .format(new Date(time))
-    .replace('\u202f', ' ');
-}
-
-function nextTime({
-  enabled,
-  lastRunAt,
-  nextRunAt,
-  timezone: timeZone,
-}: z.infer<typeof savedTask>) {
-  if (nextRunAt === null) {
-    const passed = lastRunAt === null ? 'Missed' : 'Done';
-
-    return enabled ? passed : 'Paused';
-  }
-
-  return moment(nextRunAt, timeZone);
-}
-
 const schedules = new Hono()
   .use(requireUser)
   .get('/', taskList, async (c) => {
@@ -264,12 +167,6 @@ const schedules = new Hono()
       ),
     });
   })
-  .post('/', taskCreation, creation, async (c) =>
-    c.json(
-      await scheduleCreate.run(byPerson(c.get('user').id), c.req.valid('json')),
-      201
-    )
-  )
   .put('/timezone', timezone, async (c) => {
     await changeUserDoc(userDocs.profile, c.get('user').id, (doc) => {
       doc.timezone = c.req.valid('json').timezone;
@@ -277,14 +174,6 @@ const schedules = new Hono()
 
     return c.body(null, 204);
   })
-  .patch('/:id', taskChange, idParam, change, async (c) =>
-    c.json(
-      await scheduleUpdate.run(byPerson(c.get('user').id), {
-        ...c.req.valid('json'),
-        ...c.req.valid('param'),
-      })
-    )
-  )
   .get('/:id/runs', taskRuns, idParam, page, async (c) => {
     const { id } = c.req.valid('param');
 
@@ -298,15 +187,9 @@ const schedules = new Hono()
       timezone: task.timezone,
     });
   })
-  .post('/:id/run', taskRun, rateLimit('messages'), idParam, async (c) =>
-    c.json(
-      await scheduleRun.run(byPerson(c.get('user').id), c.req.valid('param'))
-    )
-  )
-  .delete('/:id', taskDeletion, idParam, async (c) => {
-    await scheduleDelete.run(byPerson(c.get('user').id), c.req.valid('param'));
-
-    return c.body(null, 204);
-  });
+  .route('/', routed(scheduleCreate))
+  .route('/', routed(scheduleDelete))
+  .route('/', routed(scheduleRun))
+  .route('/', routed(scheduleUpdate));
 
 export default schedules;

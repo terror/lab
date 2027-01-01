@@ -13,8 +13,13 @@ export type ListedCommand = {
   takes?: Readonly<Record<string, string>>;
 };
 
-type Command<Data> = ListedCommand & {
+export type Command<Data, Field extends string = string> = Omit<
+  ListedCommand,
+  'set' | 'takes'
+> & {
+  set?: Partial<Pick<NonNullable<ListedCommand['set']>, Field>>;
   show: (data: Data, params: Record<string, string>) => string;
+  takes?: Partial<Pick<NonNullable<ListedCommand['takes']>, Field>>;
 };
 
 export function commands<Output extends z.ZodType>(

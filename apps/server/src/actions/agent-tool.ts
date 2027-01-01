@@ -38,6 +38,17 @@ type Options<Name extends ActionName, Input extends z.ZodObject> = {
   note?: string;
 };
 
+// What Lab's own agent needs before it may do something in a person's chat.
+export type InChats<
+  Name extends ActionName,
+  Input extends z.ZodObject,
+> = Options<Name, Input> & {
+  declined: string;
+  // For when the agent has to give more than a person does.
+  input?: z.ZodObject;
+  note: string;
+};
+
 export function toolInput<Input extends z.ZodObject>(input: Input) {
   const { $schema: _, ...schema } = z.toJSONSchema(input, {
     io: 'input',
@@ -165,4 +176,15 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
       }
     },
   });
+}
+
+export function chatTool<Name extends ActionName, Input extends z.ZodObject>({
+  chats,
+  ...action
+}: Action<Name, Input> & {
+  chats: InChats<Name, Input>;
+}) {
+  const { input = action.input, ...options } = chats;
+
+  return agentTool({ ...action, input: input as Input }, options);
 }

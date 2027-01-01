@@ -34,8 +34,10 @@ directory to that list.
 
 - **Server:** one directory per feature. `routes.ts` holds its API, `tools.ts`
   what the agent can do with it and `service.ts` what both use. Something that
-  people and the agent can both do goes in `actions.ts` once: what it takes,
-  what it does and what it says. `schedules` is the example to copy.
+  people and the agent can both do goes in `actions.ts` once, as an
+  `operation(…)`: what it takes and does, its route and commands, and when
+  agents ask first. `schedules` is the example to copy. Older ones are an
+  `action(…)`, with the rest spread over other files.
 - **Web:** `components/ui` knows nothing about Lab, `lib/data` talks to the
   server and the other directories in `components` are features.
 
@@ -67,6 +69,7 @@ Most missed steps fail to compile. The ones below that don't are marked.
 | A button under an answer | `apps/web/src/lib/chat/answer-actions.ts` and `components/chat/message-actions.tsx`                                                                       |
 | A list or count of chats | the conditions in `apps/server/src/core/records.ts`                                                                                                       |
 | A schedule option        | `task` in `packages/protocol/src/details.ts`, then its column. **Not checked:** the control in `task-dialog.tsx` and the words about a task               |
+| Something for everyone   | an `operation(…)` in the feature's `actions.ts`, then one line each in its `routes.ts` and `tools.ts` and in `apps/server/src/mcp/operations.ts`          |
 | An API route             | `commands(…)` on it, then `just commands`. `lab` and the SDK are built from it. If it can’t be one, say why in `apps/server/src/http/without-commands.ts` |
 | A home scene             | a directory in `apps/web/src/scenes`                                                                                                                      |
 
