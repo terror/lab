@@ -56,7 +56,6 @@ export class ChatTranscript {
 type Listeners = {
   onDown: () => void;
   onError?: (error: unknown) => void;
-  // Not fresh when it is what the chat was already doing on connecting.
   onLive: (live: LiveState | undefined, fresh: boolean) => void;
   onPlan?: (plan: ChatEvents['plan']) => void;
   onRefused?: (status: number) => void;

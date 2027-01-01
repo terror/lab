@@ -97,7 +97,6 @@ export async function signOut() {
   setServer(undefined);
 }
 
-// For a Lab that can’t be reached, where the session itself stays open.
 export function forgetServer() {
   Networking.clearCookies(() => setServer(undefined));
 }

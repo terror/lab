@@ -103,7 +103,6 @@ function ownImage({ url }: { url: string }) {
   return { uri: image?.origin === server ? image.href : '' };
 }
 
-// A video would load from wherever the answer says as soon as it is shown.
 const renderers = {
   image: ({ altText, url }: { altText: string; url: string }) =>
     ownImage({ url }).uri === '' ? (

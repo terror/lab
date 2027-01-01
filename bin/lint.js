@@ -72,6 +72,8 @@ const layers = {
   ],
 };
 
+const directive = /^\s*(@ts-expect-error|oxlint-disable)|^\/\s*<reference\s/;
+
 function layerOf(path) {
   return path.split('/', path.startsWith('components/') ? 2 : 1).join('/');
 }
@@ -186,10 +188,33 @@ const routesWithoutQueries = {
   },
 };
 
+const noComments = {
+  create(context) {
+    return {
+      Program() {
+        const comments = context.sourceCode
+          .getAllComments()
+          .filter(
+            ({ type, value }) => type !== 'Shebang' && !directive.test(value)
+          );
+
+        for (const comment of comments) {
+          context.report({
+            loc: comment.loc,
+            message:
+              'Apps and packages have no comments. Say it with a name or a test instead.',
+          });
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: 'lab' },
   rules: {
     layers: orderedLayers,
+    'no-comments': noComments,
     'paired-tests': pairedTests,
     'routes-without-queries': routesWithoutQueries,
   },

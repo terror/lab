@@ -9,9 +9,7 @@ const LONGEST_SILENCE_MS = 60_000;
 const refusals = new Set([401, 403, 404]);
 
 type Heard = {
-  // A status means that asking again won't help.
   ended: (refused?: number) => void;
-  // The transport is trying again by itself.
   lost: () => void;
   message: (type: string, data: string) => void;
 };

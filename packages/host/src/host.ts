@@ -16,7 +16,6 @@ export type Call = (input: object | undefined) => Promise<unknown>;
 
 export type Listen = (listener: (detail: unknown) => void) => () => void;
 
-/** What one kind of window does, and how. */
 export type Shell = {
   abilities: readonly Ability[];
   calls: Partial<Record<CallName, Call>>;

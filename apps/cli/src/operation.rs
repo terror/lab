@@ -52,7 +52,6 @@ impl Operation {
     )
   }
 
-  // `own` is what `lab` does by itself and `command` also has what came before.
   pub(crate) fn fits(&self, own: &clap::Command, command: &clap::Command) -> bool {
     let (group, verb) = match self.command.as_slice() {
       [group] => (group, None),

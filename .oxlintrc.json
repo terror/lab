@@ -169,6 +169,18 @@
       }
     },
     {
+      "files": ["{apps,packages}/**"],
+      "rules": {
+        "lab/no-comments": "error"
+      }
+    },
+    {
+      "files": ["apps/server/src/sdk/client.ts"],
+      "rules": {
+        "lab/no-comments": "off"
+      }
+    },
+    {
       "files": ["{apps,packages}/**/*.test.{ts,tsx}"],
       "rules": {
         "lab/paired-tests": "error"

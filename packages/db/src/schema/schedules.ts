@@ -30,7 +30,6 @@ export const scheduledTask = pgTable(
     enabled: boolean('enabled').notNull().default(true),
     quiet: boolean('quiet').notNull().default(false),
     computer: text('computer').$type<ComputerPlace>(),
-    // The coding agent that made it, whose chats are limited.
     agent: text('agent'),
     nextRunAt: timestamp('next_run_at'),
     lastRunAt: timestamp('last_run_at'),

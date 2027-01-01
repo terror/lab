@@ -58,7 +58,6 @@ export function commands<Output extends z.ZodType>(
 
     const body = await c.res.text();
 
-    // Tests check that it is what the route declares.
     const data = (body ? JSON.parse(body) : undefined) as z.infer<Output>;
 
     c.res = c.text(command.show(data, c.req.param()), 200);

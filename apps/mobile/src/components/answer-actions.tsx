@@ -12,7 +12,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 40,
   },
-  // Lines the first icon up with the text above it.
   row: { flexDirection: 'row', marginBottom: -8, marginLeft: -11 },
 });
 

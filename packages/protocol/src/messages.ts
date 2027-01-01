@@ -95,7 +95,6 @@ export function storedSender(writer: Writer, asked: boolean): StoredSender {
   }
 }
 
-// The coding agent a message comes from, which wrote it or made its task.
 export function agentOf(sender: Sender | Writer) {
   switch (sender.kind) {
     case 'agent':

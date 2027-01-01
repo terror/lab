@@ -138,7 +138,6 @@ test('only an app made with the kit gets its styles and icons', () => {
 });
 
 async function loadFrame(html: string, view: Partial<FrameView> = {}) {
-  // A pointer left here by another test would start a control's hover fade.
   const still = document.createElement('div');
 
   onTestFinished(() => still.remove());

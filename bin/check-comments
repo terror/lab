@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+check() {
+  if git grep -nE "$1" -- "${@:2}"; then
+    echo "error: apps and packages have no comments, say it with a name or a test instead" >&2
+    exit 1
+  fi
+}
+
+check '(^|[[:space:];{}])(//|/\*)' {apps,packages}/'*.'{css,rs,swift}
+check '<!--' {apps,packages}/'*.html'
+check '(^|[[:space:]])#([[:space:]]|$)' {apps,packages}/'*.'{py,sh,toml}
