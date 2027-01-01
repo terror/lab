@@ -35,6 +35,7 @@ export function cited(text: string, href: string) {
 
   return (
     url !== undefined &&
+    ['http:', 'https:'].includes(url.protocol) &&
     `.${url.hostname}`.endsWith(`.${name}`) &&
     url.pathname + url.search !== '/'
   );
