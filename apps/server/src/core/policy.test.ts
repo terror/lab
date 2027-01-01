@@ -21,10 +21,6 @@ test('only the admin has no limits', async () => {
     updatedAt: new Date(),
   });
 
-  await db
-    .insert(schema.workspaceMember)
-    .values({ email: 'policy@bar.test', userId: 'policy' });
-
   const member = await limits();
 
   env.LAB_ADMIN_EMAIL = 'policy@bar.test';

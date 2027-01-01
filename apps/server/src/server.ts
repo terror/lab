@@ -1,4 +1,3 @@
-import { admitEveryone } from './account/memberships';
 import { setupLink } from './account/passwords';
 import app from './app';
 import { startBackups } from './backups/service';
@@ -22,8 +21,6 @@ const CONNECTORS_MS = 5_000;
 
 initSentry();
 warnOfHalfClients();
-
-await admitEveryone().catch(report);
 
 await openLabHarness();
 

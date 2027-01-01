@@ -310,7 +310,8 @@ test('a run stops when its owner can’t use Lab', async () => {
   const id = await create(await signIn());
 
   await settle();
-  await db.delete(schema.workspaceMember);
+
+  env.LAB_ALLOWED_EMAILS = [];
 
   expect(await overspent(id)).toBe(true);
 });
