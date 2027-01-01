@@ -30,7 +30,7 @@ owns, and everything lists and search need is in Postgres. The pipelines in
 ## Layers
 
 Both apps have an order in which directories may import each other, listed in
-`lint/lab.js`. Lint explains any import it rejects, and asks you to add a new
+`bin/lint.js`. Lint explains any import it rejects, and asks you to add a new
 directory to that list.
 
 - **Server:** one directory per feature. `routes.ts` holds its API, `tools.ts`
