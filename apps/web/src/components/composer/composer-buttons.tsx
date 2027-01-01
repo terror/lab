@@ -11,6 +11,7 @@ import {
 import { fade, spring } from '@/lib/feel/motion';
 import { useTouch } from '@/lib/media';
 import { cn } from '@/lib/utils';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowUp, Mic, Square } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import {
@@ -22,6 +23,10 @@ import {
 } from 'react';
 
 const SENDING_DELAY_MS = 150;
+
+const DOUBLE_TAP_MS = 400;
+
+const sentKey = ['sent'];
 
 export function DictateButton({
   listening,
@@ -148,11 +153,17 @@ export function SendOrStop({
 }) {
   const [slow, setSlow] = useState(false);
 
+  const queryClient = useQueryClient();
+
   useEffect(() => {
+    if (sending) {
+      queryClient.setQueryData(sentKey, performance.now());
+    }
+
     const timer = setTimeout(() => setSlow(sending), SENDING_DELAY_MS);
 
     return () => clearTimeout(timer);
-  }, [sending]);
+  }, [queryClient, sending]);
 
   const mode = sendMode(stopping, slow);
 
@@ -166,6 +177,14 @@ export function SendOrStop({
     }
   }, [stopping]);
 
+  const stop = () => {
+    const sent = queryClient.getQueryData<number>(sentKey) ?? -Infinity;
+
+    if (performance.now() - sent >= DOUBLE_TAP_MS) {
+      onStop?.();
+    }
+  };
+
   return (
     <Button
       ref={button}
@@ -173,7 +192,7 @@ export function SendOrStop({
       aria-label={label}
       className='rounded-full disabled:opacity-100'
       disabled={!stopping && disabled}
-      onClick={stopping ? onStop : undefined}
+      onClick={stopping ? stop : undefined}
       size='icon'
       type={type}
       variant={aside ? 'secondary' : 'default'}
