@@ -3,6 +3,12 @@ import { z } from 'zod';
 import type { Action, ActionName } from '../actions/action';
 import type { ForAgents } from '../actions/operation';
 import {
+  memoryAdd,
+  memoryForget,
+  memoryRead,
+  memoryUpdate,
+} from '../memory/actions';
+import {
   projectCreate,
   projectDelete,
   projectFileDelete,
@@ -63,6 +69,10 @@ function offered<Name extends ActionName, Input extends z.ZodObject>({
 }
 
 export const operations = [
+  offered(memoryAdd),
+  offered(memoryForget),
+  offered(memoryRead),
+  offered(memoryUpdate),
   offered(projectCreate),
   offered(projectDelete),
   offered(projectFileDelete),

@@ -6,8 +6,9 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { byPerson } from '../actions/action';
+import { routed } from '../actions/route';
 import { toConversationId } from '../core/ids';
-import { changeUserDoc, readUserDoc } from '../core/user-docs';
+import { changeUserDoc } from '../core/user-docs';
 import { commands } from '../http/command';
 import { found } from '../http/found';
 import { table } from '../http/table';
@@ -15,30 +16,24 @@ import { positiveId, validator } from '../http/validator';
 import { findProject } from '../projects/service';
 import {
   FULL,
+  MISSING,
+  allMemory,
   factDetails,
   factText,
   memoryAdd,
+  memoryCode,
   memoryUpdate,
+  readMemory,
+  record,
+  takes,
 } from './actions';
 import {
   keepMerges,
-  listMemories,
   listMerges,
   removeMemory,
   restoreMemory,
   undoMerges,
 } from './service';
-
-async function read(ownerId: string) {
-  const doc = await readUserDoc(userDocs.memory, ownerId);
-
-  return {
-    instructions: doc?.instructions ?? '',
-    memories: await listMemories(ownerId, doc?.memories ?? []),
-    merges: doc ? listMerges(doc) : [],
-    referenceChats: doc?.referenceChats ?? false,
-  };
-}
 
 async function changeMerges(
   ownerId: string,
@@ -69,10 +64,7 @@ const settings = validator(
   })
 );
 
-const keyParam = validator(
-  'param',
-  z.object({ id: z.string().min(1).describe('Its code, from `lab memory`') })
-);
+const keyParam = validator('param', z.object({ id: memoryCode }));
 
 const addition = validator(
   'json',
@@ -83,23 +75,6 @@ const addition = validator(
     text: factText,
   })
 );
-
-const content = validator(
-  'json',
-  z.object({ details: factDetails, text: factText })
-);
-
-const record = z.object({
-  apart: z.boolean().optional(),
-  chatId: positiveId.optional(),
-  createdAt: z.number(),
-  details: factDetails,
-  id: z.string().min(1).max(36),
-  projectId: positiveId.optional(),
-  stale: z.boolean().optional(),
-  text: factText,
-  updatedAt: z.number().optional(),
-} satisfies Record<keyof MemoryState['memories'][number], z.ZodType>);
 
 const restoration = validator(
   'json',
@@ -114,23 +89,7 @@ const words = {
   uses: 'Lab can look at your other chats',
 };
 
-const everything = z.object({
-  instructions: z.string(),
-  memories: z.array(
-    record.omit({ chatId: true, projectId: true }).extend({
-      chat: z
-        .object({ id: z.number(), title: z.string().nullable() })
-        .nullable(),
-      project: z.object({ id: z.number(), name: z.string() }).nullable(),
-    })
-  ),
-  merges: z.array(
-    z.object({ from: z.array(z.string()), id: z.string(), text: z.string() })
-  ),
-  referenceChats: z.boolean(),
-});
-
-const memoryList = commands('See what Lab remembers', everything, {
+const memoryList = commands('See what Lab remembers', allMemory, {
   about: 'See what Lab remembers about you',
   name: 'memory_list',
   show: ({ instructions, memories, merges, referenceChats }) =>
@@ -159,23 +118,16 @@ const memoryList = commands('See what Lab remembers', everything, {
     ].join('\n\n'),
 });
 
-const memoryAddition = commands('Add a memory', everything, {
+const memoryAddition = commands('Add a memory', allMemory, {
   about: 'Have Lab remember something',
   name: 'memory_add',
   show: () => 'Remembered it',
   takes: { text: 'text' },
 });
 
-const memoryChange = commands('Change a memory', everything, {
-  about: 'Change what a memory says',
-  name: 'memory_edit',
-  show: () => 'Changed the memory',
-  takes: { id: 'memory', text: 'text' },
-});
-
 const memoryDeletion = commands(
   'Forget a memory',
-  everything.extend({
+  allMemory.extend({
     forgotten: z.object({ from: z.array(record).optional(), memory: record }),
   }),
   {
@@ -183,17 +135,17 @@ const memoryDeletion = commands(
     asks: 'This can’t be undone.',
     name: 'memory_forget',
     show: () => 'Forgot it',
-    takes: { id: 'memory' },
+    takes,
   }
 );
 
-const mergesKeeping = commands('Keep merged memories', everything, {
+const mergesKeeping = commands('Keep merged memories', allMemory, {
   about: 'Keep the memories Lab merged',
   name: 'memory_keep_merged',
   show: () => 'Kept the merged memories',
 });
 
-const mergesUndoing = commands('Undo merged memories', everything, {
+const mergesUndoing = commands('Undo merged memories', allMemory, {
   about: 'Bring back the memories Lab merged',
   name: 'memory_undo_merged',
   show: () => 'Brought back the memories from before Lab merged them',
@@ -201,7 +153,7 @@ const mergesUndoing = commands('Undo merged memories', everything, {
 
 const memorySettings = commands(
   'Change what Lab knows in every chat',
-  everything,
+  allMemory,
   {
     about: 'Clear what Lab knows in every chat',
     asks: 'Your instructions will be deleted. This can’t be undone.',
@@ -231,7 +183,9 @@ const memorySettings = commands(
 
 const memory = new Hono()
   .use(requireUser)
-  .get('/', memoryList, async (c) => c.json(await read(c.get('user').id)))
+  .get('/', memoryList, async (c) =>
+    c.json(await readMemory({ ownerId: c.get('user').id }))
+  )
   .patch('/', memorySettings, settings, async (c) => {
     const { instructions, referenceChats } = c.req.valid('json');
 
@@ -245,7 +199,7 @@ const memory = new Hono()
       }
     });
 
-    return c.json(await read(c.get('user').id));
+    return c.json(await readMemory({ ownerId: c.get('user').id }));
   })
   .post('/', memoryAddition, addition, async (c) => {
     const { id } = c.get('user');
@@ -260,7 +214,7 @@ const memory = new Hono()
       { ...fact, project_id: projectId }
     );
 
-    return c.json(await read(id), 201);
+    return c.json(await readMemory({ ownerId: id }), 201);
   })
   .post('/restore', restoration, async (c) => {
     const fields = c.req.valid('json');
@@ -282,27 +236,17 @@ const memory = new Hono()
       throw new HTTPException(400, { message: FULL });
     }
 
-    return c.json(await read(c.get('user').id));
+    return c.json(await readMemory({ ownerId: c.get('user').id }));
   })
   .post('/merges/undo', mergesUndoing, async (c) => {
     await changeMerges(c.get('user').id, (doc) => undoMerges(doc, Date.now()));
 
-    return c.json(await read(c.get('user').id));
+    return c.json(await readMemory({ ownerId: c.get('user').id }));
   })
   .delete('/merges', mergesKeeping, async (c) => {
     await changeMerges(c.get('user').id, keepMerges);
 
-    return c.json(await read(c.get('user').id));
-  })
-  .patch('/:id', memoryChange, keyParam, content, async (c) => {
-    const { id } = c.get('user');
-
-    await memoryUpdate.run(byPerson(id), {
-      ...c.req.valid('json'),
-      ...c.req.valid('param'),
-    });
-
-    return c.json(await read(id));
+    return c.json(await readMemory({ ownerId: c.get('user').id }));
   })
   .delete('/:id', memoryDeletion, keyParam, async (c) => {
     const { id } = c.req.valid('param');
@@ -311,10 +255,14 @@ const memory = new Hono()
       await changeUserDoc(userDocs.memory, c.get('user').id, (doc) =>
         removeMemory(doc, id)
       ),
-      'Memory not found'
+      MISSING
     );
 
-    return c.json({ ...(await read(c.get('user').id)), forgotten });
-  });
+    return c.json({
+      ...(await readMemory({ ownerId: c.get('user').id })),
+      forgotten,
+    });
+  })
+  .route('/', routed(memoryUpdate));
 
 export default memory;

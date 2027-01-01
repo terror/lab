@@ -1,15 +1,22 @@
-import { userDocs } from '@lab/harness';
+import { type MemoryState, userDocs } from '@lab/harness';
 import { MEMORY_DETAILS_LENGTH, MEMORY_LENGTH } from '@lab/protocol/lengths';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { action } from '../actions/action';
+import { handRouted, operation } from '../actions/operation';
 import { changeUserDoc, readUserDoc } from '../core/user-docs';
 import { found } from '../http/found';
+import { positiveId } from '../http/validator';
 import { requireProject } from '../projects/actions';
-import { addMemory, editMemory, removeMemory } from './service';
+import {
+  addMemory,
+  editMemory,
+  listMemories,
+  listMerges,
+  removeMemory,
+} from './service';
 
-const MISSING = 'Memory not found';
+export const MISSING = 'Memory not found';
 
 export const FULL = 'Memory is full';
 
@@ -31,6 +38,53 @@ export const factDetails = z
     'Longer notes behind the fact, such as steps, lists, or background. You only see them when you call memory_read.'
   );
 
+export const memoryCode = id.describe('Its code, from `lab memory`');
+
+export const takes = { id: 'memory' };
+
+export const record = z.object({
+  apart: z.boolean().optional(),
+  chatId: positiveId.optional(),
+  createdAt: z.number(),
+  details: factDetails,
+  id: z.string().min(1).max(36),
+  projectId: positiveId.optional(),
+  stale: z.boolean().optional(),
+  text: factText,
+  updatedAt: z.number().optional(),
+} satisfies Record<keyof MemoryState['memories'][number], z.ZodType>);
+
+export const allMemory = z.object({
+  instructions: z.string(),
+  memories: z.array(
+    record.omit({ chatId: true, projectId: true }).extend({
+      chat: z
+        .object({ id: z.number(), title: z.string().nullable() })
+        .nullable(),
+      project: z.object({ id: z.number(), name: z.string() }).nullable(),
+    })
+  ),
+  merges: z.array(
+    z.object({ from: z.array(z.string()), id: z.string(), text: z.string() })
+  ),
+  referenceChats: z.boolean(),
+});
+
+export async function readMemory({
+  ownerId,
+}: {
+  ownerId: string;
+}): Promise<z.output<typeof allMemory>> {
+  const doc = await readUserDoc(userDocs.memory, ownerId);
+
+  return {
+    instructions: doc?.instructions ?? '',
+    memories: await listMemories(ownerId, doc?.memories ?? []),
+    merges: doc ? listMerges(doc) : [],
+    referenceChats: doc?.referenceChats ?? false,
+  };
+}
+
 export async function requireMemory(ownerId: string, memoryId: string) {
   const doc = await readUserDoc(userDocs.memory, ownerId);
 
@@ -40,7 +94,7 @@ export async function requireMemory(ownerId: string, memoryId: string) {
   );
 }
 
-export const memoryRead = action({
+export const memoryRead = handRouted({
   effect: 'read',
   name: 'memory_read',
   input: z.object({ id }),
@@ -51,9 +105,12 @@ export const memoryRead = action({
   },
   say: ({ details, text }) =>
     `${text}\n\n${details ?? 'This memory has no details.'}`,
+  chats: { unasked: 'It only reads' },
+  agents: { asks: false },
+  commands: [],
 });
 
-export const memoryAdd = action({
+export const memoryAdd = handRouted({
   effect: 'change',
   name: 'remember',
   input: z.object({
@@ -93,9 +150,36 @@ export const memoryAdd = action({
     return { id: memoryId, text };
   },
   say: (memory) => `Remembered [${memory.id}]: ${memory.text}`,
+  chats: {
+    before: async ({ ownerId }, { details, project_id, text }) => {
+      const project =
+        project_id === undefined
+          ? undefined
+          : await requireProject(ownerId, project_id);
+
+      return {
+        approval: {
+          request: {
+            action: 'Save a memory',
+            summary: [
+              text,
+              ...(details ? [details] : []),
+              ...(project ? [`Only in the “${project.name}” project`] : []),
+            ],
+          },
+          when: 'outside',
+        },
+      };
+    },
+    declined: 'The user declined to save this memory.',
+    hint: 'This is a new fact; it now also appears in your fact list.',
+    note: 'The user approves it first when this chat has read outside content.',
+  },
+  agents: { asks: false },
+  commands: [{ name: 'memory_add' }],
 });
 
-export const memoryUpdate = action({
+export const memoryUpdate = operation({
   effect: 'replace',
   name: 'memory_update',
   input: z.object({ details: factDetails, id, text: factText.optional() }),
@@ -115,9 +199,54 @@ export const memoryUpdate = action({
     return { id: change.id, text: found(text, MISSING) };
   },
   say: (memory) => `Updated [${memory.id}]: ${memory.text}`,
+  chats: {
+    before: async ({ ownerId }, { details, id: memoryId, text }) => {
+      if (details === undefined && text === undefined) {
+        return {};
+      }
+
+      const current = await requireMemory(ownerId, memoryId);
+
+      return {
+        approval: {
+          request: {
+            action: 'Change a memory',
+            summary: [
+              `From: ${current.text}`,
+              ...(text === undefined ? [] : [`To: ${text}`]),
+              ...(details === undefined
+                ? []
+                : [`Details: ${details || 'No details.'}`]),
+            ],
+          },
+          when: 'outside',
+        },
+      };
+    },
+    declined: 'The user declined to change this memory.',
+    hint: 'Your fact list now shows this version.',
+    note: 'The user approves it first when this chat has read outside content.',
+  },
+  agents: { asks: false },
+  route: {
+    answer: readMemory,
+    fields: { id: memoryCode, text: factText },
+    method: 'patch',
+    path: '/:id',
+    returns: allMemory,
+    summary: 'Change a memory',
+  },
+  commands: [
+    {
+      about: 'Change what a memory says',
+      name: 'memory_edit',
+      show: () => 'Changed the memory',
+      takes: { ...takes, text: 'text' },
+    },
+  ],
 });
 
-export const memoryForget = action({
+export const memoryForget = handRouted({
   effect: 'remove',
   name: 'forget',
   input: z.object({ id }),
@@ -129,4 +258,21 @@ export const memoryForget = action({
     return { id: input.id, text: found(forgotten, MISSING).memory.text };
   },
   say: (memory) => `Forgot [${memory.id}].`,
+  chats: {
+    before: async ({ ownerId }, input) => {
+      const { text } = await requireMemory(ownerId, input.id);
+
+      return {
+        approval: {
+          request: { action: 'Forget a memory', summary: [text] },
+          when: 'outside',
+        },
+        done: { id: input.id, text },
+      };
+    },
+    declined: 'The user declined to forget this memory.',
+    note: 'The user approves it first when this chat has read outside content.',
+  },
+  agents: { asks: 'Ask the user first.' },
+  commands: [{ name: 'memory_forget' }],
 });
