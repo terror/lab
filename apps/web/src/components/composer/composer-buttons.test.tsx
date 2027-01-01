@@ -111,3 +111,34 @@ test('focus moves to the message box when a stopped run ends', async () => {
     screen.getByLabelText('Message').element()
   );
 });
+
+test('a second tap right after sending leaves the answer going, and stop works a moment later', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  vi.useFakeTimers({ toFake: ['performance'] });
+
+  const onStop = vi.fn();
+
+  const home = await renderWithQuery(
+    composer({ draft: 'foo', submitting: true })
+  );
+
+  await home.screen.unmount();
+
+  const { screen } = await renderWithQuery(
+    composer({ onStop, running: true }),
+    home.client
+  );
+
+  const stop = screen.getByRole('button', { name: 'Stop' });
+
+  await stop.click();
+
+  expect(onStop).not.toHaveBeenCalled();
+
+  vi.advanceTimersByTime(400);
+
+  await stop.click();
+
+  expect(onStop).toHaveBeenCalledOnce();
+});
