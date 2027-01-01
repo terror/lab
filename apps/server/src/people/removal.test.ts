@@ -8,6 +8,7 @@ import { access, accessTurn } from '../account/access';
 import { db } from '../core/db';
 import { env } from '../env';
 import * as sandbox from '../sandbox/service';
+import * as schedules from '../schedules/service';
 import { eraseDue } from './removal';
 
 const DAY_MS = 86_400_000;
@@ -309,6 +310,117 @@ test('someone can be suspended while their account is being deleted', async () =
     left: await exists(id),
     suspended,
   }).toEqual({ deleted: 204, left: false, suspended: [200] });
+});
+
+test('someone can’t be restored once Lab is deleting them, and can if that fails', async () => {
+  const admin = await signInAdmin();
+
+  const { id } = await join('garply@removed.com');
+
+  const restore = () =>
+    call(admin, 'PATCH', `/people/${id}`, { removed: false });
+
+  const during = new Array<unknown>();
+
+  const erase = async (fails: boolean) => {
+    await call(admin, 'PATCH', `/people/${id}`, { removed: true });
+
+    spyOn(sandbox, 'destroyComputer').mockImplementationOnce(async () => {
+      during.push(await restore());
+
+      if (fails) {
+        throw new Error('bar');
+      }
+    });
+
+    return [
+      (await call(admin, 'DELETE', `/people/${id}`)).status,
+      (await restore()).status,
+      await exists(id),
+    ];
+  };
+
+  const refused = {
+    body: { error: 'Lab is already deleting this person' },
+    status: 409,
+  };
+
+  expect([await erase(true), await erase(false), during]).toEqual([
+    [500, 200, true],
+    [200, 404, false],
+    [refused, refused],
+  ]);
+});
+
+test('someone being restored as Lab goes to delete them keeps everything', async () => {
+  const admin = await signInAdmin();
+
+  const { id } = await join('waldo@removed.com');
+
+  await call(admin, 'PATCH', `/people/${id}`, { removed: true });
+
+  const destroyed = spyOn(sandbox, 'destroyComputer');
+
+  destroyed.mockClear();
+
+  const late = new Array<ReturnType<typeof call>>();
+
+  spyOn(schedules, 'skipMissedRuns').mockImplementationOnce(async () => {
+    late.push(call(admin, 'DELETE', `/people/${id}`));
+
+    await Bun.sleep(100);
+  });
+
+  const { status } = await call(admin, 'PATCH', `/people/${id}`, {
+    removed: false,
+  });
+
+  expect([
+    status,
+    await Promise.all(late),
+    await exists(id),
+    destroyed.mock.calls,
+  ]).toEqual([
+    200,
+    [{ body: { error: 'Remove this person first' }, status: 409 }],
+    true,
+    [],
+  ]);
+});
+
+test('someone can’t be restored while Lab deletes an account that shares their access', async () => {
+  const admin = await signInAdmin();
+
+  const email = 'fred@removed.com';
+
+  const first = await join(email);
+
+  await db
+    .update(schema.user)
+    .set({ email: 'Fred@removed.com' })
+    .where(eq(schema.user.id, first.id));
+
+  const second = await idOf(await signIn({ email, emailVerified: true }));
+
+  await call(admin, 'PATCH', `/people/${second}`, { removed: true });
+
+  const restored = new Array<number>();
+
+  spyOn(sandbox, 'destroyComputer').mockImplementationOnce(async () => {
+    const { status } = await call(admin, 'PATCH', `/people/${second}`, {
+      removed: false,
+    });
+
+    restored.push(status);
+  });
+
+  await call(admin, 'DELETE', `/people/${first.id}`);
+
+  expect([restored, await exists(first.id), await exists(second)]).toEqual([
+    [409],
+    false,
+    true,
+  ]);
 });
 
 test('changes made as an account is deleted don’t bring its person back', async () => {

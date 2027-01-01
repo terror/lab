@@ -120,10 +120,12 @@ test('memories written while an account is deleted are removed too', async () =>
 
   const ownerId = body.user.id;
 
-  await deleteAccount(body.user, async () => {
-    await changeUserDoc(userDocs.memory, ownerId, (doc) => {
-      doc.instructions = 'foo';
-    });
+  await deleteAccount(body.user, {
+    forget: async () => {
+      await changeUserDoc(userDocs.memory, ownerId, (doc) => {
+        doc.instructions = 'foo';
+      });
+    },
   });
 
   expect(await readUserDoc(userDocs.memory, ownerId)).toBeUndefined();
