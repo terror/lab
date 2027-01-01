@@ -1,4 +1,3 @@
-import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import {
   type HomeSize,
@@ -32,8 +31,7 @@ function placed(userId: string, place: AppPlace) {
 export async function addToHomes(
   client: Pick<Transaction, 'insert'>,
   people: readonly string[],
-  conversationId: ConversationId,
-  artifactId: string
+  { artifactId, conversationId }: AppPlace
 ) {
   if (people.length > 0) {
     await client
@@ -43,22 +41,14 @@ export async function addToHomes(
   }
 }
 
-export function addToHome(
-  userId: string,
-  conversationId: ConversationId,
-  artifactId: string
-) {
-  return addToHomes(db, [userId], conversationId, artifactId);
+export function addToHome(userId: string, place: AppPlace) {
+  return addToHomes(db, [userId], place);
 }
 
-export async function removeFromHome(
-  userId: string,
-  conversationId: ConversationId,
-  artifactId: string
-) {
+export async function removeFromHome(userId: string, place: AppPlace) {
   const [removed] = await db
     .delete(table)
-    .where(placed(userId, { artifactId, conversationId }))
+    .where(placed(userId, place))
     .returning({ id: table.artifactId });
 
   return removed;
@@ -156,8 +146,8 @@ export async function orderHome(
   first: readonly (AppPlace & { size?: HomeSize })[]
 ) {
   await db.transaction(async (tx) => {
-    for (const { artifactId, conversationId } of first) {
-      await addToHomes(tx, [userId], conversationId, artifactId);
+    for (const place of first) {
+      await addToHomes(tx, [userId], place);
     }
 
     const rows = await tx
@@ -206,7 +196,7 @@ export async function homeApps(userId: string) {
         return [];
       }
 
-      const artifact = await readArtifact(conversationId, artifactId);
+      const artifact = await readArtifact(row);
 
       return artifact
         ? [

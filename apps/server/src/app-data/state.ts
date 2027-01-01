@@ -5,49 +5,36 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { db, lockOwner } from '../core/db';
-import { ofApp } from '../core/records';
+import { type AppPlace, ofApp } from '../core/records';
 import { reserveStorage } from '../files/storage';
 import { announceSave } from './saves';
 
 const table = schema.artifactState;
 
-function saved(conversationId: ConversationId, artifactId: string) {
-  return ofApp(table, { artifactId, conversationId });
+function entry(place: AppPlace, key: string) {
+  return and(ofApp(table, place), eq(table.key, key));
 }
 
-function entry(
-  conversationId: ConversationId,
-  artifactId: string,
-  key: string
-) {
-  return and(saved(conversationId, artifactId), eq(table.key, key));
-}
-
-export function readValues(conversationId: ConversationId, artifactId: string) {
+export function readValues(place: AppPlace) {
   return db
     .select({ key: table.key, value: table.value })
     .from(table)
-    .where(saved(conversationId, artifactId))
+    .where(ofApp(table, place))
     .orderBy(asc(table.key));
 }
 
-export async function readValue(
-  conversationId: ConversationId,
-  artifactId: string,
-  key: string
-) {
+export async function readValue(place: AppPlace, key: string) {
   const [row] = await db
     .select({ value: table.value })
     .from(table)
-    .where(entry(conversationId, artifactId, key));
+    .where(entry(place, key));
 
   return row?.value ?? null;
 }
 
 export async function saveValue(
   { ownerId, userId }: { ownerId: string; userId: string },
-  conversationId: ConversationId,
-  artifactId: string,
+  place: AppPlace,
   { base, key, value }: { base?: string | null; key: string; value: string }
 ) {
   const result = await db.transaction(async (tx) => {
@@ -56,7 +43,7 @@ export async function saveValue(
     const [existing] = await tx
       .select({ value: table.value })
       .from(table)
-      .where(entry(conversationId, artifactId, key));
+      .where(entry(place, key));
 
     const current = existing?.value ?? null;
 
@@ -66,8 +53,7 @@ export async function saveValue(
 
     if (
       !existing &&
-      (await tx.$count(table, saved(conversationId, artifactId))) >=
-        STORE_KEY_LIMIT
+      (await tx.$count(table, ofApp(table, place))) >= STORE_KEY_LIMIT
     ) {
       throw new HTTPException(400, {
         message: `An app can save up to ${STORE_KEY_LIMIT} keys.`,
@@ -87,7 +73,7 @@ export async function saveValue(
 
     await tx
       .insert(table)
-      .values({ artifactId, conversationId, key, ownerId, value })
+      .values({ ...place, key, ownerId, value })
       .onConflictDoUpdate({
         set: { value },
         target: [table.conversationId, table.artifactId, table.key],
@@ -97,7 +83,7 @@ export async function saveValue(
   });
 
   if (result.saved) {
-    announceSave(conversationId, { artifactId, key });
+    announceSave(place, key);
   }
 
   return result;
@@ -105,13 +91,12 @@ export async function saveValue(
 
 export async function changeValue(
   people: { ownerId: string; userId: string },
-  conversationId: ConversationId,
-  artifactId: string,
+  place: AppPlace,
   key: string,
   change: (value: string | null) => { error: string } | { value: string }
 ) {
   for (;;) {
-    const base = await readValue(conversationId, artifactId, key);
+    const base = await readValue(place, key);
 
     const next = change(base);
 
@@ -119,14 +104,13 @@ export async function changeValue(
       return next;
     }
 
-    const { saved: done, value } = await saveValue(
-      people,
-      conversationId,
-      artifactId,
-      { base, key, value: next.value }
-    );
+    const { saved, value } = await saveValue(people, place, {
+      base,
+      key,
+      value: next.value,
+    });
 
-    if (done) {
+    if (saved) {
       return { value };
     }
   }
@@ -177,12 +161,8 @@ export async function copyValues(
   });
 }
 
-export async function deleteValue(
-  conversationId: ConversationId,
-  artifactId: string,
-  key: string
-) {
-  await db.delete(table).where(entry(conversationId, artifactId, key));
+export async function deleteValue(place: AppPlace, key: string) {
+  await db.delete(table).where(entry(place, key));
 
-  announceSave(conversationId, { artifactId, key });
+  announceSave(place, key);
 }

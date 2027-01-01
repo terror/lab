@@ -136,10 +136,7 @@ export async function addSource(
       target: [table.conversationId, table.artifactId, table.name],
     });
 
-  announceSave(place.conversationId, {
-    artifactId: place.artifactId,
-    key: `source:${name}`,
-  });
+  announceSave(place, `source:${name}`);
 
   return value;
 }
@@ -151,10 +148,7 @@ export async function removeSource(place: AppPlace, name: string) {
     .returning({ name: table.name });
 
   if (removed) {
-    announceSave(place.conversationId, {
-      artifactId: place.artifactId,
-      key: `source:${name}`,
-    });
+    announceSave(place, `source:${name}`);
   }
 
   return removed;

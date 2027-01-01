@@ -1,8 +1,7 @@
-import type { ConversationId } from '@earendil-works/pi-durable';
 import type { AppTrial, TryApp } from '@lab/harness';
 
 import { isWatched } from '../chats/event-streams';
-import { appKey } from '../core/records';
+import { type AppPlace, appKey } from '../core/records';
 import { onAbort } from '../http/live-stream';
 
 const TRIAL_MS = 5000;
@@ -15,21 +14,12 @@ const waiting = new Map<string, (report: Report) => void>();
 
 const failures = new Map<string, number>();
 
-function trialKey(
-  conversationId: ConversationId,
-  artifactId: string,
-  version: number
-) {
-  return `${appKey({ artifactId, conversationId })}/${version}`;
+function trialKey(place: AppPlace, version: number) {
+  return `${appKey(place)}/${version}`;
 }
 
-export function reportTrial(
-  conversationId: ConversationId,
-  artifactId: string,
-  version: number,
-  report: Report
-) {
-  waiting.get(trialKey(conversationId, artifactId, version))?.(report);
+export function reportTrial(place: AppPlace, version: number, report: Report) {
+  waiting.get(trialKey(place, version))?.(report);
 }
 
 function hasFailed({ blank, errors }: Report) {
@@ -37,14 +27,14 @@ function hasFailed({ blank, errors }: Report) {
 }
 
 export const tryApp: TryApp = async (
-  { artifactId, conversationId, testing, version },
+  { testing, version, ...place },
   signal
 ) => {
-  if (!isWatched(conversationId)) {
+  if (!isWatched(place.conversationId)) {
     return undefined;
   }
 
-  const key = trialKey(conversationId, artifactId, version);
+  const key = trialKey(place, version);
 
   const report = await new Promise<Report | undefined>((resolve) => {
     let shown: Report | undefined;
@@ -78,7 +68,7 @@ export const tryApp: TryApp = async (
     return undefined;
   }
 
-  const app = appKey({ artifactId, conversationId });
+  const app = appKey(place);
   const failed = hasFailed(report);
   const tries = failed ? (failures.get(app) ?? 0) + 1 : 0;
 
