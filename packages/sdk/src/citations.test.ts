@@ -16,7 +16,9 @@ test('a link counts as a citation when it names the site of the page it opens', 
     cited('foo.com', 'https://barfoo.com/bar'),
     cited('foo.com', '/bar'),
     cited('foo', 'https://foo.com/bar'),
-  ]).toEqual([true, true, true, false, false, false, false]);
+    cited('foo.com', 'file://foo.com/bar'),
+    cited('foo.com', 'javascript://foo.com/bar'),
+  ]).toEqual([true, true, true, false, false, false, false, false, false]);
 });
 
 test('citations are left out of plain text', () => {
