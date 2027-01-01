@@ -213,6 +213,9 @@ body[style*='pointer-events: none'] > #root::after {
   body {
     @apply bg-background text-foreground;
   }
+  [data-window='ask'] body {
+    @apply bg-transparent;
+  }
   html {
     @apply font-sans;
   }

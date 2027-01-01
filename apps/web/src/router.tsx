@@ -1,6 +1,7 @@
 import { ChangelogLoading } from '@/components/changelog/loading';
 import { Conversation } from '@/components/chat/conversation';
 import { DocsLoading } from '@/components/docs/loading';
+import { Ask } from '@/components/home/ask';
 import { NewChat } from '@/components/home/new-chat';
 import { loadMarkdown } from '@/components/markdown/load-markdown';
 import { preloadMarkdown } from '@/components/markdown/preload';
@@ -43,6 +44,7 @@ import {
 } from '@/lib/data/welcome';
 import { pageTransition } from '@/lib/feel/page-transition';
 import { homeScreenHistory } from '@/lib/home-screen-history';
+import { host } from '@/lib/host';
 import { lazyPage } from '@/lib/lazy-page';
 import { useIsMutating } from '@tanstack/react-query';
 import {
@@ -106,6 +108,10 @@ function NewChatPage() {
       <NewChat key={people?.join()} people={people} user={user} />
     </WelcomeFirst>
   );
+}
+
+function AskPage() {
+  return host.can('ask.close') ? <Ask /> : <Navigate replace to='/' />;
 }
 
 function LeaveWelcome() {
@@ -223,6 +229,17 @@ const newChatRoute = createRoute({
   },
   path: '/',
   validateSearch: (search) => newChatSearchSchema.parse(search),
+});
+
+const askRoute = createRoute({
+  component: AskPage,
+  getParentRoute: () => rootRoute,
+  loader: () =>
+    readySoon([
+      loadOnce(queryClient, { ...dictationQueryOptions, retry: false }),
+      loadOnce(queryClient, { ...modelsQueryOptions, retry: false }),
+    ]),
+  path: '/ask',
 });
 
 const libraryRoute = createRoute({
@@ -469,6 +486,7 @@ const routeTree = rootRoute.addChildren([
     appRoute,
     documentRoute,
   ]),
+  askRoute,
   changelogRoute,
   connectRoute,
   desktopRoute,

@@ -43,6 +43,10 @@ export function desktopShell(target: DesktopWindow): Shell | undefined {
     abilities: ['pages.open', 'sites.visit'],
     calls: {
       'activity.show': command('show_activity'),
+      'ask.change': command('change_ask_shortcut'),
+      'ask.close': command('ask_close'),
+      'ask.open': command('ask_open'),
+      'ask.shortcut': command('ask_shortcut'),
       'chats.show': command('show_chats'),
       'computer.ask': command('computer_ask'),
       'computer.cancel': command('computer_cancel'),

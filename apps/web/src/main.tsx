@@ -72,7 +72,8 @@ createRoot(root, {
           <TooltipProvider>
             <RouterProvider router={router} />
             <Toaster position='top-right' />
-            {host.can('update.check') && <AppUpdates />}
+            {host.can('update.check') &&
+              window.location.pathname !== '/ask' && <AppUpdates />}
           </TooltipProvider>
         </QueryClientProvider>
       </MotionConfig>
