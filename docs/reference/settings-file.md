@@ -3,26 +3,31 @@
 Lab reads these settings from `.env` in its folder when it starts. After you
 change the file, run `./lab restart`.
 
-The installer fills in the ones Lab needs. Leave the secrets as they are: if you
-change them, everyone is signed out and Lab can’t read the keys you saved.
+The installer fills in the ones Lab needs. Leave the two secrets as they are. If
+you change `BETTER_AUTH_SECRET`, everyone is signed out and Lab can’t read the
+keys you saved. If you change `POSTGRES_PASSWORD`, Lab can’t open its database.
 
-| Setting              | What it does                                                   |
-| -------------------- | -------------------------------------------------------------- |
-| `LAB_ADMIN_EMAIL`    | The email of the admin                                         |
-| `LAB_ORIGIN`         | The address people open Lab at. Change it with `./lab address` |
-| `LAB_PORT`           | The port on this computer. 3000 unless you change it           |
-| `LAB_VERSION`        | The version that runs. `./lab update` changes it               |
-| `BETTER_AUTH_SECRET` | Signs people in and encrypts saved keys                        |
-| `POSTGRES_PASSWORD`  | The password of Lab’s own database                             |
+Remove a setting you don’t use instead of leaving it empty.
+
+| Setting              | What it does                                                                 |
+| -------------------- | ---------------------------------------------------------------------------- |
+| `LAB_ADMIN_EMAIL`    | The email of the admin                                                       |
+| `LAB_ORIGIN`         | The address people open Lab at. Change it with `./lab address`               |
+| `LAB_PORT`           | The port on this computer. 3000 unless you change it. Change the address too |
+| `LAB_VERSION`        | The version that runs. `./lab update` changes it                             |
+| `BETTER_AUTH_SECRET` | Signs people in and encrypts saved keys                                      |
+| `POSTGRES_PASSWORD`  | The password of Lab’s own database                                           |
 
 ## Limits
 
-| Setting              | What it does                                                                                 |
-| -------------------- | -------------------------------------------------------------------------------------------- |
-| `LAB_MONTHLY_LIMIT`  | How many dollars each person can spend a month, unless you set theirs                        |
-| `LAB_STORAGE_LIMIT`  | How many megabytes each person can store                                                     |
-| `LAB_COMPUTER_USERS` | Who can use [Lab’s computer](../start/computer.md): `admin` or `everyone`                    |
-| `LAB_ALLOWED_EMAILS` | Emails that don’t need an invite, separated by commas. `*@example.com` allows a whole domain |
+| Setting              | What it does                                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `LAB_MONTHLY_LIMIT`  | How many dollars each person can spend a month, unless you set theirs. 20 unless you change it                    |
+| `LAB_STORAGE_LIMIT`  | How many megabytes each person can store. 1,000 unless you change it                                              |
+| `LAB_COMPUTER_USERS` | Who can use [Lab’s computer](../start/computer.md): `admin` or `everyone`                                         |
+| `LAB_ALLOWED_EMAILS` | With Google sign-in, emails that don’t need an invite, separated by commas. `*@example.com` allows a whole domain |
+
+The first two don’t apply to the admin.
 
 ## Error reports
 
@@ -38,11 +43,11 @@ Lab sends no error reports unless you add these.
 These connect to accounts, so the service wants to know which app is asking.
 Make an OAuth app there and add its details here.
 
-| Service        | Settings                                      |
-| -------------- | --------------------------------------------- |
-| Google sign-in | `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` |
-| Gmail          | `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET`   |
-| GitHub         | `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` |
+| Service                      | Settings                                      |
+| ---------------------------- | --------------------------------------------- |
+| Google sign-in               | `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` |
+| Gmail and the rest of Google | `GMAIL_CLIENT_ID` and `GMAIL_CLIENT_SECRET`   |
+| GitHub                       | `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` |
 
 For Gmail and GitHub, the redirect address is your address followed by
 `/api/connectors/callback`. For Google sign-in, see

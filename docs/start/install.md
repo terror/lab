@@ -21,17 +21,45 @@ It asks for your email, puts Lab in `~/lab` and starts it. When it’s done, it
 prints a link. Open the link to choose your password, and you’re in as the
 admin.
 
+The link opens only on the computer Lab runs on. On a server,
+[give Lab an address](../running/address.md) first, then get a new link with
+`./lab people link`.
+
 <!-- end -->
+
+## What to do next
+
+- [Connect other services](services.md), such as web search. Exa works without a
+  key.
+- [Give Lab a computer](computer.md), so it can run code and make documents.
+- [Invite people](../running/people.md), and send them
+  [First steps](../using/first-steps.md).
+
 <!-- fold -->
 
 ## If you lose the link
 
-The link works once, for 7 days. Get a new one:
+It works once, for 7 days at most. Get a new one:
 
 ```sh
 cd ~/lab
 ./lab people link
 ```
+
+<!-- fold -->
+
+## What your computer needs
+
+- A Mac, or Linux on an Intel, AMD or ARM processor. There is no version for
+  Windows.
+- At least 5 GB of free disk space. Lab warns you when there is less.
+- More space and memory for what you add: [a computer for Lab](computer.md)
+  takes about 2.5 GB of disk and up to 4 GB of memory, and
+  [dictation](dictation.md) up to 3 GB of memory.
+  [A model of your own](local-models.md) usually needs the most.
+
+Lab starts again by itself after your computer restarts, as soon as Docker runs.
+On a Mac, have Docker Desktop open when you sign in.
 
 <!-- fold -->
 
@@ -58,12 +86,14 @@ curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh |
   LAB_DIRECTORY=~/apps/lab LAB_PORT=4000 sh
 ```
 
+One computer can run one Lab.
+
 <!-- fold -->
 
 ## Remove Lab
 
-This makes a last backup, then deletes Lab with all its chats and files. Backups
-stay until you delete the folder.
+This makes a last backup, then deletes Lab with all its chats and files. The
+backups and your settings stay until you delete the folder.
 
 ```sh
 cd ~/lab

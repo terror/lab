@@ -1,16 +1,18 @@
 # Give Lab a computer
 
-Lab can have a computer of its own, where it runs code, makes charts and
-documents, and works with files. One command sets it up next to Lab:
+With a computer of its own, Lab can run code, make charts, spreadsheets and
+documents, and work on files you send. One command sets it up next to Lab:
 
 ```sh
 ./lab computer
 ```
 
 This downloads about 1 GB and takes about 2.5 GB of disk space. The computer
-uses little memory until Lab works on it, and at most 4 GB. Python, Node.js,
-LibreOffice and other common tools are ready to use, and Lab adds packages with
-pip and npm when it needs them.
+uses little memory until Lab works on it, and at most 4 GB.
+
+Then ask for something, such as “Turn these receipts into a spreadsheet”.
+Python, Node.js, LibreOffice and other common tools are ready to use, and Lab
+adds packages with pip and npm when it needs them.
 
 <!-- fold -->
 
@@ -29,7 +31,7 @@ LAB_COMPUTER_USERS=everyone
 ```
 
 Each person has their own files there, which the others can’t open. They do
-share its memory and disk space.
+share its memory and disk space. In shared chats, Lab doesn’t use a computer.
 
 ## What it can reach
 
@@ -53,7 +55,19 @@ It isn’t as strong a wall as a separate machine, because a container shares th
 core of the system it runs on. Give it to people you trust, and keep Docker and
 your computer up to date.
 
-## Turn it off
+## Where its files go
+
+Each chat has its own folder on the computer. You get a file when Lab saves it
+to your Library, so ask for the ones you want to keep. The rest stays in the
+folder until you delete the chat forever.
+
+[Backups](../running/backups.md) include your Library, but not the files on the
+computer.
+
+## Start over, or turn it off
+
+Reset computer, in Settings, then Computer, gives you a fresh one without your
+files and packages. To turn it off for everyone:
 
 ```sh
 ./lab computer off
@@ -62,5 +76,5 @@ your computer up to date.
 Its files stay for next time. To delete them too, run
 `docker volume rm lab-server_computers`.
 
-[Backups](../running/backups.md) don’t include files on the computer. Ask Lab to
-save the ones you want to keep to your library.
+Lab can also work [in a folder on your Mac](mac.md#let-lab-work-in-a-folder)
+instead.

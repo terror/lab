@@ -48,21 +48,21 @@ that works in a new way needs `lab update` first.
 
 ## Run Lab
 
-| Command       | What it does                                     |
-| ------------- | ------------------------------------------------ |
-| `start`       | Start Lab                                        |
-| `stop`        | Stop Lab                                         |
-| `restart`     | Stop Lab and start it again                      |
-| `update`      | Update to the latest version                     |
-| `address URL` | See the address people open Lab at, or change it |
-| `logs`        | Show what Lab is doing                           |
-| `uninstall`   | Delete Lab, but keep your backups                |
+| Command       | What it does                                                        |
+| ------------- | ------------------------------------------------------------------- |
+| `start`       | Start Lab                                                           |
+| `stop`        | Stop Lab                                                            |
+| `restart`     | Stop Lab and start it again                                         |
+| `update`      | Update to the latest version. `update 0.12.0` moves to another one  |
+| `address URL` | See the address people open Lab at, or change it                    |
+| `logs`        | Show what Lab is doing                                              |
+| `uninstall`   | Delete Lab, but keep your backups. `--no-backup` skips the last one |
 
 ## Check on it
 
 | Command                   | What it does                                                        |
 | ------------------------- | ------------------------------------------------------------------- |
-| `status`                  | See the version, address and default model                          |
+| `status`                  | See the version, address, default model, people and last backup     |
 | `doctor`                  | Check that everything works, and how to fix what doesn’t            |
 | `usage`                   | See what your chats used in the last 30 days. `--days 7` for a week |
 | `usage budget`            | See what you spent this month, and your budget                      |
