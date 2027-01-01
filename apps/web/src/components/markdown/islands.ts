@@ -1,6 +1,6 @@
 import { PENDING_LINK, cited } from '@/lib/chat/citations';
 
-type Fence = {
+export type Fence = {
   code: string[];
   language: string;
   marker: string;
@@ -9,7 +9,7 @@ type Fence = {
 
 const blocks = ['card', 'mermaid'];
 
-function openFence(line: string): Fence | undefined {
+export function openFence(line: string): Fence | undefined {
   const [, prefix, marker, language] =
     /^([ \t>]*)(`{3,}|~{3,})[ \t]*([^\s`]*)[^`]*$/.exec(line) ?? [];
 
@@ -18,7 +18,7 @@ function openFence(line: string): Fence | undefined {
     : { code: [], language, marker, prefix };
 }
 
-function closes(line: string, { marker }: Fence) {
+export function closes(line: string, { marker }: Fence) {
   return (
     /^[ \t>]*(`{3,}|~{3,})[ \t]*$/.exec(line)?.[1]?.startsWith(marker) ?? false
   );

@@ -15,6 +15,7 @@ import type { StreamdownProps } from 'streamdown';
 import { loadMarkdown } from './load-markdown';
 import { loadMaths } from './load-maths';
 import { withMaths } from './maths';
+import { usePaced } from './pace';
 import { Words } from './words';
 
 const linkSafety = { enabled: false };
@@ -100,7 +101,7 @@ function Streamdown({
   const { components, plugins, remarkPlugins, streamdown } =
     use(loadMarkdown());
 
-  const text = withMaths(children, '$$');
+  const text = withMaths(usePaced(children, props.isAnimating ?? false), '$$');
 
   const formulas = useDeferredValue(text.includes('$$'), false);
 
