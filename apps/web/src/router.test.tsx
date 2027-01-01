@@ -585,3 +585,26 @@ test('opening the documentation while signed out never shows an error', async ()
 
   router.history.push('/');
 });
+
+test('going back from the documentation returns to the page you came from', async () => {
+  stubFetch(() => Response.json(null));
+
+  const screen = await renderApp();
+  const heading = screen.getByRole('heading', { level: 1 });
+
+  void router.navigate({ to: '/changelog' });
+
+  await expect.element(heading).toHaveTextContent('Changelog');
+
+  void router.navigate({ href: '/docs' });
+
+  await expect.element(heading).toHaveTextContent('Documentation');
+
+  router.history.back();
+
+  await expect.element(heading).toHaveTextContent('Changelog');
+
+  expect(window.location.pathname).toBe('/changelog');
+
+  router.history.push('/');
+});

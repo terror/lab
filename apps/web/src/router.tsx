@@ -449,9 +449,7 @@ const setPasswordRoute = createRoute({
 const DocsPage = lazyPage(() => import('@/components/docs/docs'), 'Docs');
 
 function useDocsPath() {
-  return useLocation({
-    select: ({ pathname }) => pathname.slice('/docs/'.length),
-  });
+  return docsRoute.useParams({ select: ({ _splat }) => _splat ?? '' });
 }
 
 function DocsRoute() {
