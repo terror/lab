@@ -76,21 +76,24 @@ async function waitingFor(
   );
 }
 
-function marksOf(
-  id: ConversationId,
-  unseen: boolean,
-  {
-    asking,
-    busy,
-  }: { asking: ReadonlySet<number>; busy: ReadonlySet<ConversationId> }
-) {
-  const marks = {
-    running: busy.has(id),
-    unread: unseen && !busy.has(id),
-    waiting: asking.has(id),
-  };
+async function withActivity<
+  T extends { id: ConversationId; ownerId: string; unread: boolean },
+>(userId: string, chats: readonly T[]) {
+  const busy = await running();
 
-  return { ...marks, activity: listedActivity(marks) };
+  const asking = await waitingFor(
+    userId,
+    chats.filter(({ id }) => busy.has(id))
+  );
+
+  return chats.map((chat) => ({
+    ...chat,
+    activity: listedActivity({
+      running: busy.has(chat.id),
+      unread: chat.unread,
+      waiting: asking.has(chat.id),
+    }),
+  }));
 }
 
 function placed(sort: z.infer<typeof sortSchema>) {
@@ -158,16 +161,11 @@ export async function listConversations(
 
   const { next, page } = paged(rows, limit);
 
-  const busy = await running();
-
-  const asking = await waitingFor(
-    user.id,
-    page.filter(({ id }) => busy.has(id))
-  );
+  const chats = await withActivity(user.id, page);
 
   return {
-    conversations: page.map((row) => ({
-      ...marksOf(row.id, row.unread, { asking, busy }),
+    conversations: chats.map((row) => ({
+      activity: row.activity,
       id: row.id,
       owned: true,
       pinned: row.pinnedAt !== null,
@@ -243,16 +241,11 @@ export async function listShared(
 
   const { next, page } = paged(rows, limit);
 
-  const busy = await running();
-
-  const asking = await waitingFor(
-    userId,
-    page.filter(({ id }) => busy.has(id))
-  );
+  const chats = await withActivity(userId, page);
 
   return {
-    chats: page.map(({ id, ownerId, title, unread }) => ({
-      ...marksOf(id, unread, { asking, busy }),
+    chats: chats.map(({ activity, id, ownerId, title }) => ({
+      activity,
       id,
       owned: ownerId === userId,
       shared: true,

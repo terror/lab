@@ -329,8 +329,6 @@ async function openApp() {
     running: false,
     shared: null,
     title: 'foo',
-    unread: false,
-    waiting: false,
   };
 
   const fetch = stubFetch(({ pathname }) => {

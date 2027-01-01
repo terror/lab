@@ -30,7 +30,7 @@ test('read conversations are not unread', async () => {
 
   expect(await call(headers, 'GET', '/conversations')).toEqual({
     body: {
-      conversations: [listed(id, { activity: 'idle', unread: false })],
+      conversations: [listed(id, { activity: 'idle' })],
       next: null,
     },
     status: 200,

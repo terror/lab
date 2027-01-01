@@ -105,23 +105,14 @@ test('a chat is listed as waiting while its question is unanswered', async () =>
   }).toEqual({
     answered: {
       active: [{ id: body.id, title: 'foo', waiting: false }],
-      list: [
-        listed(body.id, { activity: 'running', running: true, unread: false }),
-      ],
+      list: [listed(body.id, { activity: 'running' })],
       waiting: [],
     },
     settled: [listed(body.id)],
     waiting: {
       active: { chats: [{ id: body.id, title: 'foo', waiting: true }] },
       list: {
-        conversations: [
-          listed(body.id, {
-            activity: 'waiting',
-            running: true,
-            unread: false,
-            waiting: true,
-          }),
-        ],
+        conversations: [listed(body.id, { activity: 'waiting' })],
         next: null,
       },
       unread: {
@@ -387,9 +378,9 @@ test('a chat stops waiting once its approval is answered', async () => {
 
   expect({
     listed: list.conversations.find(({ id }: { id: number }) => id === body.id)
-      ?.waiting,
+      ?.activity,
     waiting: unread.waiting,
-  }).toEqual({ listed: false, waiting: [] });
+  }).toEqual({ listed: 'running', waiting: [] });
 });
 
 test('an approval can be denied but not approved over the monthly limit', async () => {

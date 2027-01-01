@@ -149,10 +149,7 @@ export function listedChat(id: number, title: string) {
     id,
     pinned: false,
     projectId: null,
-    running: false,
     title,
-    unread: false,
-    waiting: false,
   };
 }
 
