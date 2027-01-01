@@ -96,12 +96,7 @@ export const coveredCommands: Readonly<Record<string, string>> = {
   memory_list: 'memory_list',
   project_purge: 'trash_purge',
   project_restore: 'trash_restore',
-  skill_create: 'skill_create',
-  skill_delete: 'skill_delete',
-  skill_describe: 'skill_update',
-  skill_edit: 'skill_update',
   skill_list: 'skill_list',
-  skill_rename: 'skill_update',
   trash_list: 'trash_list',
 };
 
