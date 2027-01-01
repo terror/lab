@@ -35,7 +35,7 @@ const refused = new Map<number, string>();
 
 type Credential =
   | { apiKey: string; kind: 'key' }
-  | { kind: 'oauth'; tokens: OAuthTokens };
+  | { kind: 'oauth'; signIn?: string; tokens: OAuthTokens };
 
 export const SIGN_IN_PLACES = ['settings', 'welcome'] as const;
 
@@ -66,19 +66,21 @@ const stateSchema = z.object({
   from: z.enum(SIGN_IN_PLACES).optional().catch(undefined),
   nonce: z.string().optional(),
   pendingClient: clientSchema,
+  signIn: z.string().optional(),
   tokens: OAuthTokensSchema.optional().catch(undefined),
   verifier: z.string().optional(),
 });
 
 function credentialOf({
   apiKey,
+  signIn,
   tokens,
 }: z.infer<typeof stateSchema>): Credential | undefined {
   if (apiKey) {
     return { apiKey, kind: 'key' };
   }
 
-  return tokens && { kind: 'oauth', tokens };
+  return tokens && { kind: 'oauth', signIn, tokens };
 }
 
 type Target = Pick<typeof schema.connector.$inferSelect, 'id' | 'url'>;
@@ -173,6 +175,10 @@ async function change(
 
 function keyOf({ credential }: AuthState) {
   return credential?.kind === 'key' ? credential.apiKey : undefined;
+}
+
+function signInOf({ credential }: AuthState) {
+  return credential?.kind === 'oauth' ? credential.signIn : undefined;
 }
 
 function tokensOf({ credential }: AuthState) {
@@ -396,24 +402,27 @@ export function finishingAuth(
     saveTokens: (tokens) =>
       change(id, ({ pending }) => ({
         client,
-        credential: { kind: 'oauth', tokens },
+        credential: { kind: 'oauth', signIn: nonce, tokens },
         pending: pending?.nonce === nonce ? undefined : pending,
       })),
   };
 }
 
 export function renewalAuth({ id, url }: Target): OAuthClientProvider {
-  let signIn: Pick<AuthState, 'client'> | undefined;
+  let signIn: (Pick<AuthState, 'client'> & { id?: string }) | undefined;
 
-  const ours = ({ client }: AuthState) =>
-    !signIn || client?.client_id === signIn.client?.client_id;
+  const ours = (state: AuthState) =>
+    !signIn ||
+    (state.credential?.kind !== 'key' &&
+      signInOf(state) === signIn.id &&
+      state.client?.client_id === signIn.client?.client_id);
 
   const current = async () => {
     const state = await load(id);
 
-    signIn ??= { client: state.client };
+    signIn ??= { client: state.client, id: signInOf(state) };
 
-    return ours(state) ? state : signIn;
+    return ours(state) ? state : { client: signIn.client };
   };
 
   const changeOurs = (next: (state: AuthState) => AuthState) =>
@@ -435,12 +444,12 @@ export function renewalAuth({ id, url }: Target): OAuthClientProvider {
     saveClientInformation: async (client) => {
       await changeOurs((state) => ({ ...state, client }));
 
-      signIn = { client };
+      signIn = { ...signIn, client };
     },
     saveTokens: (tokens) =>
       changeOurs((state) => ({
         ...state,
-        credential: { kind: 'oauth', tokens },
+        credential: { kind: 'oauth', signIn: signIn?.id, tokens },
       })),
     tokens: async () => tokensOf(await current()),
   };
