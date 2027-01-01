@@ -168,6 +168,17 @@ test('what Lab tells itself to continue stays out of the chat', () => {
   ).toEqual([]);
 });
 
+test('an answer you stopped can’t be tried again', () => {
+  expect(
+    show([asked(1, 'foo')], live({ runFailure: { reason: 'aborted' } })).at(-1)
+  ).toEqual({
+    key: 'failure',
+    kind: 'failure',
+    retry: false,
+    text: 'Stopped',
+  });
+});
+
 test('waiting messages and a failed answer come last', () => {
   const inbox = {
     items: [{ content: [text('bar')], id: 7, mode: 'steer' }],
@@ -181,7 +192,7 @@ test('waiting messages and a failed answer come last', () => {
     )
   ).toMatchObject([
     { queued: false, text: 'foo' },
-    { kind: 'notice' },
+    { kind: 'failure', retry: true },
     { queued: true, text: 'bar' },
   ]);
 });
