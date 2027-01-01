@@ -3,8 +3,17 @@ import { z } from 'zod';
 import type { Action, ActionName } from '../actions/action';
 import type { ForAgents } from '../actions/operation';
 import {
+  projectCreate,
+  projectDelete,
+  projectFileDelete,
+  projectFileList,
+  projectList,
+  projectUpdate,
+} from '../projects/actions';
+import {
   scheduleCreate,
   scheduleDelete,
+  scheduleList,
   scheduleRun,
   scheduleUpdate,
 } from '../schedules/actions';
@@ -48,8 +57,15 @@ function offered<Name extends ActionName, Input extends z.ZodObject>({
 }
 
 export const operations = [
+  offered(projectCreate),
+  offered(projectDelete),
+  offered(projectFileDelete),
+  offered(projectFileList),
+  offered(projectList),
+  offered(projectUpdate),
+  offered(scheduleCreate),
   offered(scheduleDelete),
+  offered(scheduleList),
   offered(scheduleRun),
   offered(scheduleUpdate),
-  offered(scheduleCreate),
 ];

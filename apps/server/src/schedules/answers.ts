@@ -16,3 +16,5 @@ export const savedTask = z.object({
   timezone: z.string(),
   title: z.string(),
 } satisfies Record<keyof ScheduledTask, z.ZodType>);
+
+export type SavedTask = z.infer<typeof savedTask>;

@@ -12,15 +12,10 @@ import {
 } from '../memory/actions';
 import { listMemories } from '../memory/service';
 import {
-  projectCreate,
   projectDelete,
-  projectFileDelete,
   projectFileList,
-  projectList,
-  projectUpdate,
   requireProject,
 } from '../projects/actions';
-import { scheduleList } from '../schedules/actions';
 import {
   skillCreate,
   skillDelete,
@@ -107,16 +102,7 @@ export const actionTools = [
   memoryList,
   actionTool(memoryRead),
   actionTool(memoryUpdate),
-  actionTool(projectCreate),
-  actionTool(projectDelete),
-  actionTool(projectFileDelete),
-  actionTool(projectFileList),
-  actionTool(projectList),
   projectRead,
-  actionTool(projectUpdate, {
-    asks: 'Ask the user before you change the instructions.',
-  }),
-  actionTool(scheduleList),
   ...operations.flatMap((offered) => offered.tool ?? []),
   actionTool(skillCreate),
   actionTool(skillDelete),

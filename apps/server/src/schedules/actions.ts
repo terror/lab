@@ -11,8 +11,7 @@ import { onceAt, scheduleWords } from '@lab/protocol/schedules';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { action } from '../actions/action';
-import { operation } from '../actions/operation';
+import { handRouted, operation } from '../actions/operation';
 import { ownerTimezone } from '../core/timezone';
 import { found } from '../http/found';
 import { plainText, positiveId } from '../http/validator';
@@ -94,7 +93,7 @@ async function requireTask(ownerId: string, taskId: number) {
   return found(await findTask(ownerId, taskId), MISSING);
 }
 
-export const scheduleList = action({
+export const scheduleList = handRouted({
   effect: 'read',
   name: 'schedule_list',
   input: z.object({}),
@@ -104,6 +103,9 @@ export const scheduleList = action({
     return { count: tasks.length, tasks };
   },
   say: ({ tasks }) => tasks.map(line).join('\n') || 'No scheduled tasks.',
+  chats: { unasked: 'It only reads' },
+  agents: { asks: false },
+  commands: [{ name: 'schedule_list' }],
 });
 
 async function planned(

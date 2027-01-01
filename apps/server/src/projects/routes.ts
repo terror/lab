@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
 import { byPerson } from '../actions/action';
+import { routed } from '../actions/route';
 import { commands } from '../http/command';
 import { found } from '../http/found';
 import { table } from '../http/table';
@@ -18,21 +19,15 @@ import {
   projectCreate,
   projectDelete,
   projectFileDelete,
+  projectNumber,
   projectUpdate,
+  takes,
 } from './actions';
 import { addFile, ownedFiles } from './files';
 import { listOverviews } from './overview';
 import { oneLine } from './service';
 
-const projectId = positiveId.describe(
-  'Number of the project, from `lab projects`'
-);
-
-const idParam = validator('param', z.object({ id: projectId }));
-
-const naming = validator('json', projectCreate.input);
-
-const change = validator('json', projectUpdate.input.omit({ id: true }));
+const idParam = validator('param', z.object({ id: projectNumber }));
 
 const BYTES_PER_CHAR = 6;
 
@@ -60,19 +55,9 @@ const fileParam = validator(
     fileId: positiveId.describe(
       'Number of the file, from `lab projects files`'
     ),
-    id: projectId,
+    id: projectNumber,
   })
 );
-
-const takes = { id: 'project' };
-
-const oneProject = z.object({
-  project: z.object({
-    id: z.number(),
-    instructions: z.string(),
-    name: z.string(),
-  }),
-});
 
 const projectList = commands(
   'See your projects',
@@ -103,30 +88,6 @@ const projectList = commands(
         ]),
         'No projects yet'
       ),
-  }
-);
-
-const projectCreation = commands('Create a project', oneProject, {
-  about: 'Create a project',
-  name: 'project_create',
-  show: ({ project }) => `Created project ${project.id}, ${project.name}`,
-  takes: { name: 'name' },
-});
-
-const projectChange = commands(
-  'Change a project',
-  oneProject,
-  {
-    about: 'Set what Lab should know in a project’s chats',
-    name: 'project_instruct',
-    show: ({ project }) => `Saved the instructions of ${project.name}`,
-    takes: { ...takes, instructions: 'instructions' },
-  },
-  {
-    about: 'Rename a project',
-    name: 'project_rename',
-    show: ({ project }) => `Renamed project ${project.id} to ${project.name}`,
-    takes: { ...takes, name: 'name' },
   }
 );
 
@@ -170,31 +131,10 @@ const fileDeletion = commands('Delete a file from a project', z.undefined(), {
   takes: { ...takes, fileId: 'file' },
 });
 
-const projectDeletion = commands('Move a project to the Trash', z.undefined(), {
-  about: 'Move a project and its chats to the Trash',
-  name: 'project_delete',
-  show: (_, { id }) => `Moved project ${id} to the Trash`,
-  takes,
-});
-
 const projects = new Hono()
   .use(requireUser)
   .get('/', projectList, async (c) =>
     c.json({ projects: await listOverviews(c.get('user').id) })
-  )
-  .post('/', projectCreation, naming, async (c) =>
-    c.json(
-      await projectCreate.run(byPerson(c.get('user').id), c.req.valid('json')),
-      201
-    )
-  )
-  .patch('/:id', projectChange, idParam, change, async (c) =>
-    c.json(
-      await projectUpdate.run(byPerson(c.get('user').id), {
-        ...c.req.valid('json'),
-        ...c.req.valid('param'),
-      })
-    )
   )
   .get('/:id/files', projectFiles, idParam, async (c) => {
     const files = found(
@@ -226,10 +166,8 @@ const projects = new Hono()
 
     return c.body(null, 204);
   })
-  .delete('/:id', projectDeletion, idParam, async (c) => {
-    await projectDelete.run(byPerson(c.get('user').id), c.req.valid('param'));
-
-    return c.body(null, 204);
-  });
+  .route('/', routed(projectCreate))
+  .route('/', routed(projectDelete))
+  .route('/', routed(projectUpdate));
 
 export default projects;

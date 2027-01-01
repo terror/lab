@@ -17,7 +17,7 @@ export function actionTool<
     about = descriptions[name],
     asks = effect === 'remove' ? 'Ask the user first.' : undefined,
     limit,
-  }: { about?: string; asks?: string; limit?: Bucket } = {}
+  }: { about?: string; asks?: string | false; limit?: Bucket } = {}
 ) {
   return tool({
     description: asks ? `${about} ${asks}` : about,

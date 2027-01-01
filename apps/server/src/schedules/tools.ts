@@ -21,7 +21,7 @@ import {
 import { UNCHANGED_TOOL } from '@lab/protocol/schemas';
 import { cut } from '@lab/protocol/text';
 
-import { agentTool, chatTool } from '../actions/agent-tool';
+import { chatTool } from '../actions/agent-tool';
 import { flushProjections } from '../chats/projections';
 import { requireOwner } from '../core/records';
 import { dayFormat, userTimezone } from '../core/timezone';
@@ -187,7 +187,7 @@ export const schedule = defineExtension({
   tools: [
     chatTool(scheduleCreate),
     chatTool(scheduleDelete),
-    agentTool(scheduleList),
+    chatTool(scheduleList),
     chatTool(scheduleRun),
     scheduleRuns,
     scheduleUnchanged,

@@ -36,8 +36,9 @@ directory to that list.
   what the agent can do with it and `service.ts` what both use. Something that
   people and the agent can both do goes in `actions.ts` once, as an
   `operation(…)`: what it takes and does, its route and commands, and when
-  agents ask first. `schedules` is the example to copy. Older ones are an
-  `action(…)`, with the rest spread over other files.
+  agents ask first. It is `handRouted(…)` when people get another answer than
+  agents, with its route in `routes.ts`. `schedules` is the example to copy.
+  Older ones are an `action(…)`, with the rest spread over other files.
 - **Web:** `components/ui` knows nothing about Lab, `lib/data` talks to the
   server and the other directories in `components` are features.
 
