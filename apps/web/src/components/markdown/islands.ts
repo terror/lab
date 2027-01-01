@@ -1,13 +1,13 @@
 import { PENDING_LINK, cited } from '@lab/sdk/citations';
 
+export type BlockProps = { code: string; isIncomplete: boolean };
+
 type Fence = {
   code: string[];
   language: string;
   marker: string;
   prefix: string;
 };
-
-const blocks = ['card', 'mermaid'];
 
 function openFence(line: string): Fence | undefined {
   const [, prefix, marker, language] =
@@ -60,7 +60,10 @@ function keepBreak(line: string) {
   return line.trim() === '' || line.endsWith('\\') ? line : `${line}  `;
 }
 
-export function toIslands(markdown: string, streaming: boolean) {
+export function toIslands(
+  markdown: string,
+  { blocks, streaming }: { blocks: string[]; streaming: boolean }
+) {
   const lines = markdown.split('\n');
   const result: string[] = [];
 
@@ -89,6 +92,10 @@ export function toIslands(markdown: string, streaming: boolean) {
       fence = openFence(line);
 
       if (!fence) {
+        if (streaming && last && /^\s*(-+|=+)\s*$/.test(line)) {
+          break;
+        }
+
         const text = citeLinks(line, streaming && last);
 
         result.push(last ? text : keepBreak(text));

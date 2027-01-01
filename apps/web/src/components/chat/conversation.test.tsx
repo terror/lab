@@ -198,7 +198,7 @@ test('code in the last replies takes its real height right away', async () => {
 
   await expect.element(screen.getByText('foo')).toBeVisible();
 
-  const block = screen.container.querySelector('[data-streamdown=code-block]');
+  const block = screen.container.querySelector('[data-markdown=code-block]');
 
   expect(block && getComputedStyle(block).contentVisibility).toBe('visible');
 });
@@ -345,7 +345,7 @@ test('a shared chat names people once and says who Lab answers', async () => {
   ).toEqual([
     { faces: 1, mention: '@baz', named: 1, text: 'Bbazfoo @baz' },
     { faces: 0, mention: '@Lab', named: 0, text: 'baz bob@Lab qux' },
-    { faces: 0, mention: undefined, named: 0, text: 'Lab answering bazbar' },
+    { faces: 0, mention: undefined, named: 0, text: 'Lab answering bazbar\n' },
   ]);
 });
 

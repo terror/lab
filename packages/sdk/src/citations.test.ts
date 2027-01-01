@@ -11,7 +11,7 @@ test('a link counts as a citation when it names the site of the page it opens', 
   expect([
     cited('foo.com', 'https://foo.com/bar'),
     cited('Foo.com', 'https://www.foo.com/?bar'),
-    cited('foo.com', 'streamdown:incomplete-link'),
+    cited('foo.com', 'pending:link'),
     cited('foo.com', 'https://foo.com'),
     cited('foo.com', 'https://barfoo.com/bar'),
     cited('foo.com', '/bar'),

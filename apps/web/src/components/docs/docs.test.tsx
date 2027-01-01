@@ -1,14 +1,14 @@
-import { loadMarkdown } from '@/components/markdown/load-markdown';
+import { loadWords } from '@/components/markdown/load-words';
 import { renderWithRouter } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 
 import { Docs } from './docs';
 import { docs } from './pages';
 
-vi.mock('@/components/markdown/load-markdown', { spy: true });
+vi.mock('@/components/markdown/load-words', { spy: true });
 
 test('a page shows its place while its text loads', async () => {
-  vi.mocked(loadMarkdown).mockReturnValue(new Promise(() => undefined));
+  vi.mocked(loadWords).mockReturnValue(new Promise(() => undefined));
 
   const { screen } = await renderWithRouter(() => (
     <Docs path='start/install' />

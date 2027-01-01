@@ -3,7 +3,7 @@ import { renderWithQuery, stubPreferences } from '@/test/helpers';
 import { startTransition, useState } from 'react';
 import { expect, test } from 'vitest';
 
-import { loadMarkdown } from './load-markdown';
+import { loadWords } from './load-words';
 import { Markdown } from './markdown';
 
 const replies = Array.from({ length: 60 }, (_, index) => `foo ${index}`);
@@ -28,9 +28,8 @@ test('replies that mount while markdown finishes loading render without a React 
   stubPreferences();
 
   await Promise.all([
-    import('streamdown'),
-    import('@streamdown/code'),
-    import('remark-breaks'),
+    import('@pierre/words/react'),
+    import('@pierre/words/highlights'),
   ]);
 
   const errors = new Array<string>();
@@ -55,7 +54,7 @@ test('replies that mount while markdown finishes loading render without a React 
 test('markdown that has already loaded renders without its fallback', async () => {
   stubPreferences();
 
-  await loadMarkdown();
+  await loadWords();
 
   const fallbacks = new Array<Element>();
 

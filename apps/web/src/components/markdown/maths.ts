@@ -1,7 +1,7 @@
 const formulas =
-  /(?<=^|\n)[ \t>]*(`{3,}|~{3,})[\s\S]*?(?:\n[ \t>]*\1[`~]*[ \t]*(?=\n|$)|$)|(`+)[\s\S]*?\2|(?<=^|\n)([ \t]*)(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\])[ \t]*(?=\n|$)|\$\$[\s\S]*?\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\\.|\$(?=[^\s$])((?:\\.|[^$\\\n])*?(?:\\.|[^\s$\\]))\$(?!\d)/g;
+  /(?<=^|\n)[ \t>]*(`{3,}|~{3,})[\s\S]*?(?:\n[ \t>]*\1[`~]*[ \t]*(?=\n|$)|$)|(`+)[\s\S]*?\2|(?<=^|\n)([ \t]*)(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\])[ \t]*(?=\n|$)|\$\$([^\n]+?)\$\$|\$\$[\s\S]*?\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\\.|\$(?=[^\s$])((?:\\.|[^$\\\n])*?(?:\\.|[^\s$\\]))\$(?!\d)/g;
 
-export function withMaths(markdown: string, inline: '$' | '$$') {
+export function withMaths(markdown: string) {
   return markdown.replace(
     formulas,
     (
@@ -21,11 +21,9 @@ export function withMaths(markdown: string, inline: '$' | '$$') {
           .join('\n');
       }
 
-      const formula = within.slice(0, 3).find((found) => found !== undefined);
+      const formula = within.slice(0, 4).find((found) => found !== undefined);
 
-      return formula === undefined
-        ? match
-        : `${inline}${formula.trim()}${inline}`;
+      return formula === undefined ? match : `$${formula.trim()}$`;
     }
   );
 }

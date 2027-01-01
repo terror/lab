@@ -1,4 +1,4 @@
-import { loadMarkdown } from '@/components/markdown/load-markdown';
+import { loadWords } from '@/components/markdown/load-words';
 import { authClient } from '@/lib/data/auth';
 import { keepFirstRequest } from '@/lib/data/first-request';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
@@ -18,7 +18,7 @@ import { page } from 'vitest/browser';
 
 import { router } from './router';
 
-vi.mock('@/components/markdown/load-markdown', { spy: true });
+vi.mock('@/components/markdown/load-words', { spy: true });
 
 afterEach(cleanup);
 
@@ -499,11 +499,11 @@ test('the chat lists load without waiting for models or projects', async () => {
 });
 
 test('home loads what a chat needs before one is opened', async () => {
-  vi.mocked(loadMarkdown).mockClear();
+  vi.mocked(loadWords).mockClear();
 
   await renderSignedIn();
 
-  await expect.poll(() => vi.mocked(loadMarkdown)).toHaveBeenCalled();
+  await expect.poll(() => vi.mocked(loadWords)).toHaveBeenCalled();
 
   expect(router.state.location.pathname).toBe('/');
 });

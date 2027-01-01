@@ -2,8 +2,8 @@ import { cardText } from '@lab/protocol/cards';
 import { type ParseResult, createParser } from '@openuidev/lang-core';
 import { CatchBoundary } from '@tanstack/react-router';
 import { useMemo } from 'react';
-import type { CustomRendererProps } from 'streamdown';
 
+import type { BlockProps } from '../islands';
 import { CardPart, library } from './library';
 
 const CARD_LENGTH = 20_000;
@@ -45,7 +45,7 @@ function complete({ meta, root }: ParseResult) {
   );
 }
 
-export function CardBlock({ code, isIncomplete }: CustomRendererProps) {
+export function CardBlock({ code, isIncomplete }: BlockProps) {
   const card = useMemo(() => read(code), [code]);
 
   const text = <p className='whitespace-pre-wrap'>{cardText(code) || code}</p>;

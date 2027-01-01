@@ -8,7 +8,7 @@ function open(code: string, isIncomplete = false) {
   stubPreferences();
 
   return renderWithQuery(
-    <DiagramBlock code={code} isIncomplete={isIncomplete} language='mermaid' />
+    <DiagramBlock code={code} isIncomplete={isIncomplete} />
   );
 }
 

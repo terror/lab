@@ -2,7 +2,6 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { artifactIdParam } from '@/lib/data/artifact-ids';
 import { createQueryClient } from '@/lib/data/query-client';
 import type { ListedActivity } from '@lab/protocol/activity';
-import type { Flags } from '@lab/protocol/preferences';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   RouterProvider,
@@ -64,12 +63,11 @@ export function stubRequestId() {
   return requestId;
 }
 
-export function stubPreferences(flags: Flags = {}) {
+export function stubPreferences() {
   return stubFetch(() =>
     Response.json({
       preferences: {
         chatSort: 'activity',
-        flags,
         lineNumbers: false,
         theme: 'dark',
       },

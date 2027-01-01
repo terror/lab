@@ -2,8 +2,7 @@ import { ChangelogLoading } from '@/components/changelog/loading';
 import { Conversation } from '@/components/chat/conversation';
 import { DocsLoading } from '@/components/docs/loading';
 import { NewChat } from '@/components/home/new-chat';
-import { loadMarkdown } from '@/components/markdown/load-markdown';
-import { preloadMarkdown } from '@/components/markdown/preload';
+import { loadWords } from '@/components/markdown/load-words';
 import { ConnectAgent } from '@/components/shell/connect-agent';
 import { ErrorPage } from '@/components/shell/error-page';
 import { OpenDesktop } from '@/components/shell/open-desktop';
@@ -189,7 +188,7 @@ const chatRoute = createRoute({
       loadSidebar(),
     ]);
 
-    void preloadMarkdown().catch(() => undefined);
+    void loadWords().catch(() => undefined);
   },
 });
 
@@ -278,7 +277,7 @@ const conversationRoute = createRoute({
 
     await Promise.allSettled([
       openConversation(queryClient, params.id, at),
-      preloadMarkdown(),
+      loadWords(),
     ]);
   },
   path: '/c/$id',
@@ -442,7 +441,7 @@ const docsRoute = createRoute({
   getParentRoute: () => rootRoute,
   loader: () => {
     void DocsPage.preload?.();
-    void loadMarkdown().catch(() => undefined);
+    void loadWords().catch(() => undefined);
   },
   path: '/docs/$',
   pendingComponent: DocsPending,

@@ -5,7 +5,6 @@ import type { QueryClient } from '@tanstack/react-query';
 import {
   Bell,
   Brain,
-  FlaskConical,
   Gauge,
   Keyboard,
   KeyRound,
@@ -46,7 +45,6 @@ const settingsGroups = [
   ['memory', 'skills', 'connectors', 'computer'],
   ['usage', 'trash'],
   ['workspace', 'providers'],
-  ['labs'],
 ] as const;
 
 export type SettingsSection = (typeof settingsGroups)[number][number];
@@ -71,11 +69,6 @@ export const settings: Record<SettingsSection, Setting> = {
     icon: Plug,
     label: 'Connectors',
     words: ['mcp', 'integrations', 'services', 'tools'],
-  },
-  labs: {
-    icon: FlaskConical,
-    label: 'Labs',
-    words: ['experiments', 'beta'],
   },
   memory: {
     icon: Brain,
@@ -157,7 +150,7 @@ const preferenceWords: Record<
   chatSort: null,
   codeFont: { section: 'appearance', words: ['code font'] },
   developerMode: { section: 'profile', words: ['developer mode'] },
-  flags: { section: 'labs', words: ['feature flags', 'markdown'] },
+  flags: null,
   followUp: { section: 'profile', words: ['steer', 'queue'] },
   font: { section: 'appearance', words: ['font'] },
   fontSize: { section: 'appearance', words: ['font size', 'text size'] },
