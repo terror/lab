@@ -14,7 +14,7 @@ export type EditorProps = {
   handle: Ref<EditorHandle>;
   onChange: () => void;
   onFail: (error: Error) => void;
-  onSave: (content: Blob, report: SaveReport) => void;
+  onSave: (content: Blob, report?: SaveReport) => void;
   paused: boolean;
   readOnly: boolean;
 };

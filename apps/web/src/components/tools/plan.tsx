@@ -34,7 +34,7 @@ export const planRenderers = {
       );
     },
     quiet: true,
-    title: ({ active }) => (active ? 'Updating the plan' : 'Updated the plan'),
+    title: { done: 'Updated the plan', running: 'Updating the plan' },
     work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

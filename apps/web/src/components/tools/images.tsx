@@ -3,25 +3,17 @@ import { uploadUrl } from '@/lib/data/uploads';
 import { readConnectorImages } from '@lab/protocol/details';
 import { Image, ImagePlus } from 'lucide-react';
 
-import { namedTitle, text } from './format';
+import { text } from './format';
 import type { ToolRenderers, ToolView, TypedView } from './types';
 
 type View = TypedView<'image_generate'>;
 
-const imageTitle = namedTitle(
-  ({ details }: Pick<View, 'active' | 'details'>) => details?.name,
-  { named: (name) => name, unnamed: 'an image' }
-);
+function edits({ args }: View) {
+  return Array.isArray(args.images) && args.images.length > 0;
+}
 
-const titles = {
-  create: imageTitle('Creating an image', 'Created'),
-  edit: imageTitle('Editing an image', 'Edited'),
-};
-
-function mode({ args }: View) {
-  return Array.isArray(args.images) && args.images.length > 0
-    ? 'edit'
-    : 'create';
+function named({ details }: Pick<View, 'details'>) {
+  return text(details?.name) ?? 'an image';
 }
 
 function Generated({ active, details }: View) {
@@ -83,14 +75,21 @@ export const imageRenderers = {
   image_generate: {
     icon: ImagePlus,
     inline: (view) => <Generated {...view} />,
-    title: (view) => titles[mode(view)](view),
+    title: {
+      done: (view) => `${edits(view) ? 'Edited' : 'Created'} ${named(view)}`,
+      running: (view) =>
+        edits(view) ? 'Editing an image' : 'Creating an image',
+    },
     work: 'painting',
   },
   image_show: {
     icon: Image,
     inline: (view) => <Shown {...view} />,
     summary: ({ details }) => details?.domain,
-    title: imageTitle('Showing an image', 'Showed'),
+    title: {
+      done: (view) => `Showed ${named(view)}`,
+      running: 'Showing an image',
+    },
     work: 'searching',
   },
 } satisfies Partial<ToolRenderers>;

@@ -13,8 +13,10 @@ export const outputRenderers = {
       return passage ? <PreviewPassage>{passage}</PreviewPassage> : undefined;
     },
     summary: ({ details }) => readRange(details),
-    title: ({ active }) =>
-      active ? 'Reading more of a result' : 'Read more of a result',
+    title: {
+      done: 'Read more of a result',
+      running: 'Reading more of a result',
+    },
     work: 'thinking',
   },
 } satisfies Partial<ToolRenderers>;

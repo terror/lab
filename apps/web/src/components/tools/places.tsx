@@ -32,23 +32,25 @@ export const placeRenderers = {
     icon: Route,
     inline: ({ details }) =>
       details && <PlaceMap places={details.places} route={details} />,
-    title: ({ active }) => (active ? 'Finding the way' : 'Found the way'),
+    title: { done: 'Found the way', running: 'Finding the way' },
     work: 'searching',
   },
   location_ask: {
     icon: LocateFixed,
     inline: (view) => <AskLocation {...view} />,
-    title: ({ active }) =>
-      active ? 'Asking where you are' : 'Asked where you are',
+    title: { done: 'Asked where you are', running: 'Asking where you are' },
     work: 'thinking',
   },
   map_show: {
     icon: MapPinned,
     inline: ({ details }) => details && <PlaceMap places={details.places} />,
-    title: ({ active, details }) =>
-      active || !details
-        ? 'Showing a map'
-        : `Showed ${plural(details.places.length, 'place')} on a map`,
+    title: {
+      done: ({ details }) =>
+        details
+          ? `Showed ${plural(details.places.length, 'place')} on a map`
+          : 'Showing a map',
+      running: 'Showing a map',
+    },
     work: 'thinking',
   },
   place_search: {
@@ -62,8 +64,12 @@ export const placeRenderers = {
         }))
       ),
     summary: ({ details }) => counted(details?.count, 'place'),
-    title: ({ active, args }) =>
-      `${active ? 'Finding places' : 'Found places'}${quoted(args.query)}${around(args.near)}`,
+    title: {
+      done: ({ args }) =>
+        `Found places${quoted(args.query)}${around(args.near)}`,
+      running: ({ args }) =>
+        `Finding places${quoted(args.query)}${around(args.near)}`,
+    },
     work: 'searching',
   },
 } satisfies Partial<ToolRenderers>;

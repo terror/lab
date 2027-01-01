@@ -113,8 +113,10 @@ export const scheduleRenderers = {
         }))
       ),
     summary: ({ details }) => counted(details?.count, 'task'),
-    title: ({ active }) =>
-      active ? 'Listing scheduled tasks' : 'Listed scheduled tasks',
+    title: {
+      done: 'Listed scheduled tasks',
+      running: 'Listing scheduled tasks',
+    },
     work: 'thinking',
   },
   schedule_run: {
@@ -134,8 +136,7 @@ export const scheduleRenderers = {
         }))
       ),
     summary: ({ details }) => counted(details?.count, 'run'),
-    title: ({ active }) =>
-      active ? 'Checking past runs' : 'Checked past runs',
+    title: { done: 'Checked past runs', running: 'Checking past runs' },
     work: 'thinking',
   },
   schedule_unchanged: {
@@ -143,8 +144,7 @@ export const scheduleRenderers = {
     preview: ({ details }) =>
       details && <PreviewPassage>{details.note}</PreviewPassage>,
     quiet: true,
-    title: ({ active }) =>
-      active ? 'Checking for changes' : 'Found nothing new',
+    title: { done: 'Found nothing new', running: 'Checking for changes' },
     work: 'thinking',
   },
   schedule_update: {

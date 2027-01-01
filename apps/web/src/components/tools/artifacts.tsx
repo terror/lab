@@ -106,8 +106,7 @@ function artifactCard(view: TypedView<'artifact_update'>) {
 }
 
 const appTitle = namedTitle(
-  ({ details }: { active: boolean; details: { title: string } | undefined }) =>
-    details?.title,
+  ({ details }: { details: { title: string } | undefined }) => details?.title,
   { unnamed: 'an app' }
 );
 
@@ -116,12 +115,18 @@ const writtenTitle = namedTitle(
     args,
     details,
   }: {
-    active: boolean;
     args: { title: unknown };
     details: { title: string } | undefined;
   }) => text(details?.title) ?? text(args.title),
   { unnamed: 'an app' }
 );
+
+function takenOff({
+  args,
+  details,
+}: Pick<TypedView<'artifact_home'>, 'args' | 'details'>) {
+  return (details?.shown ?? args.shown) === false;
+}
 
 const names = new Intl.ListFormat('en-US');
 
@@ -141,8 +146,10 @@ export const artifactRenderers = {
           label: title,
         }))
       ),
-    title: ({ active }) =>
-      active ? 'Arranging the home page' : 'Arranged the home page',
+    title: {
+      done: 'Arranged the home page',
+      running: 'Arranging the home page',
+    },
     work: 'thinking',
   },
   artifact_copy: {
@@ -153,7 +160,7 @@ export const artifactRenderers = {
           { chatId: details.chat, key: details.id, label: details.title },
         ]
       ),
-    title: ({ active }) => (active ? 'Copying an app' : 'Copied an app'),
+    title: { done: 'Copied an app', running: 'Copying an app' },
     work: 'writing',
   },
   artifact_create: {
@@ -166,7 +173,7 @@ export const artifactRenderers = {
     icon: Trash2,
     preview: ({ details }) =>
       details && appPreview(details.app.title, 'Deleted'),
-    title: ({ active }) => (active ? 'Deleting an app' : 'Deleted an app'),
+    title: { done: 'Deleted an app', running: 'Deleting an app' },
     work: 'thinking',
   },
   artifact_home: {
@@ -177,16 +184,15 @@ export const artifactRenderers = {
         details.title,
         details.shown ? 'On the home page' : 'Off the home page'
       ),
-    title: ({ active, args, details }) => {
-      if ((details?.shown ?? args.shown) === false) {
-        return active
+    title: {
+      done: (view) =>
+        takenOff(view)
+          ? 'Removed an app from the home page'
+          : 'Added an app to the home page',
+      running: (view) =>
+        takenOff(view)
           ? 'Removing an app from the home page'
-          : 'Removed an app from the home page';
-      }
-
-      return active
-        ? 'Adding an app to the home page'
-        : 'Added an app to the home page';
+          : 'Adding an app to the home page',
     },
     work: 'thinking',
   },
@@ -200,22 +206,22 @@ export const artifactRenderers = {
         }))
       ),
     summary: ({ details }) => counted(details?.count, 'app'),
-    title: ({ active, args }) =>
-      `${active ? 'Searching' : 'Searched'} your apps${quoted(args.query)}`,
+    title: {
+      done: ({ args }) => `Searched your apps${quoted(args.query)}`,
+      running: ({ args }) => `Searching your apps${quoted(args.query)}`,
+    },
     work: 'searching',
   },
   artifact_move: {
     icon: Folder,
     preview: ({ details }) =>
       details && appPreview(details.title, details.project ?? 'No project'),
-    title: ({ active, details }) => {
-      if (active) {
-        return 'Moving an app';
-      }
-
-      return details?.project === null
-        ? 'Moved an app out of its project'
-        : 'Moved an app into a project';
+    title: {
+      done: ({ details }) =>
+        details?.project === null
+          ? 'Moved an app out of its project'
+          : 'Moved an app into a project',
+      running: 'Moving an app',
     },
     work: 'thinking',
   },
@@ -229,14 +235,14 @@ export const artifactRenderers = {
   artifact_rename: {
     icon: Pencil,
     preview: ({ details }) => details && appPreview(details.title, 'Renamed'),
-    title: ({ active }) => (active ? 'Renaming an app' : 'Renamed an app'),
+    title: { done: 'Renamed an app', running: 'Renaming an app' },
     work: 'thinking',
   },
   artifact_restore: {
     icon: History,
     preview: ({ details }) =>
       details && appPreview(details.title, `version ${details.version}`),
-    title: ({ active }) => (active ? 'Restoring an app' : 'Restored an app'),
+    title: { done: 'Restored an app', running: 'Restoring an app' },
     work: 'writing',
   },
   artifact_share: {
@@ -249,14 +255,13 @@ export const artifactRenderers = {
           ? `Shared with ${names.format(details.app.people)}`
           : 'Not shared'
       ),
-    title: ({ active, args }) => {
-      if (args.shared === false) {
-        return active
+    title: {
+      done: ({ args }) =>
+        args.shared === false ? 'Stopped sharing an app' : 'Shared an app',
+      running: ({ args }) =>
+        args.shared === false
           ? 'Removing people from an app'
-          : 'Stopped sharing an app';
-      }
-
-      return active ? 'Sharing an app' : 'Shared an app';
+          : 'Sharing an app',
     },
     work: 'thinking',
   },
@@ -264,16 +269,17 @@ export const artifactRenderers = {
     icon: Rss,
     preview: ({ details }) =>
       details?.source && appPreview(details.source.app, details.source.host),
-    title: ({ active }) =>
-      active ? 'Connecting live data' : 'Connected live data',
+    title: { done: 'Connected live data', running: 'Connecting live data' },
     work: 'searching',
   },
   artifact_source_remove: {
     icon: Rss,
     preview: ({ details }) =>
       details && appPreview(details.title, details.name),
-    title: ({ active }) =>
-      active ? 'Disconnecting live data' : 'Disconnected live data',
+    title: {
+      done: 'Disconnected live data',
+      running: 'Disconnecting live data',
+    },
     work: 'thinking',
   },
   artifact_state_read: {
@@ -299,8 +305,10 @@ export const artifactRenderers = {
     icon: History,
     preview: ({ details }) =>
       details && appPreview(details.title, plural(details.count, 'version')),
-    title: ({ active }) =>
-      active ? 'Checking an app’s versions' : 'Checked an app’s versions',
+    title: {
+      done: 'Checked an app’s versions',
+      running: 'Checking an app’s versions',
+    },
     work: 'searching',
   },
 } satisfies Partial<ToolRenderers>;

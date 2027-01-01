@@ -30,8 +30,10 @@ export const webRenderers = {
         }))
       ),
     summary: ({ details }) => counted(details?.count, 'result'),
-    title: ({ active, args }) =>
-      `${active ? 'Searching' : 'Searched'} the web${quoted(args.query)}`,
+    title: {
+      done: ({ args }) => `Searched the web${quoted(args.query)}`,
+      running: ({ args }) => `Searching the web${quoted(args.query)}`,
+    },
     work: 'searching',
   },
 } satisfies Partial<ToolRenderers>;

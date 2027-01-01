@@ -57,14 +57,12 @@ export const projectRenderers = {
         },
       ]);
     },
-    title: ({ active, details }) => {
-      if (active) {
-        return 'Moving a chat';
-      }
-
-      return details?.project === null
-        ? 'Moved a chat out of its project'
-        : 'Moved a chat into a project';
+    title: {
+      done: ({ details }) =>
+        details?.project === null
+          ? 'Moved a chat out of its project'
+          : 'Moved a chat into a project',
+      running: 'Moving a chat',
     },
     work: 'thinking',
   },
@@ -92,8 +90,7 @@ export const projectRenderers = {
         },
       ]);
     },
-    title: ({ active }) =>
-      active ? 'Deleting a project' : 'Moved a project to Trash',
+    title: { done: 'Moved a project to Trash', running: 'Deleting a project' },
     work: 'thinking',
   },
   project_file_add: {
@@ -118,8 +115,7 @@ export const projectRenderers = {
         }))
       ),
     summary: ({ details }) => counted(details?.count, 'file'),
-    title: ({ active }) =>
-      active ? 'Listing project files' : 'Listed project files',
+    title: { done: 'Listed project files', running: 'Listing project files' },
     work: 'searching',
   },
   project_file_read: {
@@ -133,7 +129,7 @@ export const projectRenderers = {
     icon: Folder,
     preview: ({ details }) => listPreview(details?.projects.map(projectItem)),
     summary: ({ details }) => counted(details?.count, 'project'),
-    title: ({ active }) => (active ? 'Listing projects' : 'Listed projects'),
+    title: { done: 'Listed projects', running: 'Listing projects' },
     work: 'thinking',
   },
   project_update: {
