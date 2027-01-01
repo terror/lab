@@ -1497,17 +1497,15 @@
     animation: live-mark-gulp 360ms var(--ease-out) 300ms both;
   }
 
-  [data-slot='reading-flask']:not([data-still]) [data-part='page'] {
+  [data-slot='reading-flask'] [data-part='page'] {
     animation: reading-page 1s var(--ease-in) infinite;
   }
 
-  [data-slot='reading-flask']:not([data-still])
-    [data-part='page']
-    + [data-part='page'] {
+  [data-slot='reading-flask'] [data-part='page'] + [data-part='page'] {
     animation-delay: 500ms;
   }
 
-  [data-slot='reading-flask']:not([data-still]) [data-part='liquid'] {
+  [data-slot='reading-flask'] [data-part='liquid'] {
     animation: reading-slosh 1s ease-in-out infinite;
   }
 
@@ -1565,34 +1563,31 @@
       highlight-fade 900ms var(--ease-out) 1900ms forwards;
   }
 
-  [data-slot='copy-icon']:not([data-still]) [data-part='back'] {
+  [data-slot='copy-icon'] [data-part='back'] {
     transition:
       transform 140ms var(--ease-in),
       opacity 140ms var(--ease-in);
   }
 
-  [data-slot='copy-icon']:not([data-still]) [data-part='front'] {
+  [data-slot='copy-icon'] [data-part='front'] {
     transition: opacity var(--motion-fast) var(--ease-out);
   }
 
-  [data-slot='copy-icon']:not([data-still]) [data-part='check'] {
+  [data-slot='copy-icon'] [data-part='check'] {
     transition:
       opacity 150ms var(--ease-out),
       stroke-dashoffset 0ms linear 150ms;
   }
 
-  [data-slot='copy-icon'][data-state='copied']:not([data-still])
-    [data-part='back'] {
+  [data-slot='copy-icon'][data-state='copied'] [data-part='back'] {
     transform: translate(6px, 6px);
   }
 
-  [data-slot='copy-icon'][data-state='copied']:not([data-still])
-    [data-part='front'] {
+  [data-slot='copy-icon'][data-state='copied'] [data-part='front'] {
     transition-delay: 110ms;
   }
 
-  [data-slot='copy-icon'][data-state='copied']:not([data-still])
-    [data-part='check'] {
+  [data-slot='copy-icon'][data-state='copied'] [data-part='check'] {
     transition:
       stroke-dashoffset 180ms var(--ease-out) 120ms,
       opacity 60ms linear 120ms;

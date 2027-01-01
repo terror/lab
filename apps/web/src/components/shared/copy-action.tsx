@@ -1,16 +1,14 @@
 import { IconButton } from '@/components/ui/icon-button';
 import { copyText } from '@/lib/clipboard';
-import { useMoment } from '@/lib/feel/moment';
 import { notifyError } from '@/lib/feel/notify';
 import { cn } from '@/lib/utils';
 import { type ComponentProps, useEffect, useState } from 'react';
 
-function CopyIcon({ copied, still }: { copied: boolean; still: boolean }) {
+function CopyIcon({ copied }: { copied: boolean }) {
   return (
     <svg
       aria-hidden='true'
       className='size-4 overflow-visible'
-      data-still={still || undefined}
       data-slot='copy-icon'
       data-state={copied ? 'copied' : 'idle'}
       fill='none'
@@ -38,7 +36,6 @@ export function CopyAction({
   text: string;
 }) {
   const [copied, setCopied] = useState(false);
-  const fold = useMoment('copy.fold').on;
 
   useEffect(() => {
     if (!copied) {
@@ -62,7 +59,7 @@ export function CopyAction({
         }}
         size={size ?? 'icon'}
       >
-        <CopyIcon copied={copied} still={!fold} />
+        <CopyIcon copied={copied} />
       </IconButton>
       <span aria-live='polite' className='sr-only'>
         {copied ? 'Copied' : ''}

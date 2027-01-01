@@ -24,6 +24,10 @@ export function usePhone() {
   return useMediaQuery(PHONE);
 }
 
+export function useReduced() {
+  return useMediaQuery('(prefers-reduced-motion: reduce)');
+}
+
 export function useTouch() {
   return useMediaQuery('(pointer: coarse)');
 }

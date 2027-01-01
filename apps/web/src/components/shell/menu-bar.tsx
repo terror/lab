@@ -5,7 +5,7 @@ import {
 import { type DesktopChat, desktop } from '@/lib/desktop/native';
 import { alertTag } from '@/lib/feel/alerts';
 import { useFreshFinish } from '@/lib/feel/fresh-finish';
-import { useMoment } from '@/lib/feel/moment';
+import { useReduced } from '@/lib/media';
 import { conversationTitle } from '@lab/protocol/chats';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
@@ -46,7 +46,7 @@ function tell(told: Promise<unknown>) {
 export function MenuBar() {
   const { data } = useQuery(menuBarQueryOptions);
   const fresh = useFreshFinish(data?.chats);
-  const moving = useMoment('menubar.bubble').on;
+  const moving = !useReduced();
   const announced = useRef<string>(undefined);
 
   const { running, waiting } = data ?? {};

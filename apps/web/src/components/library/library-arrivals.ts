@@ -1,5 +1,5 @@
 import type { LibraryItem } from '@/lib/data/library';
-import { useMoment } from '@/lib/feel/moment';
+import { useReduced } from '@/lib/media';
 import { usePersistentState } from '@/lib/storage';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -7,7 +7,7 @@ import { z } from 'zod';
 const seenSchema = z.string().optional();
 
 export function useArrivals(items: LibraryItem[]) {
-  const drops = useMoment('places.fresh').on;
+  const reduced = useReduced();
 
   const [seen, setSeen] = usePersistentState(
     'library-seen',
@@ -38,7 +38,7 @@ export function useArrivals(items: LibraryItem[]) {
   const fresh = items
     .filter(
       ({ createdAt }) =>
-        drops &&
+        !reduced &&
         !arrived &&
         visit.since !== undefined &&
         createdAt > visit.since

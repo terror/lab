@@ -64,7 +64,6 @@ function RailMark({
 }) {
   const unread = useUnreadChats();
   const done = useMoment('rail.done');
-  const pop = useMoment('rail.attention').on;
 
   const working = (unread.data?.runs?.length ?? 0) > 0;
 
@@ -103,7 +102,7 @@ function RailMark({
               <m.span
                 animate={{ scale: 1 }}
                 className='absolute top-1 right-1 flex'
-                initial={pop ? { scale: 0 } : false}
+                initial={{ scale: 0 }}
                 transition={{
                   ...spring.pop,
                   delay: fresh === undefined ? 0 : 0.74,

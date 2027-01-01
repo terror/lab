@@ -14,7 +14,7 @@ const meta = preview.meta({
     docs: {
       description: {
         component:
-          'Lab peeking over the top edge of something it is working for, such as an app waiting on lab.ask. Place it inside a relative parent; it sits above that parent’s top edge and reserves no space. Drive shown with usePeeking, which turns true only once the work has lasted 400ms, so a quick answer never flickers, and false 600ms after it ends, so chained work shares one peek; share that value with any status text so both keep time. The thinking mark rises from behind the edge and sinks back. Without rise (Quiet) or under reduced motion it fades in and out in place.',
+          'Lab peeking over the top edge of something it is working for, such as an app waiting on lab.ask. Place it inside a relative parent; it sits above that parent’s top edge and reserves no space. Drive shown with usePeeking, which turns true only once the work has lasted 400ms, so a quick answer never flickers, and false 600ms after it ends, so chained work shares one peek; share that value with any status text so both keep time. The thinking mark rises from behind the edge and sinks back. Under reduced motion it fades in and out in place.',
       },
     },
   },
@@ -22,10 +22,10 @@ const meta = preview.meta({
   title: 'Components/Lab at work/Peek',
 });
 
-function Stage({ rise, shown }: { rise?: boolean; shown: boolean }) {
+function Stage({ shown }: { shown: boolean }) {
   return (
     <div className='relative mt-6 w-72 max-w-full'>
-      <Peek className='right-4' rise={rise} shown={shown} />
+      <Peek className='right-4' shown={shown} />
       <Card className='h-24' variant='inset' />
     </div>
   );
@@ -48,12 +48,6 @@ export const Peeking = meta.story({
   args: { shown: true },
   play: peeking,
   render: ({ shown }) => <Stage shown={shown} />,
-});
-
-export const InPlace = meta.story({
-  args: { rise: false, shown: true },
-  play: peeking,
-  render: ({ rise, shown }) => <Stage rise={rise} shown={shown} />,
 });
 
 function Asking() {

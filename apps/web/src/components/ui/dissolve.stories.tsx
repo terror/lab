@@ -1,5 +1,5 @@
-import { useMoment } from '@/lib/feel/moment';
 import { dissolve } from '@/lib/feel/motion';
+import { useReduced } from '@/lib/media';
 import {
   AnimatePresence,
   m,
@@ -25,7 +25,7 @@ const names = ['foo', 'bar', 'baz'];
 function Row({ index, name }: { index: number; name: string }) {
   const present = useIsPresent();
   const emptying = usePresenceData() === true;
-  const on = useMoment('places.dissolve').on;
+  const reduced = useReduced();
 
   return (
     <m.li
@@ -33,7 +33,7 @@ function Row({ index, name }: { index: number; name: string }) {
       exit='gone'
       inert={!present}
       variants={{
-        gone: (all: boolean) => dissolve(all ? index : 0, !on),
+        gone: (all: boolean) => dissolve(all ? index : 0, reduced),
       }}
     >
       <Dissolve

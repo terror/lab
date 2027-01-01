@@ -1,3 +1,4 @@
+import '@/index.css';
 import { reduceMotion } from '@/test/helpers';
 import { expect, test } from 'vitest';
 import { render } from 'vitest-browser-react';
@@ -12,7 +13,7 @@ test('the flask fills as a file is read and holds still with reduced motion', as
 
     return [
       flask.getAttribute('aria-valuenow'),
-      flask.hasAttribute('data-still'),
+      flask.querySelector("[data-part='liquid']")?.getAnimations().length,
       flask.querySelector<SVGGElement>("[data-part='level']")?.style.transform,
     ];
   };
@@ -27,8 +28,8 @@ test('the flask fills as a file is read and holds still with reduced motion', as
   await screen.rerender(<ReadingFlask label='foo' value={1} />);
 
   expect({ empty, full: state(), unknown }).toEqual({
-    empty: ['0', false, 'translateY(27px)'],
-    full: ['100', true, 'translateY(5px)'],
-    unknown: [null, false, 'translateY(23.5692px)'],
+    empty: ['0', 1, 'translateY(27px)'],
+    full: ['100', 0, 'translateY(5px)'],
+    unknown: [null, 1, 'translateY(23.5692px)'],
   });
 });

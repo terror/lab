@@ -152,16 +152,13 @@ export function NewChat({
   const router = useRouter();
   const [landed] = useState(() => !router.state.resolvedLocation);
   const first = useMoment('home.arrive').on && landed;
-  const voiced = useMoment('home.prompt').on;
-  const staged = useMoment('home.scene').on && !people;
   const [choice] = usePreference('scene');
   const [day] = useState(() => new Date());
   const chosen = sceneFor(choice, day);
-  const scene = staged ? chosen : undefined;
+  const scene = people ? undefined : chosen;
   const greeting = people
     ? 'New shared chat'
     : greetingFor(`${user.id}:${day.toDateString()}`);
-  const fade = first && voiced;
   const input = useRef<HTMLTextAreaElement>(null);
   const starting = useIsMutating({ mutationKey: startChatKey }) > 0;
   const offered = useHomeSamples(!people);
@@ -242,7 +239,7 @@ export function NewChat({
               )}
             >
               <HomeMark
-                assemble={fade}
+                assemble={first}
                 picked={choice !== 'auto'}
                 scene={chosen}
                 sending={starting}
@@ -256,7 +253,7 @@ export function NewChat({
               )}
             >
               <h1 className='text-3xl font-semibold tracking-tight text-balance sm:text-4xl'>
-                {fade ? <ArrivingWords text={greeting} /> : greeting}
+                {first ? <ArrivingWords text={greeting} /> : greeting}
               </h1>
               {people && <Followers people={people} />}
             </div>

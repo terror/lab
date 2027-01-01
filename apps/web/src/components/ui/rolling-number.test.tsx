@@ -1,25 +1,30 @@
 import { reduceMotion, renderWithQuery } from '@/test/helpers';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { RollingNumber } from './rolling-number';
 
 async function shown() {
   const { screen } = await renderWithQuery(<RollingNumber value={1234} />);
 
-  const flow = screen.container.querySelector('number-flow-react');
+  const rolled = vi.fn();
 
-  const animated = flow !== null && 'animated' in flow && flow.animated;
+  screen.container
+    .querySelector('number-flow-react')
+    ?.addEventListener('animationsstart', rolled);
+
+  await screen.rerender(<RollingNumber value={5678} />);
+
   const spoken = screen.container.querySelector('.sr-only')?.textContent;
 
   await screen.unmount();
 
-  return { animated, spoken };
+  return { rolls: rolled.mock.calls.length, spoken };
 }
 
 test('a number rolls unless motion is reduced, and reads as one number', async () => {
-  expect(await shown()).toEqual({ animated: true, spoken: '1,234' });
+  expect(await shown()).toEqual({ rolls: 1, spoken: '5,678' });
 
   await reduceMotion();
 
-  expect(await shown()).toEqual({ animated: false, spoken: '1,234' });
+  expect(await shown()).toEqual({ rolls: 0, spoken: '5,678' });
 });

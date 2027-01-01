@@ -1,5 +1,4 @@
 import { markShapes } from '@/components/ui/lab-mark';
-import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 
@@ -22,8 +21,6 @@ function Flask({
   contents: Contents;
   lit?: FlaskPart;
 }) {
-  const still = !useMoment('places.fill').on;
-
   return (
     <svg
       aria-hidden='true'
@@ -42,9 +39,8 @@ function Flask({
         >
           <path className='fill-muted-foreground/30' d={shape} />
           <path
-            data-still={still || undefined}
             className={cn(
-              'transition-transform duration-story ease-out data-still:transition-none motion-reduce:transition-none',
+              'transition-transform duration-story ease-out motion-reduce:transition-none',
               color
             )}
             d={shape}

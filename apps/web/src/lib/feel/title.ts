@@ -2,7 +2,6 @@ import { markShapes } from '@/components/ui/lab-mark';
 import { useEffect } from 'react';
 
 import { useAway } from './away';
-import { useMoment } from './moment';
 import { SIDE, sigil } from './sigil';
 
 const signals = {
@@ -74,10 +73,9 @@ function icon(seed: AppSeed | undefined, color: string | undefined) {
 }
 
 function useTabSignal() {
-  const allowed = useMoment('tab.signal').on;
   const away = useAway();
 
-  return allowed && away && arrived(away);
+  return away && arrived(away);
 }
 
 type AppSeed = `app:${string}:${string}`;
