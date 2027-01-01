@@ -1,15 +1,8 @@
+import { call as callLab, hasStatus } from '@lab/sdk/call';
 import type { AppType } from '@lab/server';
-import {
-  type ClientResponse,
-  DetailedError,
-  hc,
-  parseResponse,
-} from 'hono/client';
-import { z } from 'zod';
+import { type ClientResponse, hc } from 'hono/client';
 
 import { currentServer, setServer } from './server';
-
-const detailSchema = z.object({ data: z.object({ error: z.string() }) });
 
 export function connect(server: string) {
   return hc<AppType>(`${server}/api`);
@@ -23,23 +16,12 @@ export async function call<T extends ClientResponse<unknown>>(
   response: Promise<T>
 ) {
   try {
-    return await parseResponse(response);
+    return await callLab(response);
   } catch (error) {
-    if (!(error instanceof DetailedError)) {
-      throw new Error(
-        'Couldn’t reach Lab. Check your connection and try again.',
-        { cause: error }
-      );
-    }
-
-    if (error.statusCode === 401) {
+    if (hasStatus(error, 401)) {
       setServer(undefined);
     }
 
-    const { data: detail } = detailSchema.safeParse(error.detail);
-
-    throw new Error(detail?.data.error ?? 'Couldn’t finish that. Try again.', {
-      cause: error,
-    });
+    throw error;
   }
 }
