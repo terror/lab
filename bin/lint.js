@@ -137,7 +137,7 @@ const orderedLayers = {
         Program() {
           context.report({
             loc: { column: 0, line: 1 },
-            message: `Add ${layer} to the list in lint/lab.js, after every directory it imports.`,
+            message: `Add ${layer} to the list in bin/lint.js, after every directory it imports.`,
           });
         },
       };
@@ -160,7 +160,7 @@ const orderedLayers = {
 
       if (target !== undefined && !allowed.includes(layerOf(target))) {
         context.report({
-          message: `${layer} can’t import ${target}. A directory may import only the ones before it in lint/lab.js. Move what you need into one of those, or move this code to a directory after ${layerOf(target)}.`,
+          message: `${layer} can’t import ${target}. A directory may import only the ones before it in bin/lint.js. Move what you need into one of those, or move this code to a directory after ${layerOf(target)}.`,
           node: source,
         });
       }

@@ -336,7 +336,7 @@
       }
     }
   ],
-  "jsPlugins": ["oxlint-tailwindcss", "./lint/lab.js"],
+  "jsPlugins": ["oxlint-tailwindcss", "./bin/lint.js"],
   "settings": {
     "tailwindcss": {
       "entryPoint": "apps/web/src/index.css"
