@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { assertNever } from '@lab/protocol/assert';
 import { ANSWER_LENGTH } from '@lab/protocol/details';
 import {
+  attachmentSchema,
   modelSchema,
   planStepsSchema,
   thinkingLevelSchema,
@@ -210,7 +211,11 @@ const answerRetry = commands('Try an answer that failed again', z.undefined(), {
 
 const answerStop = commands(
   'Stop the answer',
-  z.object({ withdrawn: z.array(z.object({ content: z.string() })) }),
+  z.object({
+    withdrawn: z.array(
+      z.object({ attachments: z.array(attachmentSchema), content: z.string() })
+    ),
+  }),
   {
     about: 'Stop Lab while it answers',
     name: 'chat_stop',

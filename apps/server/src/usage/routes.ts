@@ -49,7 +49,24 @@ function cells(name: string, row: z.infer<typeof counted>) {
 const report = commands(
   'See what your chats used',
   z.object({
-    models: z.array(counted.extend({ name: z.string() })),
+    conversations: z.array(
+      z.object({
+        cost: z.number(),
+        id: z.number(),
+        title: z.string().nullable(),
+      })
+    ),
+    daily: z.array(
+      z.object({ cost: z.number(), date: z.string(), tokens: z.number() })
+    ),
+    models: z.array(
+      counted.extend({
+        maker: z.string(),
+        model: z.string(),
+        name: z.string(),
+        provider: z.string(),
+      })
+    ),
     summary: counted.optional(),
   }),
   {

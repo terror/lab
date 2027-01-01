@@ -10,6 +10,7 @@ import {
 import { schema } from '@lab/db';
 import type { ToolName } from '@lab/protocol/details';
 import { expect, onTestFinished, spyOn } from 'bun:test';
+import { z } from 'zod';
 
 import app from '../src/app';
 import { db } from '../src/core/db';
@@ -26,6 +27,19 @@ const PATIENCE_MS = 4_500;
 
 type Found<T> = T | false | null | undefined;
 
+// The SDK's types are made from what routes declare.
+function checkDeclared(method: string, path: string, body: unknown) {
+  const { pathname } = new URL(`/api${path}`, 'http://localhost');
+
+  const [matched] = app.router.match(method, pathname);
+
+  for (const [[handler]] of matched) {
+    if ('output' in handler && handler.output instanceof z.ZodType) {
+      expect(handler.output.parse(body)).toEqual(body);
+    }
+  }
+}
+
 export async function call(
   headers: Headers,
   method: string,
@@ -36,7 +50,13 @@ export async function call(
 
   const text = await response.text();
 
-  return { body: text ? JSON.parse(text) : null, status: response.status };
+  const json = text ? JSON.parse(text) : null;
+
+  if (response.ok && json !== null) {
+    checkDeclared(method, path, json);
+  }
+
+  return { body: json, status: response.status };
 }
 
 export async function idle(id: ConversationId) {
