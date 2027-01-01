@@ -15,6 +15,63 @@ import { tool } from './tool';
 
 const PATH_LENGTH = 200;
 
+// Before you add a command here, think about what could go wrong if a chat or
+// website talked an agent into running it. One in none of these lists stays
+// hidden from agents.
+export const allowedCommands: ReadonlySet<string> = new Set([
+  'app_add_home',
+  'app_delete',
+  'app_go_back',
+  'app_leave',
+  'app_list',
+  'app_move',
+  'app_people',
+  'app_remove_home',
+  'app_rename',
+  'app_take_out',
+  'app_versions',
+  'chat_compact',
+  'chat_retry',
+  'chat_stop',
+  'chat_think',
+  'connector_block',
+  'connector_delete',
+  'connector_list',
+  'connector_reconnect',
+  'connector_rename',
+  'connector_services',
+  'connector_tools',
+  'connector_turn_off',
+  'document_go_back',
+  'document_list',
+  'document_versions',
+  'library_list',
+  'library_search',
+  'memory_clear_instructions',
+  'memory_ignore_chats',
+  'memory_instruct',
+  'memory_keep_merged',
+  'memory_undo_merged',
+  'project_add_file',
+  'sdk_get',
+  'setting_code_font',
+  'setting_computer',
+  'setting_follow_up',
+  'setting_font',
+  'setting_font_size',
+  'setting_hide_line_numbers',
+  'setting_list',
+  'setting_name',
+  'setting_reset_computer',
+  'setting_show_line_numbers',
+  'setting_sort_chats',
+  'setting_stop_computer',
+  'setting_theme',
+  'trash_empty',
+  'usage_budget',
+  'usage_list',
+]);
+
 export const coveredCommands: Readonly<Record<string, string>> = {
   chat_answer: 'chat_answer',
   chat_delete: 'chat_delete',
@@ -112,9 +169,7 @@ async function runnable() {
 
   return {
     app,
-    commands: commands.filter(
-      ({ name }) => !withheld.has(name) && !Object.hasOwn(coveredCommands, name)
-    ),
+    commands: commands.filter(({ name }) => allowedCommands.has(name)),
     // Commands say what to type in a terminal, so an agent is told the tool or
     // command that does the same.
     reword: (text: string) => reworded(text, commands),
