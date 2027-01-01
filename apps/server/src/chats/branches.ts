@@ -19,6 +19,7 @@ import { copySources } from '../app-data/sources';
 import { copyValues } from '../app-data/state';
 import { harness } from '../core/harness';
 import { toEntryId } from '../core/ids';
+import { isTemporary } from '../core/records';
 import { found } from '../http/found';
 import { chosenChange, findModel, modelChange } from '../models/models';
 import { chatPlace } from '../sandbox/place';
@@ -41,6 +42,7 @@ import {
 } from './messages';
 import { answeringModel, currentAgent, settleModel } from './model';
 import { type Place, markStarted, requestTitle, startChat } from './start';
+import { checkLasting, temporaryAgent } from './temporary';
 
 async function messageAt(
   conversation: Conversation,
@@ -236,7 +238,12 @@ async function startBranch(
     BACKGROUND_CONTEXT
   );
 
-  const conversation = await openBranch(relation, agent);
+  const temporary = await isTemporary(source.id);
+
+  const conversation = await openBranch(
+    relation,
+    temporary ? { ...agent, ...temporaryAgent } : agent
+  );
 
   return startChat(
     ownerId,
@@ -247,6 +254,7 @@ async function startBranch(
       projectId,
       relation,
       requestId,
+      temporary,
       title: place.kind === 'side' ? undefined : (title?.title ?? undefined),
     },
     async () => {
@@ -378,6 +386,10 @@ export async function branchChat(
   projectId: number | undefined,
   request: BranchRequest
 ) {
+  if (request.kind === 'fork' || request.kind === 'side') {
+    checkLasting(await isTemporary(source.id));
+  }
+
   if (request.kind === 'fork') {
     return forkFrom(
       ownerId,

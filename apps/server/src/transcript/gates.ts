@@ -13,9 +13,9 @@ import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import {
   type AppPlace,
-  liveChat,
   openApp,
   openChat,
+  ownChat,
   ownedApp,
 } from '../core/records';
 import { found } from '../http/found';
@@ -39,6 +39,7 @@ function chatGate(
       pinned: boolean;
       projectId: number | null;
       shared: boolean;
+      temporary: boolean;
       user: User;
     };
   }>(async (c, next) => {
@@ -50,6 +51,7 @@ function chatGate(
         pinnedAt: table.pinnedAt,
         projectId: table.projectId,
         sharedAt: table.sharedAt,
+        temporary: table.temporary,
       })
       .from(table)
       .where(
@@ -77,12 +79,17 @@ function chatGate(
     c.set('pinned', record.pinnedAt !== null);
     c.set('projectId', record.projectId);
     c.set('shared', record.sharedAt !== null);
+    c.set('temporary', record.temporary);
+
+    if (record.temporary) {
+      c.header('Cache-Control', 'no-store');
+    }
 
     await next();
   });
 }
 
-export const ownedChat = chatGate(liveChat);
+export const ownedChat = chatGate(ownChat);
 
 export const readableChat = chatGate(openChat);
 

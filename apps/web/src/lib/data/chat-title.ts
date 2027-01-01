@@ -32,6 +32,10 @@ export function useChatTitle(id: number | undefined) {
     return renamed;
   }
 
+  if (summary.data?.temporary) {
+    return 'Temporary chat';
+  }
+
   if (summary.data) {
     return summary.data.title;
   }

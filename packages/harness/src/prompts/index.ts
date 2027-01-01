@@ -12,6 +12,7 @@ import type { NetworkMode } from '../network';
 import mcp from './agents/mcp.jinja' with { type: 'text' };
 import shared from './agents/shared.jinja' with { type: 'text' };
 import subagent from './agents/subagent.jinja' with { type: 'text' };
+import temporary from './agents/temporary.jinja' with { type: 'text' };
 import readingLog from './examples/reading-log.html' with { type: 'text' };
 import tweaks from './examples/tweaks.html' with { type: 'text' };
 import ask from './helpers/ask.jinja' with { type: 'text' };
@@ -147,6 +148,7 @@ export const templates = {
   status: fixed(status),
   subagent: fixed(subagent),
   takeaway: template<{ length: number }>(takeaway)({ length: TAKEAWAY_LENGTH }),
+  temporary: fixed(temporary),
   tidy: fixed(tidy),
   title: fixed(title),
   web: fixed(web),

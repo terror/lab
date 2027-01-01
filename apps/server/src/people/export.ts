@@ -1,15 +1,25 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
 import { readUserDocs } from '@lab/harness';
-import { and, asc, eq, isNull, not, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  isNull,
+  not,
+  notExists,
+  or,
+  sql,
+} from 'drizzle-orm';
 
 import { listConnectors } from '../connectors/service';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
-import { purged } from '../core/records';
+import { inLastingChat, lasting, purged } from '../core/records';
 import { flushAll } from '../pipelines';
 import { listTasks } from '../schedules/service';
-import { unshown } from '../transcript/lineage';
+import { documentItem, unshown } from '../transcript/lineage';
 
 type Owned = {
   [Name in keyof typeof schema]: (typeof schema)[Name] extends
@@ -35,6 +45,32 @@ const deletion = schema.conversationDeletion;
 
 function kept(columns: Parameters<typeof unshown>[0]) {
   return sql`not (${unshown(columns)})`;
+}
+
+function heldBy(chat: 'lasting' | 'temporary') {
+  const item = schema.libraryItem;
+  const version = schema.documentVersion;
+
+  return exists(
+    db
+      .select({ id: item.id })
+      .from(item)
+      .innerJoin(
+        schema.conversation,
+        eq(schema.conversation.id, item.conversationId)
+      )
+      .leftJoin(schema.document, documentItem)
+      .leftJoin(version, eq(version.documentId, schema.document.id))
+      .where(
+        and(
+          eq(schema.conversation.temporary, chat === 'temporary'),
+          or(
+            eq(item.uploadId, schema.upload.id),
+            eq(version.uploadId, schema.upload.id)
+          )
+        )
+      )
+  );
 }
 
 async function ownedRows(ownerId: string) {
@@ -136,7 +172,7 @@ async function ownedRows(ownerId: string) {
       })
       .from(schema.conversation)
       .leftJoin(deletion, eq(deletion.id, schema.conversation.id))
-      .where(eq(schema.conversation.ownerId, ownerId))
+      .where(and(eq(schema.conversation.ownerId, ownerId), lasting))
       .orderBy(asc(schema.conversation.createdAt)),
     conversationMember: await db
       .select({
@@ -177,7 +213,22 @@ async function ownedRows(ownerId: string) {
         )`,
       })
       .from(schema.document)
-      .where(eq(schema.document.ownerId, ownerId))
+      .where(
+        and(
+          eq(schema.document.ownerId, ownerId),
+          notExists(
+            db
+              .select({ id: schema.libraryItem.id })
+              .from(schema.libraryItem)
+              .where(
+                and(
+                  documentItem,
+                  not(inLastingChat(schema.libraryItem.conversationId))
+                )
+              )
+          )
+        )
+      )
       .orderBy(asc(schema.document.createdAt)),
     libraryItem: await db
       .select({
@@ -191,7 +242,11 @@ async function ownedRows(ownerId: string) {
       })
       .from(schema.libraryItem)
       .where(
-        and(eq(schema.libraryItem.ownerId, ownerId), kept(schema.libraryItem))
+        and(
+          eq(schema.libraryItem.ownerId, ownerId),
+          inLastingChat(schema.libraryItem.conversationId),
+          kept(schema.libraryItem)
+        )
       )
       .orderBy(asc(schema.libraryItem.createdAt)),
     messageText: await db
@@ -203,7 +258,11 @@ async function ownedRows(ownerId: string) {
       })
       .from(schema.messageText)
       .where(
-        and(eq(schema.messageText.ownerId, ownerId), kept(schema.messageText))
+        and(
+          eq(schema.messageText.ownerId, ownerId),
+          inLastingChat(schema.messageText.conversationId),
+          kept(schema.messageText)
+        )
       )
       .orderBy(asc(schema.messageText.entryId)),
     project: await db
@@ -251,7 +310,12 @@ async function ownedRows(ownerId: string) {
         size: sql`octet_length(${schema.upload.content})`.mapWith(Number),
       })
       .from(schema.upload)
-      .where(eq(schema.upload.ownerId, ownerId))
+      .where(
+        and(
+          eq(schema.upload.ownerId, ownerId),
+          or(not(heldBy('temporary')), heldBy('lasting'))
+        )
+      )
       .orderBy(asc(schema.upload.createdAt)),
     usageEvent: await db
       .select({

@@ -12,7 +12,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { db } from '../core/db';
-import { isShared } from '../core/records';
+import { isShared, isTemporary } from '../core/records';
 import { HANDOFF_KIND } from '../transcript/message-entry';
 import { keepChat } from './changes';
 import { type Person, pickPerson } from './named-people';
@@ -25,6 +25,7 @@ import {
   setPeople,
   sharedAgent,
 } from './sharing';
+import { checkLasting } from './temporary';
 
 async function sharedStart(conversation: Conversation): Promise<EntryDraft> {
   const { entries, head } = await conversation.context(BACKGROUND_CONTEXT);
@@ -48,6 +49,8 @@ async function openChat(
   await checkPeople(ownerId, people);
 
   const { id } = conversation;
+
+  checkLasting(await isTemporary(id));
 
   const entry = await sharedStart(conversation);
 

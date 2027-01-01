@@ -1,0 +1,1 @@
+ALTER TABLE "conversation" ADD COLUMN "temporary" boolean DEFAULT false NOT NULL;

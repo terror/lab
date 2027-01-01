@@ -117,7 +117,11 @@ async function checkUser(response, at) {
 }
 
 async function settle(place, response, at) {
-  if ([401, 403, 404].includes(response.status)) {
+  const unkept =
+    place.key !== SESSION &&
+    response.headers.get('cache-control')?.includes('no-store');
+
+  if (unkept || [401, 403, 404].includes(response.status)) {
     const cache = await caches.open(place.name);
 
     await cache.delete(place.key);

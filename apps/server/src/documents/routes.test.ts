@@ -11,6 +11,7 @@ import { workbook } from '../../test/office';
 import { person } from '../../test/people';
 import app from '../app';
 import { db } from '../core/db';
+import { isInConfinedChat } from './service';
 
 async function send(
   headers: Headers,
@@ -454,4 +455,30 @@ test('an agent can’t use documents of shared chats', async () => {
     back: 'Document not found',
     shared: ['Document not found', 'Document not found'],
   });
+});
+
+test('documents of a temporary chat stay out of exports and commands', async () => {
+  const headers = await signIn();
+
+  const edited = async (body: object) => {
+    const { path, uploadId } = await attach(headers, body);
+
+    const { body: created } = await send(headers, 'POST', path, {
+      session: randomUUID(),
+      uploadId,
+    });
+
+    return String(created.id);
+  };
+
+  const kept = await edited({});
+  const temporary = await edited({ temporary: true });
+
+  const { body } = await call(headers, 'GET', '/profile/export');
+
+  expect({
+    confined: [await isInConfinedChat(kept), await isInConfinedChat(temporary)],
+    documents: body.documents.map(({ id }: { id: string }) => id),
+    uploads: body.uploads.length,
+  }).toEqual({ confined: [false, true], documents: [kept], uploads: 2 });
 });

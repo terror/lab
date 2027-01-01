@@ -25,7 +25,9 @@ Settings, then Memory, lists them all. Click one to change it or to forget it.
 Now and then Lab merges memories that say the same and marks old ones, and you
 can undo that there.
 
-There is no switch to turn memories off. Forget the ones you don’t want.
+There is no switch to turn memories off. Forget the ones you don’t want, or use
+a [temporary chat](chat.md#temporary-chats), where Lab neither uses nor saves
+any.
 
 ## Instructions
 

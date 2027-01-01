@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import { posix } from 'node:path';
 
 import { db } from '../core/db';
+import { inLastingChat } from '../core/records';
 import { extractedName } from '../files/previews';
 import { storeUpload } from '../files/storage';
 import {
@@ -57,7 +58,8 @@ async function libraryFile(ownerId: string, id: number) {
     .where(
       and(
         eq(schema.libraryItem.id, id),
-        eq(schema.libraryItem.ownerId, ownerId)
+        eq(schema.libraryItem.ownerId, ownerId),
+        inLastingChat(schema.libraryItem.conversationId)
       )
     );
 

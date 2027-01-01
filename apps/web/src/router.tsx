@@ -91,20 +91,27 @@ function WelcomeFirst({
 }
 
 function NewChatPage() {
-  const { people } = newChatRoute.useSearch();
+  const { people, temporary } = newChatRoute.useSearch();
   const user = useUser();
   const welcome = useWelcome();
 
   const waiting = welcome === 'setup' || welcome === 'waiting';
 
   const start =
-    waiting && !people ? welcomeStart(welcome === 'setup') : undefined;
+    waiting && !people && !temporary
+      ? welcomeStart(welcome === 'setup')
+      : undefined;
 
   useWelcomeSaved();
 
   return (
     <WelcomeFirst start={start}>
-      <NewChat key={people?.join()} people={people} user={user} />
+      <NewChat
+        key={people?.join() ?? String(temporary)}
+        people={people}
+        temporary={people ? undefined : temporary}
+        user={user}
+      />
     </WelcomeFirst>
   );
 }
@@ -200,13 +207,14 @@ const chatRoute = createRoute({
 
 const newChatSearchSchema = z.object({
   people: z.array(z.string()).min(1).optional().catch(undefined),
+  temporary: z.literal(true).optional().catch(undefined),
 });
 
 const newChatRoute = createRoute({
   component: NewChatPage,
   getParentRoute: () => chatRoute,
   loader: async ({ location }) => {
-    const { people } = newChatSearchSchema.parse(location.search);
+    const { people, temporary } = newChatSearchSchema.parse(location.search);
 
     const { fetchFailureCount = 0 } =
       queryClient.getQueryState(preferencesQueryOptions.queryKey) ?? {};
@@ -216,7 +224,8 @@ const newChatRoute = createRoute({
       fetchFailureCount > 0 ? 0 : PREFERENCES_WAIT_MS
     );
 
-    const welcome = people ? undefined : unseenWelcome(queryClient);
+    const welcome =
+      people || temporary ? undefined : unseenWelcome(queryClient);
 
     if (welcome) {
       throw redirect({

@@ -89,3 +89,5 @@ export const TAKEAWAY_LENGTH = 150;
 export const TIMEZONE_LENGTH = 64;
 
 export const REMOVAL_DAYS = 30;
+
+export const TEMPORARY_HOURS = 24;

@@ -51,9 +51,11 @@ export function useVersions(
 
   const branching = branch.isPending ? ignore : branch.mutate;
 
-  const onFork = summary.data?.shared ? undefined : branching;
+  const branches = summary.data?.shared ? undefined : branching;
 
-  const onBranch = running ? undefined : onFork;
+  const onFork = summary.data?.temporary ? undefined : branches;
+
+  const onBranch = running ? undefined : branches;
 
   const retried =
     branch.isPending && branch.variables.kind === 'retry'

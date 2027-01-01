@@ -28,6 +28,8 @@ const unsent = new Map<string, unknown>();
 
 const unstored = new Map<string, string>();
 
+const fleeting = new Set<string>();
+
 function subscribeStorage(listener: () => void) {
   listeners.add(listener);
   window.addEventListener('storage', listener);
@@ -126,6 +128,13 @@ export function keepStored(key: string, value: unknown) {
 
   unstored.delete(place);
 
+  if (fleeting.has(place)) {
+    unstored.set(place, JSON.stringify(value));
+    notify();
+
+    return;
+  }
+
   try {
     writeStored(key, value);
   } catch {
@@ -134,7 +143,21 @@ export function keepStored(key: string, value: unknown) {
   }
 }
 
+export function keepInMemory(key: string) {
+  const place = scoped(key);
+  const stored = window.localStorage.getItem(place);
+
+  fleeting.add(place);
+
+  if (stored !== null) {
+    window.localStorage.removeItem(place);
+    unstored.set(place, stored);
+    notify();
+  }
+}
+
 export function clearStored() {
+  fleeting.clear();
   unsent.clear();
   unstored.clear();
 

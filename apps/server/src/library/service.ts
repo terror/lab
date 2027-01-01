@@ -2,7 +2,16 @@ import type { ConversationId, EntryId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { assertNever } from '@lab/protocol/assert';
 import type { LibraryEntry } from '@lab/protocol/details';
-import { and, asc, desc, eq, getTableName, inArray, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableName,
+  inArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
@@ -10,6 +19,8 @@ import {
   canOpenApp,
   chatOf,
   contains,
+  inLastingChat,
+  isConfined,
   isShared,
   notTrashed,
 } from '../core/records';
@@ -20,6 +31,8 @@ import { lineage, openItem, shownIn, within } from '../transcript/lineage';
 import { flushLibrary } from './items';
 
 const table = schema.libraryItem;
+
+const lastingItem = sql<boolean>`${inLastingChat(table.conversationId)}`;
 
 type LibraryContent =
   | { kind: 'binary'; name: string; size: number }
@@ -36,7 +49,9 @@ export async function readLibrary(
     return undefined;
   }
 
-  const shared = await isShared(chat.id);
+  const confined = await isConfined(chat.id);
+
+  const own = within(await lineage(chat.id), table);
 
   const [item] = await db
     .select({
@@ -51,7 +66,7 @@ export async function readLibrary(
       and(
         eq(table.id, id),
         eq(table.ownerId, chat.ownerId),
-        shared ? within(await lineage(chat.id), table) : undefined
+        confined ? own : or(own, inLastingChat(table.conversationId))
       )
     );
 
@@ -166,6 +181,7 @@ export async function listLibrary(
     .where(
       and(
         eq(table.ownerId, ownerId),
+        inLastingChat(table.conversationId),
         notTrashed,
         kind === undefined ? undefined : eq(table.kind, kind),
         cursor === undefined ? undefined : after(cursor),
@@ -217,6 +233,7 @@ export async function readItem(id: number, userId: string, chat?: number) {
     .select({
       content: table.content,
       kind: table.kind,
+      lasting: lastingItem,
       mimeType: table.mimeType,
       name: table.name,
     })
@@ -249,7 +266,11 @@ export async function itemUpload(id: number, userId: string) {
 
 export async function itemImage(id: number, userId: string) {
   const [row] = await db
-    .select({ content: table.content, mimeType: table.mimeType })
+    .select({
+      content: table.content,
+      lasting: lastingItem,
+      mimeType: table.mimeType,
+    })
     .from(table)
     .where(and(eq(table.id, id), eq(table.kind, 'image'), openItem(userId)));
 

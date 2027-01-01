@@ -16,6 +16,7 @@ import { startNotifier } from './push/notifier';
 import { exitOnFailure, listen, openLabHarness, shutDown } from './runtime';
 import { startGateway } from './sandbox/active-provider';
 import { startScheduler } from './schedules/scheduler';
+import { startPurging } from './trash/temporary';
 
 const CONNECTORS_MS = 5_000;
 
@@ -41,6 +42,7 @@ const jobs = [
   startClearing(),
   startNotifier(),
   startScheduler(),
+  startPurging(),
   startRemovals(),
 ];
 

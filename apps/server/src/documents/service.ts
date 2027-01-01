@@ -1,9 +1,10 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
-import { and, asc, desc, eq, gt, isNotNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lte, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { type Transaction, db, lockOwner } from '../core/db';
+import { confined } from '../core/records';
 import { report } from '../core/report';
 import { officeTypes } from '../files/previews';
 import { addUpload, pruneUploads } from '../files/storage';
@@ -48,7 +49,7 @@ export async function canOpenDocument(userId: string, id: string) {
   );
 }
 
-export async function isInSharedChat(id: string) {
+export async function isInConfinedChat(id: string) {
   const chat = schema.conversation;
 
   const rows = await db
@@ -56,7 +57,7 @@ export async function isInSharedChat(id: string) {
     .from(table)
     .innerJoin(item, documentItem)
     .innerJoin(chat, eq(chat.id, item.conversationId))
-    .where(and(eq(table.id, id), isNotNull(chat.sharedAt)))
+    .where(and(eq(table.id, id), confined))
     .limit(1);
 
   return rows.length > 0;

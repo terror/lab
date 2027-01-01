@@ -9,7 +9,7 @@ import { lockChats, removeChat } from '../chats/removal';
 import { db, lockOwner } from '../core/db';
 import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
-import { purged, withAsides } from '../core/records';
+import { isTemporary, lasting, purged, withAsides } from '../core/records';
 import { report } from '../core/report';
 import { pruneUploads } from '../files/storage';
 import { flushLibrary } from '../library/items';
@@ -33,6 +33,7 @@ function inTrash(ownerId: string) {
   return and(
     eq(table.ownerId, ownerId),
     isNotNull(table.deletedAt),
+    lasting,
     outsideTrashedProject,
     not(purged(table.id))
   );
@@ -66,7 +67,9 @@ export async function purgeChat(ownerId: string, id: ConversationId) {
     await moveApps(ownerId, conversation);
   }
 
-  await removeChatFolder(ownerId, id);
+  if (!(await isTemporary(id))) {
+    await removeChatFolder(ownerId, id);
+  }
 
   const segments = await lineage(id);
 

@@ -1,5 +1,6 @@
 import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 
 import { idOf, signIn } from '../../test/auth';
 import { raw } from '../../test/client';
@@ -52,6 +53,11 @@ test('user files are cached per session', async () => {
     .insert(schema.upload)
     .values({ content: new Uint8Array([1]), mimeType: 'image/png', ownerId })
     .returning({ id: schema.upload.id });
+
+  await db
+    .update(schema.user)
+    .set({ image: `/api/uploads/${row?.id}` })
+    .where(eq(schema.user.id, ownerId));
 
   const response = await raw(headers, `/uploads/${row?.id}`);
 

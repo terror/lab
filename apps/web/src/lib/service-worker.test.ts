@@ -169,11 +169,29 @@ test('everything Lab waits for to open is kept', async () => {
   await expect.poll(async () => (await keptPaths()).toSorted()).toEqual(paths);
 });
 
+test('a temporary chat isn’t kept', async () => {
+  const data = await caches.open('data');
+
+  await data.put('/api/conversations/1', new Response('foo'));
+
+  vi.spyOn(window, 'fetch').mockResolvedValue(
+    new Response('bar', { headers: { 'cache-control': 'no-store' } })
+  );
+
+  await send('/api/conversations/1');
+
+  await expect.poll(keptPaths).toEqual([]);
+});
+
 test('signing out or in as someone else removes what was kept', async () => {
   const fetch = vi.spyOn(window, 'fetch');
 
   const session = async (id?: string) => {
-    fetch.mockResolvedValueOnce(Response.json(id ? { user: { id } } : null));
+    fetch.mockResolvedValueOnce(
+      Response.json(id ? { user: { id } } : null, {
+        headers: { 'cache-control': 'no-store' },
+      })
+    );
 
     await send('/api/auth/get-session');
   };
