@@ -36,7 +36,7 @@ export type Row =
   | { gap: Gap; key: string; kind: 'gap' }
   | { key: string; kind: 'notice'; text: string }
   | {
-      files: string[];
+      files: { name: string; uploadId?: string }[];
       images: MessageImage[];
       key: string;
       kind: 'message';
@@ -98,7 +98,7 @@ function messageRow(
 
   const files = (message?.files ?? [])
     .filter(({ type }) => type === 'file')
-    .map(({ name }) => name);
+    .map(({ name, uploadId }) => ({ name, uploadId }));
 
   const images = messageImages(content, entryId);
 
