@@ -170,6 +170,37 @@ test('a picture that can’t load says so', async () => {
     .toBe('"Image not available"');
 });
 
+test('a picture that failed stays hidden as the reply grows', async () => {
+  stubPreferences();
+
+  const said = () => {
+    const picture = screen.container.querySelector('[data-picture]');
+    const image = picture?.querySelector('img');
+
+    return (
+      picture &&
+      image && [
+        getComputedStyle(image).display,
+        getComputedStyle(picture, '::after').content,
+      ]
+    );
+  };
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming>![foo](/bar)</Markdown>
+  );
+
+  await expect.poll(said).toEqual(['none', '"Image not available"']);
+
+  await screen.rerender(<Markdown streaming>![foo](/bar) baz</Markdown>);
+  await screen.rerender(
+    <Markdown streaming={false}>![foo](/bar) baz</Markdown>
+  );
+
+  await expect.element(screen.getByText('baz')).toBeVisible();
+  await expect.poll(said).toEqual(['none', '"Image not available"']);
+});
+
 test('wide tables and formulas scroll inside the page on a phone', async () => {
   await page.viewport(390, 844);
   stubPreferences();

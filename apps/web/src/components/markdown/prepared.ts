@@ -42,8 +42,19 @@ function markCopied(root: HTMLElement) {
   }
 }
 
+function hideFailed(root: HTMLElement) {
+  for (const image of root.querySelectorAll<HTMLImageElement>(
+    'img:not([data-failed])'
+  )) {
+    if (image.complete && image.naturalWidth === 0) {
+      image.dataset.failed = '';
+    }
+  }
+}
+
 function prepare(root: HTMLElement) {
   followLanguage(root);
+  hideFailed(root);
   labelScrollers(root);
   markCopied(root);
   openInNewTab(root);
@@ -70,7 +81,7 @@ export function usePrepared() {
     const observer = new MutationObserver(() => prepare(root));
 
     observer.observe(root, {
-      attributeFilter: ['dir', 'tabindex', 'target'],
+      attributeFilter: ['data-failed', 'dir', 'tabindex', 'target'],
       childList: true,
       subtree: true,
     });
