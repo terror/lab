@@ -49,6 +49,7 @@ Lab…**.
   camera adds a screenshot. Nothing is sent until you send the message.
 - Google Docs, Sheets and Slides come in as files, if you’re allowed to download
   them.
+- A YouTube video comes with its transcript, if it has one.
 - Right-click a page, a selection, a link or an image to add just that.
   Alt+Shift+A adds the page.
 - Type `lab` and a space in the address bar, then a few words, to find a chat.

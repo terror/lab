@@ -3,8 +3,15 @@ import type { Browser } from 'wxt/browser';
 import { browser } from 'wxt/browser';
 
 import { googleExport, withoutPictures } from './google';
+import { isVideo, readTranscript } from './youtube';
 
-type Page = { html: string; text: string; title: string; url: string };
+type Page = {
+  html: string;
+  text: string;
+  title: string;
+  transcript?: string;
+  url: string;
+};
 
 const EVERY_PAGE = { origins: ['<all_urls>'] };
 
@@ -45,7 +52,7 @@ function textFile(name: string, source: string, text: string): PanelFiles {
   return { files: [file], source };
 }
 
-async function readHtml({ html, text, title, url }: Page) {
+async function readHtml({ html, text, title, transcript, url }: Page) {
   const { default: Defuddle } = await import('defuddle/full');
 
   const page = new DOMParser().parseFromString(html, 'text/html');
@@ -64,7 +71,15 @@ async function readHtml({ html, text, title, url }: Page) {
     throw new Error('There’s no text on this page to add.');
   }
 
-  return textFile(name, url, `# ${name || url}\n\n${found}\n`);
+  const parts = [
+    `# ${name || url}`,
+    found,
+    ...(transcript === undefined
+      ? []
+      : ['## Transcript', transcript || 'No transcript was found.']),
+  ];
+
+  return textFile(name, url, `${parts.join('\n\n')}\n`);
 }
 
 async function request(url: string) {
@@ -214,6 +229,14 @@ export async function readSelection(
   );
 }
 
+async function transcriptOf(tabId: number) {
+  const [found] = await browser.scripting
+    .executeScript({ func: readTranscript, target: { tabId } })
+    .catch(() => []);
+
+  return found?.result ?? '';
+}
+
 export async function readTab({ id, url }: Browser.tabs.Tab) {
   if (id === undefined || !url || !/^https?:/.test(url)) {
     throw new Error(UNREADABLE);
@@ -232,7 +255,9 @@ export async function readTab({ id, url }: Browser.tabs.Tab) {
   const page = found?.result;
 
   if (page && !page.pdf) {
-    return readHtml(page);
+    const transcript = isVideo(url) ? await transcriptOf(id) : undefined;
+
+    return readHtml({ ...page, transcript });
   }
 
   const pdf = await download(url);
