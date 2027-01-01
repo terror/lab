@@ -1,3 +1,4 @@
+import { useAttach } from '@/lib/attach';
 import { useColors } from '@/lib/colors';
 import {
   type Draft,
@@ -6,7 +7,6 @@ import {
   useDraft,
   writeDraft,
 } from '@/lib/drafts';
-import { useAttachPhotos } from '@/lib/photos';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { ImpactFeedbackStyle, impactAsync } from 'expo-haptics';
 import {
@@ -74,7 +74,7 @@ export function Composer({
 
   const draft = useDraft(draftKey);
 
-  const attach = useAttachPhotos(draftKey);
+  const attach = useAttach(draftKey);
 
   const content = draft.content.trim();
 

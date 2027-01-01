@@ -14,9 +14,13 @@ import {
 import { useMoment } from '@/lib/feel/moment';
 import { moments } from '@/lib/feel/moments';
 import { notify, notifyError } from '@/lib/feel/notify';
-import { textLimit, tooManyPages } from '@/lib/files/attachment-limits';
 import type { ReadProgress } from '@/lib/files/pdf';
 import { useUnsent } from '@/lib/storage';
+import {
+  attachmentLimitMessage,
+  textLimit,
+  tooManyPages,
+} from '@lab/protocol/attachments';
 import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -26,8 +30,6 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
-
-export const attachmentLimitMessage = `You can attach up to ${ATTACHMENT_LIMIT} files.`;
 
 const SHOWN = 1500;
 

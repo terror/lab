@@ -1,15 +1,17 @@
 import { uploadDocument } from '@/lib/data/uploads';
-import { ATTACHMENT_LIMIT, DOCUMENT_BYTES } from '@lab/protocol/lengths';
-import type { AttachedFile } from '@lab/protocol/schemas';
-
-import { readImage } from './attachment-images';
 import {
   checkText,
   hasPassword,
   type TextLimit,
   tooLarge,
   tooManyPages,
-} from './attachment-limits';
+  unreadablePdf,
+  wordlessPdf,
+} from '@lab/protocol/attachments';
+import { ATTACHMENT_LIMIT, DOCUMENT_BYTES } from '@lab/protocol/lengths';
+import type { AttachedFile } from '@lab/protocol/schemas';
+
+import { readImage } from './attachment-images';
 import type { ReadProgress } from './pdf';
 
 const MAX_PAGE_NAME = 180;
@@ -24,9 +26,7 @@ function readPages(name: string, pages: number, images: Blob[], room: number) {
   }
 
   if (images.length === 0 || images.length < pages) {
-    throw new Error(
-      `Couldn’t read any text in ${name}. Try a PDF with selectable text.`
-    );
+    throw new Error(wordlessPdf(name));
   }
 
   const title = name.replace(/\.pdf$/i, '').slice(0, MAX_PAGE_NAME);
@@ -64,10 +64,7 @@ export async function readPdf(
       throw new Error(hasPassword(file.name), { cause: error });
     }
 
-    throw new Error(
-      `Couldn’t read ${file.name}. Save a new copy as a PDF and try again.`,
-      { cause: error }
-    );
+    throw new Error(unreadablePdf(file.name), { cause: error });
   });
 
   if (!text) {

@@ -18,6 +18,7 @@ import { closeStreams } from '../http/user-streams';
 import { disconnectMac } from '../sandbox/mac';
 import { inspectComputer, stopComputer } from '../sandbox/service';
 import { skipMissedRuns } from '../schedules/service';
+import { checkNotDeleting } from './deletion';
 
 const table = schema.workspaceMember;
 
@@ -145,16 +146,22 @@ export async function restore(
   id: string,
   change: { removedAt: null } | { suspendedAt: null }
 ) {
-  const email = await member(id, 'The admin always has access');
+  const refusal = 'The admin always has access';
 
-  const listed = emailAllowed(email, env.LAB_ALLOWED_EMAILS);
+  await accessTurn(await member(id, refusal), async () => {
+    const email = await member(id, refusal);
 
-  const ended = 'removedAt' in change ? table.removedAt : table.suspendedAt;
+    checkNotDeleting(email);
 
-  await letBackIn(id, () =>
-    db
-      .update(table)
-      .set(listed ? change : { ...change, allowedByServer: false })
-      .where(and(eq(table.email, email), isNotNull(ended)))
-  );
+    const listed = emailAllowed(email, env.LAB_ALLOWED_EMAILS);
+
+    const ended = 'removedAt' in change ? table.removedAt : table.suspendedAt;
+
+    await letBackIn(id, () =>
+      db
+        .update(table)
+        .set(listed ? change : { ...change, allowedByServer: false })
+        .where(and(eq(table.email, email), isNotNull(ended)))
+    );
+  });
 }

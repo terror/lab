@@ -1,7 +1,7 @@
-import { textLimit } from '@/lib/files/attachment-limits';
 import { lockedPdf, scannedPdf, wordFile } from '@/test/files';
 import { stubFetch } from '@/test/helpers';
 import { libraryItem } from '@/test/library';
+import { textLimit } from '@lab/protocol/attachments';
 import { documentTypes } from '@lab/protocol/schemas';
 import { expect, test } from 'vitest';
 

@@ -1,5 +1,5 @@
+import type { useAttach } from '@/lib/attach';
 import { useColors } from '@/lib/colors';
-import type { useAttachPhotos } from '@/lib/photos';
 import { Button, Host, Image, Menu } from '@expo/ui/swift-ui';
 import {
   accessibilityLabel,
@@ -16,7 +16,7 @@ export function AttachButton({
   onAttach,
 }: {
   busy: boolean;
-  onAttach: ReturnType<typeof useAttachPhotos>['mutate'];
+  onAttach: ReturnType<typeof useAttach>['mutate'];
 }) {
   const colors = useColors();
 
@@ -43,8 +43,13 @@ export function AttachButton({
         />
         <Button
           label='Choose photos'
-          onPress={() => onAttach('library')}
+          onPress={() => onAttach('photos')}
           systemImage='photo.on.rectangle'
+        />
+        <Button
+          label='Choose files'
+          onPress={() => onAttach('files')}
+          systemImage='folder'
         />
       </Menu>
     </Host>
