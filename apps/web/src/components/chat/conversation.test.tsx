@@ -61,9 +61,9 @@ test('a chat moves to the computer you pick', async () => {
     }
 
     const replies: Record<string, object> = {
-      '/api/computer/places': {
-        cloud: true,
+      '/api/computer': {
         mac: { connected: true, folder: '/foo', name: 'bar' },
+        provider: 'baz',
       },
       '/api/conversations/1': chat,
     };

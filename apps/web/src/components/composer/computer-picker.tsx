@@ -7,7 +7,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { computerPlacesQueryOptions } from '@/lib/data/computer';
+import { computerQueryOptions } from '@/lib/data/computer';
 import { homePath } from '@/lib/format';
 import type { ComputerPlace } from '@lab/protocol/details';
 import { useQuery } from '@tanstack/react-query';
@@ -49,9 +49,9 @@ export function ComputerPicker({
   onChange: (place: ComputerPlace) => void;
   value: ComputerPlace;
 }) {
-  const { data, refetch } = useQuery(computerPlacesQueryOptions);
+  const { data, refetch } = useQuery(computerQueryOptions);
 
-  if (!data?.cloud || (!data.mac && value === 'cloud')) {
+  if (!data?.provider || (!data.mac && value === 'cloud')) {
     return null;
   }
 

@@ -37,12 +37,6 @@ export const cloudComputerQueryOptions = queryOptions({
     call(client.computer.cloud.$get(undefined, { init: { signal } })),
 });
 
-export const computerPlacesQueryOptions = queryOptions({
-  queryKey: [...computerQueryOptions.queryKey, 'places'],
-  queryFn: ({ signal }) =>
-    call(client.computer.places.$get(undefined, { init: { signal } })),
-});
-
 export function useComputerSwitch(
   computer:
     | {
@@ -53,11 +47,11 @@ export function useComputerSwitch(
     | undefined
 ) {
   const { data } = useQuery({
-    ...computerPlacesQueryOptions,
+    ...computerQueryOptions,
     enabled: computer !== undefined,
   });
 
-  if (!computer || computer.disabled || !data?.cloud) {
+  if (!computer || computer.disabled || !data?.provider) {
     return undefined;
   }
 
@@ -101,10 +95,6 @@ async function showSaved(
   queryClient.setQueryData(
     computerQueryOptions.queryKey,
     (status) => status && { ...status, ...saved }
-  );
-  queryClient.setQueryData(
-    computerPlacesQueryOptions.queryKey,
-    (places) => places && { ...places, mac: saved.mac }
   );
 }
 

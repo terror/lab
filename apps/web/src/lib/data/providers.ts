@@ -3,6 +3,7 @@ import type { InferRequestType, InferResponseType } from 'hono/client';
 
 import { capabilitiesQueryOptions } from './capabilities';
 import { call, client } from './client';
+import { computerQueryOptions } from './computer';
 import { dictationQueryOptions } from './dictation';
 import { modelsQueryOptions } from './models';
 import { type SaveOptions, useRefreshMutation } from './mutations';
@@ -47,6 +48,7 @@ export function useProviderUpdate<T = void, F extends string = never>(
       modelsQueryOptions.queryKey,
       dictationQueryOptions.queryKey,
       capabilitiesQueryOptions.queryKey,
+      computerQueryOptions.queryKey,
     ],
     networkMode: 'always',
   });

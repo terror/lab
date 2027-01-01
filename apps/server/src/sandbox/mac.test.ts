@@ -160,7 +160,7 @@ test('each chat works on its own computer', async () => {
       await toolOutputs(headers, cloud),
       await toolOutputs(headers, onMac),
     ],
-    places: (await call(headers, 'GET', '/computer/places')).body,
+    status: (await call(headers, 'GET', '/computer')).body,
   }).toEqual({
     after: 'mac',
     before: ['cloud', 'mac'],
@@ -169,9 +169,10 @@ test('each chat works on its own computer', async () => {
       ['Exit code 0\n\ncloud', 'Exit code 0\n\nmac'],
       ['Exit code 0\n\nmac'],
     ],
-    places: {
-      cloud: true,
+    status: {
       mac: { ...mac, connected: true },
+      network: 'ask',
+      provider: 'Foo',
     },
   });
 });

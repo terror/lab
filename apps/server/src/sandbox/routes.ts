@@ -9,7 +9,6 @@ import { rateLimit } from '../http/limits';
 import { table } from '../http/table';
 import { validator } from '../http/validator';
 import { providerFor } from './active-provider';
-import { computersOf } from './chat-computer';
 import { disconnectMac, macConnected, macOf } from './mac';
 import macRoutes from './mac-routes';
 import {
@@ -105,13 +104,6 @@ const computerReset = commands('Reset the computer', z.undefined(), {
 const computer = new Hono()
   .route('/mac', macRoutes)
   .use(requireUser)
-  .get('/places', async (c) => {
-    const { id } = c.get('user');
-
-    const { cloud, mac } = await computersOf(id);
-
-    return c.json({ cloud, mac: macStatus(id, mac) });
-  })
   .get('/', computerShown, async (c) => {
     const { id } = c.get('user');
 
