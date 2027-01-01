@@ -4,12 +4,6 @@ import { z } from 'zod';
 import { byPerson } from '../actions/action';
 import { chatDelete, chatMove, chatPin, chatRename } from '../chats/actions';
 import { readUserDoc } from '../core/user-docs';
-import {
-  memoryAdd,
-  memoryForget,
-  memoryRead,
-  memoryUpdate,
-} from '../memory/actions';
 import { listMemories } from '../memory/service';
 import {
   projectDelete,
@@ -91,11 +85,7 @@ export const actionTools = [
   actionTool({ ...chatMove, input: chatMove.input.extend({ chat_id }) }),
   actionTool({ ...chatPin, input: chatPin.input.extend({ chat_id }) }),
   actionTool({ ...chatRename, input: chatRename.input.extend({ chat_id }) }),
-  actionTool(memoryAdd),
-  actionTool(memoryForget),
   memoryList,
-  actionTool(memoryRead),
-  actionTool(memoryUpdate),
   projectRead,
   ...operations.flatMap((offered) => offered.tool ?? []),
   skillList,
