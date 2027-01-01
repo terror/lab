@@ -36,6 +36,7 @@ export default defineConfig({
     name: 'Lab',
     omnibox: { keyword: 'lab' },
     optional_host_permissions: ['<all_urls>'],
+    ...(process.env.LAB_VERSION && { version: process.env.LAB_VERSION }),
     permissions: [
       'activeTab',
       'alarms',
@@ -50,4 +51,5 @@ export default defineConfig({
   outDir: 'dist',
   srcDir: 'src',
   vite: () => ({ plugins: [tailwindcss()] }),
+  zip: { artifactTemplate: 'lab-{{version}}-{{browser}}.zip' },
 });

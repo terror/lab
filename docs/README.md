@@ -19,6 +19,8 @@ curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh | sh
   files, next to Lab or in the cloud.
 - [Use the Mac app](start/mac.md): Open Lab in its own window and connect it to
   your address.
+- [Use the browser extension](start/browser.md): Open Lab next to any page, and
+  add the page to your message.
 - [Search the web](start/search.md): Use Exa, with or without a key, or run your
   own search with SearXNG.
 - [Dictate messages](start/dictation.md): Where your voice goes, and how to keep
