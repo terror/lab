@@ -112,11 +112,17 @@ async function prepared<Name extends ActionName>(
   return api.memo('before', await before(), context);
 }
 
-export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
-  action: Action<Name, Input>,
-  { before, declined, gone, hint, note }: Partial<Options<Name, Input>> = {}
-) {
-  const { input, name, run, say } = action;
+export function chatTool<Name extends ActionName, Input extends z.ZodObject>({
+  chats,
+  name,
+  run,
+  say,
+  ...action
+}: Action<Name, Input> & { chats: InChats<Name, Input> }) {
+  const { before, declined, gone, hint, note }: Partial<Options<Name, Input>> =
+    chats;
+
+  const input = (chats.input ?? action.input) as Input;
 
   return actionTool<Name>({
     callers: declined ? ['model'] : ['model', 'tools'],
@@ -188,15 +194,4 @@ export function agentTool<Name extends ActionName, Input extends z.ZodObject>(
       }
     },
   });
-}
-
-export function chatTool<Name extends ActionName, Input extends z.ZodObject>({
-  chats,
-  ...action
-}: Action<Name, Input> & {
-  chats: InChats<Name, Input>;
-}) {
-  const { input = action.input, ...options } = chats;
-
-  return agentTool({ ...action, input: input as Input }, options);
 }

@@ -39,7 +39,7 @@ directory to that list.
   agents ask first. Its route has an `answer` when people get something else
   back than agents. Lists, and ones that people give other fields, are
   `handRouted(…)`, with their route in `routes.ts`. `schedules` is the example
-  to copy. Older ones are an `action(…)`, with the rest spread over other files.
+  to copy.
 - **Web:** `components/ui` knows nothing about Lab, `lib/data` talks to the
   server and the other directories in `components` are features.
 

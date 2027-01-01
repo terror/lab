@@ -157,15 +157,6 @@ export async function existing(ownerId: string, id: number) {
   return found(connector, 'Connector not found');
 }
 
-export const connectorChange = connectorFields
-  .pick({ name: true })
-  .partial()
-  .extend({ enabled: z.boolean().optional() })
-  .refine(
-    ({ enabled, name }) => enabled !== undefined || name !== undefined,
-    'Nothing to change'
-  );
-
 export async function addConnector(
   ownerId: string,
   { apiKey, name, url }: z.output<typeof connectorFields>
@@ -203,7 +194,7 @@ export async function addConnector(
 export async function updateConnector(
   ownerId: string,
   id: number,
-  update: z.output<typeof connectorChange>
+  update: { enabled?: boolean; name?: string }
 ) {
   const [connector] = await db.transaction(async (tx) => {
     const rename =

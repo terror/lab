@@ -1,17 +1,25 @@
-import { assertNever } from '@lab/protocol/assert';
 import { TOOL_CHOICES, type ToolChoice } from '@lab/protocol/connectors';
 import { auth } from '@modelcontextprotocol/sdk/client/auth.js';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { routed } from '../actions/route';
 import type { Fetch } from '../core/addresses';
 import { report } from '../core/report';
 import { commands } from '../http/command';
 import { found } from '../http/found';
 import { rateLimit } from '../http/limits';
 import { table } from '../http/table';
-import { positiveId, validator } from '../http/validator';
+import { validator } from '../http/validator';
+import {
+  allConnectors,
+  connectorNumber,
+  connectorRemove,
+  connectorUpdate,
+  shown,
+  takes,
+} from './actions';
 import {
   SIGN_IN_PLACES,
   type SignInPlace,
@@ -30,22 +38,19 @@ import {
   addConnector,
   changeConnectorKey,
   chooseTools,
-  connectorChange,
   connectorFields,
   connectorKeyField,
-  deleteConnector,
   existing,
   listConnectors,
   listTools,
   toolChange,
-  updateConnector,
 } from './service';
 import { connectorService, listServices } from './services';
 
 const idParam = validator(
   'param',
   z.object({
-    id: positiveId.describe('Number of the connector, from `lab connectors`'),
+    id: connectorNumber,
   })
 );
 
@@ -60,8 +65,6 @@ const callback = validator(
     state: z.string().min(1),
   })
 );
-
-const change = validator('json', connectorChange);
 
 const place = validator(
   'query',
@@ -114,69 +117,7 @@ function withoutSlash(issuer: string) {
   return issuer.replace(/\/$/, '');
 }
 
-const listed = z.object({
-  connectors: z.array(
-    z.object({
-      enabled: z.boolean(),
-      hasKey: z.boolean(),
-      id: z.number(),
-      name: z.string(),
-      state: z.discriminatedUnion('kind', [
-        z.object({
-          kind: z.literal('connected'),
-          tools: z.array(
-            z.object({
-              choice: z.enum(TOOL_CHOICES),
-              description: z.string(),
-              name: z.string(),
-              readOnly: z.boolean(),
-            })
-          ),
-        }),
-        z.object({ kind: z.literal('error'), message: z.string() }),
-        z.object({ kind: z.enum(['connecting', 'off', 'unauthorized']) }),
-      ]),
-      trustReadOnly: z.boolean(),
-      url: z.string(),
-    })
-  ),
-});
-
-type Listed = z.infer<typeof listed>['connectors'][number];
-
-function stateOf({ hasKey, state }: Listed) {
-  switch (state.kind) {
-    case 'connected': {
-      const count = state.tools.length;
-
-      return `Connected, ${count} ${count === 1 ? 'tool' : 'tools'}`;
-    }
-    case 'connecting':
-      return 'Connecting';
-    case 'off':
-      return 'Off';
-    case 'unauthorized':
-      return hasKey
-        ? 'This API key doesn’t work. Change it in Settings'
-        : 'Sign in to it in Settings';
-    case 'error':
-      return state.message;
-    default:
-      return assertNever(state);
-  }
-}
-
-function shown({ connectors: rows }: z.infer<typeof listed>) {
-  return table(
-    ['Connector', 'Name', 'State'],
-    rows.map((row) => [String(row.id), row.name, stateOf(row)]),
-    'No connectors yet'
-  );
-}
-
-const takes = { id: 'connector' };
-
-const connectorList = commands('See your connectors', listed, {
+const connectorList = commands('See your connectors', allConnectors, {
   about: 'See the services Lab is connected to',
   name: 'connector_list',
   show: shown,
@@ -255,49 +196,16 @@ const toolChoosing = commands(
   }
 );
 
-const connectorCreation = commands('Add a connector', listed, {
+const connectorCreation = commands('Add a connector', allConnectors, {
   about: 'Connect Lab to a service',
   name: 'connector_add',
   show: shown,
   takes: { name: 'name', url: 'url' },
 });
 
-const connectorChanging = commands(
-  'Change a connector',
-  listed,
-  {
-    about: 'Rename a connector',
-    name: 'connector_rename',
-    show: shown,
-    takes: { ...takes, name: 'name' },
-  },
-  {
-    about: 'Stop using a connector for now',
-    name: 'connector_turn_off',
-    set: { enabled: false },
-    show: shown,
-    takes,
-  },
-  {
-    about: 'Use a connector again',
-    name: 'connector_turn_on',
-    set: { enabled: true },
-    show: shown,
-    takes,
-  }
-);
-
-const connectorRetry = commands('Connect again', listed, {
+const connectorRetry = commands('Connect again', allConnectors, {
   about: 'Try to connect to a service again',
   name: 'connector_reconnect',
-  show: shown,
-  takes,
-});
-
-const connectorDeletion = commands('Delete a connector', listed, {
-  about: 'Disconnect Lab from a service',
-  asks: 'Lab will disconnect from it and forget its sign-in or API key. This can’t be undone.',
-  name: 'connector_delete',
   show: shown,
   takes,
 });
@@ -321,17 +229,6 @@ const connectors = new Hono()
       return c.json(await listConnectors(user.id), 201);
     }
   )
-  .patch('/:id', connectorChanging, idParam, change, async (c) => {
-    const user = c.get('user');
-
-    await updateConnector(
-      user.id,
-      c.req.valid('param').id,
-      c.req.valid('json')
-    );
-
-    return c.json(await listConnectors(user.id));
-  })
   .put('/:id/key', rateLimit('connectors'), idParam, key, async (c) => {
     const user = c.get('user');
 
@@ -458,12 +355,7 @@ const connectors = new Hono()
       return c.json(await listConnectors(user.id));
     }
   )
-  .delete('/:id', connectorDeletion, idParam, async (c) => {
-    const user = c.get('user');
-
-    await deleteConnector(user.id, c.req.valid('param').id);
-
-    return c.json(await listConnectors(user.id));
-  });
+  .route('/', routed(connectorUpdate))
+  .route('/', routed(connectorRemove));
 
 export default connectors;

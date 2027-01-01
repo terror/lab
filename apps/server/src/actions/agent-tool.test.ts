@@ -7,8 +7,7 @@ import { z } from 'zod';
 
 import { signIn } from '../../test/auth';
 import { create } from '../../test/client';
-import { action } from './action';
-import { agentTool } from './agent-tool';
+import { chatTool } from './agent-tool';
 
 async function remembering(forgotten?: string) {
   const memos = new Map<string, JsonValue>();
@@ -42,7 +41,7 @@ function removal(kept: Set<string>, gone?: string) {
     return { id, text: `${id} text` };
   };
 
-  const definition = action({
+  const tool = chatTool({
     effect: 'remove',
     name: 'forget',
     input: z.object({ id: z.string().trim().min(1, 'Pass an id').max(3) }),
@@ -56,16 +55,15 @@ function removal(kept: Set<string>, gone?: string) {
       return found;
     },
     say: ({ text }) => `Forgot ${text}`,
-  });
-
-  const tool = agentTool(definition, {
-    before: async (_by, { id }) => ({
-      approval: { request: { action: 'foo', summary: [] }, when: 'outside' },
-      done: find(id),
-    }),
-    declined: 'bar',
-    gone,
-    note: 'baz',
+    chats: {
+      before: async (_by, { id }) => ({
+        approval: { request: { action: 'foo', summary: [] }, when: 'outside' },
+        done: find(id),
+      }),
+      declined: 'bar',
+      gone,
+      note: 'baz',
+    },
   });
 
   return { keys, tool };

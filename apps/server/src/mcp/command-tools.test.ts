@@ -40,7 +40,7 @@ test('every command is one an agent may run, has a tool, or says why not', async
   const decided = [
     ...allowedCommands,
     ...Object.keys(coveredCommands),
-    ...Object.values(withheldCommands).flat(),
+    ...withheldCommands,
   ];
 
   const registered = new Array<string>();
@@ -64,7 +64,7 @@ test('every command is one an agent may run, has a tool, or says why not', async
     undecided: names.filter((name) => !decided.includes(name)),
   }).toEqual({
     gone: [],
-    listed: [...allowedCommands],
+    listed: names.filter((name) => allowedCommands.has(name)),
     toolless: [],
     twice: [],
     undecided: [],
