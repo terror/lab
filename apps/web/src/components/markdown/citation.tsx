@@ -4,29 +4,11 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { ToolHistory, type ToolRecord } from '@/lib/chat/tool-history';
-import { assertNever } from '@lab/protocol/assert';
 import { readDetails } from '@lab/protocol/details';
-import { cited, samePage } from '@lab/sdk/citations';
-import { type ComponentProps, useContext } from 'react';
-import type { ExtraProps } from 'streamdown';
-
-type Node = NonNullable<ExtraProps['node']>['children'][number];
+import { samePage } from '@lab/sdk/citations';
+import { useContext } from 'react';
 
 type Source = { passage: string | undefined; title: string };
-
-function textOf(node: Node): string {
-  switch (node.type) {
-    case 'comment':
-    case 'raw':
-      return '';
-    case 'element':
-      return node.children.map(textOf).join('');
-    case 'text':
-      return node.value;
-    default:
-      return assertNever(node);
-  }
-}
 
 function sourceOf(
   { details, name }: ToolRecord,
@@ -92,20 +74,4 @@ export function Citation({ href, site }: { href: string; site: string }) {
       </TooltipContent>
     </Tooltip>
   );
-}
-
-export function citing(
-  Link: React.ComponentType<ComponentProps<'a'> & ExtraProps>
-) {
-  return function MarkdownLink(props: ComponentProps<'a'> & ExtraProps) {
-    const { href = '', node } = props;
-
-    const text = node ? node.children.map(textOf).join('') : '';
-
-    return cited(text, href) ? (
-      <Citation href={href} site={text} />
-    ) : (
-      <Link {...props} />
-    );
-  };
 }

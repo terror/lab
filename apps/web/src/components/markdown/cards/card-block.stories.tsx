@@ -18,7 +18,7 @@ rest = Step("Rest the dough", "One hour, covered.")
 bake = Step("Bake")`;
 
 const meta = preview.meta({
-  args: { isIncomplete: false, language: 'card' },
+  args: { isIncomplete: false },
   component: CardBlock,
   decorators: [
     themes,

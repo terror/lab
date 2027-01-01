@@ -1,11 +1,17 @@
 import { renderWithQuery, stubPreferences } from '@/test/helpers';
-import { expect, test } from 'vitest';
+import { beforeAll, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
 import '@/index.css';
 
+import { loadWords } from './load-words';
 import { Markdown } from './markdown';
 
+beforeAll(async () => {
+  await loadWords();
+});
+
 test('only new text fades in as a reply grows', async () => {
-  stubPreferences({ words: true });
+  stubPreferences();
 
   const { screen } = await renderWithQuery(<Markdown streaming>foo</Markdown>);
 
@@ -32,7 +38,7 @@ test('only new text fades in as a reply grows', async () => {
 });
 
 test('cards, diagrams, and citations render inside a reply', async () => {
-  stubPreferences({ words: true });
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
     <Markdown streaming={false}>
@@ -56,7 +62,7 @@ test('cards, diagrams, and citations render inside a reply', async () => {
 });
 
 test('formulas are drawn', async () => {
-  stubPreferences({ words: true });
+  stubPreferences();
 
   const { screen } = await renderWithQuery(
     <Markdown streaming={false}>{'foo \\(x\\)\n\n\\[y\\]'}</Markdown>
@@ -72,7 +78,7 @@ test('formulas are drawn', async () => {
 });
 
 test('links open in a new tab, and code and tables scroll from the keyboard', async () => {
-  stubPreferences({ words: true });
+  stubPreferences();
 
   const text =
     '[foo](https://foo.com)\n\n```ts\nbar\n```\n\n| baz |\n| --- |\n| bob |';
@@ -102,6 +108,107 @@ test('links open in a new tab, and code and tables scroll from the keyboard', as
     .toEqual([
       ['A', '_blank', null, null, null],
       ['PRE', null, 'group', 'Code', '0'],
-      ['TABLE', null, null, 'Table', '0'],
+      ['DIV', null, 'group', 'Table', '0'],
     ]);
+});
+
+test('raw HTML keeps its formatting but nothing that could do harm', async () => {
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>
+      {
+        '<div onclick="foo" style="color: red"><b id="foo">bar</b></div>\n\n<h2 id="foo">bob</h2>\n\n<script>foo</script>\n\n<img src="foo" onerror="foo"><a href="javascript:foo">baz</a>'
+      }
+    </Markdown>
+  );
+
+  await expect
+    .poll(
+      () => screen.container.querySelector('[data-markdown=root]')?.innerHTML
+    )
+    .toBe(
+      '<div><b>bar</b></div>\n<h2 data-markdown="h2">bob</h2>\n<p data-markdown="p">baz</p>\n'
+    );
+});
+
+test('a link that isn’t safe to open doesn’t look like one', async () => {
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>
+      {'[foo](javascript:foo) [bar](https://bar.com)'}
+    </Markdown>
+  );
+
+  await expect
+    .poll(() =>
+      [...screen.container.querySelectorAll('a')].map((link) => [
+        link.getAttribute('href'),
+        getComputedStyle(link).textDecorationLine,
+      ])
+    )
+    .toEqual([
+      [null, 'none'],
+      ['https://bar.com', 'underline'],
+    ]);
+});
+
+test('a picture that can’t load says so', async () => {
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>![foo](/bar)</Markdown>
+  );
+
+  await expect
+    .poll(() => {
+      const picture = screen.container.querySelector('[data-picture]');
+
+      return picture && getComputedStyle(picture, '::after').content;
+    })
+    .toBe('"Image not available"');
+});
+
+test('wide tables and formulas scroll inside the page on a phone', async () => {
+  await page.viewport(390, 844);
+  stubPreferences();
+
+  const row = '| foo '.repeat(20);
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>
+      {`${row}|\n${'| --- '.repeat(20)}|\n${row}|\n\n$$${'x+'.repeat(200)}x$$`}
+    </Markdown>
+  );
+
+  await expect
+    .poll(() =>
+      [...screen.container.querySelectorAll('[role=group]')].map((scroller) => [
+        scroller.getAttribute('aria-label'),
+        scroller.scrollWidth > scroller.clientWidth,
+      ])
+    )
+    .toEqual([
+      ['Table', true],
+      ['Formula', true],
+    ]);
+
+  expect(document.documentElement.scrollWidth).toBe(390);
+});
+
+test('selected text leaves out the buttons', async () => {
+  stubPreferences();
+
+  const { screen } = await renderWithQuery(
+    <Markdown streaming={false}>
+      {'```\nfoo\n```\n\n| bar |\n| --- |\n| baz |'}
+    </Markdown>
+  );
+
+  await expect.element(screen.getByText('baz')).toBeVisible();
+
+  getSelection()?.selectAllChildren(screen.container);
+
+  expect(getSelection()?.toString()).toBe('foo\nbar\nbaz');
 });

@@ -1,42 +1,74 @@
 import { use } from 'react';
 
+import { hooks } from './hooks';
 import { toIslands } from './islands';
 import { loadWords } from './load-words';
 import { withMaths } from './maths';
 
-const allowedHtml = {
-  br: [],
-  details: ['open'],
-  kbd: [],
-  mark: [],
-  sub: [],
-  summary: [],
-  sup: [],
-};
+const tags = [
+  'b',
+  'blockquote',
+  'br',
+  'center',
+  'details',
+  'div',
+  'em',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'hr',
+  'i',
+  'ins',
+  'kbd',
+  'li',
+  'mark',
+  'ol',
+  'p',
+  'pre',
+  's',
+  'strong',
+  'sub',
+  'summary',
+  'sup',
+  'table',
+  'tbody',
+  'td',
+  'th',
+  'thead',
+  'tr',
+  'u',
+  'ul',
+];
+
+const allowedHtml = Object.fromEntries(tags.map((tag) => [tag, []]));
 
 export function Words({
   children,
+  lineNumbers,
   streaming,
-  ...props
 }: {
   children: string;
-  'data-streaming': boolean | undefined;
   lineNumbers: boolean;
   streaming: boolean;
 }) {
-  const { islands, plugins, words } = use(loadWords());
+  const { blocks, islands, plugins, words } = use(loadWords());
 
   return (
     <words.Markdown
       allowedHtml={allowedHtml}
       animated
+      cjk
+      components={hooks}
       isAnimating={streaming}
       islands={islands}
+      lineNumbers={lineNumbers}
       math
       plugins={plugins}
-      {...props}
     >
-      {toIslands(withMaths(children, '$'), streaming)}
+      {toIslands(withMaths(children), { blocks, streaming })}
     </words.Markdown>
   );
 }

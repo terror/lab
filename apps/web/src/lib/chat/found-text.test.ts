@@ -26,6 +26,14 @@ test('found text is matched across formatting but not across words', () => {
   finds('a.b', [], ['a.b']);
 });
 
+test('line numbers and buttons are not part of the text', () => {
+  const root = element(
+    '<pre><span aria-hidden="true">1</span><button>foo</button>foo 1</pre>'
+  );
+
+  expect(foundRanges(root, /foo|1/g).map(String)).toEqual(['foo', '1']);
+});
+
 test('a match in a reply made of several messages is found in its own part', () => {
   const root = element(
     '<p data-part="0" data-quotable>foo</p><p data-part="1" data-quotable>FOO</p>'

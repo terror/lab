@@ -3,150 +3,9 @@
 }
 
 [data-slot='markdown']
-  :is(.katex, [data-markdown='code-block'], [data-markdown^='math']) {
+  :is([data-markdown='code-block'], [data-markdown^='math']) {
   direction: ltr;
   unicode-bidi: isolate;
-}
-
-[data-streamdown='code-block'] {
-  content-visibility: visible !important;
-  gap: 0;
-  border: 0;
-  background-color: color-mix(in oklab, var(--foreground) 4%, transparent);
-  padding: 0;
-}
-
-[data-streamdown='code-block-header'] {
-  display: none;
-}
-
-[data-streamdown='code-block-body'] {
-  border: 0;
-  background-color: transparent;
-  padding: 1rem;
-}
-
-[data-streamdown='code-block-actions'] {
-  border: 0;
-  background-color: transparent;
-  opacity: 0;
-  transition: opacity var(--motion-fast) var(--ease-out);
-}
-
-[data-streamdown='code-block']:hover [data-streamdown='code-block-actions'],
-[data-streamdown='code-block-actions']:focus-within {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  [data-streamdown='code-block-actions'] {
-    opacity: 1;
-  }
-
-  [data-streamdown='code-block-body'] {
-    padding-top: 2.75rem;
-  }
-}
-
-[data-streamdown='table-wrapper'] {
-  position: relative;
-  gap: 0;
-  border: 0;
-  background-color: transparent;
-  padding: 0;
-}
-
-[data-streamdown='table-wrapper'] > div:first-child:not(:last-child) {
-  position: absolute;
-  top: 0.375rem;
-  right: 0.375rem;
-  z-index: 1;
-  border-radius: 0.5rem;
-  background-color: color-mix(
-    in oklab,
-    var(--foreground) 4%,
-    var(--background)
-  );
-  box-shadow: -1.5rem 0 1rem -0.25rem
-    color-mix(in oklab, var(--foreground) 4%, var(--background));
-  opacity: 0;
-  transition: opacity var(--motion-fast) var(--ease-out);
-}
-
-[data-streamdown='table-wrapper']:hover > div:first-child,
-[data-streamdown='table-wrapper'] > div:first-child:focus-within {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  [data-streamdown='table-wrapper'] > div:first-child:not(:last-child) {
-    opacity: 1;
-  }
-
-  [data-streamdown='table-wrapper'] > div:last-child:not(:first-child) {
-    padding-top: 2.75rem;
-  }
-}
-
-@media (pointer: coarse) {
-  :is(
-    [data-streamdown='code-block-actions'] > button,
-    [data-streamdown='table-wrapper'] > div:first-child > button,
-    [data-streamdown='table-wrapper'] > div:first-child > div > button
-  ) {
-    @apply hit-area relative inline-flex size-8 items-center justify-center;
-  }
-
-  [data-streamdown='code-block-actions'],
-  [data-streamdown='table-wrapper'] > div:first-child:not(:last-child) {
-    gap: 0.75rem;
-  }
-}
-
-[data-streamdown='table-wrapper'] > div:last-child {
-  border: 0;
-  border-radius: 0.75rem;
-  background-color: color-mix(in oklab, var(--foreground) 4%, transparent);
-}
-
-[data-streamdown='table'] {
-  border: 0;
-}
-
-@media (max-width: 767px) {
-  [data-streamdown='table'] {
-    width: max-content;
-    min-width: 100%;
-  }
-
-  :is([data-streamdown='table-header-cell'], [data-streamdown='table-cell']) {
-    max-width: 16rem;
-  }
-}
-
-[data-streamdown='table-header'] {
-  border-bottom: 1px solid var(--border);
-  background-color: transparent;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-sd-animate],
-  [data-sd-animate-marker]::marker {
-    animation: none;
-  }
-}
-
-[data-sd-animate] {
-  animation-delay: min(var(--sd-delay, 0ms), 400ms);
-}
-
-[data-sd-animate-marker]::marker {
-  animation-delay: min(var(--sd-marker-delay, 0ms), 400ms);
-}
-
-[data-sd-animate][style*='--sd-duration:0ms'],
-[data-sd-animate][style*='--sd-duration: 0ms'] {
-  animation: none;
 }
 
 @property --stall {
@@ -170,15 +29,19 @@
   }
 }
 
-[data-streaming] {
+[data-slot='markdown'][data-streaming] {
   --caret: '';
 }
 
-[data-streaming] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
-[data-streaming]
+[data-slot='markdown'][data-streaming]
+  > [data-markdown='root']
+  > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+[data-slot='markdown'][data-streaming]
+  > [data-markdown='root']
   > :is(ul, ol):last-child
   > li:last-child:not(:has(> p:last-child))::after,
-[data-streaming]
+[data-slot='markdown'][data-streaming]
+  > [data-markdown='root']
   > :is(ul, ol):last-child
   > li:last-child
   > p:last-child::after {
@@ -194,39 +57,24 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-streaming='true'] {
+  [data-slot='markdown'][data-streaming='true'] {
     --caret-motion:
       caret-pulse 1.2s ease-in-out 0s 4,
       caret-pulse 2.4s ease-in-out 4.8s infinite;
   }
 
-  [data-streaming='false'] {
+  [data-slot='markdown'][data-streaming='false'] {
     --caret-motion: caret-out 420ms var(--ease-out) forwards;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-streaming='false'] {
+  [data-slot='markdown'][data-streaming='false'] {
     --caret: none;
   }
 }
 
-[data-streamdown='inline-code'] {
-  border-radius: 0.3em;
-  background-color: color-mix(in oklab, var(--foreground) 5%, transparent);
-  padding: 0.1em 0.3em;
-  font-size: 0.9em;
-  line-height: inherit;
-  overflow-wrap: anywhere;
-  box-decoration-break: clone;
-}
-
-[data-streamdown='list-item'].task-list-item {
-  list-style: none;
-}
-
-:is([data-streamdown='list-item'], [data-markdown='li'], [data-markdown='p'])
-  > input[type='checkbox'] {
+:is([data-markdown='li'], [data-markdown='p']) > input[type='checkbox'] {
   display: inline-grid;
   place-content: center;
   margin-inline-end: 0.25rem;
@@ -239,13 +87,13 @@
   translate: 0 -1px;
 }
 
-:is([data-streamdown='list-item'], [data-markdown='li'], [data-markdown='p'])
+:is([data-markdown='li'], [data-markdown='p'])
   > input[type='checkbox']:checked {
   border-color: var(--primary);
   background-color: var(--primary);
 }
 
-:is([data-streamdown='list-item'], [data-markdown='li'], [data-markdown='p'])
+:is([data-markdown='li'], [data-markdown='p'])
   > input[type='checkbox']:checked::before {
   background-color: var(--primary-foreground);
   width: 0.75rem;
@@ -253,10 +101,4 @@
   content: '';
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E")
     center / contain no-repeat;
-}
-
-.katex-display {
-  margin: 0;
-  padding-block: 0.25rem;
-  overflow: auto hidden;
 }

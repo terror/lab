@@ -93,7 +93,7 @@ async function open({
       });
     }
 
-    return Response.json({ preferences: { flags: {}, theme: 'light' } });
+    return Response.json({ preferences: { theme: 'light' } });
   });
 
   const root = createRootRoute();
