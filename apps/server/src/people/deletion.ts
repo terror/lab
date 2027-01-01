@@ -6,16 +6,25 @@ import { HTTPException } from 'hono/http-exception';
 
 import { accessTurn } from '../account/access';
 import { removeConnector } from '../connectors/connections';
-import { type Reader, type Transaction, db, lockOwner } from '../core/db';
+import { type Reader, type Transaction, db } from '../core/db';
 import { abortChats, harness } from '../core/harness';
 import { report } from '../core/report';
+import { every } from '../core/turns';
 import { destroyComputer } from '../sandbox/service';
 
+const table = schema.accountDeletion;
+
+const DAY_MS = 86_400_000;
+
+const POLL_MS = 3_600_000;
+
 async function ownedChats(client: Reader, ownerId: string) {
-  return client
+  const chats = await client
     .select({ id: schema.conversation.id })
     .from(schema.conversation)
     .where(eq(schema.conversation.ownerId, ownerId));
+
+  return chats.map(({ id }) => id);
 }
 
 function retireDocs(ownerId: string) {
@@ -44,60 +53,92 @@ export function checkNotDeleting(email: string) {
   }
 }
 
+async function settle(steps: readonly (() => Promise<unknown>)[]) {
+  for (const step of steps) {
+    await step().catch(report);
+  }
+}
+
+async function clearAccount(id: string) {
+  await Promise.all([destroyComputer(id), retireDocs(id)]);
+}
+
+// A request that was already running can still write something after its account
+// is gone, so everyone is cleared again for a day.
+export async function clearDeleted(now = new Date()) {
+  const rows = await db.select().from(table);
+
+  await settle(
+    rows.map(({ deletedAt, id }) => async () => {
+      await clearAccount(id);
+
+      if (now.getTime() - deletedAt.getTime() >= DAY_MS) {
+        await db.delete(table).where(eq(table.id, id));
+      }
+    })
+  );
+}
+
+export function startClearing() {
+  return every(POLL_MS, clearDeleted, { immediately: true });
+}
+
+// Nothing a person has is deleted before their account is, since that can fail
+// and leave them with an account that lost it.
 async function purge(
   { email, id: ownerId }: Account,
   forget: Options['forget']
 ) {
-  const [conversations, connectors] = await Promise.all([
-    ownedChats(db, ownerId),
-    db
-      .select({ id: schema.connector.id })
-      .from(schema.connector)
-      .where(eq(schema.connector.ownerId, ownerId)),
-  ]);
+  await abortChats(await ownedChats(db, ownerId));
 
-  await abortChats(conversations.map(({ id }) => id));
-
-  await destroyComputer(ownerId);
-
-  for (const { id } of connectors) {
-    await removeConnector(id);
-  }
-
-  await retireDocs(ownerId);
-
-  const deleted = await accessTurn(email, () =>
+  const { chats, connectors } = await accessTurn(email, () =>
     db.transaction(async (tx) => {
-      await lockOwner(tx, ownerId);
+      // This also keeps anything new of theirs out until the account is gone.
+      await tx
+        .select({ id: schema.user.id })
+        .from(schema.user)
+        .where(eq(schema.user.id, ownerId))
+        .for('update');
 
-      const owned = await ownedChats(tx, ownerId);
+      const owned = {
+        chats: await ownedChats(tx, ownerId),
+        connectors: await tx
+          .select({ id: schema.connector.id })
+          .from(schema.connector)
+          .where(eq(schema.connector.ownerId, ownerId)),
+      };
 
       await tx
         .update(schema.conversationDeletion)
         .set({ ownerId: null })
         .where(eq(schema.conversationDeletion.ownerId, ownerId));
 
-      if (owned.length > 0) {
+      if (owned.chats.length > 0) {
         await tx
           .insert(schema.conversationDeletion)
-          .values(owned.map(({ id }) => ({ id, ownerId: null })))
+          .values(owned.chats.map((id) => ({ id, ownerId: null })))
           .onConflictDoNothing();
       }
+
+      await tx.insert(table).values({ id: ownerId }).onConflictDoNothing();
 
       await tx.delete(schema.user).where(eq(schema.user.id, ownerId));
 
       await forget?.(tx);
 
-      return owned.map(({ id }) => id);
+      return owned;
     })
   );
 
-  // Until now the person could still use Lab, so clear what they wrote since.
-  await abortChats(deleted).catch(report);
-
-  await retireDocs(ownerId);
-
-  await destroyComputer(ownerId).catch(report);
+  await settle([
+    () => abortChats(chats),
+    ...connectors.map(
+      ({ id }) =>
+        () =>
+          removeConnector(id)
+    ),
+    () => clearAccount(ownerId),
+  ]);
 }
 
 // This decides in the person's turn and then deletes outside it, since stopping
