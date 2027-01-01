@@ -16,7 +16,7 @@ follow the `start-work` skill in `.agents/skills`.
 | `apps/mobile`       | the iPhone app, a trial for now, in React Native with Expo       |
 | `apps/computer`     | the service that runs the agent's commands and holds its files   |
 | `packages/protocol` | types, limits and wording the server and the apps share          |
-| `packages/sdk`      | following a chat and its sources, for the web and mobile apps    |
+| `packages/sdk`      | calling Lab and following chats, for the web and mobile apps     |
 | `packages/harness`  | the agent's prompts and extensions                               |
 | `packages/app-kit`  | what apps made in Lab run on                                     |
 | `packages/db`       | the Postgres schema and migrations                               |
