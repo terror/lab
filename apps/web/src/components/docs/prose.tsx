@@ -6,6 +6,8 @@ import { type ComponentProps, type ReactNode, Suspense, use } from 'react';
 import { anchorOf } from './blocks';
 import { ProseSkeleton } from './loading';
 
+const controls = { code: { copy: true, download: false }, table: false };
+
 const linkSafety = { enabled: false };
 
 const link =
@@ -61,6 +63,19 @@ const components = {
       {children}
     </h3>
   ),
+  li: ({ children }: ComponentProps<'li'>) => (
+    <li className='py-1 pl-1.5 [&>p]:inline'>{children}</li>
+  ),
+  ol: ({ children }: ComponentProps<'ol'>) => (
+    <ol className='list-outside list-decimal pl-5.5 marker:text-muted-foreground'>
+      {children}
+    </ol>
+  ),
+  ul: ({ children }: ComponentProps<'ul'>) => (
+    <ul className='list-outside list-disc pl-5.5 marker:text-muted-foreground'>
+      {children}
+    </ul>
+  ),
 };
 
 export function Markdown({ children }: { children: string }) {
@@ -69,6 +84,7 @@ export function Markdown({ children }: { children: string }) {
   return (
     <streamdown.Streamdown
       components={components}
+      controls={controls}
       lineNumbers={false}
       linkSafety={linkSafety}
       mode='static'
@@ -89,7 +105,7 @@ function Arrival({ children }: { children: ReactNode }) {
 
 export function Prose({ children }: { children: ReactNode }) {
   return (
-    <div className='text-base/7'>
+    <div className='text-base/7 [&_pre]:tracking-tight [&_pre]:wrap-anywhere [&_pre]:whitespace-pre-wrap max-md:[&_table]:w-full! [&_td:first-child_code]:whitespace-nowrap'>
       <Suspense fallback={<ProseSkeleton />}>
         <Arrival>{children}</Arrival>
       </Suspense>
