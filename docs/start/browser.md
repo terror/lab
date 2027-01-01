@@ -46,7 +46,8 @@ Lab…**.
 ## What it can do
 
 - **Add this page** puts the text of the page, or the PDF, in your message. The
-  camera adds a screenshot. Nothing is sent until you send the message.
+  camera adds a screenshot, and the button next to it adds several open tabs at
+  once. Nothing is sent until you send the message.
 - Google Docs, Sheets and Slides come in as files, if you’re allowed to download
   them.
 - A YouTube video comes with its transcript, if it has one.
