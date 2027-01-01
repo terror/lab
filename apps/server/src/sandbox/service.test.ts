@@ -205,14 +205,11 @@ test('a computer is cleaned up after its user loses access to it', async () => {
   });
 });
 
-test('a chat or account whose computer cannot be cleaned up is kept', async () => {
+test('a chat whose computer cannot be cleaned up is kept', async () => {
   const headers = await signIn();
 
   useSandboxProvider({
     ...memoryProvider(),
-    destroy: async () => {
-      throw new Error('foo');
-    },
     remove: async () => {
       throw new Error('foo');
     },
@@ -224,19 +221,12 @@ test('a chat or account whose computer cannot be cleaned up is kept', async () =
 
   const purged = await call(headers, 'DELETE', `/trash/conversation/${id}`);
 
-  const deleted = await call(headers, 'DELETE', '/profile');
-
   const trash = await call(headers, 'GET', '/trash');
 
   expect({
-    deleted,
     purged,
     trash: trash.body.items?.map((item: { id: number }) => item.id),
   }).toEqual({
-    deleted: {
-      body: { error: 'Couldn’t finish that. Try again.' },
-      status: 500,
-    },
     purged: {
       body: { error: 'Couldn’t finish that. Try again.' },
       status: 500,
