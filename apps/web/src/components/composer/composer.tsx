@@ -57,8 +57,6 @@ import { flushSync } from 'react-dom';
 
 const noQuotes: string[] = [];
 
-const nobody: Speaker[] = [];
-
 const ignoreQuotes = () => undefined;
 
 const noCommandContext: CommandContext = {};
@@ -96,10 +94,9 @@ export function Composer({
   onSkillChange,
   onStop,
   onSubmit,
-  people = nobody,
-  shared = false,
-  othersHere = shared,
-  placeholder = shared ? sharedPlaceholder : 'Ask anything…',
+  people,
+  othersHere = people !== undefined,
+  placeholder = people ? sharedPlaceholder : 'Ask anything…',
   quotes = noQuotes,
   running = false,
   skill,
@@ -128,12 +125,13 @@ export function Composer({
   placeholder?: string;
   quotes?: string[];
   running?: boolean;
-  shared?: boolean;
   skill?: string;
   starters?: boolean;
   submitting?: boolean;
   tips?: boolean;
 }) {
+  const shared = people !== undefined;
+
   const answeringModel = useAnsweringModel(chosen);
   const [focused, setFocused] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -237,11 +235,9 @@ export function Composer({
     onSkill: skilled ? onSkill : undefined,
   });
 
-  const mentionable = shared ? people : undefined;
-
   const labels = mentionLabels(
     [...attachments, ...pointers].map(({ name }) => name),
-    mentionable
+    people
   );
 
   const mentions = useMentionMenu({
@@ -255,7 +251,7 @@ export function Composer({
       }
     },
     onPointer: point,
-    people: mentionable,
+    people,
     shared: othersHere,
   });
 

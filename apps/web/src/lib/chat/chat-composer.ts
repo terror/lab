@@ -1,15 +1,10 @@
 import { splitQuotes, withQuotes } from '@/lib/chat/quotes';
 import { splitSkill, withSkill } from '@/lib/chat/skill';
-import {
-  type Attachment,
-  settleAttachments,
-  useUnsentAttachments,
-} from '@/lib/data/attachments';
+import type { Attachment } from '@/lib/data/attachments';
 import { abortConversation, sendMessage } from '@/lib/data/chat-requests';
 import { refreshChatLists, refreshSummary } from '@/lib/data/conversations';
-import { settleDraft, useOutgoingDraft } from '@/lib/data/drafts';
 import { usePreference } from '@/lib/data/preferences';
-import { settleSkill, useUnsentSkill } from '@/lib/data/skills';
+import { settleMessage, useUnsentMessage } from '@/lib/data/unsent-message';
 import { useUnsent } from '@/lib/storage';
 import {
   useIsMutating,
@@ -38,10 +33,8 @@ export function useChatComposer(
 ) {
   const queryClient = useQueryClient();
   const [followUp] = usePreference('followUp');
-  const [draft, setDraft] = useOutgoingDraft(id);
-  const [attachments, setAttachments] = useUnsentAttachments(id);
+  const unsent = useUnsentMessage(id);
   const [quotes, setQuotes] = useQuotes(id);
-  const [skill, setSkill] = useUnsentSkill(id);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const sendKey = ['send', id];
@@ -61,9 +54,7 @@ export function useChatComposer(
       ),
     mutationKey: sendKey,
     onSuccess: (_, sent) => {
-      settleDraft(id, sent.content);
-      settleAttachments(id, sent.attachments);
-      settleSkill(id, sent.skill);
+      settleMessage(id, sent);
 
       setQuotes((current) =>
         current.filter((quote) => !sent.quotes.includes(quote))
@@ -96,16 +87,18 @@ export function useChatComposer(
         .filter(Boolean)
         .join('\n\n');
 
-      const { skill: withdrawnSkill, text } =
-        skill === undefined ? splitSkill(content) : { skill, text: content };
+      const { skill, text } =
+        unsent.skill === undefined
+          ? splitSkill(content)
+          : { skill: unsent.skill, text: content };
 
-      setSkill(withdrawnSkill);
+      unsent.onSkillChange(skill);
 
-      setDraft((current) =>
+      unsent.onDraftChange((current) =>
         [text, current.trim()].filter(Boolean).join('\n\n')
       );
 
-      setAttachments((current) => [
+      unsent.onAttachmentsChange((current) => [
         ...withdrawn.flatMap((message) => message.attachments),
         ...current,
       ]);
@@ -114,21 +107,15 @@ export function useChatComposer(
 
   return {
     composer: {
-      attachments,
-      draft,
-      draftId: id,
+      ...unsent,
       inputRef,
-      onAttachmentsChange: setAttachments,
-      onDraftChange: setDraft,
       onQuotesChange: setQuotes,
-      onSkillChange: setSkill,
       onStop: () => {
         if (!stop.isPending) {
           stop.mutate();
         }
       },
       quotes,
-      skill,
       submitting,
     },
     send: send.mutate,

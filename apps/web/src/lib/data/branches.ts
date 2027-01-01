@@ -4,14 +4,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 
-import { type Attachment, settleAttachments } from './attachments';
+import type { Attachment } from './attachments';
 import { sendOnce } from './chat-requests';
 import { call, client } from './client';
 import { openConversation } from './conversation-stream';
 import { chatKeys } from './conversations';
-import { settleDraft } from './drafts';
 import type { ModelChoice } from './models';
-import { settleSkill } from './skills';
+import { settleMessage } from './unsent-message';
 
 type Summary = InferResponseType<
   (typeof client.conversations)[':id']['$get'],
@@ -123,9 +122,7 @@ export function useStartSide(id: number) {
       return side.id;
     },
     onSuccess: (_, { after, attachments, skill, text }) => {
-      settleDraft(`side:${after}`, text);
-      settleAttachments(`side:${after}`, attachments);
-      settleSkill(`side:${after}`, skill);
+      settleMessage(`side:${after}`, { attachments, content: text, skill });
 
       return queryClient.invalidateQueries({ queryKey: chatKeys.all });
     },
