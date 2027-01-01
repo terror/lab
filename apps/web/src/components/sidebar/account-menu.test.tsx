@@ -3,7 +3,10 @@ import { expect, test } from 'vitest';
 
 import { AccountMenu } from './account-menu';
 
-test('the account menu opens the changelog', async () => {
+test.each([
+  ['Changelog', '/changelog'],
+  ['Documentation', '/docs'],
+])('the account menu opens %s', async (name, path) => {
   const { router, screen } = await renderWithRouter(() => (
     <AccountMenu
       user={{
@@ -18,7 +21,7 @@ test('the account menu opens the changelog', async () => {
   ));
 
   await screen.getByRole('button').click();
-  await screen.getByRole('menuitem', { name: 'Changelog' }).click();
+  await screen.getByRole('menuitem', { name }).click();
 
-  await expect.poll(() => router.state.location.pathname).toBe('/changelog');
+  await expect.poll(() => router.state.location.pathname).toBe(path);
 });
