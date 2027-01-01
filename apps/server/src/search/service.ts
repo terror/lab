@@ -6,7 +6,7 @@ import { db } from '../core/db';
 import { contains, listed, openChats, readableChats } from '../core/records';
 import { words } from '../core/text';
 import { type Segment, searchMessages } from '../history/message-search';
-import { searchLibrary } from '../library/service';
+import { listLibrary } from '../library/service';
 import { flushAll } from '../pipelines';
 import { listTasks } from '../schedules/service';
 
@@ -125,9 +125,9 @@ async function schedules(ownerId: string, query: string) {
 }
 
 async function files(ownerId: string, query: string) {
-  const entries = await searchLibrary(ownerId, { limit: LIMIT, search: query });
+  const { items } = await listLibrary(ownerId, { limit: LIMIT, search: query });
 
-  return entries.map(({ createdAt, id, kind, name, size }) => ({
+  return items.map(({ createdAt, id, kind, name, size }) => ({
     createdAt,
     id,
     kind,

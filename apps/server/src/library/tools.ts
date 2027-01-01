@@ -16,7 +16,7 @@ import { type LibraryEntry, libraryKinds } from '@lab/protocol/details';
 import { FILE_READ_LENGTH, SEARCH_LENGTH } from '@lab/protocol/lengths';
 
 import { requireOwner } from '../core/records';
-import { readLibrary, searchLibrary } from './service';
+import { listLibrary, readLibrary } from './service';
 
 const SEARCH_LIMIT = 20;
 
@@ -36,13 +36,22 @@ const search = readTool({
     ),
   }),
   execute: async ({ kind, query }, api) => {
-    const found = await searchLibrary(await requireOwner(api.conversationId), {
+    const ownerId = await requireOwner(api.conversationId);
+
+    const { items, next } = await listLibrary(ownerId, {
       kind,
-      limit: SEARCH_LIMIT + 1,
+      limit: SEARCH_LIMIT,
       search: query?.trim() || undefined,
     });
 
-    const entries = found.slice(0, SEARCH_LIMIT);
+    const entries = items.map((item) => ({
+      chat: item.conversation.title,
+      createdAt: item.createdAt,
+      id: item.id,
+      kind: item.kind,
+      name: item.name,
+      size: item.size,
+    }));
 
     return {
       details: { count: entries.length, entries },
@@ -50,7 +59,7 @@ const search = readTool({
         empty: 'No matching files.',
         line,
         note:
-          found.length > SEARCH_LIMIT
+          next !== null
             ? `Only the newest ${SEARCH_LIMIT} are listed. Use a more specific query to find older ones.`
             : undefined,
       }),

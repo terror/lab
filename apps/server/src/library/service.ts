@@ -104,47 +104,6 @@ export async function chatImages(
     .limit(limit);
 }
 
-export async function searchLibrary(
-  ownerId: string,
-  {
-    kind,
-    limit,
-    search,
-  }: { kind?: LibraryEntry['kind']; limit: number; search?: string }
-): Promise<LibraryEntry[]> {
-  const rows = await db
-    .select({
-      chat: schema.conversation.title,
-      createdAt: table.createdAt,
-      id: table.id,
-      kind: table.kind,
-      name: table.name,
-      size: table.size,
-    })
-    .from(table)
-    .innerJoin(
-      schema.conversation,
-      eq(schema.conversation.id, shownIn(ownerId, table))
-    )
-    .where(
-      and(
-        eq(table.ownerId, ownerId),
-        notTrashed,
-        kind === undefined ? undefined : eq(table.kind, kind),
-        ...(search === undefined ? [] : words(search)).map((word) =>
-          contains(table.name, word)
-        )
-      )
-    )
-    .orderBy(desc(table.createdAt), desc(table.id))
-    .limit(limit);
-
-  return rows.map((row) => ({
-    ...row,
-    createdAt: row.createdAt.toISOString(),
-  }));
-}
-
 function after(cursor: string) {
   const [time = 0, entryId = 0, position = 0] = cursor.split('.').map(Number);
 
