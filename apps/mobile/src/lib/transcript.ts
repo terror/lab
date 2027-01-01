@@ -13,8 +13,7 @@ import { failureEnding } from '@lab/protocol/failure';
 import { type MessageData, parseMessage } from '@lab/protocol/messages';
 import { CONTINUE_PROMPT, MESSAGE_KIND } from '@lab/protocol/schemas';
 import { asksQuestion } from '@lab/protocol/tools';
-
-export type Gap = Extract<TranscriptItem, { kind: 'gap' }>;
+import type { Gap } from '@lab/sdk/chat';
 
 export type MessageImage =
   | { data: string; mimeType: string }

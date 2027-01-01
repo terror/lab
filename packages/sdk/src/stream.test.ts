@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, jest, test } from 'bun:test';
 
-import { type Listeners, followEvents } from './event-stream';
+import { follow, overFetch } from './stream';
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -28,31 +28,25 @@ async function settle() {
   }
 }
 
-function follow(responses: (() => Promise<Response>)[]) {
+function following(responses: (() => Promise<Response>)[]) {
   const heard: unknown[] = [];
 
   const signals: AbortSignal[] = [];
 
-  const listeners: Listeners = {
-    ops: (ops) => heard.push(['ops', ops]),
-    status: (status) => heard.push(['status', status]),
-    value: (value) => heard.push(['value', value]),
-  };
-
-  const stop = followEvents(
-    async (signal) => {
+  const follower = follow(
+    overFetch(async (signal) => {
       signals.push(signal);
 
       return (responses.shift() ?? (() => new Promise(() => {})))();
-    },
-    listeners,
+    }),
+    (type, data) => heard.push([type, data]),
     {
       onDown: () => heard.push('down'),
       onRefused: (status) => heard.push(status),
     }
   );
 
-  return { heard, signals, stop };
+  return { ...follower, heard, signals };
 }
 
 const fail = () => Promise.reject(new Error('foo'));
@@ -60,7 +54,7 @@ const fail = () => Promise.reject(new Error('foo'));
 test('events arrive whole however the network splits them', async () => {
   const { end, response, say } = connection();
 
-  const { heard, signals } = follow([async () => response]);
+  const { heard, signals } = following([async () => response]);
 
   void say('event: value\ndata: {"foo":"b');
   void say('ar"}\n\nevent: status\ndata: Reading\n\n: ping\n\nevent: pl');
@@ -68,9 +62,10 @@ test('events arrive whole however the network splits them', async () => {
   await settle();
 
   expect(heard).toEqual([
-    ['value', { foo: 'bar' }],
+    ['value', '{"foo":"bar"}'],
     ['status', 'Reading'],
-    ['ops', []],
+    ['plan', '{}'],
+    ['ops', '[]'],
   ]);
 
   void end();
@@ -82,7 +77,7 @@ test('events arrive whole however the network splits them', async () => {
 });
 
 test('retries wait longer each time, until the chat is left', async () => {
-  const { signals, stop } = follow([fail, fail, fail]);
+  const { signals, stop } = following([fail, fail, fail]);
 
   await settle();
   jest.advanceTimersByTime(1_000);
@@ -102,7 +97,7 @@ test('retries wait longer each time, until the chat is left', async () => {
 test('a silent connection is replaced', async () => {
   const { response } = connection();
 
-  const { signals } = follow([async () => response]);
+  const { signals } = following([async () => response]);
 
   await settle();
   jest.advanceTimersByTime(60_000);
@@ -110,7 +105,7 @@ test('a silent connection is replaced', async () => {
 });
 
 test('a refused chat is not asked for again', async () => {
-  const { heard, signals } = follow([
+  const { heard, signals } = following([
     async () => new Response(undefined, { status: 404 }),
   ]);
 

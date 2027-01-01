@@ -1,7 +1,8 @@
 import { useColors } from '@/lib/colors';
 import { messageImageUri } from '@/lib/images';
-import type { Gap, Row } from '@/lib/transcript';
+import type { Row } from '@/lib/transcript';
 import { assertNever } from '@lab/protocol/assert';
+import type { Gap } from '@lab/sdk/chat';
 import { memo } from 'react';
 import {
   ActivityIndicator,

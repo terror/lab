@@ -1,11 +1,6 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { applyImmutable } from '@earendil-works/chord/delta';
-import {
-  type ConversationView,
-  ConversationTranscript,
-  type TranscriptView,
-} from '@earendil-works/pi-durable';
 import { chatActivity, inboxState, liveState } from '@lab/protocol/activity';
+import { type Gap, ChatTranscript, followChat } from '@lab/sdk/chat';
+import { overFetch } from '@lab/sdk/stream';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused, useIsPreview } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,40 +8,28 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { pendingAsk } from './asks';
 import { chatKeys, markRead } from './chats';
 import { call, client } from './client';
-import { type Listeners, followEvents } from './event-stream';
 import { onReturn, useActive } from './foreground';
 import { currentServer, setServer } from './server';
-import { type Gap, liveRows, savedRows } from './transcript';
+import { liveRows, savedRows } from './transcript';
 
-class KeptChat {
-  readonly transcript: ConversationTranscript;
-  view?: TranscriptView;
+function keptChat(id: number) {
+  return new ChatTranscript(
+    async ({ maxEntryId, minEntryId, order }, limit) => {
+      const { items, next } = await call(
+        client().conversations[':id'].entries.$get({
+          param: { id: String(id) },
+          query: {
+            limit: String(limit),
+            maxEntryId: maxEntryId?.toString(),
+            minEntryId: minEntryId?.toString(),
+            order,
+          },
+        })
+      );
 
-  constructor(id: number) {
-    this.transcript = new ConversationTranscript(
-      async ({ maxEntryId, minEntryId, order }, limit) => {
-        const { items, next } = await call(
-          client().conversations[':id'].entries.$get({
-            param: { id: String(id) },
-            query: {
-              limit: String(limit),
-              maxEntryId: maxEntryId?.toString(),
-              minEntryId: minEntryId?.toString(),
-              order,
-            },
-          })
-        );
-
-        return { items, next };
-      }
-    );
-  }
-
-  keepView(view: TranscriptView) {
-    this.view = view;
-
-    return view;
-  }
+      return { items, next };
+    }
+  );
 }
 
 function eventsUrl(id: number, from: number | undefined) {
@@ -64,7 +47,7 @@ type Link = 'down' | 'open' | 'opening' | 'refused';
 function useLiveView(id: number) {
   const { data: kept } = useQuery({
     enabled: false,
-    initialData: () => new KeptChat(id),
+    initialData: () => keptChat(id),
     queryKey: ['transcript', id],
     staleTime: 'static',
   });
@@ -74,13 +57,6 @@ function useLiveView(id: number) {
   const [status, setStatus] = useState<string>();
   const connect = useRef<() => void>(undefined);
 
-  const show = useCallback(
-    (next: TranscriptView) => {
-      setView(kept.keepView(next));
-    },
-    [kept]
-  );
-
   const reconnect = useCallback(() => {
     setLink('opening');
     connect.current?.();
@@ -89,66 +65,44 @@ function useLiveView(id: number) {
   useEffect(() => onReturn(reconnect), [reconnect]);
 
   useEffect(() => {
-    let base: ConversationView | undefined;
+    const follower = followChat(
+      kept,
+      (from) => overFetch((signal) => fetch(eventsUrl(id, from), { signal })),
+      {
+        onDown: () => setLink('down'),
+        onLive: (live, fresh) => {
+          if (!fresh) {
+            setLink('open');
+          }
 
-    const listeners: Listeners = {
-      ops: (ops) => {
-        if (base) {
-          base = applyImmutable(base, ops);
-          show(kept.transcript.merge(base));
-
-          if (!liveState(base)?.run) {
+          if (!fresh || !live?.run) {
             setStatus(undefined);
           }
-        }
-      },
-      status: (next) => {
-        if (liveState(base)?.run) {
-          setStatus(next);
-        }
-      },
-      value: (value) => {
-        base = value;
-        show(kept.transcript.merge(value));
-        setLink('open');
-        setStatus(undefined);
-      },
-    };
+        },
+        onRefused: (code) => {
+          if (code === 401) {
+            setServer(undefined);
+          } else {
+            setLink('refused');
+          }
+        },
+        onStatus: setStatus,
+        onView: setView,
+      }
+    );
 
-    const open = () =>
-      followEvents(
-        (signal) =>
-          fetch(eventsUrl(id, kept.transcript.resume?.from), { signal }),
-        listeners,
-        {
-          onDown: () => setLink('down'),
-          onRefused: (code) => {
-            if (code === 401) {
-              setServer(undefined);
-            } else {
-              setLink('refused');
-            }
-          },
-        }
-      );
+    connect.current = follower.reconnect;
 
-    let stop = open();
+    return follower.stop;
+  }, [id, kept]);
 
-    connect.current = () => {
-      stop();
-      stop = open();
-    };
-
-    return () => stop();
-  }, [id, kept, show]);
-
-  return { kept, link, reconnect, show, status, view };
+  return { kept, link, reconnect, setView, status, view };
 }
 
 export function useChat(id: number) {
   const queryClient = useQueryClient();
 
-  const { kept, link, reconnect, show, status, view } = useLiveView(id);
+  const { kept, link, reconnect, setView, status, view } = useLiveView(id);
 
   const items = view?.items;
 
@@ -170,13 +124,11 @@ export function useChat(id: number) {
   const ask = useMemo(() => pendingAsk(live), [live]);
 
   const loadEarlier = useMutation({
-    mutationFn: async () =>
-      show(await kept.transcript.loadEarlier(BACKGROUND_CONTEXT)),
+    mutationFn: async () => setView(await kept.loadEarlier()),
   });
 
   const fillGap = useMutation({
-    mutationFn: async (gap: Gap) =>
-      show(await kept.transcript.fillGap(gap, BACKGROUND_CONTEXT)),
+    mutationFn: async (gap: Gap) => setView(await kept.fillGap(gap)),
   });
 
   const { mutate: read } = useMutation({

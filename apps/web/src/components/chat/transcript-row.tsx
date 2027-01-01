@@ -21,9 +21,9 @@ import {
   sameResults,
 } from '@/lib/chat/tool-results';
 import type { BranchRequest, Side } from '@/lib/data/branches';
-import type { Gap } from '@/lib/data/conversation-stream';
 import { assertNever } from '@lab/protocol/assert';
 import type { RunEnding } from '@lab/protocol/schemas';
+import type { Gap } from '@lab/sdk/chat';
 import { type ComponentProps, memo, useState } from 'react';
 
 function LoadRow({

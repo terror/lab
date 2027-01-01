@@ -1,4 +1,3 @@
-import type { Gap } from '@/lib/data/conversation-stream';
 import type { ModelKey } from '@/lib/data/models';
 import {
   CompactionEntry,
@@ -7,6 +6,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { assertNever } from '@lab/protocol/assert';
 import { CONTINUE_PROMPT, MESSAGE_KIND } from '@lab/protocol/schemas';
+import type { Gap } from '@lab/sdk/chat';
 
 import { entryBubble, type UserBubble } from './bubbles';
 import { type Part, visible } from './parts';
