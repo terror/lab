@@ -1,12 +1,13 @@
-import { desktop, onNative } from '@/lib/desktop/native';
+import { onCommand } from '@/lib/commands';
 import { notify, notifyError, notifyWhile } from '@/lib/feel/notify';
+import { host } from '@/lib/host';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 
 const HOUR = 60 * 60 * 1000;
 
 const appUpdateQueryOptions = queryOptions({
-  queryFn: desktop.checkForUpdate,
+  queryFn: () => host.call('update.check'),
   queryKey: ['app-update'],
   refetchInterval: HOUR,
   retry: false,
@@ -32,7 +33,7 @@ async function restart() {
   notify('Restarting…', { ...toast, action: undefined });
 
   try {
-    await desktop.installUpdate();
+    await host.call('update.install');
   } catch {
     offer();
     notifyError('Couldn’t update the Lab app. Try again.');
@@ -65,7 +66,7 @@ export function AppUpdates() {
 
   useEffect(
     () =>
-      onNative('lab:command', (command) => {
+      onCommand((command) => {
         if (command === 'check-for-updates') {
           void check();
         }

@@ -2,8 +2,8 @@ import { ErrorMessage } from '@/components/shared/error-message';
 import { authClient, refreshSession } from '@/lib/data/auth';
 import { acceptHandoff, askBrowser } from '@/lib/data/handoff';
 import { signInQueryOptions } from '@/lib/data/sign-in';
-import { inDesktopApp, onNative } from '@/lib/desktop/native';
 import { inPanel } from '@/lib/extension/panel';
+import { host } from '@/lib/host';
 import { SIGN_IN_REFUSALS } from '@lab/protocol/sign-in';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -62,7 +62,7 @@ function DesktopSignIn({ passwords }: { passwords: boolean }) {
     () =>
       verifier === undefined
         ? undefined
-        : onNative('lab:signed-in', (token) => mutate({ token, verifier })),
+        : host.on('sign-in.finished', (token) => mutate({ token, verifier })),
     [mutate, verifier]
   );
 
@@ -125,7 +125,7 @@ export function SignIn() {
 
   const passwords = methods.data?.passwords ?? false;
 
-  if (inDesktopApp()) {
+  if (host.can('sign-in.finished')) {
     return <DesktopSignIn passwords={passwords} />;
   }
 

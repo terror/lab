@@ -1,4 +1,4 @@
-import { desktop } from '@/lib/desktop/native';
+import { host } from '@/lib/host';
 import { currentShortcuts } from '@/lib/shortcuts';
 import { keepStored, readLastStored, readStored } from '@/lib/storage';
 import { defaultPreferences } from '@lab/protocol/preferences';
@@ -52,9 +52,9 @@ export function useStoredPreferences() {
   const shortcuts = data?.shortcuts;
 
   useEffect(() => {
-    if (shortcuts) {
-      void desktop
-        .setShortcuts({ shortcuts: currentShortcuts(shortcuts) })
+    if (shortcuts && host.can('shortcuts.set')) {
+      void host
+        .call('shortcuts.set', { shortcuts: currentShortcuts(shortcuts) })
         .catch(() => undefined);
     }
   }, [shortcuts]);

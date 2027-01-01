@@ -2,13 +2,16 @@ import {
   type UnreadChats,
   backgroundChatsQueryOptions,
 } from '@/lib/data/conversations';
-import { type DesktopChat, desktop } from '@/lib/desktop/native';
 import { alertTag } from '@/lib/feel/alerts';
 import { useFreshFinish } from '@/lib/feel/fresh-finish';
+import { host } from '@/lib/host';
 import { useReduced } from '@/lib/media';
+import type { Inputs } from '@lab/host';
 import { conversationTitle } from '@lab/protocol/chats';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+
+type DesktopChat = Inputs['chats.show']['running'][number];
 
 function listed(
   chats: readonly Pick<UnreadChats['runs'][number], 'id' | 'title'>[]
@@ -58,25 +61,25 @@ export function MenuBar() {
 
     announced.current = fresh;
 
-    tell(desktop.showActivity({ activity, finished, moving }));
+    tell(host.call('activity.show', { activity, finished, moving }));
   }, [activity, fresh, moving]);
 
   useEffect(() => {
     if (running && waiting) {
-      tell(desktop.showChats({ running, waiting }));
+      tell(host.call('chats.show', { running, waiting }));
     }
   }, [running, waiting]);
 
   useEffect(
     () => () => {
       tell(
-        desktop.showActivity({
+        host.call('activity.show', {
           activity: 'idle',
           finished: false,
           moving: false,
         })
       );
-      tell(desktop.showChats({ running: [], waiting: [] }));
+      tell(host.call('chats.show', { running: [], waiting: [] }));
     },
     []
   );

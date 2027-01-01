@@ -1,4 +1,4 @@
-import { inDesktopApp } from '@/lib/desktop/native';
+import { host } from '@/lib/host';
 import {
   SHORTCUT_COMMANDS,
   type ShortcutCommand,
@@ -35,7 +35,7 @@ const modifiers = new Set(['Alt', 'Control', 'Meta', 'Shift']);
 
 function defaultShortcuts(command: ShortcutCommand) {
   const defaults: Record<ShortcutCommand, [string, ...string[]]> = {
-    'new-chat': inDesktopApp()
+    'new-chat': host.can('shortcuts.set')
       ? ['CmdOrCtrl+KeyN', 'CmdOrCtrl+Shift+KeyO']
       : ['CmdOrCtrl+Shift+KeyO'],
     search: ['CmdOrCtrl+KeyK'],
@@ -67,7 +67,9 @@ function pressedShortcut({
   metaKey,
   shiftKey,
 }: KeyboardEvent) {
-  const command = inDesktopApp() ? metaKey && !ctrlKey : metaKey || ctrlKey;
+  const command = host.can('shortcuts.set')
+    ? metaKey && !ctrlKey
+    : metaKey || ctrlKey;
 
   return shortcutSchema.safeParse(
     [
