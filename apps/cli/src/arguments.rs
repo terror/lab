@@ -1,7 +1,7 @@
 use super::*;
 
 #[derive(Parser)]
-#[command(bin_name = Program.to_string(), disable_help_subcommand = true)]
+#[command(bin_name = "lab", disable_help_subcommand = true)]
 pub(crate) struct Arguments {
   #[command(subcommand)]
   subcommand: Option<Subcommand>,

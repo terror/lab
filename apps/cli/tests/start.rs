@@ -43,7 +43,7 @@ docker compose --profile speech up --detach --no-deps --quiet-pull --wait speech
     )
     .stderr(
       "\
-warning: SearXNG did not start. Run `./lab start` to try again, or `./lab searxng off` to do without it.
+warning: SearXNG did not start. Run `lab start` to try again, or `lab searxng off` to do without it.
   `docker compose --profile searxng up --detach --no-deps --quiet-pull --wait searxng` failed: exit status: 1
 ",
     )

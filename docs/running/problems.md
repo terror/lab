@@ -4,8 +4,7 @@ Start with the check-up. It looks at the usual causes and says how to fix each
 one.
 
 ```sh
-cd ~/lab
-./lab doctor
+lab doctor
 ```
 
 It answers with a line for each thing it checked:
@@ -14,7 +13,7 @@ It answers with a line for each thing it checked:
 ok       Lab is running
 ok       New chats use local/gemma4:26b-a4b-it-qat
 ok       People open Lab at https://lab.example.com
-problem  There is no backup from the last two days. Run `./lab backup`.
+problem  There is no backup from the last two days. Run `lab backup`.
 ```
 
 If it finds nothing, look for your problem here.
@@ -23,17 +22,25 @@ If it finds nothing, look for your problem here.
 
 <!-- fold -->
 
+### Your terminal doesn’t know `lab`
+
+Open a new terminal window first. If that doesn’t help, run the
+[installer](../start/install.md#run-the-installer) again. It leaves your Lab as
+it is, puts the command back in `~/.local/bin` and shows what to add if your
+terminal doesn’t look there.
+
+<!-- fold -->
+
 ### It doesn’t start
 
-Check that Docker is running, then run `./lab doctor` to see the end of the log.
+Check that Docker is running, then run `lab doctor` to see the end of the log.
 
 - **After an update**, Lab usually goes back by itself. If it didn’t,
   [go back to the older version](backups.md#go-back-to-an-older-version).
 - **After you changed `.env`**, look for “Invalid environment variables” in the
   log. It names the line to fix. A setting with nothing after the `=` counts as
   wrong too, so remove it.
-- **“The disk is full”** means just that. Free up space, then run
-  `./lab restart`.
+- **“The disk is full”** means just that. Free up space, then run `lab restart`.
 - **“Something else already uses port 3000”**: install with
   [another port](../start/install.md#choose-the-folder-or-port).
 
@@ -42,17 +49,17 @@ Check that Docker is running, then run `./lab doctor` to see the end of the log.
 ### It’s off after the computer restarts
 
 Lab starts when Docker does. On a Mac, have Docker Desktop open when you sign
-in. After `./lab stop`, Lab stays off until you run `./lab start`.
+in. After `lab stop`, Lab stays off until you run `lab start`.
 
 <!-- fold -->
 
 ### You can’t sign in
 
-Get a new link with `./lab people link`. It works even if you forgot your
+Get a new link with `lab people link`. It works even if you forgot your
 password, as long as Lab is running.
 
 If the page opens but signing in fails, open Lab at the exact address
-`./lab status` shows. Another address for the same computer doesn’t work.
+`lab status` shows. Another address for the same computer doesn’t work.
 
 <!-- fold -->
 
@@ -67,7 +74,7 @@ If the page opens but signing in fails, open Lab at the exact address
 
 ### You can’t open it on your phone
 
-Use the address `./lab address` shows. It has to start with `https`. With
+Use the address `lab address` shows. It has to start with `https`. With
 Tailscale, check that it’s on, on both the phone and the computer.
 
 ## Answers
@@ -90,7 +97,7 @@ local model. If all of them are slow, the model may not fit in your computer’s
 memory. Try a smaller one, and test it:
 
 ```sh
-./lab models test local/qwen3.5:9b
+lab models test local/qwen3.5:9b
 ```
 
 <!-- fold -->
@@ -138,7 +145,7 @@ needs [a speech server](../start/dictation.md#keep-it-at-home).
 Watch what Lab is doing while you try again:
 
 ```sh
-./lab logs
+lab logs
 ```
 
 Then [open an issue](https://github.com/terror/lab/issues) with what you did and

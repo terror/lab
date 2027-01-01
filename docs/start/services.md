@@ -20,8 +20,8 @@ it. Go to Settings, then Providers, and press Add provider.
 You can also do it from a terminal. The first command lists everything there is:
 
 ```sh
-./lab providers --all
-./lab providers connect exa
+lab providers --all
+lab providers connect exa
 ```
 
 Lab hides what isn’t connected, so a model doesn’t try to use it.

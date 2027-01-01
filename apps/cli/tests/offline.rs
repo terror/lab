@@ -20,7 +20,7 @@ fn not_running() {
   fn case<const N: usize>(arguments: [&str; N]) {
     Test::new()
       .args(arguments)
-      .stderr("error: Lab is not running. Start it with `./lab start`.\n")
+      .stderr("error: Lab is not running. Start it with `lab start`.\n")
       .failure();
   }
 
@@ -40,6 +40,6 @@ docker info --format {{.DockerRootDir}}
 docker compose exec -T lab df -Pk /data
 ",
     )
-    .stderr("error: Lab is not running. Start it with `./lab start`.\n")
+    .stderr("error: Lab is not running. Start it with `lab start`.\n")
     .failure();
 }

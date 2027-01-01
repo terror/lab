@@ -66,7 +66,7 @@ With Ollama, Lab lists only the models that can use tools. You can do the same
 from a terminal:
 
 ```sh
-./lab providers connect local
+lab providers connect local
 ```
 
 <!-- fold -->
@@ -83,7 +83,7 @@ the port in your firewall for everyone but Docker.
 Press Test beside Local models in Settings, or run:
 
 ```sh
-./lab models test local/gemma4:26b-a4b-it-qat
+lab models test local/gemma4:26b-a4b-it-qat
 ```
 
 Lab checks that the model can use tools and tells you how long the first answer
@@ -99,7 +99,7 @@ in a chat takes.
 Then make it the model for new chats:
 
 ```sh
-./lab models default local/gemma4:26b-a4b-it-qat
+lab models default local/gemma4:26b-a4b-it-qat
 ```
 
 ## Which model to pick

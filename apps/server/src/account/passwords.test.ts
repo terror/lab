@@ -163,8 +163,8 @@ test('a sign-in that can’t be saved says so without logging who it was', async
 
   const token = tokenOf(await passwordLink(email));
 
-  spyOn(db, 'transaction')
-    .mockResolvedValueOnce(true)
+  spyOn(standing, 'access')
+    .mockResolvedValueOnce('active')
     .mockRejectedValue(new DrizzleQueryError('foo', [email], new Error('bar')));
 
   const logged = spyOn(console, 'error').mockImplementation(() => undefined);
@@ -393,9 +393,8 @@ test('someone suspended can’t sign in, and guesses are limited', async () => {
   });
 
   await db
-    .update(schema.workspaceMember)
-    .set({ suspendedAt: new Date() })
-    .where(eq(schema.workspaceMember.email, email));
+    .insert(schema.workspaceMember)
+    .values({ email, suspendedAt: new Date() });
 
   const refused = await post('/sign-in/email', { email, password });
 

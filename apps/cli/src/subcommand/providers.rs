@@ -22,13 +22,10 @@ pub(crate) struct Providers {
 
 impl Providers {
   fn list(&self, lab: &Lab) -> Result {
-    let empty =
-      format!("Nothing is connected. Run `{Program} providers --all` to see what can be.");
-
     println!(
       "{}",
       Table {
-        empty: &empty,
+        empty: "Nothing is connected. Run `lab providers --all` to see what can be.",
         headings: &["Provider", "Name", "For", ""],
         rows: Provider::list(&lab.api()?)?
           .into_iter()

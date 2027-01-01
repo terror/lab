@@ -1,7 +1,7 @@
 # Settings file
 
-Lab reads these settings from `.env` in its folder when it starts. After you
-change the file, run `./lab restart`.
+Lab reads these settings from `.env` in its folder, `~/lab`, when it starts.
+After you change the file, run `lab restart`.
 
 The installer fills in the ones Lab needs. Leave the two secrets as they are. If
 you change `BETTER_AUTH_SECRET`, everyone is signed out and Lab can’t read the
@@ -12,9 +12,9 @@ Remove a setting you don’t use instead of leaving it empty.
 | Setting              | What it does                                                                 |
 | -------------------- | ---------------------------------------------------------------------------- |
 | `LAB_ADMIN_EMAIL`    | The email of the admin                                                       |
-| `LAB_ORIGIN`         | The address people open Lab at. Change it with `./lab address`               |
+| `LAB_ORIGIN`         | The address people open Lab at. Change it with `lab address`                 |
 | `LAB_PORT`           | The port on this computer. 3000 unless you change it. Change the address too |
-| `LAB_VERSION`        | The version that runs. `./lab update` changes it                             |
+| `LAB_VERSION`        | The version that runs. `lab update` changes it                               |
 | `BETTER_AUTH_SECRET` | Signs people in and encrypts saved keys                                      |
 | `POSTGRES_PASSWORD`  | The password of Lab’s own database                                           |
 

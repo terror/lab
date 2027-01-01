@@ -4,7 +4,7 @@ With a computer of its own, Lab can run code, make charts, spreadsheets and
 documents, and work on files you send. One command sets it up next to Lab:
 
 ```sh
-./lab computer
+lab computer
 ```
 
 This downloads about 1 GB and takes about 2.5 GB of disk space. The computer
@@ -24,7 +24,7 @@ Providers. When you have both, Lab uses its computer here.
 ## Who can use it
 
 Only the admin, at first. To let everyone use it, add this to the
-[settings file](../reference/settings-file.md) and run `./lab restart`:
+[settings file](../reference/settings-file.md) and run `lab restart`:
 
 ```sh
 LAB_COMPUTER_USERS=everyone
@@ -70,7 +70,7 @@ Reset computer, in Settings, then Computer, gives you a fresh one without your
 files and packages. To turn it off for everyone:
 
 ```sh
-./lab computer off
+lab computer off
 ```
 
 Its files stay for next time. To delete them too, run

@@ -1,13 +1,13 @@
 import { schema } from '@lab/db';
-import { and, asc, desc, eq, isNotNull, notExists, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, notExists, or } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { accessTurn } from '../account/access';
 import { passwordLink, passwordsOn, removeLink } from '../account/passwords';
-import { accountAddress, roster } from '../account/roster';
+import { roster } from '../account/roster';
 import { db } from '../core/db';
 import { memberLimit } from '../core/policy';
-import { isAdmin } from '../core/standing';
+import { accountAddress, isAdmin } from '../core/standing';
 import { found } from '../http/found';
 import { flushUsage } from '../usage/events';
 import { monthSpends } from '../usage/spend';
@@ -122,11 +122,9 @@ function accountWith(email: string) {
 }
 
 async function saveInvite(invitedBy: string, email: string) {
-  const userId = sql`(${accountWith(email)})`;
-
   const added = await db
     .insert(table)
-    .values({ email, invitedBy, userId })
+    .values({ email, invitedBy })
     .onConflictDoNothing()
     .returning({ id: table.id });
 
@@ -141,7 +139,6 @@ async function saveInvite(invitedBy: string, email: string) {
       invitedBy,
       removedAt: null,
       suspendedAt: null,
-      userId,
     })
     .where(
       and(

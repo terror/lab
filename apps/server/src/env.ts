@@ -32,7 +32,6 @@ const schema = z.object({
   LAB_LOCALHOST: z.string().min(1).optional(),
   LAB_MONTHLY_LIMIT: z.coerce.number().positive().optional(),
   LAB_ORIGIN: z.url(),
-  LAB_REPOSITORY: z.string().min(1).default('terror/lab'),
   LAB_SANDBOX_PROVIDER: z.enum(['local', 'vercel']).optional(),
   LAB_STORAGE_LIMIT: z.coerce.number().positive().optional(),
   LAB_STORAGE_PATH: z

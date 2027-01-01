@@ -4,6 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { access } from '../account/access';
 import { db } from '../core/db';
 import { report } from '../core/report';
+import { accountAddress } from '../core/standing';
 import { pruneUploads } from '../files/storage';
 
 export async function inviter(userId: string) {
@@ -20,8 +21,14 @@ export async function inviter(userId: string) {
     .innerJoin(user, eq(user.id, workspaceMember.invitedBy))
     .where(
       and(
-        eq(workspaceMember.userId, userId),
-        eq(workspaceMember.allowedByServer, false)
+        eq(workspaceMember.allowedByServer, false),
+        eq(
+          workspaceMember.email,
+          db
+            .select({ email: accountAddress })
+            .from(user)
+            .where(eq(user.id, userId))
+        )
       )
     );
 

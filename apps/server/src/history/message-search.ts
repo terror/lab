@@ -1,11 +1,13 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import {
+  type SQL,
   and,
   asc,
   desc,
   eq,
   gte,
+  inArray,
   isNull,
   lt,
   max,
@@ -16,7 +18,7 @@ import {
 
 import { db } from '../core/db';
 import { toConversationId } from '../core/ids';
-import { contains, notTrashed, ownsOrFollows } from '../core/records';
+import { contains, follows, notTrashed, ownsOrFollows } from '../core/records';
 import { queryRows } from '../core/rows';
 import { plain, storable } from '../core/text';
 import { ancestors, lineage, within } from '../transcript/lineage';
@@ -134,33 +136,67 @@ async function chatsDuring(
   }));
 }
 
+const messageColumns = sql.join(
+  [
+    table.createdAt,
+    table.entryId,
+    table.ownerId,
+    table.role,
+    table.search,
+    table.text,
+  ],
+  sql`, `
+);
+
+function inheritedMessages(userId: string, where: SQL = sql`true`) {
+  return sql`(
+    select distinct on (${table.entryId}) ancestor.id, ${messageColumns}
+    from ${ancestors(userId, ownsOrFollows(userId))}
+    cross join lateral (
+      select *
+      from ${table}
+      where ${table.conversationId} = ancestor.source
+        and ${table.entryId} <= ancestor.cutoff
+        and ${where}
+      offset 0
+    ) as ${table}
+    where ancestor.hidden
+    order by ${table.entryId}, ancestor.id desc
+  )`;
+}
+
 function shownMessages(userId: string) {
   return sql`(
-    select
-      ${table.conversationId},
-      ${table.createdAt},
-      ${table.entryId},
-      ${table.ownerId},
-      ${table.role},
-      ${table.search},
-      ${table.text}
+    select ${table.conversationId}, ${messageColumns}
     from ${table}
     union all
-    (
-      select distinct on (${table.entryId})
-        ancestor.id,
-        ${table.createdAt},
-        ${table.entryId},
-        ${table.ownerId},
-        ${table.role},
-        ${table.search},
-        ${table.text}
-      from ${ancestors(userId, ownsOrFollows(userId))}
-      join ${table} on ${table.conversationId} = ancestor.source
-      where ancestor.hidden
-        and ${table.entryId} <= ancestor.cutoff
-      order by ${table.entryId}, ancestor.id desc
-    )
+    ${inheritedMessages(userId)}
+  ) as ${table}`;
+}
+
+function followedMessages(userId: string, where: SQL) {
+  const followed = db
+    .select({ id: schema.conversation.id })
+    .from(schema.conversation)
+    .where(and(ne(schema.conversation.ownerId, userId), follows(userId)));
+
+  return sql`
+    select ${table.conversationId}, ${messageColumns}
+    from ${table}
+    where ${inArray(table.conversationId, followed)}
+      and ${where}
+  `;
+}
+
+function matchingMessages(userId: string, where: SQL, shared: boolean) {
+  return sql`(
+    select ${table.conversationId}, ${messageColumns}
+    from ${table}
+    where ${table.ownerId} = ${userId}
+      and ${where}
+    ${shared ? sql`union all ${followedMessages(userId, where)}` : sql``}
+    union all
+    ${inheritedMessages(userId, where)}
   ) as ${table}`;
 }
 
@@ -231,6 +267,8 @@ export async function searchMessages(
 ): Promise<MessageMatch[]> {
   const terms = searchTerms(query);
 
+  const matches = sql`${table.search} @@ ${terms} and ${during(period) ?? sql`true`}`;
+
   const options = `MaxWords=24, MinWords=8, ${MARKS}`;
 
   const rows = await queryRows<{
@@ -251,14 +289,12 @@ export async function searchMessages(
         (array_agg(
           ${table.entryId} order by ts_rank(${table.search}, ${terms}) desc, ${table.entryId}
         ))[1] as entry_id
-      from ${shownMessages(ownerId)}
+      from ${matchingMessages(ownerId, matches, shared)}
       join ${schema.conversation} on ${schema.conversation.id} = ${table.conversationId}
       where ${shared ? ownsOrFollows(ownerId) : and(eq(table.ownerId, ownerId), isNull(schema.conversation.sharedAt))}
         and ${table.conversationId} <> ${exclude ?? 0}
         and ${notTrashed}
         and ${agents ? sql`true` : isNull(schema.conversation.agent)}
-        and ${table.search} @@ ${terms}
-        and ${during(period) ?? sql`true`}
       group by ${table.conversationId}, ${schema.conversation.title}, ${schema.conversation.projectId}
       order by score desc
       limit ${limit}

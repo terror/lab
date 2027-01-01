@@ -71,7 +71,7 @@ impl Uninstall {
       .ok();
 
     println!(
-      "Lab is gone. To install it again, run `./lab start`. To delete your backups too, delete {}.",
+      "Lab is gone. To install it again, run `lab start`. To delete your backups too, delete {}.",
       installation.directory,
     )
   }
