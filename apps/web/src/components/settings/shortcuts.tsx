@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/ui/page';
 import { SectionHeading } from '@/components/ui/section-heading';
 import { usePreference } from '@/lib/data/preferences';
 import { useShortcutKeys } from '@/lib/data/shortcuts';
-import { inDesktopApp } from '@/lib/desktop/native';
+import { host } from '@/lib/host';
 import { changeShortcut, shortcutLabels } from '@/lib/shortcuts';
 import { assertNever } from '@lab/protocol/assert';
 import {
@@ -152,7 +152,7 @@ export function Shortcuts() {
           )
         }
         label='Anywhere'
-        shortcuts={inDesktopApp() ? windowShortcuts : []}
+        shortcuts={host.can('shortcuts.set') ? windowShortcuts : []}
       >
         {SHORTCUT_COMMANDS.map((command) => (
           <ShortcutRow key={command} command={command} />

@@ -1,4 +1,4 @@
-import { desktop, inDesktopApp } from '@/lib/desktop/native';
+import { host } from '@/lib/host';
 import type { Position } from '@lab/protocol/schemas';
 
 const WAIT_MS = 15_000;
@@ -23,7 +23,7 @@ function browserPosition() {
 }
 
 async function desktopPosition() {
-  const position = await desktop.locate().catch(() => null);
+  const position = await host.call('position.read').catch(() => null);
 
   if (!position) {
     throw new Error(UNSEEN);
@@ -33,7 +33,7 @@ async function desktopPosition() {
 }
 
 function devicePosition() {
-  return inDesktopApp() ? desktopPosition() : browserPosition();
+  return host.can('position.read') ? desktopPosition() : browserPosition();
 }
 
 export async function currentPosition(): Promise<Position> {

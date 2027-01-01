@@ -1,4 +1,4 @@
-import { inDesktopApp } from '@/lib/desktop/native';
+import { host } from '@/lib/host';
 import { z } from 'zod';
 
 const messageSchema = z.union([
@@ -10,7 +10,7 @@ export async function installServiceWorker(
   openChat: (id: number) => void,
   refresh: () => void
 ) {
-  if (!('serviceWorker' in navigator) || inDesktopApp()) {
+  if (!('serviceWorker' in navigator) || !host.can('worker.install')) {
     return;
   }
 

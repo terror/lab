@@ -1,4 +1,5 @@
 import { Toaster } from '@/components/ui/sonner';
+import { sendCommand } from '@/lib/commands';
 import { renderWithQuery } from '@/test/helpers';
 import { expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
@@ -26,9 +27,7 @@ async function openLab(
 }
 
 function checkFromMenu() {
-  window.dispatchEvent(
-    new CustomEvent('lab:command', { detail: 'check-for-updates' })
-  );
+  sendCommand('check-for-updates');
 }
 
 test('a downloaded update is installed once when you restart', async () => {

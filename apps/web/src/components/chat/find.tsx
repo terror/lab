@@ -10,10 +10,11 @@ import {
   markRanges,
   rowElement,
 } from '@/lib/chat/found-text';
+import { onCommand } from '@/lib/commands';
 import { composing } from '@/lib/composing';
 import { missingAt } from '@/lib/data/conversation-stream';
 import { useChatMatches } from '@/lib/data/search';
-import { inDesktopApp, onNative } from '@/lib/desktop/native';
+import { host } from '@/lib/host';
 import { findPressed } from '@/lib/shortcuts';
 import { ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import {
@@ -257,7 +258,7 @@ export function useFind({
 
     const elsewhere =
       focused?.closest('[role=dialog]') ||
-      (focused === input && !inDesktopApp());
+      (focused === input && host.can('page.find'));
 
     if (findPressed(event) && !elsewhere) {
       event.preventDefault();
@@ -266,7 +267,7 @@ export function useFind({
   });
 
   useEffect(() => {
-    const stopCommands = onNative('lab:command', (command) => {
+    const stopCommands = onCommand((command) => {
       if (command === 'find') {
         ask();
       }

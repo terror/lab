@@ -3,11 +3,11 @@ import {
   ProjectDialog,
 } from '@/components/projects/project-dialog';
 import { CommandDialog } from '@/components/ui/command';
+import { type Command, onCommand } from '@/lib/commands';
 import { focusNewChat, tryPrompt } from '@/lib/data/capabilities';
 import { useDraft } from '@/lib/data/drafts';
 import { useSeen } from '@/lib/data/hints';
 import { usePreference } from '@/lib/data/preferences';
-import { type DesktopCommand, onNative } from '@/lib/desktop/native';
 import { useCloseOnLeave, useOpenSettings } from '@/lib/location';
 import { shortcutCommand } from '@/lib/shortcuts';
 import type { ShortcutCommand } from '@lab/protocol/preferences';
@@ -77,7 +77,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   const [shortcuts] = usePreference('shortcuts');
 
   useEffect(() => {
-    const commands: Partial<Record<DesktopCommand, () => void>> = {
+    const commands: Partial<Record<Command, () => void>> = {
       'new-chat': newChat,
       search: () => setOpen((current) => !current),
       settings: () => {
@@ -97,9 +97,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    const stopCommands = onNative('lab:command', (command) =>
-      commands[command]?.()
-    );
+    const stopCommands = onCommand((command) => commands[command]?.());
 
     window.addEventListener('keydown', onKeyDown);
 

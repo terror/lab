@@ -17,6 +17,7 @@ follow the `start-work` skill in `.agents/skills`.
 | `apps/computer`     | the service that runs the agent's commands and holds its files   |
 | `packages/protocol` | types, limits and wording the server and the apps share          |
 | `packages/sdk`      | calling Lab and following chats, for the web and mobile apps     |
+| `packages/host`     | what the desktop app and the extension do for the web app        |
 | `packages/harness`  | the agent's prompts and extensions                               |
 | `packages/app-kit`  | what apps made in Lab run on                                     |
 | `packages/db`       | the Postgres schema and migrations                               |
@@ -73,6 +74,7 @@ Most missed steps fail to compile. The ones below that don't are marked.
 | A schedule option        | `task` in `packages/protocol/src/details.ts`, then its column. **Not checked:** the control in `task-dialog.tsx` and the words about a task               |
 | Something for everyone   | an `operation(…)` in the feature's `actions.ts`, then one line each in its `routes.ts` and `tools.ts` and in `apps/server/src/mcp/operations.ts`          |
 | An API route             | `commands(…)` on it, then `just commands`. `lab` and the SDK are built from it. If it can’t be one, say why in `apps/server/src/http/without-commands.ts` |
+| Work for the window      | `packages/host/src/contract.ts`, then each app's file beside it. Ask `host.can(…)`, never which app it is                                                 |
 | A home scene             | a directory in `apps/web/src/scenes`                                                                                                                      |
 
 ## Rules nothing checks

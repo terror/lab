@@ -1,15 +1,16 @@
 import { SettingRow } from '@/components/settings/setting-row';
 import { PageHeader } from '@/components/ui/page';
 import { Switch } from '@/components/ui/switch';
-import { inDesktopApp, onNative } from '@/lib/desktop/native';
+import { onPermissionChange } from '@/lib/desktop/notifications';
 import { alertPermission, showAlert, useAlertSetting } from '@/lib/feel/alerts';
 import { notifyError } from '@/lib/feel/notify';
 import { inHomeScreenApp } from '@/lib/home-screen';
+import { host } from '@/lib/host';
 import { startPush, stopPush, usesPush } from '@/lib/push';
 import { useEffect, useState } from 'react';
 
 function blocked() {
-  if (inDesktopApp()) {
+  if (host.can('notifications.show')) {
     return 'Your Mac is blocking notifications. Allow them for Lab in System Settings.';
   }
 
@@ -39,7 +40,7 @@ export function Notifications() {
   const [permission, setPermission] = useState(alertPermission);
 
   useEffect(
-    () => onNative('lab:permission', () => setPermission(alertPermission())),
+    () => onPermissionChange(() => setPermission(alertPermission())),
     []
   );
 

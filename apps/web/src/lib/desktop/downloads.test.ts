@@ -10,6 +10,8 @@ function finish(outcome: string) {
 }
 
 test('downloads in the desktop app say how they went', () => {
+  vi.stubGlobal('labDesktop', { invoke: vi.fn() });
+
   const stop = installDesktopDownloads();
 
   finish('saved');

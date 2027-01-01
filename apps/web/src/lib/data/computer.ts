@@ -1,4 +1,4 @@
-import { desktop, inDesktopApp } from '@/lib/desktop/native';
+import { host } from '@/lib/host';
 import type { ComputerPlace } from '@lab/protocol/details';
 import {
   type QueryClient,
@@ -64,14 +64,17 @@ export function useComputerSwitch(
 }
 
 export const deviceQueryOptions = queryOptions({
-  queryFn: () => desktop.device(),
+  queryFn: () => host.call('computer.device'),
   queryKey: ['computer-device'],
   retry: false,
   staleTime: Infinity,
 });
 
 export function useDevice() {
-  return useQuery({ ...deviceQueryOptions, enabled: inDesktopApp() }).data;
+  return useQuery({
+    ...deviceQueryOptions,
+    enabled: host.can('computer.device'),
+  }).data;
 }
 
 function changeComputer(json: Change) {
@@ -100,7 +103,7 @@ export function useComputerChange() {
 export function useChooseFolder() {
   return useRefreshMutation(
     async () => {
-      const device = await desktop.chooseFolder();
+      const device = await host.call('computer.choose');
 
       if (!device?.folder) {
         return undefined;
@@ -127,9 +130,12 @@ export function useChooseFolder() {
 }
 
 export function useAskFirst() {
-  return useRefreshMutation((ask: boolean) => desktop.askFirst({ ask }), {
-    set: deviceQueryOptions.queryKey,
-  });
+  return useRefreshMutation(
+    (ask: boolean) => host.call('computer.ask', { ask }),
+    {
+      set: deviceQueryOptions.queryKey,
+    }
+  );
 }
 
 export function useComputerAction(action: 'reset' | 'stop') {

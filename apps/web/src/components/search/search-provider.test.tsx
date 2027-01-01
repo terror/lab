@@ -1,4 +1,5 @@
 import { NewChat } from '@/components/home/new-chat';
+import { sendCommand } from '@/lib/commands';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { type Shortcuts, defaultPreferences } from '@lab/protocol/preferences';
@@ -101,18 +102,14 @@ test('a changed shortcut replaces the default', async () => {
   await expect.poll(() => router.state.location.pathname).toBe('/');
 });
 
-function run(detail: string) {
-  window.dispatchEvent(new CustomEvent('lab:command', { detail }));
-}
-
 test('the desktop menu runs the same commands as the shortcuts', async () => {
   const router = await openLab();
 
-  run('settings');
+  sendCommand('settings');
 
   await expect.poll(() => router.state.location.pathname).toBe('/settings');
 
-  run('new-chat');
+  sendCommand('new-chat');
 
   await expect.poll(() => router.state.location.pathname).toBe('/');
 });

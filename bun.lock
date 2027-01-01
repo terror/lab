@@ -179,6 +179,7 @@
       },
       "devDependencies": {
         "@lab/app-kit": "workspace:*",
+        "@lab/host": "workspace:*",
         "@lab/office": "workspace:*",
         "@lab/protocol": "workspace:*",
         "@lab/sdk": "workspace:*",
@@ -241,6 +242,16 @@
         "@huggingface/jinja": "0.5.13",
         "@lab/app-kit": "workspace:*",
         "@lab/protocol": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.5.0",
+      },
+    },
+    "packages/host": {
+      "name": "@lab/host",
+      "dependencies": {
+        "@lab/protocol": "workspace:*",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "^1.5.0",
@@ -814,6 +825,8 @@
     "@lab/extension": ["@lab/extension@workspace:apps/extension"],
 
     "@lab/harness": ["@lab/harness@workspace:packages/harness"],
+
+    "@lab/host": ["@lab/host@workspace:packages/host"],
 
     "@lab/mobile": ["@lab/mobile@workspace:apps/mobile"],
 
