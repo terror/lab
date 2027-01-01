@@ -43,6 +43,7 @@ type RowExtras = Pick<
   | 'sides'
   | 'slip'
   | 'speaker'
+  | 'task'
   | 'versions'
 >;
 

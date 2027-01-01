@@ -6,6 +6,7 @@ import { useRunEnd } from '@/components/chat/run-end';
 import { askOf, callsOf } from '@/components/chat/run-facts';
 import { useRunRetry } from '@/components/chat/run-retry';
 import { useShownPlan } from '@/components/chat/shown-plan';
+import { taskAnswers } from '@/components/chat/shown-rows';
 import { steps } from '@/components/chat/spans';
 import type { useTranscript } from '@/components/chat/transcript-state';
 import { ownsPlan, type Row } from '@/lib/chat/rows';
@@ -66,6 +67,8 @@ export function useThread({
 
   const shownPlan = useShownPlan(plan, running && !reader);
 
+  const tasks = useMemo(() => taskAnswers(rows), [rows]);
+
   const anchor = committed.findLast(({ kind }) => kind === 'user');
 
   useRunEnd(id, view !== undefined, running, shared ? anchor?.key : undefined);
@@ -99,6 +102,7 @@ export function useThread({
           : row === latest && !live,
       plan: ownsPlan(row, plan?.callId) ? shownPlan : undefined,
       slip: row === failedReply && slip,
+      task: tasks.has(row),
     }),
     head,
     id,

@@ -107,6 +107,7 @@ const RowContent = memo(function RowContent({
   sides,
   slip = false,
   speaker,
+  task,
   versions,
 }: Voice & {
   failed: boolean;
@@ -127,6 +128,7 @@ const RowContent = memo(function RowContent({
   sides?: readonly Side[];
   slip?: boolean;
   speaker?: Speaker;
+  task?: boolean;
   versions?: Versions;
 }) {
   const switcher = versions && <VersionSwitcher {...versions} />;
@@ -148,6 +150,7 @@ const RowContent = memo(function RowContent({
           row={row}
           sides={sides && <SideChips sides={sides} />}
           slip={slip}
+          task={task}
           versions={switcher}
         />
       );
