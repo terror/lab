@@ -29,6 +29,7 @@ import {
   skillRead,
   skillUpdate,
 } from '../skills/actions';
+import { trashList, trashPurge, trashRestore } from '../trash/actions';
 import { actionTool } from './action-tool';
 
 function picked<Input extends z.ZodObject>(
@@ -88,4 +89,7 @@ export const operations = [
   offered(skillDelete),
   offered(skillRead),
   offered(skillUpdate),
+  offered(trashList),
+  offered(trashPurge),
+  offered(trashRestore),
 ];

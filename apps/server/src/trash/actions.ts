@@ -3,7 +3,7 @@ import { type TrashKind, trashKinds } from '@lab/protocol/details';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { action } from '../actions/action';
+import { handRouted } from '../actions/operation';
 import { dayFormat, ownerTimezone } from '../core/timezone';
 import { found } from '../http/found';
 import { listTrash, purgeFromTrash, restoreFromTrash } from './service';
@@ -17,17 +17,23 @@ const item = z.object({
 
 type Item = { id: number; kind: TrashKind };
 
+const purges: Record<TrashKind, string> = {
+  conversation: 'The chat will be permanently deleted.',
+  project:
+    'The project and its chats, files, and memories will be permanently deleted.',
+};
+
 async function findTrashed(ownerId: string, { id, kind }: Item) {
   const items = await listTrash(ownerId);
 
   return items.find((entry) => entry.kind === kind && entry.id === id);
 }
 
-export async function requireTrashed(ownerId: string, wanted: Item) {
+async function requireTrashed(ownerId: string, wanted: Item) {
   return found(await findTrashed(ownerId, wanted), MISSING);
 }
 
-export const trashList = action({
+export const trashList = handRouted({
   effect: 'read',
   name: 'trash_list',
   input: z.object({}),
@@ -48,9 +54,14 @@ export const trashList = action({
         .join('\n') || 'The Trash is empty.'
     );
   },
+  chats: { unasked: 'It only reads' },
+  agents: { asks: false },
+  commands: [{ name: 'trash_list' }],
 });
 
-export const trashRestore = action({
+// People can also restore or delete a side chat that went to the Trash with its
+// chat, which trash_list leaves out, so those routes don't use what these do.
+export const trashRestore = handRouted({
   effect: 'change',
   name: 'trash_restore',
   input: item,
@@ -62,9 +73,12 @@ export const trashRestore = action({
     return { item: trashed };
   },
   say: ({ item: { id, kind } }) => `Restored ${kind} ${id}.`,
+  chats: { unasked: 'It can be moved to the Trash again' },
+  agents: { asks: false },
+  commands: [{ name: 'chat_restore' }, { name: 'project_restore' }],
 });
 
-export const trashPurge = action({
+export const trashPurge = handRouted({
   effect: 'remove',
   name: 'trash_purge',
   input: item,
@@ -82,4 +96,24 @@ export const trashPurge = action({
     return { item: found(trashed, MISSING) };
   },
   say: ({ item: { id, kind } }) => `Permanently deleted ${kind} ${id}.`,
+  chats: {
+    before: async ({ ownerId }, input) => {
+      const trashed = await requireTrashed(ownerId, input);
+
+      return {
+        approval: {
+          request: {
+            action: `Delete “${conversationTitle(trashed.title)}” forever`,
+            summary: [purges[trashed.kind]],
+          },
+          when: 'always',
+        },
+        done: { item: trashed },
+      };
+    },
+    declined: 'The user declined to delete it.',
+    note: 'The user approves it first.',
+  },
+  agents: { asks: 'Ask the user first.' },
+  commands: [{ name: 'chat_purge' }, { name: 'project_purge' }],
 });
