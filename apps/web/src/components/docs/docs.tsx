@@ -1,4 +1,5 @@
 import { usePageTitle } from '@/lib/page-title';
+import { cn } from '@/lib/utils';
 import type { Page } from '@lab/protocol/docs';
 import { Link, Navigate } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
@@ -26,7 +27,7 @@ const shelves = docs.sections
 function Contents() {
   return (
     <main className='pt-6 pb-24 md:pt-10'>
-      <div className='min-h-58 max-w-3xl md:min-h-39'>
+      <div className='min-h-76 max-w-3xl md:min-h-50'>
         <Prose>
           <Markdown>{docs.intro}</Markdown>
         </Prose>
@@ -34,27 +35,39 @@ function Contents() {
       <div className='mt-10'>
         <House pages={rooms} />
       </div>
-      {shelves.map(({ name, pages }) => (
-        <section key={name} className='mt-14'>
-          <h2 className='text-sm font-medium text-muted-foreground'>{name}</h2>
-          <ul className='mt-2 grid gap-x-8 sm:grid-cols-2 bench:grid-cols-4'>
-            {pages.map(({ detail, path, title }) => (
-              <li key={path}>
-                <Link
-                  className='-mx-3 block h-full rounded-xl px-3 py-3 transition-colors hover:bg-muted'
-                  params={{ _splat: path }}
-                  to='/docs/$'
-                >
-                  <span className='block font-medium'>{title}</span>
-                  <span className='mt-0.5 block text-pretty text-muted-foreground'>
-                    {detail}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <div className='mt-14 grid gap-x-8 gap-y-14 sm:grid-cols-2 bench:grid-cols-4'>
+        {shelves.map(({ name, pages }) => (
+          <section
+            key={name}
+            className={cn(pages.length > 1 && 'col-span-full')}
+          >
+            <h2 className='text-sm font-medium text-muted-foreground'>
+              {name}
+            </h2>
+            <ul
+              className={cn(
+                'mt-2 grid gap-x-8',
+                pages.length > 1 && 'sm:grid-cols-2 bench:grid-cols-4'
+              )}
+            >
+              {pages.map(({ detail, path, title }) => (
+                <li key={path}>
+                  <Link
+                    className='-mx-3 block h-full rounded-xl px-3 py-3 transition-colors hover:bg-muted'
+                    params={{ _splat: path }}
+                    to='/docs/$'
+                  >
+                    <span className='block font-medium'>{title}</span>
+                    <span className='mt-0.5 block text-pretty text-muted-foreground'>
+                      {detail}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </main>
   );
 }

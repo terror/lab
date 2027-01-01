@@ -7,6 +7,9 @@ sets it up.
 curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh | sh
 ```
 
+Did someone invite you to theirs? Start with
+[First steps](using/first-steps.md).
+
 ## Start
 
 - [Install](start/install.md): What you need, what the command does and how to
@@ -35,6 +38,11 @@ curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh | sh
   backup and move to another computer.
 - [When something is wrong](running/problems.md): Find out what broke and how to
   fix it.
+
+## Use Lab
+
+- [First steps](using/first-steps.md): Sign in, ask, make apps, share chats and
+  see who can read what.
 
 ## Reference
 
