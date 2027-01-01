@@ -1,13 +1,11 @@
 import { Toaster } from '@/components/ui/sonner';
 import { authClient, refreshSession } from '@/lib/data/auth';
 import { queryClient } from '@/lib/data/query-client';
-import { inPanel } from '@/lib/extension/panel';
+import { host } from '@/lib/host';
 import { renderWithRouter, stubFetch } from '@/test/helpers';
 import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { SignIn } from './sign-in';
-
-vi.mock('@/lib/extension/panel', () => ({ inPanel: vi.fn(() => false) }));
 
 function App() {
   const session = authClient.useSession();
@@ -119,7 +117,7 @@ test('the desktop app signs in with what the browser hands back', async () => {
 });
 
 test('the browser’s side panel signs in with a tab', async () => {
-  vi.mocked(inPanel).mockReturnValue(true);
+  vi.spyOn(host, 'can').mockReturnValue(false);
 
   const open = vi.spyOn(window, 'open').mockReturnValue(null);
 

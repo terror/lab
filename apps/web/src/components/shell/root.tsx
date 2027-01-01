@@ -11,7 +11,6 @@ import { authClient } from '@/lib/data/auth';
 import { useStoredPreferences } from '@/lib/data/preferences';
 import { PresenceBeat } from '@/lib/data/presence';
 import { queryClient } from '@/lib/data/query-client';
-import { inPanel } from '@/lib/extension/panel';
 import { Alerts } from '@/lib/feel/alerts';
 import { Badge } from '@/lib/feel/badge';
 import { useFonts } from '@/lib/feel/fonts';
@@ -34,7 +33,8 @@ export function Root() {
   });
 
   const allowed = useRouterState({
-    select: ({ location }) => !inPanel() || opensInPanel(location.pathname),
+    select: ({ location }) =>
+      host.can('pages.open') || opensInPanel(location.pathname),
   });
 
   if (!allowed) {
@@ -44,7 +44,7 @@ export function Root() {
   return (
     <>
       {open ? <Outlet /> : <Private />}
-      {inPanel() && <PanelLink />}
+      {host.can('place.show') && <PanelLink />}
     </>
   );
 }

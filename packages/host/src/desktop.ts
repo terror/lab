@@ -40,7 +40,7 @@ export function desktopShell(target: DesktopWindow): Shell | undefined {
     };
 
   return {
-    abilities: [],
+    abilities: ['pages.open', 'sites.visit'],
     calls: {
       'activity.show': command('show_activity'),
       'chats.show': command('show_chats'),
