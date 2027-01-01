@@ -34,6 +34,7 @@ export default defineConfig({
     },
     description: 'Your Lab, beside every page.',
     name: 'Lab',
+    omnibox: { keyword: 'lab' },
     optional_host_permissions: ['<all_urls>'],
     permissions: [
       'activeTab',
