@@ -38,3 +38,18 @@ test('the contents lead to every page', async () => {
     )
   );
 });
+
+test('searching leads to the part of a page that answers', async () => {
+  const { router, screen } = await renderWithRouter(() => <Docs path='' />);
+
+  await screen.getByRole('button', { name: 'Search' }).click();
+  await screen.getByRole('combobox').fill('forgets password');
+
+  await screen
+    .getByRole('option', { name: /^When someone forgets their password/ })
+    .click();
+
+  await expect
+    .poll(() => router.state.location.href)
+    .toBe('/docs/running/people#when-someone-forgets-their-password');
+});

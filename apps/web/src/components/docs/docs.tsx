@@ -2,7 +2,7 @@ import { usePageTitle } from '@/lib/page-title';
 import { cn } from '@/lib/utils';
 import type { Page } from '@lab/protocol/docs';
 import { Link, Navigate } from '@tanstack/react-router';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 
 import { sectionsOf } from './blocks';
 import { Body } from './body';
@@ -10,6 +10,7 @@ import { Frame } from './frame';
 import { House, hasRoom } from './house';
 import { docs } from './pages';
 import { Markdown, Prose } from './prose';
+import { DocsSearch } from './search';
 
 const MOST_SECTIONS = 8;
 
@@ -84,7 +85,7 @@ function Sections({ page }: { page: Page }) {
       {sections.map(({ anchor, title }) => (
         <li key={anchor}>
           <Link
-            className='flex min-h-7.5 items-center pr-3 pl-6 text-sm text-muted-foreground transition-colors hover:text-foreground'
+            className='flex min-h-7.5 items-center py-1 pr-3 pl-6 text-sm text-muted-foreground transition-colors hover:text-foreground'
             hash={anchor}
             params={{ _splat: page.path }}
             to='/docs/$'
@@ -104,11 +105,19 @@ function Sidebar({ current }: { current: Page }) {
       className='sticky top-0 hidden max-h-svh w-52 shrink-0 self-start overflow-y-auto py-10 md:block'
     >
       {docs.sections.map(({ name, pages }) => (
-        <div key={name} className='mb-7'>
-          <h2 className='px-3 text-sm font-medium text-muted-foreground'>
+        <details
+          key={name}
+          className='group mb-3'
+          open={pages.includes(current)}
+        >
+          <summary className='flex min-h-8 list-none items-center justify-between rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden'>
             {name}
-          </h2>
-          <ul className='mt-1.5 flex flex-col gap-0.5'>
+            <ChevronRight
+              aria-hidden='true'
+              className='size-4 transition-transform group-open:rotate-90'
+            />
+          </summary>
+          <ul className='mt-1 mb-5 flex flex-col gap-0.5'>
             {pages.map((page) => (
               <li key={page.path}>
                 <Link
@@ -123,7 +132,7 @@ function Sidebar({ current }: { current: Page }) {
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       ))}
     </nav>
   );
@@ -177,7 +186,7 @@ export function Docs({ path }: { path: string }) {
   }
 
   return (
-    <Frame label='All documentation' to='/docs'>
+    <Frame action={<DocsSearch />} label='All documentation' to='/docs'>
       {page ? <Article page={page} /> : <Contents />}
     </Frame>
   );

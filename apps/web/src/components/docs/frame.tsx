@@ -4,10 +4,12 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 export function Frame({
+  action,
   children,
   label,
   to,
 }: {
+  action?: ReactNode;
   children: ReactNode;
   label: string;
   to: string;
@@ -19,9 +21,12 @@ export function Frame({
           <Link aria-label={label} className='flex h-11 items-center' to={to}>
             <SeasonalMark className='mt-3' />
           </Link>
-          <Button asChild className='h-11 px-4 text-base' variant='secondary'>
-            <Link to='/'>Open Lab</Link>
-          </Button>
+          <div className='flex items-center gap-1'>
+            {action}
+            <Button asChild className='h-11 px-4 text-base' variant='secondary'>
+              <Link to='/'>Open Lab</Link>
+            </Button>
+          </div>
         </header>
         {children}
       </div>
