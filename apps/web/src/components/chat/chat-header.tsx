@@ -132,18 +132,6 @@ function ChatOptions({
   header: ReturnType<typeof useChatHeader>;
   size: 'icon' | 'icon-sm';
 }) {
-  const finding = useRef(false);
-
-  const onCloseAutoFocus = (event: Event) => {
-    if (finding.current) {
-      finding.current = false;
-      event.preventDefault();
-      sendCommand('find');
-    } else {
-      options.onCloseAutoFocus(event);
-    }
-  };
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -156,12 +144,13 @@ function ChatOptions({
           <Ellipsis aria-hidden='true' />
         </IconButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} onCloseAutoFocus={onCloseAutoFocus}>
+      <DropdownMenuContent
+        align={align}
+        onCloseAutoFocus={options.onCloseAutoFocus}
+      >
         <ChatMenuItems
           {...options.items}
-          onFind={() => {
-            finding.current = true;
-          }}
+          onFind={() => options.afterClose(() => sendCommand('find'))}
           parts={dropdownParts}
         />
       </DropdownMenuContent>
