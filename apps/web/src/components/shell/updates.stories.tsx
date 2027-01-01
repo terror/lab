@@ -11,22 +11,20 @@ const meta = preview.meta({
 
 export const Default = meta.story({
   args: {
-    entries: [
+    changes: [
       {
-        date: '2026-11-16T18:00:00Z',
+        date: '2026-11-16',
         description:
           'Settings shows spend, tokens, and daily spend for your chats, with breakdowns by model and chat.',
-        sha: 'aaa',
+        number: 134,
         title: 'Add a Usage settings page',
-        url: 'https://github.com/terror/lab/pull/134',
       },
       {
-        date: '2026-11-16T17:00:00Z',
+        date: '2026-11-16',
         description:
           'Connect a provider from a dialog by choosing it from a list and pasting its key.',
-        sha: 'bbb',
+        number: 132,
         title: 'Connect providers from a dialog',
-        url: 'https://github.com/terror/lab/pull/132',
       },
     ],
     onClose: fn(),

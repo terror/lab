@@ -17,7 +17,7 @@ import { isDate } from '../core/timezone';
 import { env } from '../env';
 import { readChangelog, readDocs } from './sources' with { type: 'macro' };
 
-const changelog: Change[] = readChangelog();
+export const changelog: Change[] = readChangelog();
 
 const pages: Page[] = readDocs();
 

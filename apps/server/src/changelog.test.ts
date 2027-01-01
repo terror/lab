@@ -1,7 +1,8 @@
-import { expect, spyOn, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 import { signIn } from '../test/auth';
 import { call } from '../test/client';
+import { changelog } from './docs/tools';
 
 test('the running version is reported', async () => {
   expect(await call(new Headers(), 'GET', '/version')).toEqual({
@@ -10,118 +11,31 @@ test('the running version is reported', async () => {
   });
 });
 
-test('a failed changelog is reported and retried', async () => {
+function days(...dates: (string | undefined)[]) {
+  return {
+    body: changelog.filter(({ date }) => dates.includes(date)),
+    status: 200,
+  };
+}
+
+test('changes are listed from a day on, or for the newest day alone', async () => {
   const headers = await signIn();
 
-  const fetch = spyOn(globalThis, 'fetch').mockImplementation(
-    (async () =>
-      new Response(null, { status: 500 })) as unknown as typeof globalThis.fetch
+  const [newest, before] = [...new Set(changelog.map(({ date }) => date))];
+
+  expect(await call(headers, 'GET', '/changelog')).toEqual(days(newest));
+
+  expect(await call(headers, 'GET', `/changelog?since=${before}`)).toEqual(
+    days(newest, before)
   );
-
-  const responses = [
-    await call(headers, 'GET', '/changelog?since=fedcba9'),
-    await call(headers, 'GET', '/changelog?since=fedcba9'),
-  ];
-
-  expect({ calls: fetch.mock.calls.length, responses }).toEqual({
-    calls: 4,
-    responses: [
-      { body: { error: 'Unable to load the changelog' }, status: 502 },
-      { body: { error: 'Unable to load the changelog' }, status: 502 },
-    ],
-  });
 });
 
-test('the changelog loads from GitHub once and lists user-facing pull requests newest first', async () => {
-  const fixtures = new Map<string, unknown>([
-    [
-      'commits',
-      [
-        {
-          commit: { author: null, message: 'Add bar (#14)' },
-          html_url: 'https://github.com/terror/lab/commit/ddddddd',
-          sha: 'ddddddd',
-        },
-        {
-          commit: {
-            author: { date: '2026-11-16T00:00:00Z' },
-            message: 'Add foo (#12)\n\n* bar',
-          },
-          html_url: 'https://github.com/terror/lab/commit/ccccccc',
-          sha: 'ccccccc',
-        },
-        {
-          commit: { author: null, message: 'Fix baz\n\nQux the baz.' },
-          html_url: 'https://github.com/terror/lab/commit/bbbbbbb',
-          sha: 'bbbbbbb',
-        },
-        {
-          commit: { author: null, message: 'Refactor qux (#13)' },
-          html_url: 'https://github.com/terror/lab/commit/aaaaaaa',
-          sha: 'aaaaaaa',
-        },
-      ],
-    ],
-    [
-      'repo:terror/lab is:pr is:merged label:user-facing',
-      {
-        items: [
-          {
-            body: 'Bar the baz.',
-            labels: [{ name: 'user-facing' }],
-            number: 14,
-          },
-          {
-            body: 'Foo the bar.\n\nhttps://example.com/foo.mp4',
-            labels: [{ name: 'user-facing' }],
-            number: 12,
-          },
-        ],
-      },
-    ],
+test('the changelog needs a signed-in person and a real day', async () => {
+  expect([
+    await call(new Headers(), 'GET', '/changelog'),
+    await call(await signIn(), 'GET', '/changelog?since=2026-02-30'),
+  ]).toEqual([
+    { body: { error: 'Sign in to use Lab' }, status: 401 },
+    { body: { error: 'Invalid ISO date' }, status: 400 },
   ]);
-
-  const github = async (input: string | URL) => {
-    const url = new URL(input);
-
-    const [, kind = url.searchParams.get('q') ?? ''] =
-      /repos\/[^/]+\/[^/]+\/(commits)/.exec(url.pathname) ?? [];
-
-    return Response.json(fixtures.get(kind) ?? null);
-  };
-
-  const headers = await signIn();
-
-  const fetch = spyOn(globalThis, 'fetch').mockImplementation(
-    github as typeof globalThis.fetch
-  );
-
-  const bar = {
-    date: null,
-    description: 'Bar the baz.',
-    sha: 'ddddddd',
-    title: 'Add bar',
-    url: 'https://github.com/terror/lab/pull/14',
-  };
-
-  const foo = {
-    date: '2026-11-16T00:00:00Z',
-    description: 'Foo the bar.',
-    sha: 'ccccccc',
-    title: 'Add foo',
-    url: 'https://github.com/terror/lab/pull/12',
-  };
-
-  const responses = [
-    await call(headers, 'GET', '/changelog?since=ccccccc'),
-    await call(headers, 'GET', '/changelog?since=abcdef0'),
-  ];
-
-  expect({ calls: fetch.mock.calls.length, responses }).toEqual({
-    calls: 2,
-    responses: [
-      { body: { entries: [bar], version: 'development' }, status: 200 },
-      { body: { entries: [bar, foo], version: 'development' }, status: 200 },
-    ],
-  });
 });

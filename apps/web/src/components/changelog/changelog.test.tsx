@@ -1,7 +1,7 @@
 import '@/index.css';
 import { renderWithRouter } from '@/test/helpers';
 import type { Change } from '@lab/protocol/changelog';
-import { expect, onTestFinished, test } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 
 import { Changelog } from './changelog';
 
@@ -17,10 +17,11 @@ const changes: Change[] = [
   { date: '2026-12-01', description: 'Baz.', number: 1, title: 'Baz' },
 ];
 
-async function open(shown = changes) {
-  const { screen } = await renderWithRouter(() => (
-    <Changelog changes={shown} />
-  ));
+async function open(shown = changes, path = '/') {
+  const { screen } = await renderWithRouter(
+    () => <Changelog changes={shown} />,
+    { path }
+  );
 
   const flasks = () =>
     screen
@@ -58,6 +59,21 @@ test('searching keeps the matching changes and drains the other days', async () 
   await search.fill('qux');
 
   await expect.element(screen.getByText('No matches')).toBeVisible();
+});
+
+test('links open at a day or a change', async () => {
+  const places = new Set<string>();
+
+  vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (
+    this: Element
+  ) {
+    places.add(this.id);
+  });
+
+  await open(changes, '/#2026-12-01');
+  await open(changes, '/#2');
+
+  expect([...places]).toEqual(['2026-12-01', '2']);
 });
 
 test('a video that doesn’t load can be retried', async () => {
