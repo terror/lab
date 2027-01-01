@@ -36,6 +36,7 @@ const trashList = commands(
   z.object({
     items: z.array(
       z.object({
+        deletedAt: z.string(),
         id: z.number(),
         kind: z.enum(trashKinds),
         title: z.string().nullable(),
@@ -100,20 +101,24 @@ const purging = commands(
   }
 );
 
-const emptying = commands('Empty the Trash', z.object({ failed: z.number() }), {
-  about: 'Empty the Trash',
-  asks: FOREVER,
-  name: 'trash_empty',
-  show: ({ failed }) => {
-    if (failed > 0) {
-      throw new HTTPException(409, {
-        message: `Couldn’t delete ${failed} ${failed === 1 ? 'item' : 'items'}. Try again later.`,
-      });
-    }
+const emptying = commands(
+  'Empty the Trash',
+  z.object({ chats: z.array(z.number()), failed: z.number() }),
+  {
+    about: 'Empty the Trash',
+    asks: FOREVER,
+    name: 'trash_empty',
+    show: ({ failed }) => {
+      if (failed > 0) {
+        throw new HTTPException(409, {
+          message: `Couldn’t delete ${failed} ${failed === 1 ? 'item' : 'items'}. Try again later.`,
+        });
+      }
 
-    return 'Emptied the Trash';
-  },
-});
+      return 'Emptied the Trash';
+    },
+  }
+);
 
 const trash = new Hono()
   .use(requireUser)

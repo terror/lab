@@ -117,20 +117,27 @@ function withoutSlash(issuer: string) {
 const listed = z.object({
   connectors: z.array(
     z.object({
+      enabled: z.boolean(),
       hasKey: z.boolean(),
       id: z.number(),
       name: z.string(),
-      state: z.object({
-        kind: z.enum([
-          'connected',
-          'connecting',
-          'error',
-          'off',
-          'unauthorized',
-        ]),
-        message: z.string().optional(),
-        tools: z.array(z.unknown()).optional(),
-      }),
+      state: z.discriminatedUnion('kind', [
+        z.object({
+          kind: z.literal('connected'),
+          tools: z.array(
+            z.object({
+              choice: z.enum(TOOL_CHOICES),
+              description: z.string(),
+              name: z.string(),
+              readOnly: z.boolean(),
+            })
+          ),
+        }),
+        z.object({ kind: z.literal('error'), message: z.string() }),
+        z.object({ kind: z.enum(['connecting', 'off', 'unauthorized']) }),
+      ]),
+      trustReadOnly: z.boolean(),
+      url: z.string(),
     })
   ),
 });
@@ -138,11 +145,12 @@ const listed = z.object({
 type Listed = z.infer<typeof listed>['connectors'][number];
 
 function stateOf({ hasKey, state }: Listed) {
-  const count = state.tools?.length ?? 0;
-
   switch (state.kind) {
-    case 'connected':
+    case 'connected': {
+      const count = state.tools.length;
+
       return `Connected, ${count} ${count === 1 ? 'tool' : 'tools'}`;
+    }
     case 'connecting':
       return 'Connecting';
     case 'off':
@@ -152,9 +160,9 @@ function stateOf({ hasKey, state }: Listed) {
         ? 'This API key doesn’t work. Change it in Settings'
         : 'Sign in to it in Settings';
     case 'error':
-      return state.message ?? 'Couldn’t connect';
+      return state.message;
     default:
-      return assertNever(state.kind);
+      return assertNever(state);
   }
 }
 

@@ -83,7 +83,13 @@ const documentList = commands(
   'See the documents edited in a chat',
   z.object({
     documents: z.array(
-      z.object({ id: z.string(), name: z.string(), version: z.number() })
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        original: z.string().nullable(),
+        uploadId: z.string(),
+        version: z.number(),
+      })
     ),
   }),
   {
@@ -99,14 +105,19 @@ const documentList = commands(
   }
 );
 
+const savedVersion = z.object({
+  savedAt: z.string(),
+  uploadId: z.string(),
+  version: z.number(),
+});
+
 const versionList = commands(
   'See earlier versions of a document',
   z.object({
+    name: z.string(),
     versions: z.array(
-      z.object({
-        author: z.object({ name: z.string() }).nullable(),
-        savedAt: z.string(),
-        version: z.number(),
+      savedVersion.extend({
+        author: z.object({ id: z.string(), name: z.string() }).nullable(),
       })
     ),
   }),
@@ -129,7 +140,7 @@ const versionList = commands(
 
 const versionRestoring = commands(
   'Go back to an earlier version of a document',
-  z.object({ version: z.number() }),
+  savedVersion,
   {
     about: 'Go back to an earlier version of a document',
     name: 'document_go_back',

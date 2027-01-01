@@ -45,11 +45,15 @@ const change = validator(
 );
 
 const listed = z.object({
-  invites: z.array(z.object({ email: z.string() })),
+  invites: z.array(
+    z.object({ createdAt: z.string(), email: z.string(), id: z.number() })
+  ),
   people: z.array(
     z.object({
       admin: z.boolean(),
       email: z.string(),
+      id: z.string(),
+      image: z.string().nullable(),
       limit: z.number().nullable(),
       name: z.string(),
       spent: z.number(),
@@ -57,7 +61,13 @@ const listed = z.object({
     })
   ),
   removed: z.array(
-    z.object({ deletesAt: z.string(), email: z.string(), name: z.string() })
+    z.object({
+      deletesAt: z.string(),
+      email: z.string(),
+      id: z.string(),
+      image: z.string().nullable(),
+      name: z.string(),
+    })
   ),
 });
 

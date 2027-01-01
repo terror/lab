@@ -111,7 +111,16 @@ const list = new Intl.ListFormat('en');
 
 const appPeopleList = commands(
   'See who an app is shared with',
-  z.object({ members: z.array(z.object({ name: z.string() })) }),
+  z.object({
+    members: z.array(z.object({ id: z.string(), name: z.string() })),
+    people: z.array(
+      z.object({
+        id: z.string(),
+        image: z.string().nullable(),
+        name: z.string(),
+      })
+    ),
+  }),
   {
     about: 'See who you share an app with on its own',
     name: 'app_people',
