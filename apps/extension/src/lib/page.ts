@@ -2,6 +2,8 @@ import type { PanelFiles } from '@lab/protocol/extension';
 import type { Browser } from 'wxt/browser';
 import { browser } from 'wxt/browser';
 
+import { googleExport, withoutPictures } from './google';
+
 type Page = { html: string; text: string; title: string; url: string };
 
 const EVERY_PAGE = { origins: ['<all_urls>'] };
@@ -65,14 +67,47 @@ async function readHtml({ html, text, title, url }: Page) {
   return textFile(name, url, `# ${name || url}\n\n${found}\n`);
 }
 
+async function request(url: string) {
+  return fetch(url, { credentials: 'include' }).catch((error: unknown) => {
+    throw new Blocked('Couldn’t open this. Try again.', { cause: error });
+  });
+}
+
 async function download(url: string) {
-  const response = await fetch(url, { credentials: 'include' }).catch(
-    (error: unknown) => {
-      throw new Blocked('Couldn’t open this. Try again.', { cause: error });
-    }
-  );
+  const response = await request(url);
 
   return response.ok ? response.blob() : undefined;
+}
+
+async function readGoogle(
+  { extension, type, url }: NonNullable<ReturnType<typeof googleExport>>,
+  source: string
+): Promise<PanelFiles> {
+  const response = await request(url);
+
+  const [, name] =
+    /filename\*=UTF-8''([^;]+)/.exec(
+      response.headers.get('content-disposition') ?? ''
+    ) ?? [];
+
+  if (!response.ok || !name) {
+    throw new Error(
+      'Couldn’t read this file. Its owner may not allow downloads.'
+    );
+  }
+
+  const content =
+    extension === 'md'
+      ? withoutPictures(await response.text())
+      : await response.blob();
+
+  const title = decodeURIComponent(name).replace(/\.[a-z]+$/, '');
+
+  const file = new File([content], fileName(title, source, extension), {
+    type,
+  });
+
+  return { files: [file], source };
 }
 
 function lastPart(url: string) {
@@ -139,6 +174,12 @@ export async function readImage(url: string): Promise<PanelFiles> {
 }
 
 export async function readLink(url: string) {
+  const google = googleExport(url);
+
+  if (google) {
+    return readGoogle(google, url);
+  }
+
   const linked = await download(url);
 
   if (linked && isPdf(linked)) {
@@ -176,6 +217,12 @@ export async function readSelection(
 export async function readTab({ id, url }: Browser.tabs.Tab) {
   if (id === undefined || !url || !/^https?:/.test(url)) {
     throw new Error(UNREADABLE);
+  }
+
+  const google = googleExport(url);
+
+  if (google) {
+    return readGoogle(google, url);
   }
 
   const [found] = await browser.scripting
