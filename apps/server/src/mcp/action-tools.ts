@@ -16,12 +16,6 @@ import {
   projectFileList,
   requireProject,
 } from '../projects/actions';
-import {
-  skillCreate,
-  skillDelete,
-  skillRead,
-  skillUpdate,
-} from '../skills/actions';
 import { trashList, trashPurge, trashRestore } from '../trash/actions';
 import { actionTool } from './action-tool';
 import { operations } from './operations';
@@ -104,11 +98,7 @@ export const actionTools = [
   actionTool(memoryUpdate),
   projectRead,
   ...operations.flatMap((offered) => offered.tool ?? []),
-  actionTool(skillCreate),
-  actionTool(skillDelete),
   skillList,
-  actionTool(skillRead),
-  actionTool(skillUpdate),
   actionTool(trashList),
   actionTool(trashPurge),
   actionTool(trashRestore),

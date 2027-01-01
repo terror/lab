@@ -4,7 +4,7 @@ import type { z } from 'zod';
 
 import type { Bucket } from '../core/rate';
 import type { Command, ListedCommand } from '../http/command';
-import type { Action, ActionName } from './action';
+import type { Action, ActionName, By } from './action';
 import type { InChats } from './agent-tool';
 
 export type Method = 'delete' | 'patch' | 'post';
@@ -66,10 +66,24 @@ export type Operation<
   Path extends string,
   Hidden extends Field<Input>,
   Returns extends z.ZodType,
-> = Decided<Name, Input, Answered<Name, Returns>> & {
+> = {
   commands: readonly Command<z.infer<Returns>, Field<Input>>[];
   route: Route<Input, M, Path, Hidden, Returns>;
-};
+} & (
+  | (Decided<Name, Input, Answered<Name, Returns>> & {
+      route: { answer?: never };
+    })
+  | (Decided<Name, Input> & {
+      // What people get back, where it isn't what was done. A screen that shows
+      // a whole list gets the new one.
+      route: {
+        answer: (
+          by: By,
+          details: ToolDetails<Name>
+        ) => Promise<z.output<Returns>>;
+      };
+    })
+);
 
 // Something a person, Lab's agent, an outside agent and `lab` can all do. Each
 // has to be decided on here, so none gets in by being forgotten.
@@ -85,7 +99,8 @@ export function operation<
 }
 
 // One whose route is written by hand, because people give it other fields or get
-// more back than an agent does. Its commands are the ones on that route.
+// more back than an agent does. Its commands are the ones on that route, or none
+// when only agents need it.
 export function handRouted<
   const Name extends ActionName,
   Input extends z.ZodObject<Record<ShownArg<Name>, z.ZodType>>,

@@ -17,6 +17,12 @@ import {
   scheduleRun,
   scheduleUpdate,
 } from '../schedules/actions';
+import {
+  skillCreate,
+  skillDelete,
+  skillRead,
+  skillUpdate,
+} from '../skills/actions';
 import { actionTool } from './action-tool';
 
 function picked<Input extends z.ZodObject>(
@@ -68,4 +74,8 @@ export const operations = [
   offered(scheduleList),
   offered(scheduleRun),
   offered(scheduleUpdate),
+  offered(skillCreate),
+  offered(skillDelete),
+  offered(skillRead),
+  offered(skillUpdate),
 ];

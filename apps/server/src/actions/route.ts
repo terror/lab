@@ -47,7 +47,7 @@ export function routed<
   route,
   run,
 }: Operation<Name, Input, M, Path, Hidden, Returns>) {
-  const { limit, method, path, returns, status = 200, summary } = route;
+  const { answer, limit, method, path, returns, status = 200, summary } = route;
 
   const hidden: readonly string[] = route.hidden ?? [];
 
@@ -81,14 +81,16 @@ export function routed<
       const given = (from: 'json' | 'param') =>
         c.req.valid(from as never) as object | undefined;
 
-      const details = await run(byPerson(c.get('user').id), {
+      const by = byPerson(c.get('user').id);
+
+      const details = await run(by, {
         ...given('json'),
         ...given('param'),
       } as z.output<Input>);
 
       return returns instanceof z.ZodUndefined
         ? c.body(null, 204)
-        : c.json(details, status);
+        : c.json(answer ? await answer(by, details) : details, status);
     }
   );
 
