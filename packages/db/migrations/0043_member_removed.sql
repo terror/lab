@@ -1,1 +1,0 @@
-ALTER TABLE "workspace_member" ADD COLUMN "removed_at" timestamp;
