@@ -80,14 +80,8 @@ export const coveredCommands: Readonly<Record<string, string>> = {
     )
   ),
   chat_answer: 'chat_answer',
-  chat_delete: 'chat_delete',
   chat_list: 'chat_list',
-  chat_move: 'chat_move',
-  chat_pin: 'chat_pin',
   chat_question: 'chat_wait',
-  chat_rename: 'chat_rename',
-  chat_take_out: 'chat_move',
-  chat_unpin: 'chat_pin',
   memory_list: 'memory_list',
   skill_list: 'skill_list',
 };

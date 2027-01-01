@@ -11,14 +11,21 @@ export type Method = 'delete' | 'patch' | 'post';
 
 export type Field<Input extends z.ZodObject> = keyof z.input<Input> & string;
 
+// How people or an outside agent give a field, where it differs from how Lab's
+// agent does.
+type Fields<Input extends z.ZodObject> = {
+  [K in Field<Input>]?: z.ZodType<z.output<Input>[K]>;
+};
+
 // What an agent connected from outside may do. It has no approval cards, so
 // `asks` tells it when to ask.
 export type ForAgents<Input extends z.ZodObject> =
   | {
       about?: string;
       asks: string | false;
-      fields?: readonly Field<Input>[];
+      fields?: Fields<Input>;
       limit?: Bucket;
+      only?: readonly Field<Input>[];
     }
   | { withheld: string };
 
@@ -29,8 +36,7 @@ type Route<
   Hidden extends Field<Input>,
   Returns extends z.ZodType,
 > = {
-  // How people give a field, where it differs from how an agent does.
-  fields?: { [K in Field<Input>]?: z.ZodType<z.output<Input>[K]> };
+  fields?: Fields<Input>;
   hidden?: readonly Hidden[];
   limit?: Bucket;
   method: M;
@@ -98,9 +104,9 @@ export function operation<
   return definition;
 }
 
-// One whose route is written by hand, because people give it other fields or get
-// more back than an agent does. Its commands are the ones on that route, or none
-// when only agents need it.
+// One whose route is written by hand, because people give it other fields, get
+// more back than an agent does or do several of these at once. Its commands are
+// the ones on that route, or none when only agents need it.
 export function handRouted<
   const Name extends ActionName,
   Input extends z.ZodObject<Record<ShownArg<Name>, z.ZodType>>,

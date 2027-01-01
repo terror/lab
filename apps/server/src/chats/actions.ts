@@ -3,7 +3,8 @@ import { CHAT_TITLE_LENGTH } from '@lab/protocol/lengths';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 
-import { type By, action } from '../actions/action';
+import type { By } from '../actions/action';
+import { handRouted } from '../actions/operation';
 import { toConversationId } from '../core/ids';
 import { found } from '../http/found';
 import { requireProject } from '../projects/actions';
@@ -18,10 +19,12 @@ import {
 
 export const MISSING = 'Chat not found';
 
-const chatId = z
-  .number()
-  .int()
-  .min(1)
+const anyChat = z.number().int().min(1).describe('The chat id.');
+
+// An agent outside Lab isn't in a chat, so it has to say which one.
+const outside = { asks: false, fields: { chat_id: anyChat } } as const;
+
+const chatId = anyChat
   .optional()
   .describe('The chat id. Defaults to the chat you are in.');
 
@@ -41,7 +44,7 @@ export async function requireChat(ownerId: string, chat: number) {
   return found(await chatSummary(ownerId, toConversationId(chat)), MISSING);
 }
 
-export const chatRename = action({
+export const chatRename = handRouted({
   effect: 'change',
   name: 'chat_rename',
   input: z.object({
@@ -61,9 +64,12 @@ export const chatRename = action({
   }),
   say: ({ chat }) =>
     `Renamed chat ${chat.id} to "${conversationTitle(chat.title)}".`,
+  chats: { unasked: 'It can be renamed again' },
+  agents: outside,
+  commands: [{ name: 'chat_rename' }],
 });
 
-export const chatPin = action({
+export const chatPin = handRouted({
   effect: 'change',
   name: 'chat_pin',
   input: z.object({
@@ -78,14 +84,15 @@ export const chatPin = action({
   }),
   say: ({ chat }) =>
     `${chat.pinned ? 'Pinned' : 'Unpinned'} "${conversationTitle(chat.title)}".`,
+  chats: { unasked: 'It can be undone' },
+  agents: outside,
+  commands: [{ name: 'chat_pin' }, { name: 'chat_unpin' }],
 });
 
-export const chatDelete = action({
+export const chatDelete = handRouted({
   effect: 'remove',
   name: 'chat_delete',
-  input: z.object({
-    chat_id: z.number().int().min(1).describe('The chat id.'),
-  }),
+  input: z.object({ chat_id: anyChat }),
   run: async ({ chatId: running, ownerId }, { chat_id }) => ({
     chat: found(
       await trashChat(ownerId, toConversationId(chat_id), { running }),
@@ -93,9 +100,17 @@ export const chatDelete = action({
     ),
   }),
   say: ({ chat }) => `Moved "${conversationTitle(chat.title)}" to the Trash.`,
+  chats: {
+    before: async ({ ownerId }, { chat_id }) => ({
+      done: { chat: await requireChat(ownerId, chat_id) },
+    }),
+    unasked: 'It can be put back from the Trash',
+  },
+  agents: { asks: 'Ask the user first.' },
+  commands: [{ name: 'chat_delete' }],
 });
 
-export const chatMove = action({
+export const chatMove = handRouted({
   effect: 'change',
   name: 'chat_move',
   input: z.object({
@@ -128,4 +143,7 @@ export const chatMove = action({
     project === null
       ? `Moved chat ${chat.id} out of its project.`
       : `Moved chat ${chat.id} into project ${project.id}.`,
+  chats: { unasked: 'It can be moved back' },
+  agents: outside,
+  commands: [{ name: 'chat_move' }, { name: 'chat_take_out' }],
 });

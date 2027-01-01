@@ -251,7 +251,7 @@ export const scheduleUpdate = operation({
   agents: {
     about: mcpDescriptions.scheduleUpdate,
     asks: 'Ask the user before you resume one.',
-    fields: ['enabled', 'id', 'quiet', 'title'],
+    only: ['enabled', 'id', 'quiet', 'title'],
   },
   route: {
     fields: { id: taskNumber },
