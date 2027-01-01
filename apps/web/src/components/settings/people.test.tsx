@@ -24,7 +24,7 @@ test('someone can be removed, brought back, or deleted right away', async () => 
       people: state === 'active' ? [person, foo] : [person],
       removed:
         state === 'removed'
-          ? [{ ...foo, deletesAt: '2026-01-02T12:00:00.000Z' }]
+          ? [{ ...foo, deletesAt: '2020-01-02T12:00:00.000Z' }]
           : [],
     });
   });
@@ -32,7 +32,7 @@ test('someone can be removed, brought back, or deleted right away', async () => 
   const { screen } = await renderWithQuery(<People />);
 
   const options = screen.getByRole('button', { name: 'Options for Foo' });
-  const deletion = screen.getByText('Deletes on Jan 2');
+  const deletion = screen.getByText('Deletes on Jan 2, 2020');
 
   const remove = async () => {
     await options.click();
