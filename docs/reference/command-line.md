@@ -12,6 +12,8 @@ Add `--help` to a command to see what it takes. Commands about chats, projects,
 memory, skills and scheduled tasks act as the admin. If yours doesn’t have a
 command from this page, [update](../running/backups.md) Lab.
 
+<!-- commands Run Lab -->
+
 ## From another computer
 
 The command also works on a computer that doesn’t run Lab. This puts it in

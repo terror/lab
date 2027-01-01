@@ -1,5 +1,6 @@
 export type Block =
   | { kind: 'choice'; options: { name: string; source: string }[] }
+  | { kind: 'commands'; open: string; source: string }
   | { kind: 'fold'; name: string; source: string }
   | { kind: 'picture'; name: string; source: string }
   | { kind: 'text'; source: string };
@@ -19,6 +20,10 @@ function text(source: string): Block {
 }
 
 function marked(mark: string, source: string, ended: boolean): Block[] {
+  if (mark.startsWith('commands ')) {
+    return [{ kind: 'commands', open: mark.slice('commands '.length), source }];
+  }
+
   if (mark === 'choose') {
     const [choices, left] = cut(source, /^## /m);
     const [, ...parts] = choices.split(/^### (.+)$/m);

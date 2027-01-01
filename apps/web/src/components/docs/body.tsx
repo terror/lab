@@ -3,6 +3,7 @@ import { useLocation } from '@tanstack/react-router';
 import { Fragment, useState } from 'react';
 
 import { type Block, anchorOf, blocksOf } from './blocks';
+import { Commands } from './commands';
 import { Fold } from './fold';
 import { pictures } from './pictures/pictures';
 import { Markdown } from './prose';
@@ -28,6 +29,10 @@ export function Body({ source }: { source: string }) {
   const show = (block: Block) => {
     if (block.kind === 'picture') {
       return <Picture {...block} />;
+    }
+
+    if (block.kind === 'commands') {
+      return <Commands {...block} />;
     }
 
     if (block.kind === 'fold') {
