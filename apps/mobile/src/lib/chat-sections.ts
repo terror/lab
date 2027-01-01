@@ -3,7 +3,6 @@ import type { ListedActivity } from '@lab/protocol/activity';
 export type ListedChat = {
   activity: ListedActivity;
   id: number;
-  // Missing when it isn’t known, or someone else’s to change.
   pinned?: boolean;
   title: string | null;
 };

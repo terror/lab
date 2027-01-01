@@ -16,9 +16,6 @@ import { tool } from './tool';
 
 const PATH_LENGTH = 200;
 
-// Before you add a command here, think about what could go wrong if a chat or
-// website talked an agent into running it. One in none of these lists stays
-// hidden from agents.
 export const allowedCommands: ReadonlySet<string> = new Set([
   ...operations.flatMap(({ runs }) => runs ?? []),
   'app_add_home',
@@ -136,8 +133,6 @@ async function runnable() {
   return {
     app,
     commands: commands.filter(({ name }) => allowedCommands.has(name)),
-    // Commands say what to type in a terminal, so an agent is told the tool or
-    // command that does the same.
     reword: (text: string) => reworded(text, commands),
   };
 }
@@ -206,7 +201,6 @@ function valueOf({ kind, name, place }: Parameter, value: number | string) {
     throw new HTTPException(400, { message: `${name} can’t be empty` });
   }
 
-  // An address drops these, so they would lead to something else.
   if (
     place === 'path' &&
     (/^\.{1,2}$/.test(text) || text.length > PATH_LENGTH)
@@ -312,7 +306,6 @@ async function run(user: User, name: string, values: Values) {
 
   const text = await response.text();
 
-  // What the others say can hold people's own words, which have to stay as is.
   return name === 'chat_retry' ? reword(text) : text;
 }
 

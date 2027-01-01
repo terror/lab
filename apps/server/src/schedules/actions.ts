@@ -164,7 +164,6 @@ export const scheduleCreate = operation({
     about: mcpDescriptions.scheduleCreate,
     asks: 'Ask the user first.',
     limit: 'agentMessages',
-    // Without a description of its own, a task says when it really runs.
     only: ['cron', 'prompt', 'quiet', 'timezone', 'title'],
   },
   route: {

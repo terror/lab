@@ -21,7 +21,6 @@ export const MISSING = 'Chat not found';
 
 const anyChat = z.number().int().min(1).describe('The chat id.');
 
-// An agent outside Lab isn't in a chat, so it has to say which one.
 const outside = { asks: false, fields: { chat_id: anyChat } } as const;
 
 const chatId = anyChat

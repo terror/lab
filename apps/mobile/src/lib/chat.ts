@@ -138,7 +138,6 @@ export function useChat(id: number) {
 
   const active = useActive();
 
-  // Peeking at a chat also loads its screen, ready to be opened.
   const focused = useIsFocused();
   const peeking = useIsPreview();
 

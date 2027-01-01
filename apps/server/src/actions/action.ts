@@ -7,7 +7,6 @@ export type ActionName = Exclude<ToolName, 'codemode'>;
 export type Effect = 'change' | 'read' | 'remove' | 'replace';
 
 export type By = {
-  // The coding agent doing it, when it is connected from outside.
   agent?: string;
   chatId?: ConversationId;
   key: string;

@@ -10,7 +10,6 @@ import app from '../app';
 
 const made = { folder: '' };
 
-// Inside the server, where TypeScript finds the types of Node.
 beforeAll(async () => {
   made.folder = await mkdtemp(join(import.meta.dir, 'made-'));
 

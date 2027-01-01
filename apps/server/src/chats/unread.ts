@@ -192,7 +192,6 @@ export async function listUnread(user: User) {
 
   const newest = alias(text, 'newest');
 
-  // Nobody waits for an agent's chats, unless a task had the last word in one.
   const byTask = exists(
     db
       .select({ id: run.id })

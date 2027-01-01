@@ -8,7 +8,6 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import mark from '../../assets/mark.png';
 
-// Keeps Continue above the keyboard too, not only the field.
 const BUTTON_ROOM = 90;
 
 const styles = StyleSheet.create({

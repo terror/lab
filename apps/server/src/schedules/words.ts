@@ -56,8 +56,6 @@ const quietWords = 'Tells you only when something changes';
 
 type Fact = (task: ScheduleInput) => string | undefined;
 
-// What a person reads before they approve a task. Every field needs words here,
-// or a reason to leave it out.
 const createdWords: Record<keyof ScheduleInput, Fact | undefined> = {
   cron: ({ cron, description, timezone }) =>
     scheduleWords(cron, timezone) ?? `${description} (${cron}, ${timezone})`,
@@ -65,10 +63,8 @@ const createdWords: Record<keyof ScheduleInput, Fact | undefined> = {
   computer: ({ computer }) =>
     computer === 'mac' ? computerWords.mac : undefined,
   prompt: ({ prompt }) => prompt,
-  // The schedule says these.
   description: undefined,
   timezone: undefined,
-  // The request is named after it.
   title: undefined,
 };
 
@@ -87,7 +83,6 @@ const changedWords: Record<keyof ScheduleInput, Change | undefined> = {
     cron === undefined && timezone === undefined
       ? undefined
       : `Schedule: ${scheduleWords(next.cron, next.timezone) ?? `${next.cron}, ${next.timezone}`}`,
-  // The schedule says it.
   timezone: undefined,
   quiet: ({ quiet }) => {
     if (quiet === undefined) {

@@ -39,14 +39,11 @@ import { Loading, Notice } from './notice';
 import { ScrollToEnd } from './scroll-to-end';
 import { TranscriptRow } from './transcript-row';
 
-// The message box with one line in it, without the space below it. The list
-// needs it from the start to open at its end.
 const COMPOSER_HEIGHT = 64;
 
 const styles = StyleSheet.create({
   composer: { bottom: 0, left: 0, position: 'absolute', right: 0 },
   fill: { flex: 1 },
-  // Leaves room for the button, so that it doesn’t move the message box.
   scroll: { height: 48 },
   progress: { fontSize: 15, paddingHorizontal: 20, paddingVertical: 8 },
 });

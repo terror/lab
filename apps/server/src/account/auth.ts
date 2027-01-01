@@ -172,8 +172,6 @@ export async function requireAccess(user: Identity) {
 
 const acting = new WeakMap<Request, User>();
 
-// Lets Lab send itself a request for someone it already knows is signed in.
-// Only a request made here can be in the map, never one from outside.
 export function actAs(user: User, request: Request) {
   acting.set(request, user);
 

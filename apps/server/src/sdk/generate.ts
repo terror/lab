@@ -4,7 +4,6 @@ type Routed = Awaited<ReturnType<typeof routedCommands>>[number];
 
 type Parameter = Routed['command']['parameters'][number];
 
-// What the client does itself, as `lab` does.
 const own = [
   {
     about: 'See the messages of a chat',
@@ -173,7 +172,6 @@ export function generateSdk(client: string, routed: readonly Routed[]) {
     ...own.map((one) => ({ ...one, asks: null })),
   ].toSorted((a, b) => a.name.localeCompare(b.name));
 
-  // Commands say what to type in a terminal.
   const worded = (text: string) =>
     text.replaceAll(/`lab ([^`]+)`/g, (typed, words: string) => {
       const same = listed.find(({ command }) => command.join(' ') === words);

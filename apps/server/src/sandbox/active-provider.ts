@@ -78,8 +78,6 @@ export async function providerFor(ownerId: string) {
 export async function requireProvider(ownerId: string) {
   const { active, computer } = await policy(ownerId);
 
-  // A command that starts as its owner is deleted would make a new computer,
-  // which nothing would remove.
   const provider = active && computer ? await activeProvider() : undefined;
 
   if (!provider) {

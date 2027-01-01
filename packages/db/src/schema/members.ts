@@ -22,8 +22,6 @@ export const workspaceMember = pgTable('workspace_member', {
   removedAt: timestamp('removed_at'),
 });
 
-// Who was deleted while something of theirs outside Postgres may be left. Their
-// account is gone by then, so this can't refer to it.
 export const accountDeletion = pgTable('account_deletion', {
   id: text('id').primaryKey(),
   deletedAt: timestamp('deleted_at').notNull().defaultNow(),

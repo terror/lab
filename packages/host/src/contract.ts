@@ -21,7 +21,6 @@ const permissionSchema = z.enum(['default', 'denied', 'granted']);
 
 const pathSchema = z.object({ limit: z.number(), path: z.string() });
 
-/** What a page can ask the window it is in to do. */
 export const calls = {
   'activity.show': {
     input: z.object({
@@ -95,7 +94,6 @@ export const calls = {
   'update.install': { input: nothing, reply: ignored },
 };
 
-/** What the window tells the page. */
 export const events = {
   'computer.progressed': z.union([
     z.object({ exitCode: z.number(), id: z.string() }),
@@ -108,7 +106,6 @@ export const events = {
   'sign-in.finished': z.string(),
 };
 
-/** What a browser tab does by itself and some windows can't. */
 export const abilities = [
   'apps.open',
   'page.find',

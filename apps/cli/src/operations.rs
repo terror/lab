@@ -60,7 +60,6 @@ impl Operations {
   }
 
   pub(crate) fn served() -> Option<Self> {
-    // `lab update` keeps a Lab on this computer on the same version as `lab`.
     let Ok(Lab::Elsewhere(account)) = Lab::find() else {
       return None;
     };
