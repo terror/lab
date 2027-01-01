@@ -12,7 +12,6 @@ type DesktopWindow = EventTarget & {
   };
 };
 
-// Apps before 0.18.0 don’t list their commands, and have these.
 const unlisted = [
   'check_for_update',
   'computer_ask',
