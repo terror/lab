@@ -20,6 +20,7 @@ const PATH_LENGTH = 200;
 // website talked an agent into running it. One in none of these lists stays
 // hidden from agents.
 export const allowedCommands: ReadonlySet<string> = new Set([
+  ...operations.flatMap(({ runs }) => runs ?? []),
   'app_add_home',
   'app_delete',
   'app_go_back',
@@ -36,13 +37,9 @@ export const allowedCommands: ReadonlySet<string> = new Set([
   'chat_stop',
   'chat_think',
   'connector_block',
-  'connector_delete',
-  'connector_list',
   'connector_reconnect',
-  'connector_rename',
   'connector_services',
   'connector_tools',
-  'connector_turn_off',
   'document_go_back',
   'document_list',
   'document_versions',
@@ -74,11 +71,7 @@ export const allowedCommands: ReadonlySet<string> = new Set([
 ]);
 
 export const coveredCommands: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(
-    operations.flatMap(({ commands, name }) =>
-      name ? commands.map((command) => [command, name]) : []
-    )
-  ),
+  ...Object.fromEntries(operations.flatMap(({ covered }) => covered ?? [])),
   chat_answer: 'chat_answer',
   chat_list: 'chat_list',
   chat_question: 'chat_wait',
@@ -86,12 +79,7 @@ export const coveredCommands: Readonly<Record<string, string>> = {
   skill_list: 'skill_list',
 };
 
-export const withheldCommands: Readonly<Record<string, readonly string[]>> = {
-  ...Object.fromEntries(
-    operations.flatMap(({ commands, withheld }) =>
-      withheld ? [[withheld, commands]] : []
-    )
-  ),
+const reasons: Readonly<Record<string, readonly string[]>> = {
   'A limit an agent can lift is none': [
     'usage_remove_budget',
     'usage_set_budget',
@@ -128,16 +116,17 @@ export const withheldCommands: Readonly<Record<string, readonly string[]>> = {
     'schedule_runs',
   ],
   'Something an agent read could use it to send things out': [
-    'connector_add',
     'connector_allow',
     'connector_ask',
     'chat_model',
-    'connector_turn_on',
     'setting_network',
   ],
 };
 
-const withheld = new Set(Object.values(withheldCommands).flat());
+export const withheldCommands: readonly string[] = [
+  ...operations.flatMap(({ withheld }) => withheld ?? []),
+  ...Object.values(reasons).flat(),
+];
 
 type Command = Awaited<ReturnType<typeof offeredCommands>>['commands'][number];
 
@@ -171,7 +160,7 @@ function reworded(text: string, commands: readonly Command[]) {
         return typed;
       }
 
-      return withheld.has(same.name) && or
+      return withheldCommands.includes(same.name) && or
         ? ''
         : `${or}${coveredCommands[same.name] ?? same.name}`;
     })

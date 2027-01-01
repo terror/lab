@@ -343,7 +343,10 @@ test('a connector change needs a field to change', async () => {
 
   expect(
     await call(headers, 'PATCH', `/connectors/${body.connectors[0].id}`, {})
-  ).toEqual({ body: { error: 'Nothing to change' }, status: 400 });
+  ).toEqual({
+    body: { error: 'Pass a name or whether it is enabled.' },
+    status: 400,
+  });
 });
 
 test('the agent finds connector tools and asks before using them, even ones that say they only read', async () => {

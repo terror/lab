@@ -27,6 +27,8 @@ export type ForAgents<Input extends z.ZodObject> =
       limit?: Bucket;
       only?: readonly Field<Input>[];
     }
+  // It has no tool of its own, but an agent may run these of its commands.
+  | { runs: readonly string[]; withheld?: string }
   | { withheld: string };
 
 type Route<

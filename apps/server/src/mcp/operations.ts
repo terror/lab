@@ -4,6 +4,12 @@ import type { Action, ActionName } from '../actions/action';
 import type { ForAgents } from '../actions/operation';
 import { chatDelete, chatMove, chatPin, chatRename } from '../chats/actions';
 import {
+  connectorAdd,
+  connectorList,
+  connectorRemove,
+  connectorUpdate,
+} from '../connectors/actions';
+import {
   memoryAdd,
   memoryForget,
   memoryRead,
@@ -55,15 +61,21 @@ function offered<Name extends ActionName, Input extends z.ZodObject>({
 }) {
   const names = commands.map(({ name }) => name);
 
-  if ('withheld' in agents) {
-    return { commands: names, withheld: agents.withheld };
+  if (!('asks' in agents)) {
+    const runs = 'runs' in agents ? agents.runs : [];
+
+    return {
+      runs,
+      withheld: agents.withheld
+        ? names.filter((command) => !runs.includes(command))
+        : [],
+    };
   }
 
   const { fields, only, ...options } = agents;
 
   return {
-    commands: names,
-    name: action.name,
+    covered: names.map((command): [string, string] => [command, action.name]),
     tool: actionTool(
       { ...action, input: given(action.input, only, fields) },
       options
@@ -76,6 +88,10 @@ export const operations = [
   offered(chatMove),
   offered(chatPin),
   offered(chatRename),
+  offered(connectorAdd),
+  offered(connectorList),
+  offered(connectorRemove),
+  offered(connectorUpdate),
   offered(memoryAdd),
   offered(memoryForget),
   offered(memoryRead),
