@@ -1,6 +1,12 @@
 import { answerHint, typedAnswer } from '@/lib/asks';
 import { useChat } from '@/lib/chat';
-import { chatQueryOptions, useAnswers, useSend, useStop } from '@/lib/chats';
+import {
+  chatQueryOptions,
+  meQueryOptions,
+  useAnswers,
+  useSend,
+  useStop,
+} from '@/lib/chats';
 import { useColors } from '@/lib/colors';
 import { returnToDraft } from '@/lib/drafts';
 import { openLink } from '@/lib/open-link';
@@ -13,7 +19,7 @@ import type { LegendListRef } from '@legendapp/list/react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useIsPreview } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -115,6 +121,7 @@ export function ChatView({ id }: { id: number }) {
   const insets = useSafeAreaInsets();
   const chat = useChat(id);
   const { data: summary } = useQuery(chatQueryOptions(id));
+  const { data: me } = useQuery(meQueryOptions);
   const send = useSend(id);
   const stop = useStop(id);
   const answers = useAnswers(id);
@@ -163,6 +170,11 @@ export function ChatView({ id }: { id: number }) {
     }
   }, [anchor, scrollMessageToEnd]);
 
+  const owner =
+    summary?.owned === false ? (summary.shared?.owner ?? undefined) : undefined;
+
+  const reader = useMemo(() => ({ me, owner }), [me, owner]);
+
   const renderItem = useCallback(
     ({ item }: { item: Row }) => (
       <TranscriptRow
@@ -170,10 +182,11 @@ export function ChatView({ id }: { id: number }) {
         loading={loading}
         onEarlier={onEarlier}
         onGap={onGap}
+        reader={reader}
         row={item}
       />
     ),
-    [id, loading, onEarlier, onGap]
+    [id, loading, onEarlier, onGap, reader]
   );
 
   if (!ready) {
@@ -218,6 +231,7 @@ export function ChatView({ id }: { id: number }) {
         contentInsetEndAdjustment={extraHeight}
         data={rows}
         estimatedItemSize={120}
+        extraData={renderItem}
         freeze={freeze}
         getItemType={({ kind }) => kind}
         initialScrollAtEnd
