@@ -34,7 +34,7 @@ const acts: readonly { label: string; says: string; value: Act }[] = [
 const labels = [
   { name: 'Lab', width: 50, x: 3, y: 10 },
   { name: 'The folder', width: 50, x: 58, y: 10 },
-  { name: 'The rest of your Mac', width: 53, x: 113, y: 10 },
+  { name: 'Rest of your Mac', width: 53, x: 113, y: 10 },
 ];
 
 function folder(pen: Pen, ink: Ink) {
