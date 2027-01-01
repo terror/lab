@@ -1,6 +1,10 @@
 # Install
 
-Lab runs in Docker on a Mac, a Linux computer or a server. You need:
+Lab runs in Docker on a Mac, a Linux computer or a server.
+
+<!-- picture setup -->
+
+You need:
 
 - [Docker](https://docs.docker.com/get-docker), started, with Docker Compose.
   Docker Desktop has both.
@@ -17,12 +21,19 @@ It asks for your email, puts Lab in `~/lab` and starts it. When it’s done, it
 prints a link. Open the link to choose your password, and you’re in as the
 admin.
 
-The link works once, for 7 days. If you lose it, get a new one:
+<!-- end -->
+<!-- fold -->
+
+## If you lose the link
+
+The link works once, for 7 days. Get a new one:
 
 ```sh
 cd ~/lab
 ./lab people link
 ```
+
+<!-- fold -->
 
 ## What’s in the folder
 
@@ -36,6 +47,8 @@ cd ~/lab
 Your chats and files are in Docker volumes, not in this folder.
 [Backups](../running/backups.md) have a copy.
 
+<!-- fold -->
+
 ## Choose the folder or port
 
 Set these before the installer runs:
@@ -44,6 +57,8 @@ Set these before the installer runs:
 curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh |
   LAB_DIRECTORY=~/apps/lab LAB_PORT=4000 sh
 ```
+
+<!-- fold -->
 
 ## Remove Lab
 
