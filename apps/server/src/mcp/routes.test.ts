@@ -46,6 +46,7 @@ test('an agent connects by signing in and lists the tools', async () => {
     ['project_file_list', looks],
     ['project_list', looks],
     ['project_update', deletes],
+    ['schedule_create', changes],
     ['schedule_delete', deletes],
     ['schedule_list', looks],
     ['schedule_run', changes],
@@ -64,6 +65,7 @@ test('an agent connects by signing in and lists the tools', async () => {
 
   const asks = [
     'project_update',
+    'schedule_create',
     'schedule_delete',
     'schedule_run',
     'schedule_update',
@@ -76,6 +78,7 @@ test('an agent connects by signing in and lists the tools', async () => {
 
   expect(asks).toEqual([
     'Ask the user before you change the instructions.',
+    'Ask the user first.',
     'Ask the user first.',
     'Ask the user first.',
     'Ask the user before you resume one.',

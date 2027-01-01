@@ -21,6 +21,7 @@ test('each kind of result becomes a row that opens it', () => {
     };
 
   const task = {
+    agent: null,
     computer: null,
     cron: 'foo',
     description: 'bar',

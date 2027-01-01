@@ -161,8 +161,11 @@ export const scheduleCreate = operation({
     note: 'The user must approve it first.',
   },
   agents: {
-    withheld:
-      'An agent would write the prompt, so its runs need the limits of the chats agents start',
+    about: mcpDescriptions.scheduleCreate,
+    asks: 'Ask the user first.',
+    limit: 'agentMessages',
+    // Without a description of its own, a task says when it really runs.
+    only: ['cron', 'prompt', 'quiet', 'timezone', 'title'],
   },
   route: {
     fields: {

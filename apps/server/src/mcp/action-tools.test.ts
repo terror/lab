@@ -119,8 +119,6 @@ test('an agent is offered everything the app and Lab share', async () => {
     connector_list: connectors,
     connector_remove: connectors,
     connector_update: connectors,
-    schedule_create:
-      'An agent would write the prompt, so its runs need the limits of the chats agents start',
   };
 
   for (const path of new Glob('*/actions.ts').scanSync(

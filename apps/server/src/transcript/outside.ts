@@ -6,6 +6,7 @@ import type {
 } from '@earendil-works/pi-durable';
 import { pages, requestApproval } from '@lab/harness';
 import { type ApprovalRequest, isToolName } from '@lab/protocol/details';
+import { agentOf } from '@lab/protocol/messages';
 import { toolPolicy } from '@lab/protocol/tools';
 
 import { harness } from '../core/harness';
@@ -19,7 +20,7 @@ function isOutside(entry: EntryRecord) {
   const sent = messageData(entry);
 
   return (
-    sent?.sender.kind === 'agent' ||
+    (sent && agentOf(sent.sender) !== undefined) ||
     (sent?.files.length ?? 0) > 0 ||
     (entry.model ?? []).some(
       (message) =>

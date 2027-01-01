@@ -6,7 +6,13 @@ export type ActionName = Exclude<ToolName, 'codemode'>;
 
 export type Effect = 'change' | 'read' | 'remove' | 'replace';
 
-export type By = { chatId?: ConversationId; key: string; ownerId: string };
+export type By = {
+  // The coding agent doing it, when it is connected from outside.
+  agent?: string;
+  chatId?: ConversationId;
+  key: string;
+  ownerId: string;
+};
 
 export type Action<
   Name extends ActionName,
