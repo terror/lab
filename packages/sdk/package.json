@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./chat": "./src/chat.ts",
+    "./citations": "./src/citations.ts",
     "./stream": "./src/stream.ts"
   },
   "scripts": {

@@ -1,4 +1,4 @@
-import { cited } from '@/lib/chat/citations';
+import { cited } from '@lab/sdk/citations';
 import type {
   PluginConfig,
   ReactiveIsland,

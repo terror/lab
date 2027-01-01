@@ -1,4 +1,4 @@
-import { PENDING_LINK, cited } from '@/lib/chat/citations';
+import { PENDING_LINK, cited } from '@lab/sdk/citations';
 
 type Fence = {
   code: string[];

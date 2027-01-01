@@ -1,7 +1,7 @@
-import { CITED, markCitations, withoutMark } from '@/lib/citations';
 import { useColors } from '@/lib/colors';
 import { openLink } from '@/lib/open-link';
 import { currentServer } from '@/lib/server';
+import { CITED, markCitations, withoutMark } from '@lab/sdk/citations';
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
