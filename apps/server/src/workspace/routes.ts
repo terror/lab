@@ -47,7 +47,16 @@ const choices = commands(
   'See every model people could use',
   z.object({
     allowed: z.array(modelKeySchema).nullable(),
-    models: z.array(modelKeySchema.extend({ name: z.string() })),
+    models: z.array(
+      modelKeySchema.extend({
+        contextWindow: z.number(),
+        maker: z.string(),
+        name: z.string(),
+        price: z.object({ input: z.number(), output: z.number() }),
+        providerName: z.string(),
+      })
+    ),
+    used: z.array(modelKeySchema),
   }),
   {
     about: 'See every model and whether people may use it',
@@ -98,7 +107,13 @@ const imageChoices = commands(
   'See the models that make pictures',
   z.object({
     chosen: z.string(),
-    models: z.array(z.object({ id: z.string(), name: z.string() })),
+    models: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        price: z.number().optional(),
+      })
+    ),
   }),
   {
     about: 'See the models that can make pictures',

@@ -4,14 +4,22 @@ import { Plus } from 'lucide-react';
 import { anchorOf } from './blocks';
 import { Markdown } from './prose';
 
-export function Fold({ name, source }: { name: string; source: string }) {
+export function Fold({
+  name,
+  open = false,
+  source,
+}: {
+  name: string;
+  open?: boolean;
+  source: string;
+}) {
   const id = anchorOf(name);
   const linked = useLocation({ select: ({ hash }) => hash === id });
 
   return (
     <details
       className='group border-t [&:not(:has(+details))]:border-b'
-      open={linked}
+      open={open || linked}
     >
       <summary
         className='flex min-h-13 scroll-mt-24 list-none items-center justify-between gap-4 py-2.5 font-medium [&::-webkit-details-marker]:hidden'

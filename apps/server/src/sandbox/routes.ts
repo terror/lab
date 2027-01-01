@@ -52,13 +52,22 @@ const networkWords = {
   none: 'No websites',
 };
 
+const settingsNow = z.object({
+  mac: z
+    .object({
+      ask: z.boolean(),
+      connected: z.boolean(),
+      folder: z.string(),
+      id: z.string(),
+      name: z.string(),
+    })
+    .nullable(),
+  network: z.enum(networkModes),
+});
+
 const computerShown = commands(
   'See the computer',
-  z.object({
-    mac: z.object({ connected: z.boolean(), name: z.string() }).nullable(),
-    network: z.enum(networkModes),
-    provider: z.string().nullable(),
-  }),
+  settingsNow.extend({ provider: z.string().nullable() }),
   {
     about: 'See Lab’s computer and what it may reach',
     name: 'setting_computer',
@@ -79,7 +88,7 @@ const computerShown = commands(
 
 const networkChange = commands(
   'Change what the computer can reach',
-  z.object({ network: z.enum(networkModes) }),
+  settingsNow,
   {
     about: 'Set which websites Lab’s computer can reach',
     name: 'setting_network',

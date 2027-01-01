@@ -1,11 +1,14 @@
 import { conversationTitle } from '@lab/protocol/chats';
+import { libraryKinds } from '@lab/protocol/details';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { requireUser } from '../account/auth';
+import { openApp } from '../artifacts/answers';
 import { commands } from '../http/command';
 import { table } from '../http/table';
 import { searchText, validator } from '../http/validator';
+import { savedTask } from '../schedules/answers';
 import { searchEverything } from './service';
 
 const EXCERPT = 80;
@@ -18,13 +21,33 @@ const query = validator(
 const chatSearch = commands(
   'Search chats, projects, files, apps and scheduled tasks',
   z.object({
+    apps: z.array(openApp),
     chats: z.array(
       z.object({
+        entryId: z.number().nullable(),
         id: z.number(),
-        snippet: z.array(z.object({ text: z.string() })).nullable(),
+        projectId: z.number().nullable(),
+        readable: z.boolean(),
+        snippet: z
+          .array(z.object({ match: z.boolean(), text: z.string() }))
+          .nullable(),
         title: z.string().nullable(),
+        updatedAt: z.string(),
       })
     ),
+    files: z.array(
+      z.object({
+        createdAt: z.string(),
+        id: z.number(),
+        kind: z.enum(libraryKinds),
+        name: z.string(),
+        size: z.number(),
+      })
+    ),
+    projects: z.array(
+      z.object({ chats: z.number(), id: z.number(), name: z.string() })
+    ),
+    schedules: z.array(savedTask),
   }),
   {
     about: 'Search your chats',

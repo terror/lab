@@ -118,9 +118,14 @@ const chatList = commands(
       z.object({
         activity: z.enum(listedActivities),
         id: z.number(),
+        owned: z.boolean(),
+        pinned: z.boolean(),
+        projectId: z.number().nullable(),
+        shared: z.boolean(),
         title: z.string().nullable(),
       })
     ),
+    next: z.string().nullable(),
   }),
   {
     about: 'See your latest chats',
@@ -144,11 +149,14 @@ const sharedList = commands(
   z.object({
     chats: z.array(
       z.object({
+        activity: z.enum(listedActivities),
         id: z.number(),
         owned: z.boolean(),
+        shared: z.boolean(),
         title: z.string().nullable(),
       })
     ),
+    next: z.string().nullable(),
   }),
   {
     about: 'See the chats you share with others',

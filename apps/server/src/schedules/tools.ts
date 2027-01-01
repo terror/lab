@@ -43,7 +43,7 @@ import {
   scheduleUpdate,
 } from './actions';
 import { runTasks, shortenRuns } from './earlier-runs';
-import { checkEdit, findTask } from './service';
+import { type ScheduleInput, checkEdit, findTask } from './service';
 
 const computerWords: Record<ComputerPlace, string> = {
   cloud: 'Runs on Lab’s computer',
@@ -52,9 +52,52 @@ const computerWords: Record<ComputerPlace, string> = {
 
 const quietWords = 'Tells you only when something changes';
 
-function tells(changed: boolean) {
-  return changed ? quietWords : 'Tells you about every run';
-}
+type Fact = (task: ScheduleInput) => string | undefined;
+
+// What a person reads before they approve a task. Every field needs words here,
+// or a reason to leave it out.
+const createdWords: Record<keyof ScheduleInput, Fact | undefined> = {
+  cron: ({ cron, description, timezone }) =>
+    scheduleWords(cron, timezone) ?? `${description} (${cron}, ${timezone})`,
+  quiet: ({ quiet }) => (quiet ? quietWords : undefined),
+  computer: ({ computer }) =>
+    computer === 'mac' ? computerWords.mac : undefined,
+  prompt: ({ prompt }) => prompt,
+  // The schedule says these.
+  description: undefined,
+  timezone: undefined,
+  // The request is named after it.
+  title: undefined,
+};
+
+type Change = (
+  change: Partial<ScheduleInput>,
+  next: Next
+) => string | undefined;
+
+type Next = Pick<ScheduleInput, 'cron' | 'timezone'>;
+
+const changedWords: Record<keyof ScheduleInput, Change | undefined> = {
+  title: ({ title }) => (title === undefined ? undefined : `Name: ${title}`),
+  description: ({ description }) =>
+    description === undefined ? undefined : `Description: ${description}`,
+  cron: ({ cron, timezone }, next) =>
+    cron === undefined && timezone === undefined
+      ? undefined
+      : `Schedule: ${scheduleWords(next.cron, next.timezone) ?? `${next.cron}, ${next.timezone}`}`,
+  // The schedule says it.
+  timezone: undefined,
+  quiet: ({ quiet }) => {
+    if (quiet === undefined) {
+      return undefined;
+    }
+
+    return quiet ? quietWords : 'Tells you about every run';
+  },
+  computer: ({ computer }) => (computer ? computerWords[computer] : undefined),
+  prompt: ({ prompt }) =>
+    prompt === undefined ? undefined : `Prompt: ${prompt}`,
+};
 
 const creating = agentTool(
   { ...scheduleCreate, input: scheduleFields },
@@ -62,20 +105,13 @@ const creating = agentTool(
     before: async ({ ownerId }, input) => {
       const task = await planned(ownerId, input);
 
-      const { computer, cron, description, prompt, quiet, timezone, title } =
-        task;
-
       return {
         approval: {
           request: {
-            action: `Schedule “${title}”`,
-            summary: [
-              scheduleWords(cron, timezone) ??
-                `${description} (${cron}, ${timezone})`,
-              ...(quiet ? [quietWords] : []),
-              ...(computer === 'mac' ? [computerWords.mac] : []),
-              prompt,
-            ],
+            action: `Schedule “${task.title}”`,
+            summary: Object.values(createdWords).flatMap(
+              (words) => words?.(task) ?? []
+            ),
           },
           when: 'always',
         },
@@ -150,7 +186,7 @@ const scheduleRuns = readTool({
 
 const changing = agentTool(scheduleUpdate, {
   before: async ({ ownerId }, { id, ...change }) => {
-    const { enabled, title: name, ...sensitive } = change;
+    const { enabled, title: _, ...sensitive } = change;
 
     if (
       enabled !== true &&
@@ -167,8 +203,6 @@ const changing = agentTool(scheduleUpdate, {
       throw new HTTPException(400, { message: edit.message });
     }
 
-    const { cron: nextCron, timezone: nextZone } = edit.next;
-
     return {
       approval: {
         request: {
@@ -176,18 +210,9 @@ const changing = agentTool(scheduleUpdate, {
             enabled === true
               ? `Resume the “${task.title}” scheduled task`
               : `Change the “${task.title}” scheduled task`,
-          summary: [
-            name === undefined ? '' : `Name: ${name}`,
-            change.description === undefined
-              ? ''
-              : `Description: ${change.description}`,
-            change.cron === undefined && change.timezone === undefined
-              ? ''
-              : `Schedule: ${scheduleWords(nextCron, nextZone) ?? `${nextCron}, ${nextZone}`}`,
-            change.quiet === undefined ? '' : tells(change.quiet),
-            change.computer ? computerWords[change.computer] : '',
-            change.prompt === undefined ? '' : `Prompt: ${change.prompt}`,
-          ].filter(Boolean),
+          summary: Object.values(changedWords).flatMap(
+            (words) => words?.(change, edit.next) ?? []
+          ),
         },
         when: 'always',
       },

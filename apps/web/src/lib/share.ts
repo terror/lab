@@ -24,9 +24,11 @@ function unmarked(markdown: string) {
 }
 
 export function shareText(markdown: string) {
-  const text = withoutCitations(markdown)
+  const text = markdown
     .split(/(```[\s\S]*?```)/)
-    .map((part) => (part.startsWith('```') ? part : unmarked(part)))
+    .map((part) =>
+      part.startsWith('```') ? part : unmarked(withoutCitations(part))
+    )
     .join('')
     .trim();
 

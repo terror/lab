@@ -64,8 +64,24 @@ const libraryList = commands(
   z.object({
     items: z.array(
       z.object({
-        conversation: z.object({ id: z.number() }),
+        conversation: z.object({
+          id: z.number(),
+          title: z.string().nullable(),
+        }),
+        createdAt: z.string(),
+        id: z.number(),
+        kind: z.enum(libraryKinds),
+        mimeType: z.string(),
         name: z.string(),
+        preview: z.string().nullable(),
+        size: z.number(),
+        upload: z
+          .object({
+            id: z.string(),
+            mimeType: z.string().nullable(),
+            thumbnail: z.boolean(),
+          })
+          .nullable(),
       })
     ),
     next: z.string().nullable(),

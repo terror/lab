@@ -109,24 +109,24 @@ const restoration = validator(
   })
 );
 
-const remembered = z.object({
-  memories: z.array(
-    z.object({
-      id: z.string(),
-      project: z.object({ name: z.string() }).nullable(),
-      text: z.string(),
-    })
-  ),
-});
-
 const words = {
   ignores: 'Lab doesn’t look at your other chats',
   uses: 'Lab can look at your other chats',
 };
 
-const everything = remembered.extend({
+const everything = z.object({
   instructions: z.string(),
-  merges: z.array(z.object({ from: z.array(z.string()), text: z.string() })),
+  memories: z.array(
+    record.omit({ chatId: true, projectId: true }).extend({
+      chat: z
+        .object({ id: z.number(), title: z.string().nullable() })
+        .nullable(),
+      project: z.object({ id: z.number(), name: z.string() }).nullable(),
+    })
+  ),
+  merges: z.array(
+    z.object({ from: z.array(z.string()), id: z.string(), text: z.string() })
+  ),
   referenceChats: z.boolean(),
 });
 
@@ -159,35 +159,41 @@ const memoryList = commands('See what Lab remembers', everything, {
     ].join('\n\n'),
 });
 
-const memoryAddition = commands('Add a memory', remembered, {
+const memoryAddition = commands('Add a memory', everything, {
   about: 'Have Lab remember something',
   name: 'memory_add',
   show: () => 'Remembered it',
   takes: { text: 'text' },
 });
 
-const memoryChange = commands('Change a memory', remembered, {
+const memoryChange = commands('Change a memory', everything, {
   about: 'Change what a memory says',
   name: 'memory_edit',
   show: () => 'Changed the memory',
   takes: { id: 'memory', text: 'text' },
 });
 
-const memoryDeletion = commands('Forget a memory', remembered, {
-  about: 'Have Lab forget something',
-  asks: 'This can’t be undone.',
-  name: 'memory_forget',
-  show: () => 'Forgot it',
-  takes: { id: 'memory' },
-});
+const memoryDeletion = commands(
+  'Forget a memory',
+  everything.extend({
+    forgotten: z.object({ from: z.array(record).optional(), memory: record }),
+  }),
+  {
+    about: 'Have Lab forget something',
+    asks: 'This can’t be undone.',
+    name: 'memory_forget',
+    show: () => 'Forgot it',
+    takes: { id: 'memory' },
+  }
+);
 
-const mergesKeeping = commands('Keep merged memories', z.unknown(), {
+const mergesKeeping = commands('Keep merged memories', everything, {
   about: 'Keep the memories Lab merged',
   name: 'memory_keep_merged',
   show: () => 'Kept the merged memories',
 });
 
-const mergesUndoing = commands('Undo merged memories', z.unknown(), {
+const mergesUndoing = commands('Undo merged memories', everything, {
   about: 'Bring back the memories Lab merged',
   name: 'memory_undo_merged',
   show: () => 'Brought back the memories from before Lab merged them',
@@ -195,7 +201,7 @@ const mergesUndoing = commands('Undo merged memories', z.unknown(), {
 
 const memorySettings = commands(
   'Change what Lab knows in every chat',
-  z.unknown(),
+  everything,
   {
     about: 'Clear what Lab knows in every chat',
     asks: 'Your instructions will be deleted. This can’t be undone.',

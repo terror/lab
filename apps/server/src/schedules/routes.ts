@@ -25,6 +25,7 @@ import {
   scheduleRun,
   scheduleUpdate,
 } from './actions';
+import { savedTask } from './answers';
 import {
   findTask,
   knownTimezone,
@@ -75,21 +76,19 @@ const idParam = validator(
 
 const takes = { id: 'task' };
 
-const shown = z.object({
-  description: z.string(),
-  enabled: z.boolean(),
-  id: z.number(),
-  lastRunAt: z.string().nullable(),
-  nextRunAt: z.string().nullable(),
-  timezone: z.string(),
-  title: z.string(),
+const listed = savedTask.extend({
+  failure: z.enum(Object.keys(runEndingTitles)).nullable(),
+  latestEntryId: z.number().nullable(),
+  running: z.boolean(),
+  trashedChatId: z.number().nullable(),
+  unread: z.boolean(),
 });
 
-const oneTask = z.object({ task: shown });
+const oneTask = z.object({ task: savedTask });
 
 const taskList = commands(
   'See your scheduled tasks',
-  z.object({ tasks: z.array(shown) }),
+  z.object({ tasks: z.array(listed) }),
   {
     about: 'See your scheduled tasks',
     name: 'schedule_list',
@@ -161,11 +160,16 @@ const taskRuns = commands(
   'See past runs of a scheduled task',
   z.object({
     lastRunAt: z.string().nullable(),
+    next: z.number().nullable(),
     runs: z.array(
       z.object({
+        entryId: z.number().nullable(),
+        id: z.number(),
+        quiet: z.boolean(),
         startedAt: z.string(),
         status: z.enum(['done', 'failed', 'quiet', 'running', 'skipped']),
         text: z.string().nullable(),
+        unread: z.boolean(),
       })
     ),
     timezone: z.string(),
@@ -215,7 +219,7 @@ function nextTime({
   lastRunAt,
   nextRunAt,
   timezone: timeZone,
-}: z.infer<typeof shown>) {
+}: z.infer<typeof savedTask>) {
   if (nextRunAt === null) {
     const passed = lastRunAt === null ? 'Missed' : 'Done';
 

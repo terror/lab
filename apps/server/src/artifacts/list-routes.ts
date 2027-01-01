@@ -7,6 +7,7 @@ import { words } from '../core/text';
 import { commands } from '../http/command';
 import { table } from '../http/table';
 import { positiveId, searchText, validator } from '../http/validator';
+import { openApp } from './answers';
 import { arrangeHome, homeApps } from './home';
 import { openApps } from './people';
 import { listPins } from './pins';
@@ -56,16 +57,7 @@ export const homeScreen = new Hono()
 
 const appList = commands(
   'See your apps',
-  z.object({
-    apps: z.array(
-      z.object({
-        artifactId: z.string(),
-        conversationId: z.number(),
-        from: z.string().nullable(),
-        title: z.string(),
-      })
-    ),
-  }),
+  z.object({ apps: z.array(openApp) }),
   {
     about: 'See the apps you can open',
     name: 'app_list',
