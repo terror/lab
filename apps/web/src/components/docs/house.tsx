@@ -370,7 +370,7 @@ export function House({ pages }: { pages: readonly Page[] }) {
               <li key={path}>
                 <Link
                   className={cn(
-                    'absolute text-xs/4 font-medium bench:text-sm/4.5',
+                    'absolute text-xs/4 font-medium after:absolute after:-inset-(--wall) bench:text-sm/4.5',
                     places[kind]
                   )}
                   onBlur={() => setPointed(undefined)}
@@ -378,6 +378,7 @@ export function House({ pages }: { pages: readonly Page[] }) {
                   onPointerEnter={() => setPointed(path)}
                   params={{ _splat: path }}
                   style={{
+                    '--wall': `${cell}px`,
                     height: box.height * cell,
                     left: box.x * cell,
                     top: box.y * cell,
