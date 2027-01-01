@@ -25,7 +25,7 @@ download() {
     "${LAB_SOURCE:-https://raw.githubusercontent.com/$REPOSITORY/$version}/deploy/$1"
 }
 
-connect() {
+download_lab() {
   case $(uname -s) in
     Darwin) system=apple-darwin ;;
     *) system=unknown-linux-musl ;;
@@ -36,16 +36,20 @@ connect() {
     *) target=x86_64-$system ;;
   esac
 
+  curl --fail --silent --show-error --location --output "$1/lab.new" \
+    "${LAB_RELEASE:-https://github.com/$REPOSITORY/releases/$2}/lab-$target" ||
+    fail 'Could not download Lab. Try again later.'
+
+  chmod +x "$1/lab.new"
+  mv "$1/lab.new" "$1/lab"
+}
+
+connect() {
   folder=$HOME/.local/bin
 
   mkdir -p "$folder"
 
-  curl --fail --silent --show-error --location --output "$folder/lab.new" \
-    "${LAB_RELEASE:-https://github.com/$REPOSITORY/releases/latest/download}/lab-$target" ||
-    fail 'Could not download Lab. Try again later.'
-
-  chmod +x "$folder/lab.new"
-  mv "$folder/lab.new" "$folder/lab"
+  download_lab "$folder" latest/download
 
   echo "Put the \`lab\` command in $folder"
 
@@ -103,10 +107,7 @@ main() {
 
     [ -e compose.yaml ] || download compose.yaml
 
-    if ! $works; then
-      download lab
-      chmod +x lab
-    fi
+    $works || download_lab . "download/$version"
 
     $moved || exec ./lab start
 
@@ -186,8 +187,7 @@ Then sign in, add your keys and connect your accounts again."
   cd "$directory"
 
   download compose.yaml
-  download lab
-  chmod +x lab
+  download_lab . "download/$version"
 
   (
     umask 077

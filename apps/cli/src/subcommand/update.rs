@@ -62,10 +62,6 @@ impl Update {
     let version = self.version()?;
 
     if version == current {
-      if UnfinishedUpdate::exists(&installation) {
-        return start::run(installation);
-      }
-
       return println!("Lab {version} is the latest version");
     }
 

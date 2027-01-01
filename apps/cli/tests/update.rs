@@ -220,20 +220,6 @@ Lab is running at http://localhost:3000
 }
 
 #[test]
-fn interrupted_by_an_earlier_version() {
-  let test = Test::new();
-
-  fs::write(test.directory().join("compose.yaml.old"), "bar").unwrap();
-
-  let test = test
-    .args(["update", "foo"])
-    .stdout("Lab is running at http://localhost:3000\n")
-    .success();
-
-  assert!(!test.directory().join("compose.yaml.old").exists());
-}
-
-#[test]
 fn interrupted_failure() {
   let test = Test::new()
     .answer("docker compose up --detach --quiet-pull --remove-orphans", "exit 1")
