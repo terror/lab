@@ -16,9 +16,10 @@ claude mcp login lab
 Your browser opens to ask whether the agent may connect. From then on it can use
 Lab the way you do with the `lab` command, to manage your chats, projects,
 memories, skills, scheduled tasks, Trash, apps, connectors and settings, and to
-find your files. Lab doesn’t ask you before each change, so connect only an
-agent you trust with all of it. You can disconnect it in Settings, under
-Profile.
+find your files. Lab tells the agent to ask you before it deletes something,
+runs or resumes a task, or changes a project’s instructions, but can’t make it.
+Connect only an agent you trust with all of it. You can disconnect it in
+Settings, under Profile.
 
 Chats it starts are at your cost. Approvals in them stay with you.
 
