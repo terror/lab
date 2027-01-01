@@ -2,15 +2,19 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { schema } from '@lab/db';
 import { userDocs } from '@lab/harness';
-import { expect, spyOn, test } from 'bun:test';
+import { expect, onTestFinished, spyOn, test } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, chat } from '../../test/client';
+import { call, chat, settle } from '../../test/client';
+import { memoryProvider } from '../../test/computer';
+import { script, toolCall } from '../../test/models';
+import * as messages from '../chats/messages';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
 import { changeUserDoc, readUserDoc } from '../core/user-docs';
+import { useSandboxProvider } from '../sandbox/active-provider';
 import * as sandbox from '../sandbox/service';
 import { deleteAccount } from './deletion';
 
@@ -129,6 +133,61 @@ test('memories written while an account is deleted are removed too', async () =>
   });
 
   expect(await readUserDoc(userDocs.memory, ownerId)).toBeUndefined();
+});
+
+test('files a command writes while its account is deleted are removed too', async () => {
+  const headers = await signIn();
+
+  const files = new Set<string>();
+
+  const destroyed = spyOn(sandbox, 'destroyComputer').mockImplementation(
+    async () => files.clear()
+  );
+
+  onTestFinished(() => destroyed.mockRestore());
+
+  const { body } = await call(headers, 'GET', '/auth/get-session');
+
+  await deleteAccount(body.user, {
+    forget: async () => {
+      files.add('foo');
+    },
+  });
+
+  expect([...files]).toEqual([]);
+});
+
+test('a message sent as its account is deleted can’t bring the computer back', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'foo' });
+
+  const runs: string[] = [];
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { command }) => {
+      runs.push(command);
+
+      return { exitCode: 0 };
+    },
+  });
+
+  const deleted = new Array<number>();
+
+  spyOn(messages, 'selectConnectors').mockImplementationOnce(async () => {
+    deleted.push((await call(headers, 'DELETE', '/profile')).status);
+  });
+
+  script(toolCall('sandbox_exec', { command: 'bar' }));
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'baz',
+  });
+
+  await settle(id);
+
+  expect({ deleted, runs }).toEqual({ deleted: [204], runs: [] });
 });
 
 test('the admin account cannot be deleted', async () => {

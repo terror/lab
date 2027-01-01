@@ -92,9 +92,12 @@ async function purge(
     })
   );
 
+  // Until now the person could still use Lab, so clear what they wrote since.
   await abortChats(deleted).catch(report);
 
   await retireDocs(ownerId);
+
+  await destroyComputer(ownerId).catch(report);
 }
 
 // This decides in the person's turn and then deletes outside it, since stopping
