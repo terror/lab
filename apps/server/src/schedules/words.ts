@@ -1,8 +1,7 @@
 import type { ComputerPlace, ScheduledTask } from '@lab/protocol/details';
 import { onceAt, scheduleWords } from '@lab/protocol/schedules';
-import type { z } from 'zod';
 
-import type { savedTask } from './answers';
+import type { SavedTask } from './answers';
 import type { ScheduleInput } from './service';
 
 export function line(task: ScheduledTask) {
@@ -37,7 +36,7 @@ export function nextTime({
   lastRunAt,
   nextRunAt,
   timezone: timeZone,
-}: z.infer<typeof savedTask>) {
+}: SavedTask) {
   if (nextRunAt === null) {
     const passed = lastRunAt === null ? 'Missed' : 'Done';
 

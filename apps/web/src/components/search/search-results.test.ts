@@ -21,11 +21,14 @@ test('each kind of result becomes a row that opens it', () => {
     };
 
   const task = {
+    computer: null,
     cron: 'foo',
     description: 'bar',
+    lastError: null,
     lastRunAt: null,
     nextRunAt: at,
     prompt: 'foo',
+    quiet: false,
     timezone: 'UTC',
     title: 'foo',
   };

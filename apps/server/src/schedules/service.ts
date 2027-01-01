@@ -15,6 +15,7 @@ import { harness } from '../core/harness';
 import { toConversationId } from '../core/ids';
 import { notTrashed } from '../core/records';
 import { latestMessage, messageSchedule } from '../transcript/message-entry';
+import type { SavedTask } from './answers';
 
 const table = schema.scheduledTask;
 
@@ -40,7 +41,7 @@ type Outcome =
 export type ScheduleUpdate =
   | { kind: 'invalid'; message: string }
   | { kind: 'missing' }
-  | { kind: 'updated'; task: ScheduledTask };
+  | { kind: 'updated'; task: SavedTask };
 
 export function knownTimezone(timezone: string) {
   try {
@@ -87,7 +88,7 @@ function nextRun(
   return new Cron(cron, { paused: true, timezone }).nextRun(from) ?? null;
 }
 
-export function toTask(row: Row): ScheduledTask {
+export function toTask(row: Row): SavedTask {
   return {
     computer: row.computer,
     conversationId: row.conversationId,

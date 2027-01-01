@@ -23,13 +23,12 @@ import {
 } from '@lab/protocol/lengths';
 import { cut } from '@lab/protocol/text';
 
-import { agentTool } from '../actions/agent-tool';
+import { chatTool } from '../actions/agent-tool';
 import { requireOwner } from '../core/records';
 import { refused } from '../http/refused';
 import { readLibrary } from '../library/service';
 import { approve } from '../transcript/outside';
 import {
-  FILE_MISSING,
   MISSING,
   projectCreate,
   projectDelete,
@@ -37,66 +36,11 @@ import {
   projectFileList,
   projectList,
   projectUpdate,
-  requireFile,
-  requireProject,
 } from './actions';
 import { addFile, listFiles, readFile } from './files';
 import { findProject, oneLine, projectOf } from './service';
 
 const projectId = int({ description: 'The project id.', minimum: 1 });
-
-const creating = agentTool(projectCreate, {
-  before: async (_by, { name }) => ({
-    approval: {
-      request: { action: 'Create a project', summary: [name] },
-      when: 'outside',
-    },
-  }),
-  declined: 'The user declined to create this project.',
-});
-
-const changing = agentTool(projectUpdate, {
-  before: async ({ ownerId }, { id, instructions, name }) => {
-    if (instructions === undefined && name === undefined) {
-      return {};
-    }
-
-    const project = await requireProject(ownerId, id);
-
-    if (instructions === undefined) {
-      return {
-        approval: {
-          request: {
-            action: `Rename the “${project.name}” project`,
-            summary: [`Name: ${name}`],
-          },
-          when: 'outside',
-        },
-      };
-    }
-
-    return {
-      approval: {
-        request: {
-          action: `Change the instructions of the “${project.name}” project`,
-          summary: [
-            instructions || 'No instructions.',
-            name === undefined ? '' : `Name: ${name}`,
-          ].filter(Boolean),
-        },
-        when: 'always',
-      },
-    };
-  },
-  declined: 'The user declined to change this project.',
-  note: 'The user approves new instructions first.',
-});
-
-const deleting = agentTool(projectDelete, {
-  before: async ({ ownerId }, { id }) => ({
-    done: { project: await requireProject(ownerId, id) },
-  }),
-});
 
 const projectFileRead = readTool({
   name: 'project_file_read',
@@ -230,28 +174,6 @@ const projectFileAdd = waitingTool({
   },
 });
 
-const deletingFile = agentTool(projectFileDelete, {
-  before: async ({ ownerId }, { id, project_id }) => {
-    const done = await requireFile(ownerId, project_id, id);
-
-    return {
-      approval: {
-        request: {
-          action: `Delete “${done.file.name}” from the “${done.project.name}” project`,
-          summary: [
-            'Chats in the project can’t read it any more. This can’t be undone.',
-          ],
-        },
-        when: 'always',
-      },
-      done,
-    };
-  },
-  declined: 'The user declined to delete this file.',
-  gone: FILE_MISSING,
-  note: 'The user approves it first.',
-});
-
 export const project = defineExtension({
   name: 'lab.project',
   sections: [
@@ -266,13 +188,13 @@ export const project = defineExtension({
     }),
   ],
   tools: [
-    creating,
-    deleting,
+    chatTool(projectCreate),
+    chatTool(projectDelete),
     projectFileAdd,
-    deletingFile,
-    agentTool(projectFileList),
+    chatTool(projectFileDelete),
+    chatTool(projectFileList),
     projectFileRead,
-    agentTool(projectList),
-    changing,
+    chatTool(projectList),
+    chatTool(projectUpdate),
   ],
 });

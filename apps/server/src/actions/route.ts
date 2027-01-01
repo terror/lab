@@ -1,4 +1,3 @@
-import type { ToolDetails } from '@lab/protocol/details';
 import {
   type Context,
   Hono,
@@ -29,12 +28,9 @@ type Given<
   ? object
   : { json: Body<Input, Path, Hidden> };
 
-type Answer<
-  Name extends ActionName,
-  Returns extends z.ZodType,
-> = Returns extends z.ZodUndefined
+type Answer<Returns extends z.ZodType> = Returns extends z.ZodUndefined
   ? TypedResponse<null, 204, 'body'>
-  : TypedResponse<ToolDetails<Name>, 200 | 201, 'json'>;
+  : TypedResponse<z.output<Returns>, 200 | 201, 'json'>;
 
 type Env = { Variables: { user: User } };
 
@@ -99,6 +95,6 @@ export function routed<
   // Hono can't work out the types of a route it is given this way.
   return app as unknown as Hono<
     BlankEnv,
-    ToSchema<M, Path, Given<Input, Path, Hidden>, Answer<Name, Returns>>
+    ToSchema<M, Path, Given<Input, Path, Hidden>, Answer<Returns>>
   >;
 }

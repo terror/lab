@@ -38,16 +38,28 @@ type Options<Name extends ActionName, Input extends z.ZodObject> = {
   note?: string;
 };
 
-// What Lab's own agent needs before it may do something in a person's chat.
-export type InChats<
-  Name extends ActionName,
-  Input extends z.ZodObject,
-> = Options<Name, Input> & {
-  declined: string;
-  // For when the agent has to give more than a person does.
-  input?: z.ZodObject;
-  note: string;
+type Asks<Name extends ActionName, Input extends z.ZodObject> = Pick<
+  Options<Name, Input>,
+  'before'
+> & { declined: string };
+
+type NeverAsks<Name extends ActionName, Input extends z.ZodObject> = {
+  before?: (
+    ...given: Parameters<Options<Name, Input>['before']>
+  ) => Promise<Before<Name> & { approval?: never }>;
+  // Why it doesn't have to.
+  unasked: string;
 };
+
+// What Lab's own agent needs before it may do something in a person's chat.
+export type InChats<Name extends ActionName, Input extends z.ZodObject> = (
+  | Asks<Name, Input>
+  | NeverAsks<Name, Input>
+) &
+  Pick<Options<Name, Input>, 'gone' | 'hint' | 'note'> & {
+    // For when the agent has to give more than a person does.
+    input?: z.ZodObject;
+  };
 
 export function toolInput<Input extends z.ZodObject>(input: Input) {
   const { $schema: _, ...schema } = z.toJSONSchema(input, {

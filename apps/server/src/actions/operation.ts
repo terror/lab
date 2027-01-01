@@ -1,9 +1,9 @@
-import type { ShownArg } from '@lab/protocol/details';
+import type { ShownArg, ToolDetails } from '@lab/protocol/details';
 import type { ParamKeys } from 'hono/types';
 import type { z } from 'zod';
 
 import type { Bucket } from '../core/rate';
-import type { Command } from '../http/command';
+import type { Command, ListedCommand } from '../http/command';
 import type { Action, ActionName } from './action';
 import type { InChats } from './agent-tool';
 
@@ -16,7 +16,7 @@ export type Field<Input extends z.ZodObject> = keyof z.input<Input> & string;
 export type ForAgents<Input extends z.ZodObject> =
   | {
       about?: string;
-      asks: string;
+      asks: string | false;
       fields?: readonly Field<Input>[];
       limit?: Bucket;
     }
@@ -42,6 +42,23 @@ type Route<
   ? unknown
   : { fields: Record<ParamKeys<Path>, z.ZodType> });
 
+type Decided<
+  Name extends ActionName,
+  Input extends z.ZodObject,
+  Details extends ToolDetails<Name> = ToolDetails<Name>,
+> = Action<Name, Input, Details> & {
+  agents: ForAgents<Input>;
+  chats: InChats<Name, Input>;
+};
+
+// What it does has to give back all that its route says it answers.
+type Answered<
+  Name extends ActionName,
+  Returns extends z.ZodType,
+> = Returns extends z.ZodUndefined
+  ? ToolDetails<Name>
+  : ToolDetails<Name> & z.output<Returns>;
+
 export type Operation<
   Name extends ActionName,
   Input extends z.ZodObject,
@@ -49,9 +66,7 @@ export type Operation<
   Path extends string,
   Hidden extends Field<Input>,
   Returns extends z.ZodType,
-> = Action<Name, Input> & {
-  agents: ForAgents<Input>;
-  chats: InChats<Name, Input>;
+> = Decided<Name, Input, Answered<Name, Returns>> & {
   commands: readonly Command<z.infer<Returns>, Field<Input>>[];
   route: Route<Input, M, Path, Hidden, Returns>;
 };
@@ -66,5 +81,18 @@ export function operation<
   Returns extends z.ZodType,
   const Hidden extends Field<Input> = never,
 >(definition: Operation<Name, Input, M, Path, Hidden, Returns>) {
+  return definition;
+}
+
+// One whose route is written by hand, because people give it other fields or get
+// more back than an agent does. Its commands are the ones on that route.
+export function handRouted<
+  const Name extends ActionName,
+  Input extends z.ZodObject<Record<ShownArg<Name>, z.ZodType>>,
+>(
+  definition: Decided<Name, Input> & {
+    commands: readonly Pick<ListedCommand, 'name'>[];
+  }
+) {
   return definition;
 }
