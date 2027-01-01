@@ -4,6 +4,7 @@ import { type Reader, speakerOf } from '@/lib/speakers';
 import type { Row } from '@/lib/transcript';
 import { assertNever } from '@lab/protocol/assert';
 import type { Gap } from '@lab/sdk/chat';
+import { SymbolView } from 'expo-symbols';
 import { memo } from 'react';
 import {
   ActivityIndicator,
@@ -26,6 +27,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
+  failure: { alignItems: 'flex-start', gap: 12, marginBottom: 8 },
   message: { alignItems: 'flex-start', gap: 6 },
   messageText: { fontSize: 17, lineHeight: 24 },
   mine: { alignItems: 'flex-end' },
@@ -41,6 +43,17 @@ const styles = StyleSheet.create({
   },
   receiptAnswer: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
   receiptPrompt: { flex: 1, fontSize: 15 },
+  retry: {
+    alignItems: 'center',
+    borderCurve: 'continuous',
+    borderRadius: 22,
+    flexDirection: 'row',
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+  },
+  retryLabel: { fontSize: 16, fontWeight: '600' },
   row: { paddingHorizontal: 20, paddingVertical: 8 },
   small: { fontSize: 15 },
 });
@@ -123,12 +136,57 @@ function More({
   );
 }
 
+function Failure({
+  onRetry,
+  retrying,
+  text,
+}: {
+  onRetry: (() => void) | undefined;
+  retrying: boolean;
+  text: string;
+}) {
+  const colors = useColors();
+
+  return (
+    <View style={styles.failure}>
+      <Text style={[styles.small, { color: colors.mutedForeground }]}>
+        {text}
+      </Text>
+      {onRetry && (
+        <Pressable
+          accessibilityLabel='Retry'
+          accessibilityRole='button'
+          accessibilityState={{ busy: retrying, disabled: retrying }}
+          disabled={retrying}
+          onPress={onRetry}
+          style={({ pressed }) => [
+            styles.retry,
+            { backgroundColor: colors.muted },
+            (pressed || retrying) && { opacity: 0.5 },
+          ]}
+        >
+          <SymbolView
+            name='arrow.counterclockwise'
+            size={16}
+            tintColor={colors.foreground}
+          />
+          <Text style={[styles.retryLabel, { color: colors.foreground }]}>
+            Retry
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 type TranscriptRowProps = {
   chatId: number;
   loading: boolean;
   onEarlier: () => void;
   onGap: (gap: Gap) => void;
+  onRetry: (() => void) | undefined;
   reader: Reader;
+  retrying: boolean;
   row: Row;
 };
 
@@ -137,7 +195,9 @@ function RowContent({
   loading,
   onEarlier,
   onGap,
+  onRetry,
   reader,
+  retrying,
   row,
 }: TranscriptRowProps) {
   const colors = useColors();
@@ -158,6 +218,14 @@ function RowContent({
           label='Load earlier messages'
           loading={loading}
           onPress={onEarlier}
+        />
+      );
+    case 'failure':
+      return (
+        <Failure
+          onRetry={row.retry ? onRetry : undefined}
+          retrying={retrying}
+          text={row.text}
         />
       );
     case 'gap':

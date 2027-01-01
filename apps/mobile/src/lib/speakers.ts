@@ -1,5 +1,7 @@
 import { assertNever } from '@lab/protocol/assert';
-import type { Sender } from '@lab/protocol/messages';
+import { type Sender, wantsAnswer } from '@lab/protocol/messages';
+
+import type { Row } from './transcript';
 
 export type Reader = {
   me: string | undefined;
@@ -21,4 +23,14 @@ export function speakerOf(sender: Sender, { me, owner }: Reader) {
     default:
       return assertNever(sender);
   }
+}
+
+export function askedByMe(rows: readonly Row[], reader: Reader) {
+  const asked = rows.findLast(
+    (row) => row.kind === 'message' && !row.queued && wantsAnswer(row.sender)
+  );
+
+  return asked?.kind === 'message'
+    ? speakerOf(asked.sender, reader).mine
+    : reader.owner === undefined;
 }

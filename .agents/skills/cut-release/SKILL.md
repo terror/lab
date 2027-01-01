@@ -1,11 +1,12 @@
 ---
 name: cut-release
-description: Release a new version of the Lab desktop app, the lab command and the self-hosting images, from the version bump to the Homebrew tap. Use when asked to release, cut or tag a version, or to update the Homebrew cask.
+description: Release a new version of the Lab desktop app, the browser extension, the lab command and the self-hosting images, from the version bump to the Homebrew tap. Use when asked to release, cut or tag a version, or to update the Homebrew cask.
 ---
 
 # Cut a release
 
-One tag releases the Mac app, the `lab` command and the server images for self-hosting.
+One tag releases the Mac app, the browser extension, the `lab` command and the server
+images for self-hosting.
 A release is done when Homebrew has it too, which has been forgotten more than once.
 
 The hosted Lab and the Mac app get web and server changes on every merge. People who host
@@ -19,7 +20,7 @@ belong in the notes.
    ```sh
    git fetch origin --tags
    LAST=$(git tag --sort=-creatordate | head -1)
-   git log --oneline "$LAST"..origin/master -- apps/cli apps/desktop apps/computer deploy
+   git log --oneline "$LAST"..origin/master -- apps/cli apps/desktop apps/extension apps/computer deploy
    git log --oneline "$LAST"..origin/master -- Dockerfile install.sh changelog
    git log --oneline "$LAST"..origin/master -- packages/db
    ```
@@ -62,7 +63,8 @@ Follow the Release workflow to the end, about ten minutes. If signing fails, not
 published and the job can run again. Then check that:
 
 - `gh release view X.Y.Z --json assets` lists two `.dmg` files, two `.app.tar.gz` files,
-  four `lab` programs and `latest.json`, and `latest.json` names the new version
+  four `lab` programs, a `.zip` and an `.xpi` of the extension and `latest.json`, and
+  `latest.json` names the new version
 - `docker buildx imagetools inspect ghcr.io/terror/lab:X.Y.Z` has amd64 and arm64, and so
   does `X.Y.Z-computer`
 - a self-hosted Lab on the previous version updates and still has its chats. Use a machine
