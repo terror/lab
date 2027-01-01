@@ -21,7 +21,6 @@ import {
   type LibraryItem,
   isBinary,
   libraryItemUrl,
-  libraryOriginalUrl,
   libraryTextQueryOptions,
   libraryThumbnailUrl,
 } from '@/lib/data/library';
@@ -66,7 +65,7 @@ function FilePreview({ item }: { item: LibraryItem }) {
   const { id, name, upload } = item;
 
   if (upload?.mimeType === 'application/pdf') {
-    return <PdfPages url={libraryOriginalUrl(id)} />;
+    return <PdfPages url={uploadUrl(upload.id)} />;
   }
 
   if (upload && documentKindFor(upload.mimeType)) {

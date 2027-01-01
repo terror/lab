@@ -10,13 +10,7 @@ import { commands } from '../http/command';
 import { found } from '../http/found';
 import { table } from '../http/table';
 import { idParam, searchText, validator } from '../http/validator';
-import {
-  itemImage,
-  itemThumbnail,
-  itemUpload,
-  listLibrary,
-  readItem,
-} from './service';
+import { itemImage, itemUpload, listLibrary, readItem } from './service';
 
 const listing = validator(
   'query',
@@ -96,41 +90,19 @@ const library = new Hono()
   .get('/', libraryList, listing, async (c) =>
     c.json(await listLibrary(c.get('user').id, c.req.valid('query')))
   )
-  .get('/:id/original', idParam, async (c) => {
-    const upload = found(
-      await itemUpload(c.req.valid('param').id, c.get('user').id),
-      'File not found'
-    );
-
-    return c.body(
-      new Uint8Array(upload.content),
-      200,
-      fileHeaders(upload.mimeType)
-    );
-  })
   .get('/:id/thumbnail', idParam, async (c) => {
-    const user = c.get('user');
-
-    const { id } = c.req.valid('param');
-
-    const image = await itemImage(id, user.id);
-
-    if (image) {
-      const preview = await previewPicture(image.content, image.mimeType);
-
-      return c.body(
-        new Uint8Array(preview.content),
-        200,
-        fileHeaders(preview.type)
-      );
-    }
-
-    const thumbnail = found(
-      await itemThumbnail(id, user.id),
+    const image = found(
+      await itemImage(c.req.valid('param').id, c.get('user').id),
       'Thumbnail not found'
     );
 
-    return c.body(new Uint8Array(thumbnail), 200, fileHeaders('image/png'));
+    const preview = await previewPicture(image.content, image.mimeType);
+
+    return c.body(
+      new Uint8Array(preview.content),
+      200,
+      fileHeaders(preview.type)
+    );
   })
   .get('/:id', idParam, download, async (c) => {
     const user = c.get('user');

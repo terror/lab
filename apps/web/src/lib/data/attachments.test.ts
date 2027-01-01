@@ -149,7 +149,7 @@ test('a library file saved without its text is read from the original', async ()
     switch (pathname) {
       case '/api/library/1':
         return new Response('');
-      case '/api/library/1/original':
+      case '/api/uploads/bar':
         return new Response(content);
       default:
         return Response.json({ id: 'baz' }, { status: 201 });
@@ -159,4 +159,12 @@ test('a library file saved without its text is read from the original', async ()
   expect(await readLibraryItem(saved, textLimit(undefined))).toEqual([
     { libraryId: 1, name: 'foo', text: 'foo', type: 'file', uploadId: 'baz' },
   ]);
+});
+
+test('a library file without its text or its original says so', async () => {
+  stubFetch(() => new Response(''));
+
+  await expect(
+    readLibraryItem(libraryItem(), textLimit(undefined))
+  ).rejects.toThrow(new Error('Couldn’t load foo. Try again.'));
 });
