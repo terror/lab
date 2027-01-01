@@ -40,7 +40,6 @@ async function row(activity: ListedActivity, selected = false) {
     <ul>
       <ConversationItem
         conversation={{ ...chat, activity }}
-        onSelect={() => undefined}
         selected={selected}
       />
     </ul>

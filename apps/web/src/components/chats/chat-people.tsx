@@ -47,11 +47,9 @@ const copy = {
 
 export function NewSharedChat({
   onClose,
-  onContinue,
   open,
 }: {
   onClose: () => void;
-  onContinue?: () => void;
   open: boolean;
 }) {
   const navigate = useNavigate();
@@ -76,7 +74,6 @@ export function NewSharedChat({
           onSubmit={(people) => {
             continued.current = true;
             onClose();
-            onContinue?.();
             void navigate({ search: { people }, to: '/' });
           }}
         />

@@ -139,16 +139,7 @@ export function SearchProvider({ children }: { children: ReactNode }) {
           open={open}
         />
       </CommandDialog>
-      <ProjectDialog
-        editing={editing}
-        onClose={() => setEditing(undefined)}
-        onCreated={(project) =>
-          void navigate({
-            params: { projectId: project.id },
-            to: '/projects/$projectId',
-          })
-        }
-      />
+      <ProjectDialog editing={editing} onClose={() => setEditing(undefined)} />
     </SearchContext.Provider>
   );
 }

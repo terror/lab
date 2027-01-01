@@ -4,11 +4,9 @@ import { AnimatePresence } from 'motion/react';
 
 export function ChatRows({
   chats,
-  onSelect,
   selected,
 }: {
   chats: ListedChat[];
-  onSelect?: () => void;
   selected: number | undefined;
 }) {
   return (
@@ -17,7 +15,6 @@ export function ChatRows({
         <ConversationItem
           key={chat.id}
           conversation={chat}
-          onSelect={onSelect}
           selected={chat.id === selected}
         />
       ))}

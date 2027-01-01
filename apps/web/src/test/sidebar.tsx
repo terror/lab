@@ -99,10 +99,6 @@ export async function renderSidebar({
     return (
       <Sidebar
         collapsed={collapsed}
-        onLeave={() => undefined}
-        onNavigate={() => undefined}
-        onProject={() => undefined}
-        onSelect={() => undefined}
         onToggle={() => undefined}
         selected={usePathId('c')}
         user={{

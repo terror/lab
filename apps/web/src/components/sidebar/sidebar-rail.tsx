@@ -6,6 +6,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useRefocusNewChat } from '@/lib/chat/new-chat';
 import type { User } from '@/lib/data/auth';
 import { useUnreadChats } from '@/lib/data/conversations';
 import { useFreshFinish } from '@/lib/feel/fresh-finish';
@@ -31,7 +32,7 @@ function RailLink({
   active: boolean;
   children: ReactNode;
   label: string;
-  onClick: () => void;
+  onClick: (() => void) | undefined;
   to: NavPath;
 }) {
   return (
@@ -121,17 +122,16 @@ function RailMark({
 }
 
 export function SidebarRail({
-  onLeave,
   onToggle,
   selected,
   user,
 }: {
-  onLeave: (to: NavPath) => void;
   onToggle: () => void;
   selected: number | undefined;
   user: User;
 }) {
   const path = usePath();
+  const refocus = useRefocusNewChat();
 
   return (
     <aside className='flex h-full w-14 flex-col items-center gap-2 bg-sidebar pb-safe-3 text-sidebar-foreground'>
@@ -144,7 +144,7 @@ export function SidebarRail({
           key={to}
           active={path === to}
           label={title}
-          onClick={() => onLeave(to)}
+          onClick={to === '/' ? refocus : undefined}
           to={to}
         >
           <Icon aria-hidden='true' className='size-4' />
