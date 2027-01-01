@@ -25,7 +25,7 @@ One command sets up
 everyone who uses it:
 
 ```sh
-./lab dictation
+lab dictation
 ```
 
 - It downloads about 800 MB, and uses up to 3 GB of memory while it works.
@@ -36,7 +36,7 @@ everyone who uses it:
   Italian.
 - The text appears when you stop, not while you speak.
 
-To turn it off, run `./lab dictation off`.
+To turn it off, run `lab dictation off`.
 
 <!-- fold -->
 

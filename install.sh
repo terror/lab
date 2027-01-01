@@ -44,6 +44,49 @@ download_lab() {
   mv "$1/lab.new" "$1/lab"
 }
 
+explain_path() {
+  case :$PATH: in
+    *:"$folder":*) return ;;
+  esac
+
+  case ${SHELL:-} in
+    */fish) line='fish_add_path ~/.local/bin' ;;
+    */zsh) line="echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/.zshrc" ;;
+    */bash)
+      case $(uname -s) in
+        Darwin) profile=.bash_profile ;;
+        *) profile=.bashrc ;;
+      esac
+      line="echo 'export PATH=\"\$HOME/.local/bin:\$PATH\"' >> ~/$profile"
+      ;;
+    *) line= ;;
+  esac
+
+  if [ -n "$line" ]; then
+    echo "To run it as \`lab\`, run this once and open a new terminal:"
+    echo "  $line"
+  else
+    echo "To run it as \`lab\`, add $folder to your PATH."
+  fi
+}
+
+link() {
+  folder=$HOME/.local/bin
+  name=lab
+
+  if [ -e "$folder/lab" ] && [ ! -L "$folder/lab" ]; then
+    name=$quoted/lab
+    echo "There is another \`lab\` in $folder, so run this one as \`$name\`."
+    return
+  fi
+
+  mkdir -p "$folder"
+  ln -sf "$1/lab" "$folder/lab"
+
+  echo "Put the \`lab\` command in $folder"
+  explain_path
+}
+
 connect() {
   folder=$HOME/.local/bin
 
@@ -52,11 +95,7 @@ connect() {
   download_lab "$folder" latest/download
 
   echo "Put the \`lab\` command in $folder"
-
-  case :$PATH: in
-    *:"$folder":*) ;;
-    *) echo "To run it as \`lab\`, add that folder to your PATH." ;;
-  esac
+  explain_path
 
   if (: < /dev/tty) 2> /dev/null; then
     exec "$folder/lab" sign-in "$1" < /dev/tty
@@ -99,6 +138,7 @@ main() {
     [ ! -e "$directory/.moved" ] || moved=true
 
     if $works && ! $moved; then
+      link "$(cd "$directory" && pwd -P)"
       fail "Lab is already in $directory. Run \`$quoted/lab start\` to start it, or \`$quoted/lab update\` to update it."
     fi
 
@@ -108,6 +148,8 @@ main() {
     [ -e compose.yaml ] || download compose.yaml
 
     $works || download_lab . "download/$version"
+
+    link "$(pwd -P)"
 
     $moved || exec ./lab start
 
@@ -210,7 +252,9 @@ EOF
 
   ./lab start
 
-  echo "Run \`$quoted/lab\` to see how to update it, back it up and more."
+  link "$(pwd -P)"
+
+  echo "Run \`$name\` to see how to update it, back it up and more."
 }
 
 main "$@"

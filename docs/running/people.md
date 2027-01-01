@@ -18,7 +18,7 @@ their own chats, and your keys pay for all of them.
 From a terminal, it’s:
 
 ```sh
-./lab people invite sam@example.com
+lab people invite sam@example.com
 ```
 
 [Give Lab an address](address.md) before you invite anyone. Without one, the
@@ -31,7 +31,7 @@ your own computer cost nothing, and you have no limit yourself. Who spent how
 much is in Settings, then Workspace.
 
 ```sh
-./lab people limit sam@example.com 50
+lab people limit sam@example.com 50
 ```
 
 ## When someone forgets their password
@@ -39,8 +39,8 @@ much is in Settings, then Workspace.
 Make a new link for them. Leave out the email to make one for yourself.
 
 ```sh
-./lab people link sam@example.com
-./lab people link
+lab people link sam@example.com
+lab people link
 ```
 
 A new password signs them out everywhere else and disconnects their coding
@@ -57,9 +57,9 @@ agents.
 It’s all in the menu beside their name in Settings, then Workspace, or:
 
 ```sh
-./lab people suspend sam@example.com
-./lab people remove sam@example.com
-./lab people restore sam@example.com
+lab people suspend sam@example.com
+lab people remove sam@example.com
+lab people restore sam@example.com
 ```
 
 ## What you can and can’t see
@@ -83,5 +83,5 @@ GOOGLE_CLIENT_ID=your-client-id
 GOOGLE_CLIENT_SECRET=your-client-secret
 ```
 
-Then run `./lab restart`. Passwords stop working while Google is on. People
-still need an invite, and sign in at your address with the account you invited.
+Then run `lab restart`. Passwords stop working while Google is on. People still
+need an invite, and sign in at your address with the account you invited.

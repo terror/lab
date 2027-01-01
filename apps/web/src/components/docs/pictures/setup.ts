@@ -39,7 +39,7 @@ export function privacyOf({ os, run }: Answers) {
 function addressStep({ os, who }: Answers): Step {
   const commands = [
     'tailscale serve --bg 3000',
-    './lab address https://computer.example.ts.net',
+    'lab address https://computer.example.ts.net',
   ];
 
   const other =
@@ -48,7 +48,7 @@ function addressStep({ os, who }: Answers): Step {
 
   if (os === 'server') {
     return {
-      commands: [...commands, './lab people link'],
+      commands: [...commands, 'lab people link'],
       text: `${tailscale} on the server and on each device. The first command prints the address, and the last one a link to sign in. ${other}`,
       title: 'Give Lab an address',
     };
@@ -74,7 +74,7 @@ function modelSteps({ os, run }: Answers): Step[] {
   if (run === 'hosted') {
     return [
       {
-        commands: ['./lab providers --all', './lab providers connect PROVIDER'],
+        commands: ['lab providers --all', 'lab providers connect PROVIDER'],
         text: 'Choose one from the list. Lab asks for its key. You can [connect other services](/docs/start/services) the same way.',
         title: 'Connect a hosted model',
       },
@@ -106,7 +106,7 @@ function modelSteps({ os, run }: Answers): Step[] {
   return [
     servers[run],
     {
-      commands: ['./lab providers connect local'],
+      commands: ['lab providers connect local'],
       text: 'Lab usually finds it and fills in the address.',
       title: 'Connect your model',
     },
@@ -124,12 +124,11 @@ function stepsFor(answers: Answers): Step[] {
     {
       commands: [
         'curl -fsSL https://raw.githubusercontent.com/terror/lab/master/install.sh | sh',
-        'cd ~/lab',
       ],
       text:
         os === 'server'
-          ? 'It asks for your email and starts Lab. Give Lab its address before you sign in. The other commands run in Lab’s folder.'
-          : 'It asks for your email, starts Lab and prints a link. Open the link to choose your password. The other commands run in Lab’s folder.',
+          ? 'It asks for your email and starts Lab. Give Lab its address before you sign in. The other steps use the `lab` command it adds to your terminal.'
+          : 'It asks for your email, starts Lab and prints a link. Open the link to choose your password. The other steps use the `lab` command it adds to your terminal.',
       title: 'Run the installer',
     },
     ...(roomsFor(answers).includes('devices') ? [addressStep(answers)] : []),
@@ -137,7 +136,7 @@ function stepsFor(answers: Answers): Step[] {
     ...(who === 'home'
       ? [
           {
-            commands: ['./lab people invite sam@example.com'],
+            commands: ['lab people invite sam@example.com'],
             text: 'Send each person the link you get. It lets them choose a password. You can also [set limits or remove someone](/docs/running/people).',
             title: 'Invite your household',
           },

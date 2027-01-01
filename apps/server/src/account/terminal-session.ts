@@ -12,7 +12,7 @@ export async function terminalSession() {
 
   if (!known) {
     throw new Error(
-      'Set up your account first. Run `./lab people link` for a link to do it.'
+      'Set up your account first. Run `lab people link` for a link to do it.'
     );
   }
 

@@ -1,11 +1,10 @@
 # Command line
 
-The `lab` command is in the folder where you installed Lab. Run it on its own to
-see everything it can do.
+The installer adds the `lab` command to your terminal. Run it on its own to see
+everything it can do.
 
 ```sh
-cd ~/lab
-./lab
+lab
 ```
 
 Add `--help` to a command to see what it takes. Commands about chats, projects,
@@ -88,20 +87,20 @@ that works in a new way needs `lab update` first.
 ## Ask
 
 ```sh
-./lab ask "What should we cook tonight?"
+lab ask "What should we cook tonight?"
 ```
 
 The answer appears as Lab writes it, followed by a link to the chat. To carry
 on, pass the number at the end of the link:
 
 ```sh
-./lab ask --chat 12 "Something without fish"
+lab ask --chat 12 "Something without fish"
 ```
 
 End with `-` to add what you pipe in:
 
 ```sh
-cat notes.txt | ./lab ask "Summarize this" -
+cat notes.txt | lab ask "Summarize this" -
 ```
 
 | Command                     | What it does                                            |

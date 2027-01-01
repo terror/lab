@@ -36,11 +36,11 @@ One command starts [SearXNG](https://docs.searxng.org) next to Lab and connects
 it:
 
 ```sh
-./lab searxng
+lab searxng
 ```
 
 It uses about 100 MB of memory, and only Lab can reach it. To stop using it, run
-`./lab searxng off`.
+`lab searxng off`.
 
 ## If you connect more than one
 
