@@ -28,7 +28,7 @@ declare global {
 }
 
 const deviceSchema = z.object({
-  ask: z.boolean().optional(),
+  ask: z.boolean(),
   folder: z.string().nullable(),
   id: z.string(),
   name: z.string(),
@@ -37,8 +37,6 @@ const deviceSchema = z.object({
 const permissionSchema = z.enum(['default', 'denied', 'granted']);
 
 const ignored = z.unknown();
-
-export type DesktopDevice = z.infer<typeof deviceSchema>;
 
 export type DesktopChat = { tag: string; title: string };
 

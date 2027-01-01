@@ -34,7 +34,7 @@ const labels = [
   { name: 'Other sites', width: 34, x: 134, y: 38 },
 ];
 
-function files(pen: Pen, ink: Ink) {
+export function files(pen: Pen, ink: Ink) {
   pen(7, 16, 18, 26, ink.steel);
   pen(10, 13, 5, 3, ink.yellow);
 

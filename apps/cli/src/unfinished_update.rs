@@ -96,10 +96,6 @@ impl UnfinishedUpdate {
     )?)
   }
 
-  pub(crate) fn exists(installation: &Installation) -> bool {
-    installation.path(Self::PREVIOUS).exists()
-  }
-
   pub(crate) fn expected(self) -> Version {
     if self.undoing {
       self.previous

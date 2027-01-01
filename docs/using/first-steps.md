@@ -1,92 +1,72 @@
 # First steps
 
 Someone invited you to their Lab. It’s a place to chat with an assistant that
-looks things up, makes small apps and does things on a schedule.
+can look things up, make small apps and do things while you’re away.
 
-## Sign in
+## 1. Sign in
 
-Open the link you were sent. Choose a password, or continue with the Google
+Open the link you were sent and choose a password, or continue with the Google
 account that was invited.
 
 A link for choosing a password works once, for 7 days. If yours has run out, ask
 the person who invited you for a new one.
 
-You can also
-[put Lab on your phone’s home screen](../running/address.md#put-it-on-the-home-screen).
+## 2. Try something
 
-## Ask for something
+Write what you want the way you’d say it to a person. These are good first ones:
 
-Write what you want in the message box, the way you’d say it to a person. Lab
-can be wrong, so check what matters. When it looks something up, it shows where
-each part came from.
+<!-- picture shelf -->
 
-- Press **+** to add photos and files.
-- Type `/` for things to try, and `@` to point at a file, a chat or an app.
-- Write again while Lab answers to change where it’s going.
+| Try                             | Say something like                                             |
+| ------------------------------- | -------------------------------------------------------------- |
+| [Ask a question](chat.md)       | “What’s a good walk near us that a five-year-old can finish?”  |
+| [Make an app](apps.md)          | “Make a chore chart we can all tick off.”                      |
+| [Schedule a task](schedules.md) | “Every Sunday at 5 PM, plan five dinners and a shopping list.” |
+| [Have it remember](memory.md)   | “Remember that Sam doesn’t eat fish.”                          |
+| [Share a chat](sharing.md)      | “Help the three of us pick a weekend for the cabin.”           |
 
-## Make an app
+<!-- end -->
 
-Say what it should do, such as “Make a chore chart we can all tick off”. To
-change it, ask for the change in the same chat.
+Lab can be wrong, so check what matters.
 
-You find your apps in the Library. Open one and use its Options menu to add it
-to your home page, or to share it without sharing the chat.
+## 3. Take it with you
 
-## Put it on a schedule
+- [Put Lab on your phone](phone.md), so it opens like an app and can tell you
+  when it’s done.
+- [Use the Mac app](../start/mac.md) or
+  [the browser extension](../start/browser.md) on a computer.
+- [Connect your accounts](connectors.md), if you’d like Lab to work with your
+  mail, calendar or tasks.
 
-Say when, such as “Every Sunday at 5 PM, plan five dinners”. Lab shows you the
-task first, and nothing is scheduled until you press Approve.
-
-The results arrive in the same chat, and your tasks are under Scheduled. To hear
-about them, turn on notifications on each of your devices in Settings, then
-Notifications.
-
-## Share a chat
-
-Open the chat’s Options menu, press Share and choose people. They can write in
-the chat and read all of it, including what Lab looked up. You can remove people
-later, but you can’t make the chat private again.
-
-In a shared chat, Lab answers when someone writes `@Lab`. It doesn’t use
-anyone’s memories or connected accounts there.
-
-## Who can see what
-
-Your chats are private in Lab until you share them. The admin sees how much you
-spend, not what you write.
-
-If you sign in with a password, the admin can make a new link for your account,
-for when you forget it. Whoever opens that link can choose a new password and
-get in. It signs you out everywhere, so you’d notice.
-
-Lab runs on a computer that someone you know looks after. Whoever can open that
-computer can get at everything stored on it, including chats. If a chat uses a
-hosted model, the company that runs the model gets that chat too.
-
-## What Lab remembers
-
-Lab remembers short facts that help later, such as what you don’t eat. See,
-change or delete them in Settings, then Memory. Lab doesn’t read your other
-chats unless you turn that on there.
-
-## Connect your accounts
-
-Lab can work with your mail, calendar, tasks and notes. Connect them in
-Settings, then Connectors. Only you can use the ones you connect, and Lab asks
-before it uses them until you say it doesn’t have to.
+## Good to know
 
 <!-- fold -->
 
-### When you reach this month’s limit
+### Who can read your chats
 
-The admin sets how much each person can spend in a month. Lab stops answering
-when you reach it, and starts again next month. To go on sooner, ask the admin
-to raise it. Settings, then Usage, shows how much you’ve used.
+Nobody else in Lab, until you share one. But whoever looks after the computer
+Lab runs on can get at what is stored there.
+[Share with people](sharing.md#who-can-see-what) has the whole picture.
+
+<!-- fold -->
+
+### What it costs
+
+Nothing for you. The admin’s keys pay, and the admin can set how much each
+person may spend in a month. When you reach your limit, Lab stops answering
+until next month or until the admin raises it. Settings, then Usage, shows how
+much you’ve used.
+
+<!-- fold -->
+
+### When you forget your password
+
+Ask the admin for a new link. Lab doesn’t send emails, so you can’t get one by
+yourself. Choosing a new password signs you out everywhere else.
 
 <!-- fold -->
 
 ### When you delete something by mistake
 
-Chats and projects go to the Trash, in Settings. They stay there until you
-restore them or delete them forever. Apps don’t go to the Trash, so a deleted
-app is gone.
+Chats and projects go to [the Trash](finding.md#the-trash) and stay there until
+you restore them. Apps don’t, so a deleted app is gone.

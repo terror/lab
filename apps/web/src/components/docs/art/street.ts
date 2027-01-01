@@ -52,19 +52,20 @@ export function dotted(pen: Pen, from: Point, to: Point, color: string) {
 
 export function drawRooms(
   { at, ink, pen }: Easel,
-  rooms: readonly { lit: boolean; paint: (pen: Pen) => void }[]
+  rooms: readonly { lit: boolean; paint: (pen: Pen) => void }[],
+  width = ROOM.width
 ) {
-  const end = rooms.length * (ROOM.width + 1);
+  const end = rooms.length * (width + 1);
 
   pen(0, TOP - 1, end + 1, ROOM.height + 2, ink.wall);
   pen(0, 4, end + 3, 1, ink.edge);
   pen(0, 5, end + 3, 2, ink.snow);
 
   for (const [index, { lit }] of rooms.entries()) {
-    const x = index * (ROOM.width + 1);
+    const x = index * (width + 1);
 
-    pen(x, TOP, ROOM.width, ROOM.height, lit ? ink.lit : ink.room);
-    pen(x, TOP + ROOM.height - 2, ROOM.width, 2, ink.floor);
+    pen(x, TOP, width, ROOM.height, lit ? ink.lit : ink.room);
+    pen(x, TOP + ROOM.height - 2, width, 2, ink.floor);
   }
 
   for (let x = 0; x < STREET; x += 1) {
@@ -82,7 +83,7 @@ export function drawRooms(
   }
 
   for (const [index, { paint }] of rooms.entries()) {
-    paint(at(index * (ROOM.width + 1), TOP));
+    paint(at(index * (width + 1), TOP));
   }
 }
 
