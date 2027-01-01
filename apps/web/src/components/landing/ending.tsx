@@ -82,7 +82,7 @@ export function Ending({
             className='resize-none bg-transparent px-5 pt-4 pb-2 leading-snug outline-none placeholder:text-muted-foreground'
             maxLength={LONGEST}
             maxRows={8}
-            minRows={2}
+            minRows={1}
             onChange={({ target }) => change(target.value)}
             onKeyDown={onKeyDown}
             placeholder='Ask anything…'
