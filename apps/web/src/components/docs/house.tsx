@@ -6,7 +6,13 @@ import { useState } from 'react';
 
 import { type Easel, PixelArt } from './art/pixel-art';
 import {
+  billboard,
+  bookcase,
+  bubbles,
+  calendar,
   glassRoom,
+  globe,
+  keys,
   laptop,
   mailbox,
   microphone,
@@ -14,132 +20,220 @@ import {
   pantry,
   phone,
   roundWindow,
+  signpost,
+  sockets,
   sofa,
+  stairs,
   study,
   telescope,
-  toolbox,
+  toolbench,
+  workbench,
 } from './art/things';
 
-const ROOM = { height: 44, width: 52 };
+const ROOM = 44;
 
 const ATTIC = 32;
 
 const RIDGE = 3;
 
-const FIRST = 'start/install';
+const BAND = 13;
 
-const inside = {
-  'start/install': study,
-  'start/local-models': modelTank,
-  'start/computer': glassRoom,
+const SHIFT = 3;
+
+const starts = ['using/first-steps', 'start/install'];
+
+const upstairs = {
+  'using/first-steps': stairs,
+  'using/chat': bubbles,
+  'using/apps': workbench,
+  'using/schedules': calendar,
+  'using/sharing': sofa,
+  'using/memory': bookcase,
+  'using/phone': phone,
   'start/mac': laptop,
-  'start/dictation': microphone,
-  'running/people': sofa,
-  'running/address': phone,
-  'running/backups': pantry,
 };
 
 const around = {
-  'running/problems': toolbox,
-  'start/search': telescope,
-  'start/services': mailbox,
+  'start/browser': billboard,
+  'using/connectors': mailbox,
 };
+
+const basement = {
+  'start/install': study,
+  'start/local-models': modelTank,
+  'start/services': sockets,
+  'start/search': globe,
+  'start/computer': glassRoom,
+  'start/dictation': microphone,
+  'running/address': signpost,
+  'running/people': keys,
+  'running/backups': pantry,
+  'running/problems': toolbench,
+};
+
+const ATTIC_PAGE = 'using/finding';
+
+const all = new Set([
+  ATTIC_PAGE,
+  ...Object.keys(upstairs),
+  ...Object.keys(around),
+  ...Object.keys(basement),
+]);
 
 type Box = { height: number; width: number; x: number; y: number };
 
+type Thing = typeof study;
+
 type Spot = {
   box: Box;
+  kind: 'attic' | 'outside' | 'room';
   path: string;
-  thing: typeof study;
+  thing: Thing;
   x: number;
   y: number;
 };
 
-function planFor(across: 2 | 4) {
-  const narrow = across === 2;
+function floors(
+  things: Record<string, Thing>,
+  {
+    across,
+    left,
+    top,
+    width,
+  }: {
+    across: number;
+    left: number;
+    top: number;
+    width: number;
+  }
+) {
+  return Object.entries(things).map(([path, thing], index): Spot => {
+    const x = left + 1 + (index % across) * (width + 1);
+    const y = top + 1 + Math.floor(index / across) * (ROOM + 1);
+
+    return {
+      box: { height: ROOM, width, x, y },
+      kind: 'room',
+      path,
+      thing,
+      x: x - SHIFT,
+      y,
+    };
+  });
+}
+
+function moved(thing: Thing, left: number, top: number): Thing {
+  return ({ pen, ...props }) =>
+    thing({
+      ...props,
+      pen: (x, y, width, height, color) =>
+        pen(left + x, top + y, width, height, color),
+    });
+}
+
+function planFor(narrow: boolean) {
   const side = narrow ? 2 : 21;
-  const house = across * (ROOM.width + 1) + 1;
-  const columns = house + side * 2;
-  const ground = ATTIC + (8 / across) * (ROOM.height + 1) + 1;
+  const above = narrow ? 14 : 0;
+  const columns = narrow ? 111 : 255;
+  const attic = above + ATTIC;
+
+  const rooms = floors(
+    narrow
+      ? {
+          ...upstairs,
+          'start/browser': moved(billboard, 19, 16),
+          'using/connectors': moved(mailbox, 19, 17),
+        }
+      : upstairs,
+    { across: narrow ? 2 : 4, left: side, top: attic, width: 52 }
+  );
+
+  const ground = attic + (narrow ? 5 : 2) * (ROOM + 1) + 1;
+  const deep = narrow ? 2 : 5;
+  const below = narrow ? 52 : 49;
+
+  const cellar = {
+    width: deep * (below + 1) + 1,
+    x: Math.floor((columns - deep * (below + 1) - 1) / 2),
+    y: ground + BAND,
+  };
+
+  const end = cellar.y + (10 / deep) * (ROOM + 1) + 1;
   const middle = columns / 2;
 
-  const rooms = Object.entries(inside).map(([path, thing], index): Spot => {
-    const x = side + 1 + (index % across) * (ROOM.width + 1);
-    const y = ATTIC + 1 + Math.floor(index / across) * (ROOM.height + 1);
-
-    return { box: { ...ROOM, x, y }, path, thing, x: x - 2, y };
-  });
-
-  const places = narrow
-    ? {
-        'running/problems': {
-          box: { height: 40, width: 54, x: 1, y: ground + 3 },
-          x: 6,
-          y: ground + 24,
+  const outside: Spot[] = narrow
+    ? []
+    : [
+        {
+          box: { height: 44, width: side, x: 0, y: ground - 42 },
+          kind: 'outside',
+          path: 'start/browser',
+          thing: billboard,
+          x: 0,
+          y: ground - 25,
         },
-        'start/search': {
-          box: { height: ATTIC - 4, width: 50, x: middle - 29, y: 4 },
-          x: middle - 27,
-          y: 10,
-        },
-        'start/services': {
-          box: { height: 40, width: 54, x: 56, y: ground + 3 },
-          x: 64,
-          y: ground + 16,
-        },
-      }
-    : {
-        'running/problems': {
-          box: { height: 42, width: side, x: 0, y: ground - 40 },
-          x: 2,
-          y: ground - 17,
-        },
-        'start/search': {
-          box: { height: ATTIC - 4, width: 90, x: middle - 38, y: 4 },
-          x: middle - 36,
-          y: 9,
-        },
-        'start/services': {
+        {
           box: { height: 48, width: side, x: columns - side, y: ground - 46 },
+          kind: 'outside',
+          path: 'using/connectors',
+          thing: mailbox,
           x: columns - 19,
           y: ground - 25,
         },
-      };
+      ];
 
   return {
+    above,
+    attic,
+    cellar,
     columns,
+    end,
     ground,
-    house,
+    house: columns - side * 2,
     narrow,
-    rooms,
-    rows: ground + (narrow ? 46 : 8),
+    rows: end + 4,
     side,
     slope: narrow ? 0.62 : 1.5,
-    window: middle + (narrow ? 9 : 20),
     spots: [
+      {
+        box: {
+          height: ATTIC - 4,
+          width: narrow ? 50 : 90,
+          x: middle - (narrow ? 29 : 38),
+          y: above + 4,
+        },
+        kind: 'attic' as const,
+        path: ATTIC_PAGE,
+        thing: telescope,
+        x: middle - (narrow ? 27 : 36),
+        y: above + (narrow ? 10 : 9),
+      },
       ...rooms,
-      ...Object.entries(places).map(([path, place]): Spot => ({
-        ...place,
-        path,
-        thing: around[path as keyof typeof around],
-      })),
-    ],
+      ...outside,
+      ...floors(basement, {
+        across: deep,
+        left: cellar.x,
+        top: cellar.y,
+        width: below,
+      }),
+    ] satisfies Spot[],
+    window: middle + (narrow ? 9 : 20),
   };
 }
 
 type Plan = ReturnType<typeof planFor>;
 
-const wide = planFor(4);
+const wide = planFor(false);
 
-const narrow = planFor(2);
+const narrow = planFor(true);
 
 function drawRoof({ at, ink, pen, seconds }: Easel, plan: Plan, lit: boolean) {
-  const { columns, house, side, slope } = plan;
+  const { above, columns, house, side, slope } = plan;
 
   const left = (y: number) => Math.round(side + (ATTIC - y) * slope);
 
   const span = (y: number, inset: number, color: string) =>
-    pen(left(y) + inset, y, columns - (left(y) + inset) * 2, 1, color);
+    pen(left(y) + inset, above + y, columns - (left(y) + inset) * 2, 1, color);
 
   if (!plan.narrow) {
     pen(side + house - 34, 0, 7, 20, ink.wall);
@@ -154,65 +248,67 @@ function drawRoof({ at, ink, pen, seconds }: Easel, plan: Plan, lit: boolean) {
     }
 
     for (const x of [left(y), columns - left(y)]) {
-      pen(x - 2, y - 1, 4, 2, ink.edge);
-      pen(x - 1, y, 2, 1, ink.snow);
+      pen(x - 2, above + y - 1, 4, 2, ink.edge);
+      pen(x - 1, above + y, 2, 1, ink.snow);
     }
   }
 
   const ridge = columns - left(RIDGE) * 2 + 2;
 
-  pen(left(RIDGE) - 1, RIDGE - 2, ridge, 1, ink.edge);
-  pen(left(RIDGE) - 1, RIDGE - 1, ridge, 2, ink.snow);
-  roundWindow({ ink, lit, pen: at(plan.window, 10), seconds });
+  pen(left(RIDGE) - 1, above + RIDGE - 2, ridge, 1, ink.edge);
+  pen(left(RIDGE) - 1, above + RIDGE - 1, ridge, 2, ink.snow);
+  roundWindow({ ink, lit, pen: at(plan.window, above + 10), seconds });
 }
 
-function drawGround({ ink, pen }: Easel, plan: Plan) {
-  const top = plan.narrow ? plan.ground + 41 : plan.ground + 1;
-  const end = plan.side + plan.house;
+function drawEarth({ ink, pen }: Easel, plan: Plan) {
+  const { cellar, columns, ground, rows, side } = plan;
 
-  for (let x = 0; x < plan.columns; x += 1) {
-    const under = !plan.narrow && x >= plan.side && x < end;
+  pen(0, ground + 4, columns, rows - ground - 4, ink.earth);
+
+  for (let pebble = 0; pebble < columns / 4; pebble += 1) {
+    pen(
+      (pebble * 37) % columns,
+      ground + 4 + ((pebble * 23) % (rows - ground - 6)),
+      1 + (pebble % 3),
+      1 + (pebble % 2),
+      ink.pebble
+    );
+  }
+
+  for (let x = 0; x < columns; x += 1) {
+    const under = x >= side && x < columns - side;
 
     const drift = Math.round(
       Math.sin(x * 0.09) * 1.1 + Math.sin(x * 0.031 + 2) * 1.2
     );
 
-    const y = under ? Math.max(plan.ground, top + drift) : top + drift;
+    const y = ground + (under ? 0 : 1 + drift);
 
-    pen(x, y, 1, plan.rows - y, ink.snow);
+    pen(x, y, 1, ground + 4 - y, ink.earth);
+    pen(x, y, 1, x % 5 < 2 ? 4 : 3, ink.snow);
     pen(x, y, 1, 1, ink.edge);
   }
+
+  pen(cellar.x, cellar.y, cellar.width, plan.end - cellar.y, ink.wall);
 }
 
-function draw(easel: Easel, plan: Plan, open: string) {
+function draw(easel: Easel, plan: Plan, open: readonly string[]) {
   const { at, clip, ink, pen, seconds } = easel;
 
-  drawRoof(easel, plan, open === 'start/search');
-  pen(plan.side, ATTIC, plan.house, plan.ground - ATTIC, ink.wall);
+  drawRoof(easel, plan, open.includes(ATTIC_PAGE));
+  drawEarth(easel, plan);
+  pen(plan.side, plan.attic, plan.house, plan.ground - plan.attic, ink.wall);
 
-  for (const { box, path } of plan.rooms) {
-    pen(
-      box.x,
-      box.y,
-      box.width,
-      box.height,
-      path === open ? ink.lit : ink.room
-    );
-
-    pen(box.x, box.y + box.height - 2, box.width, 2, ink.floor);
-  }
-
-  drawGround(easel, plan);
-
-  for (const { box, path, thing, x, y } of plan.spots) {
-    const lit = path === open;
-    const busy = lit || path === FIRST || path === 'start/local-models';
-    const inRoom = path in inside;
+  for (const { box, kind, path, thing, x, y } of plan.spots) {
+    const lit = open.includes(path);
+    const busy = lit || path === 'start/local-models';
 
     const paint = () =>
       thing({ ink, lit, pen: at(x, y), seconds: busy ? seconds : 1 });
 
-    if (inRoom) {
+    if (kind === 'room') {
+      pen(box.x, box.y, box.width, box.height, lit ? ink.lit : ink.room);
+      pen(box.x, box.y + box.height - 2, box.width, 2, ink.floor);
       clip(box.x, box.y, box.width, box.height, paint);
     } else {
       paint();
@@ -221,8 +317,14 @@ function draw(easel: Easel, plan: Plan, open: string) {
 }
 
 export function hasRoom({ path }: Page) {
-  return path in inside || path in around;
+  return all.has(path);
 }
+
+const places: Record<Spot['kind'], string> = {
+  attic: 'px-2 pt-1.5 tracking-tight whitespace-nowrap bench:px-3 bench:pt-2',
+  outside: 'px-0.5 text-center text-balance',
+  room: 'px-2 pt-1.5 tracking-tighter whitespace-nowrap bench:px-2.5 bench:pt-2 bench:tracking-tight',
+};
 
 export function House({ pages }: { pages: readonly Page[] }) {
   const roomy = useMediaQuery('(min-width: 52rem)');
@@ -231,7 +333,7 @@ export function House({ pages }: { pages: readonly Page[] }) {
 
   const plan = roomy ? wide : narrow;
   const cell = large ? 4 : 3;
-  const open = pointed ?? FIRST;
+  const open = pointed === undefined ? starts : [pointed];
   const page = pages.find(({ path }) => path === pointed);
 
   return (
@@ -243,6 +345,15 @@ export function House({ pages }: { pages: readonly Page[] }) {
         draw={(easel) => draw(easel, plan, open)}
         rows={plan.rows}
       >
+        <p className='absolute top-0 left-0 text-lg font-semibold tracking-tight'>
+          Use Lab
+        </p>
+        <p
+          className='absolute text-lg/6 font-semibold tracking-tight'
+          style={{ left: plan.cellar.x * cell, top: (plan.ground + 5) * cell }}
+        >
+          Run Lab
+        </p>
         <ul onPointerLeave={() => setPointed(undefined)}>
           {pages.map(({ path, title }) => {
             const spot = plan.spots.find(
@@ -253,17 +364,14 @@ export function House({ pages }: { pages: readonly Page[] }) {
               return null;
             }
 
-            const { box } = spot;
-            const outside = box.width === plan.side;
+            const { box, kind } = spot;
 
             return (
               <li key={path}>
                 <Link
                   className={cn(
                     'absolute text-xs/4 font-medium bench:text-sm/4.5',
-                    outside
-                      ? 'px-0.5 text-center text-balance'
-                      : 'px-2 pt-1.5 tracking-tight whitespace-nowrap bench:px-3 bench:pt-2'
+                    places[kind]
                   )}
                   onBlur={() => setPointed(undefined)}
                   onFocus={() => setPointed(path)}
@@ -286,7 +394,8 @@ export function House({ pages }: { pages: readonly Page[] }) {
       </PixelArt>
       {roomy && (
         <p aria-hidden className='mt-5 text-center text-muted-foreground'>
-          {page?.detail ?? 'Start with Install, or open any room.'}
+          {page?.detail ??
+            'The lights are on where to start: First steps to use Lab, Install to run your own.'}
         </p>
       )}
     </div>
