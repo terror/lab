@@ -1,17 +1,8 @@
 import { plural } from '@/lib/format';
-import type { TranscriptItem } from '@earendil-works/pi-durable';
 import { runEndingTitles } from '@lab/protocol/alerts';
-import { type RunEnding, messageEnding } from '@lab/protocol/schemas';
+import type { RunEnding } from '@lab/protocol/schemas';
 import { createAtom, useSelector } from '@tanstack/react-store';
 import { useId, useLayoutEffect, useRef } from 'react';
-
-export function quietEnding(items: readonly TranscriptItem[]) {
-  const last = items.at(-1);
-
-  return messageEnding(
-    last?.kind === 'entry' ? last.entry.model?.at(-1) : undefined
-  );
-}
 
 export function runEnding(
   reason: RunEnding,

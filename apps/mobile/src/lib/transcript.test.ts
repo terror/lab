@@ -5,6 +5,7 @@ import {
   type LiveState,
   type TranscriptItem,
 } from '@earendil-works/pi-durable';
+import { runEndingTitles } from '@lab/protocol/alerts';
 import { CONTINUE_PROMPT, MESSAGE_KIND } from '@lab/protocol/schemas';
 import { expect, test } from 'bun:test';
 
@@ -40,7 +41,7 @@ const result = (id: number, toolName: string, details: unknown) =>
 const live = (state: unknown) => state as LiveState;
 
 const show = (items: TranscriptItem[], state?: LiveState, inbox?: InboxState) =>
-  liveRows(savedRows(items), state, inbox);
+  liveRows(savedRows(items), state, inbox, items);
 
 test('tool calls in a row become one line', () => {
   const rows = show([
@@ -93,14 +94,17 @@ test('what you answered stays in the chat', () => {
   const approval = { action: 'foo', decision: 'approved', summary: [] };
 
   expect(
-    show([
-      answered(1, { name: 'ask_user', type: 'toolCall' }),
-      result(2, 'ask_user', { answer: 'baz', options: [], question: 'bar' }),
-      result(3, 'location_ask', { answer: 'denied' }),
-      result(4, 'forget', { approval }),
-      result(5, 'forget', { approval: { ...approval, decision: 'denied' } }),
-      result(6, 'forget', { approval: { ...approval, decision: undefined } }),
-    ])
+    show(
+      [
+        answered(1, { name: 'ask_user', type: 'toolCall' }),
+        result(2, 'ask_user', { answer: 'baz', options: [], question: 'bar' }),
+        result(3, 'location_ask', { answer: 'denied' }),
+        result(4, 'forget', { approval }),
+        result(5, 'forget', { approval: { ...approval, decision: 'denied' } }),
+        result(6, 'forget', { approval: { ...approval, decision: undefined } }),
+      ],
+      live({ run: {} })
+    )
   ).toMatchObject([
     { answer: 'baz', kind: 'receipt', prompt: 'bar' },
     { answer: 'Not shared', kind: 'receipt', prompt: 'Location' },
@@ -183,5 +187,36 @@ test('waiting messages and a failed answer come last', () => {
     { queued: false, text: 'foo' },
     { kind: 'notice' },
     { queued: true, text: 'bar' },
+  ]);
+});
+
+const notices = (item: TranscriptItem, state?: LiveState) =>
+  show([item], state).flatMap((row) =>
+    row.kind === 'notice' ? [row.text] : []
+  );
+
+test('an answer cut off by a limit says so once Lab has stopped', () => {
+  const cut = entry(
+    1,
+    'pi.assistant',
+    {},
+    { content: [text('foo')], role: 'assistant', stopReason: 'length' }
+  );
+
+  const stopped = entry(
+    1,
+    'pi.toolResult',
+    {},
+    { content: [], role: 'toolResult', toolName: 'foo' }
+  );
+
+  expect([
+    notices(cut),
+    notices(stopped),
+    notices(cut, live({ run: {} })),
+  ]).toEqual([
+    [runEndingTitles.length_limit],
+    [runEndingTitles.spend_limit],
+    [],
   ]);
 });
