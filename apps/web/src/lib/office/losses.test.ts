@@ -1,4 +1,4 @@
-import { officeFile, wordFile } from '@/test/files';
+import { officeFile, wordFile } from '@lab/office/test-files';
 import { expect, test } from 'vitest';
 
 import { hasFixedRows, losses } from './losses';

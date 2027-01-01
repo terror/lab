@@ -1,7 +1,7 @@
-import { officeFile, wordFile } from '@/test/files';
-import { expect, test } from 'vitest';
+import { expect, test } from 'bun:test';
 
 import { readers } from './read';
+import { officeFile, wordFile } from './test-files';
 
 function run(text: string) {
   return `<w:r><w:t>${text}</w:t></w:r>`;

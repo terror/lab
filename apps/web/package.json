@@ -54,6 +54,7 @@
   },
   "devDependencies": {
     "@lab/app-kit": "workspace:*",
+    "@lab/office": "workspace:*",
     "@lab/protocol": "workspace:*",
     "@lab/sdk": "workspace:*",
     "@lab/server": "workspace:*",

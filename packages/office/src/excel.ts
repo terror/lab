@@ -1,7 +1,7 @@
 import { assertNever } from '@lab/protocol/assert';
 
 import { openPackage } from './package';
-import { attribute, child, children, readUnits } from './xml';
+import { type XmlElement, attribute, child, children, readUnits } from './xml';
 
 const DAY_SECONDS = 86_400;
 
@@ -51,7 +51,7 @@ function formatKind(code: string): Kind {
   return parts.includes('m') ? 'date' : 'number';
 }
 
-function readKinds(styles: Element | undefined) {
+function readKinds(styles: XmlElement | undefined) {
   const custom = new Map(
     children(child(styles, 'numFmts'), 'numFmt').map((format) => [
       Number(attribute(format, 'numFmtId')),
@@ -69,7 +69,7 @@ function readKinds(styles: Element | undefined) {
   });
 }
 
-function richText(element: Element | undefined) {
+function richText(element: XmlElement | undefined) {
   return [
     ...children(element, 't'),
     ...children(element, 'r').flatMap((run) => children(run, 't')),
@@ -144,8 +144,8 @@ function numberText(value: string, kind: Kind, date1904: boolean) {
   }
 }
 
-function cellText(cell: Element, { date1904, kinds, strings }: Book) {
-  const type = cell.getAttribute('t') ?? 'n';
+function cellText(cell: XmlElement, { date1904, kinds, strings }: Book) {
+  const type = attribute(cell, 't') ?? 'n';
 
   if (type === 'inlineStr') {
     return richText(child(cell, 'is'));
@@ -168,7 +168,7 @@ function cellText(cell: Element, { date1904, kinds, strings }: Book) {
   }
 
   if (type === 'n') {
-    const kind = kinds[Number(cell.getAttribute('s'))] ?? 'number';
+    const kind = kinds[Number(attribute(cell, 's') ?? 0)] ?? 'number';
 
     return numberText(value, kind, date1904);
   }
@@ -176,9 +176,8 @@ function cellText(cell: Element, { date1904, kinds, strings }: Book) {
   return value.replaceAll('_x000D_', '');
 }
 
-function columnIndex(cell: Element) {
-  const [, letters] =
-    /^([A-Z]{1,3})\d/.exec(cell.getAttribute('r') ?? '') ?? [];
+function columnIndex(cell: XmlElement) {
+  const [, letters] = /^([A-Z]{1,3})\d/.exec(attribute(cell, 'r') ?? '') ?? [];
 
   if (!letters) {
     return undefined;
@@ -196,7 +195,7 @@ function quoted(value: string) {
   return /[",\n\r]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }
 
-function rowText(row: Element, book: Book) {
+function rowText(row: XmlElement, book: Book) {
   const values = new Map<number, string>();
 
   let column = -1;
@@ -217,7 +216,10 @@ function rowText(row: Element, book: Book) {
   ).join(',');
 }
 
-export async function readExcel(file: Blob, limit: number) {
+export async function readExcel(
+  file: Pick<Blob, 'arrayBuffer'>,
+  limit: number
+) {
   const { document, main, pathOf, read, related } = await openPackage(file);
 
   const workbook = await document(main);
