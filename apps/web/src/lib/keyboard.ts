@@ -13,6 +13,8 @@ const SLIDE = { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 const TEXT_FIELDS =
   'textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])';
 
+const LONG_PAGE = '[data-long-page]';
+
 const byTouch = () => window.matchMedia('(pointer: coarse)').matches;
 
 export function openWithoutKeyboard(event: Event) {
@@ -178,7 +180,8 @@ function watchFocus({
     if (
       !byTouch() ||
       !(target instanceof HTMLElement) ||
-      !target.matches(TEXT_FIELDS)
+      !target.matches(TEXT_FIELDS) ||
+      target.closest(LONG_PAGE)
     ) {
       return;
     }
@@ -300,7 +303,9 @@ export function watchKeyboard() {
   };
 
   const covered = () =>
-    viewport.scale < 1.01 && fullHeight() - viewport.height > SMALLEST_KEYBOARD;
+    !document.activeElement?.closest(LONG_PAGE) &&
+    viewport.scale < 1.01 &&
+    fullHeight() - viewport.height > SMALLEST_KEYBOARD;
 
   const slide = keyboardSlide();
 

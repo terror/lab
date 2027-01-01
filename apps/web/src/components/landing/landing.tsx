@@ -1,8 +1,9 @@
 import { SeasonalMark } from '@/components/shared/seasonal-mark';
 import { Button } from '@/components/ui/button';
-import { Link } from '@tanstack/react-router';
+import { Link, useMatches } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
+import { Ending } from './ending';
 import { Films } from './films';
 import { type Entry, GoogleButton } from './google-button';
 import { WorkspaceShot } from './workspace-shot';
@@ -20,8 +21,17 @@ export function Landing({
   children,
   onSignIn,
 }: Entry & { children: ReactNode }) {
+  const home = useMatches({
+    select: (matches) =>
+      matches.at(-1)?.pathname === '/' &&
+      !('people' in (matches.at(-1)?.search ?? {})),
+  });
+
   return (
-    <div className='flex min-h-svh flex-col px-3 text-base md:px-6'>
+    <div
+      className='flex min-h-svh flex-col overflow-x-clip px-3 text-base md:px-6'
+      data-long-page=''
+    >
       <div className='mx-auto flex w-full max-w-400 flex-1 flex-col'>
         <header className='flex h-20 items-center justify-between px-3 md:px-10 xl:px-14'>
           <SeasonalMark className='mt-3' />
@@ -73,6 +83,11 @@ export function Landing({
             </div>
           </div>
           <Films />
+          {home && (
+            <Ending busy={busy} onSignIn={onSignIn}>
+              {children}
+            </Ending>
+          )}
         </main>
         <footer className='flex h-20 items-center justify-between px-3 text-sm text-muted-foreground md:px-10 xl:px-14'>
           <span>Lab</span>

@@ -1,6 +1,8 @@
 import { clearStored, setStorageUser } from '@/lib/storage';
 import { type QueryClient, hashKey } from '@tanstack/react-query';
 
+import { appendDraft } from './drafts';
+import { takeFirstRequest } from './first-request';
 import { resetHints } from './hints';
 import { loadedVersionQueryOptions } from './version';
 
@@ -18,6 +20,12 @@ function forgetCached(queryClient: QueryClient) {
 
 export function enterAccount(id: string, queryClient: QueryClient) {
   setStorageUser(id);
+
+  const request = takeFirstRequest();
+
+  if (request) {
+    appendDraft('new', request);
+  }
 
   if (account !== undefined && account !== id) {
     forgetCached(queryClient);

@@ -74,10 +74,11 @@ function WelcomeFirst({
   start: ReturnType<typeof welcomeStart> | undefined;
 }) {
   const [draft] = useDraft('new');
+  const [waiting] = useState(draft);
   const sending = useIsMutating({ mutationKey: startChatKey }) > 0;
   const [started, setStarted] = useState(false);
 
-  if (!started && (sending || draft)) {
+  if (!started && (sending || (draft && draft !== waiting))) {
     setStarted(true);
   }
 

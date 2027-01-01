@@ -1,5 +1,6 @@
 import { loadMarkdown } from '@/components/markdown/load-markdown';
 import { authClient } from '@/lib/data/auth';
+import { keepFirstRequest } from '@/lib/data/first-request';
 import { preferencesQueryOptions } from '@/lib/data/preferences';
 import { queryClient } from '@/lib/data/query-client';
 import {
@@ -85,7 +86,7 @@ test('coming back to the app while signing in keeps the sign-in going', async ()
     .click();
 
   await expect
-    .element(screen.getByText('Finish signing in from your browser.'))
+    .element(screen.getByText('Finish signing in from your browser.').first())
     .toBeVisible();
 
   session.checking = true;
@@ -201,6 +202,24 @@ test('a welcome that arrives late doesn’t interrupt a new person’s message',
     queryClient.getQueryData(preferencesQueryOptions.queryKey)?.welcome,
     router.state.location.pathname,
   ]).toEqual(['waiting', '/']);
+});
+
+test('a request from before signing in waits for a new person’s welcome', async () => {
+  const preferences = { missing: true };
+
+  keepFirstRequest('foo');
+
+  const { screen } = await renderSignedIn('waiting', preferences);
+
+  await expect.element(screen.getByLabelText('Message')).toHaveValue('foo');
+
+  preferences.missing = false;
+
+  await queryClient.invalidateQueries({ queryKey: ['preferences'] });
+
+  await screen.getByRole('button', { name: 'Skip' }).click();
+
+  await expect.element(screen.getByLabelText('Message')).toHaveValue('foo');
 });
 
 test('a new person sees the welcome at home until they leave it', async () => {
