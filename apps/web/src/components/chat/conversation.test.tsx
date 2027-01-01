@@ -248,6 +248,49 @@ test('a long reply stays in place when its turn ends', async () => {
   expect(transcript.element().scrollTop).toBe(top);
 });
 
+test('the room under a short reply closes gradually when its turn ends', async () => {
+  let running = true;
+
+  const ended = Promise.withResolvers<void>();
+
+  const { client, screen } = await openShort(
+    () => running,
+    undefined,
+    (value) => !value && ended.resolve()
+  );
+
+  emitChat([user, reply], answering);
+
+  await expect.element(screen.getByText('bar')).toBeVisible();
+
+  await expect
+    .poll(() => client.getQueryData(chatKeys.summary(1)))
+    .toMatchObject({ running: true });
+
+  const room = screen.container.querySelector<HTMLElement>(
+    '[data-message-scroller-spacer]'
+  );
+
+  room?.removeAttribute('hidden');
+  room?.style.setProperty('height', '300px');
+
+  await painted();
+
+  running = false;
+
+  emitDoc('live', {});
+
+  await ended.promise;
+
+  const heights = new Set<number | undefined>();
+
+  await expect
+    .poll(() => heights.add(room?.offsetHeight).has(0), { interval: 16 })
+    .toBe(true);
+
+  expect(heights.size).toBeGreaterThan(2);
+});
+
 async function openFrom(down: boolean) {
   await page.viewport(1024, 768);
 

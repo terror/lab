@@ -55,7 +55,10 @@ export function SubagentThread({ agent, id }: { agent: number; id: number }) {
         >
           <MessageScrollerContent
             className='px-6 py-6'
-            spacerClassName={cn(!transcript.running && 'hidden!')}
+            spacerClassName={cn(
+              !transcript.running &&
+                'h-0! transition-height duration-slow ease-out motion-reduce:transition-none'
+            )}
           >
             <Transcript
               id={agent}
