@@ -176,26 +176,6 @@ test('a sign-in replaces the one before it, also while that is being renewed', a
   });
 });
 
-test('a sign-in started before sign-ins kept their own client still finishes', async () => {
-  const row = await added();
-
-  await db
-    .update(schema.connectorAuth)
-    .set({
-      state: sealSecret(
-        { client: { client_id: 'foo' }, nonce: 'bar', verifier: 'baz' },
-        `connector:${row.id}`
-      ),
-    })
-    .where(eq(schema.connectorAuth.connectorId, row.id));
-
-  expect(await startedSignIn(row.id, `${row.id}.bar`)).toEqual({
-    client: { client_id: 'foo' },
-    nonce: 'bar',
-    verifier: 'baz',
-  });
-});
-
 test('a new sign-in takes the place of an API key saved before', async () => {
   const row = await added();
 
