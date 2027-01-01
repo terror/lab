@@ -82,7 +82,7 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     .transparent(true)
     .visible(false)
     .with_webview_configuration(webview_configuration(main_thread))
-    .initialization_script(BRIDGE)
+    .initialization_script(bridge())
     .initialization_script("document.documentElement.dataset.window = 'ask';")
     .on_navigation(move |url| stays_or_opens(url, &origin))
     .on_new_window(|url, _features| {

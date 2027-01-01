@@ -10,7 +10,7 @@ test('a question opens its chat in the main window and escape closes the box', a
     async (_command: string, _args: Record<string, unknown>) => null
   );
 
-  vi.stubGlobal('labDesktop', { invoke });
+  vi.stubGlobal('labDesktop', { commands: ['ask_close', 'ask_open'], invoke });
 
   const model = {
     contextWindow: 1,

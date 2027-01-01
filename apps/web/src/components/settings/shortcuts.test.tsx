@@ -89,7 +89,10 @@ test('the shortcut to ask from anywhere can be changed and turned off', async ()
     }
   );
 
-  vi.stubGlobal('labDesktop', { invoke });
+  vi.stubGlobal('labDesktop', {
+    commands: ['ask_shortcut', 'change_ask_shortcut', 'set_shortcuts'],
+    invoke,
+  });
 
   stubFetch(() => Response.json({ preferences: defaultPreferences }));
 
