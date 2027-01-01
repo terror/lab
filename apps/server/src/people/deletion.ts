@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { schema } from '@lab/db';
 import { retireUserDocs } from '@lab/harness';
 import { eq } from 'drizzle-orm';
+import { HTTPException } from 'hono/http-exception';
 
 import { accessTurn } from '../account/access';
 import { removeConnector } from '../connectors/connections';
@@ -24,9 +25,28 @@ function retireDocs(ownerId: string) {
   );
 }
 
-export async function deleteAccount(
-  { email, id: ownerId }: { email: string; id: string },
-  forget?: (tx: Transaction) => Promise<void>
+type Account = { email: string; id: string };
+
+type Options = {
+  // Whether to go ahead, asked when nothing else can change their access.
+  due?: () => Promise<boolean>;
+  forget?: (tx: Transaction) => Promise<void>;
+};
+
+const running = new Map<string, { done: Promise<void>; email: string }>();
+
+// By address, since accounts that differ only in capitals share their access.
+export function checkNotDeleting(email: string) {
+  if ([...running.values()].some((deletion) => deletion.email === email)) {
+    throw new HTTPException(409, {
+      message: 'Lab is already deleting this person',
+    });
+  }
+}
+
+async function purge(
+  { email, id: ownerId }: Account,
+  forget: Options['forget']
 ) {
   const [conversations, connectors] = await Promise.all([
     ownedChats(db, ownerId),
@@ -75,4 +95,33 @@ export async function deleteAccount(
   await abortChats(deleted).catch(report);
 
   await retireDocs(ownerId);
+}
+
+// This decides in the person's turn and then deletes outside it, since stopping
+// their computer can take a while. `checkNotDeleting` keeps them from being
+// restored in between.
+export async function deleteAccount(
+  account: Account,
+  { due, forget }: Options = {}
+) {
+  const { id } = account;
+
+  const started = await accessTurn(account.email, async () => {
+    if (!running.has(id)) {
+      if (due && !(await due())) {
+        return undefined;
+      }
+
+      running.set(id, {
+        done: purge(account, forget).finally(() => running.delete(id)),
+        email: account.email.toLowerCase(),
+      });
+    }
+
+    return running.get(id);
+  });
+
+  await started?.done;
+
+  return started !== undefined;
 }

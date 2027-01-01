@@ -23,42 +23,59 @@ export function deletionDate(removedAt: Date) {
   return new Date(removedAt.getTime() + REMOVAL_DAYS * DAY_MS);
 }
 
-async function erase(id: string, before: Date) {
+async function removedPerson(id: string, before: Date) {
   const [person] = await db
     .select({ email: table.email })
     .from(table)
     .innerJoin(schema.user, eq(accountAddress, table.email))
     .where(and(eq(schema.user.id, id), lte(table.removedAt, before)));
 
-  if (!person || isAdmin(person)) {
-    return undefined;
-  }
-
-  await deleteAccount({ email: person.email, id });
-
-  if (!emailAllowed(person.email, env.LAB_ALLOWED_EMAILS)) {
-    await db.delete(table).where(eq(table.email, person.email));
-  }
-
-  return person;
+  return person && !isAdmin(person) ? person : undefined;
 }
 
-export function eraseSelf({ email, id }: { email: string; id: string }) {
+async function erase(id: string, before: Date) {
+  const person = await removedPerson(id, before);
+
+  if (!person) {
+    return false;
+  }
+
+  const { email } = person;
+
+  return deleteAccount(
+    { email, id },
+    {
+      due: async () => (await removedPerson(id, before)) !== undefined,
+      forget: async (tx) => {
+        if (!emailAllowed(email, env.LAB_ALLOWED_EMAILS)) {
+          await tx.delete(table).where(eq(table.email, email));
+        }
+      },
+    }
+  );
+}
+
+export async function eraseSelf({ email, id }: { email: string; id: string }) {
   const address = email.toLowerCase();
 
-  return deleteAccount({ email, id }, async (tx) => {
-    await removeLink(tx, address);
+  await deleteAccount(
+    { email, id },
+    {
+      forget: async (tx) => {
+        await removeLink(tx, address);
 
-    await tx.delete(table).where(eq(table.email, address));
+        await tx.delete(table).where(eq(table.email, address));
 
-    if (emailAllowed(address, env.LAB_ALLOWED_EMAILS)) {
-      await tx.insert(table).values({
-        allowedByServer: true,
-        email: address,
-        removedAt: new Date(),
-      });
+        if (emailAllowed(address, env.LAB_ALLOWED_EMAILS)) {
+          await tx.insert(table).values({
+            allowedByServer: true,
+            email: address,
+            removedAt: new Date(),
+          });
+        }
+      },
     }
-  });
+  );
 }
 
 export async function eraseNow(id: string) {
