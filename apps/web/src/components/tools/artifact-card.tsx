@@ -61,7 +61,6 @@ function BuildingFace({ id, length }: { id?: string; length: number }) {
   return (
     <Sigil
       filled={Math.floor(length / CELL_CHARACTERS) + 1}
-      kind='app'
       seed={appSeed(conversationId, id)}
     />
   );
@@ -212,7 +211,7 @@ function Beside({
       className='flex-row items-center gap-2 px-4 py-3 text-sm'
       variant='inset'
     >
-      <Sigil kind='app' seed={place} />
+      <Sigil seed={place} />
       <span className='truncate font-medium'>{title}</span>
       {version > 1 && (
         <span className='text-xs text-muted-foreground'>v{version}</span>

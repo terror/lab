@@ -221,13 +221,7 @@ function MentionIcon({
   }
 
   if (typeof Icon === 'string') {
-    return (
-      <Sigil
-        className='shrink-0 text-muted-foreground'
-        kind='app'
-        seed={Icon}
-      />
-    );
+    return <Sigil className='shrink-0 text-muted-foreground' seed={Icon} />;
   }
 
   return (

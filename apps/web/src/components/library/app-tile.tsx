@@ -67,11 +67,7 @@ export function AppTile({ app }: { app: LibraryApp }) {
         to='/apps/$conversationId/$artifactId'
       >
         <span className='relative flex min-h-0 flex-1 items-center justify-center overflow-hidden text-foreground/80'>
-          <Sigil
-            kind='app'
-            seed={appSeed(conversationId, artifactId)}
-            size='lg'
-          />
+          <Sigil seed={appSeed(conversationId, artifactId)} size='lg' />
           {reached && <AppCover app={app} />}
         </span>
         <span className='flex h-10 shrink-0 items-center gap-2 pr-10 pl-3 text-sm'>

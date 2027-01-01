@@ -126,7 +126,6 @@ function TaskForm({
     <DialogForm
       action='Save'
       description='Changes apply from the next run.'
-      label='Scheduled task'
       onCancel={onCancel}
       onSubmit={onSubmit}
       ready={Boolean(complete) && !save.isPending}

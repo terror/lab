@@ -129,7 +129,7 @@ export function HomeTile({
           params={{ artifactId, conversationId }}
           to='/apps/$conversationId/$artifactId'
         >
-          <Sigil kind='app' seed={homeKey(app)} />
+          <Sigil seed={homeKey(app)} />
           <span className='truncate'>{title}</span>
         </Link>
         {reached && (

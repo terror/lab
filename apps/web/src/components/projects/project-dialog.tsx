@@ -62,7 +62,6 @@ function ProjectForm({
     <DialogForm
       action={copy[editing.kind].action}
       description='Projects keep related chats together.'
-      label='Project'
       onCancel={onClose}
       onSubmit={onSubmit}
       ready={Boolean(name.trim()) && !save.isPending}

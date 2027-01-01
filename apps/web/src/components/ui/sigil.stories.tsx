@@ -5,7 +5,6 @@ import { Sigil } from './sigil';
 const meta = preview.meta({
   component: Sigil,
   argTypes: {
-    kind: { control: 'inline-radio', options: ['app', 'connector'] },
     size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
   },
   decorators: [themes],
@@ -35,14 +34,13 @@ const many = Array.from({ length: 24 }, (_, index) => index + 1);
 const sizes = ['sm', 'md', 'lg'] as const;
 
 export const App = meta.story({
-  args: { kind: 'app', seed: 'app:34:foo' },
+  args: { seed: 'app:34:foo' },
   render: ({ size }) => (
     <ul className='flex w-56 flex-col gap-2 text-sm'>
       {apps.map((name, index) => (
         <li key={name} className='flex items-center gap-2'>
           <Sigil
             className='text-muted-foreground'
-            kind='app'
             seed={`app:${34 + index}:foo`}
             size={size}
           />
@@ -54,27 +52,27 @@ export const App = meta.story({
 });
 
 export const Sizes = meta.story({
-  args: { kind: 'app', seed: 'app:34:foo' },
+  args: { seed: 'app:34:foo' },
   render: () => (
     <div className='flex items-end gap-4'>
       {sizes.map((size) => (
-        <Sigil key={size} kind='app' seed='app:34:foo' size={size} />
+        <Sigil key={size} seed='app:34:foo' size={size} />
       ))}
     </div>
   ),
 });
 
 export const Many = meta.story({
-  args: { kind: 'app', seed: 'app:34:foo', size: 'md' },
+  args: { seed: 'app:34:foo', size: 'md' },
   render: ({ size }) => (
     <div className='flex flex-wrap gap-2'>
       {many.map((id) => (
-        <Sigil key={id} kind='app' seed={`app:34:foo${id}`} size={size} />
+        <Sigil key={id} seed={`app:34:foo${id}`} size={size} />
       ))}
     </div>
   ),
 });
 
 export const Filled = meta.story({
-  args: { filled: 6, kind: 'app', seed: 'app:34:foo', size: 'lg' },
+  args: { filled: 6, seed: 'app:34:foo', size: 'lg' },
 });

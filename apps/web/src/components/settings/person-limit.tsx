@@ -28,7 +28,6 @@ export function LimitForm({
     <DialogForm
       action='Save'
       description={`When ${name} reaches it, Lab stops answering them until next month.`}
-      label='Change limit'
       onCancel={onClose}
       onSubmit={onSubmit}
       ready={limit > 0 && !save.isPending}

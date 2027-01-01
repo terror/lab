@@ -31,10 +31,10 @@ test('a new skill is created in a dialog', async () => {
   await expect.element(screen.getByText('foo')).toBeVisible();
 
   expect({
-    form: screen.getByRole('form', { name: 'Skill' }).query(),
+    dialog: screen.getByRole('dialog').query(),
     sent: sent(fetch, 'POST'),
   }).toEqual({
-    form: null,
+    dialog: null,
     sent: [
       [
         'POST',
@@ -109,9 +109,7 @@ test('a skill is edited in a dialog', async () => {
   await screen.getByLabelText('Name').fill('quux');
   await screen.getByRole('button', { name: 'Save' }).click();
 
-  await expect
-    .element(screen.getByRole('form', { name: 'Skill' }))
-    .not.toBeInTheDocument();
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 
   expect(sent(fetch, 'PATCH')).toEqual([
     ['PATCH', '/api/skills/qux', JSON.stringify({ name: 'quux' })],

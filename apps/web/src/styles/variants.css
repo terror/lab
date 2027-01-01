@@ -45,9 +45,3 @@
     @slot;
   }
 }
-
-@custom-variant data-horizontal {
-  &:where([data-orientation='horizontal']) {
-    @slot;
-  }
-}
