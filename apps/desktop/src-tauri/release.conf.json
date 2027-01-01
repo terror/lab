@@ -1,7 +1,4 @@
 {
-  "build": {
-    "frontendDist": "https://lab.scalzulli.com"
-  },
   "plugins": {
     "updater": {
       "endpoints": [

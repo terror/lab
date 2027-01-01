@@ -31,7 +31,7 @@ async function open(id: string) {
   );
 
   const invoke = vi.fn((_command: string) =>
-    Promise.resolve({ folder: '/foo', id: 'bar', name: 'qux' })
+    Promise.resolve({ ask: true, folder: '/foo', id: 'bar', name: 'qux' })
   );
 
   vi.stubGlobal('labDesktop', { invoke });
