@@ -33,7 +33,7 @@
         "expo-image-picker",
         {
           "cameraPermission": "Lab uses the camera when you take a photo to send.",
-          "microphonePermission": false,
+          "microphonePermission": "Lab listens when you dictate a message. What you say is written down on your iPhone.",
           "photosPermission": false
         }
       ],

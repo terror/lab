@@ -1,5 +1,6 @@
 import { useAttach } from '@/lib/attach';
 import { useColors } from '@/lib/colors';
+import { useDictation } from '@/lib/dictation';
 import {
   type Draft,
   type DraftKey,
@@ -9,16 +10,19 @@ import {
 } from '@/lib/drafts';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { ImpactFeedbackStyle, impactAsync } from 'expo-haptics';
+import { useDeferredValue, useRef } from 'react';
 import {
   StyleSheet,
   Text,
   TextInput,
+  type TextInputInstance,
   View,
   useWindowDimensions,
 } from 'react-native';
 
 import { AttachButton } from './attach-button';
 import { AttachmentPreviews } from './attachment-previews';
+import { DictateButton } from './dictate-button';
 import { RoundButton } from './round-button';
 
 export const LINE_HEIGHT = 20;
@@ -76,11 +80,28 @@ export function Composer({
 
   const attach = useAttach(draftKey);
 
+  const dictation = useDictation(draftKey);
+
+  const field = useRef<TextInputInstance>(null);
+
+  const settled = useDeferredValue(draft.content) === draft.content;
+
+  const dictate = () => {
+    const end = draft.content.length;
+
+    field.current?.setSelection(end, end);
+    dictation.start();
+  };
+
   const content = draft.content.trim();
 
   const empty = content === '' && draft.attachments.length === 0;
 
+  const dictating =
+    dictation.supported && (!running || empty || dictation.state !== 'idle');
+
   const send = () => {
+    dictation.cancel();
     clearDraft(draftKey);
     void impactAsync(ImpactFeedbackStyle.Light);
     onSend({ attachments: draft.attachments, content });
@@ -119,21 +140,29 @@ export function Composer({
         <View style={styles.line}>
           <AttachButton busy={attach.isPending} onAttach={attach.mutate} />
           <TextInput
+            ref={field}
             accessibilityLabel='Message'
             autoFocus={autoFocus}
             multiline
-            onChangeText={(text) => writeDraft(draftKey, { content: text })}
+            onChangeText={(text) => {
+              dictation.cancel();
+              writeDraft(draftKey, { content: text });
+            }}
             placeholder={placeholder}
             placeholderTextColor={colors.mutedForeground}
             style={[
               styles.input,
               {
                 color: colors.foreground,
+                marginBottom: settled ? 0 : 0.01,
                 minHeight: LINE_HEIGHT * Math.max(1, fontScale) + 16,
               },
             ]}
             value={draft.content}
           />
+          {dictating && (
+            <DictateButton dictation={{ ...dictation, start: dictate }} />
+          )}
           {running && empty ? (
             <RoundButton
               disabled={stopping}
