@@ -19,6 +19,7 @@ const symbols: Record<string, string> = {
   BracketRight: ']',
   CmdOrCtrl: '⌘',
   Comma: ',',
+  Control: '⌃',
   Equal: '=',
   Minus: '-',
   Period: '.',
@@ -30,6 +31,9 @@ const symbols: Record<string, string> = {
 
 const reserved =
   /^CmdOrCtrl\+(BracketLeft|BracketRight|Key[ACFHMNQRTVWXZ]|Alt\+KeyH|Shift\+(Key[NQTWZ]|Digit[345]))$/;
+
+const askShortcut =
+  /^(?=.*(Alt|Control)\+)(Control\+)?(Alt\+)?(Shift\+)?(CmdOrCtrl\+)?(Key[A-Z]|Digit[0-9]|Backslash|BracketLeft|BracketRight|Comma|Equal|Minus|Period|Quote|Semicolon|Slash|Space)$/;
 
 const modifiers = new Set(['Alt', 'Control', 'Meta', 'Shift']);
 
@@ -168,4 +172,41 @@ export function changeShortcut(
     kind: 'changed',
     shortcuts: { ...others, [command]: shortcut },
   };
+}
+
+type AskShortcutChange =
+  | { error: string; kind: 'refused' }
+  | { kind: 'changed'; shortcut: string | null }
+  | { kind: 'waiting' };
+
+export function changeAskShortcut({
+  altKey,
+  code,
+  ctrlKey,
+  key,
+  metaKey,
+  shiftKey,
+}: KeyboardEvent): AskShortcutChange {
+  if (modifiers.has(key)) {
+    return { kind: 'waiting' };
+  }
+
+  if (key === 'Backspace') {
+    return { kind: 'changed', shortcut: null };
+  }
+
+  const shortcut = [
+    ...(ctrlKey ? ['Control'] : []),
+    ...(altKey ? ['Alt'] : []),
+    ...(shiftKey ? ['Shift'] : []),
+    ...(metaKey ? ['CmdOrCtrl'] : []),
+    code,
+  ].join('+');
+
+  return askShortcut.test(shortcut)
+    ? { kind: 'changed', shortcut }
+    : {
+        error: 'Use ⌥ or ⌃ with a letter, number, symbol, or Space.',
+        kind: 'refused',
+      };
 }
