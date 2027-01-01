@@ -23,8 +23,7 @@ import { SwipeBack } from '@/components/ui/swipe-back';
 import {
   type SettingsSection,
   openingSection,
-  settingsIcons,
-  settingsLabels,
+  settings,
   settingsSearchSchema,
   useSettingsGroups,
 } from '@/lib/data/settings';
@@ -81,7 +80,7 @@ function SettingsNav({
       {groups.map((group) => (
         <div key={group[0]} className='flex flex-col gap-0.5'>
           {group.map((id) => {
-            const Icon = settingsIcons[id];
+            const { icon: Icon, label } = settings[id];
 
             return (
               <Link
@@ -97,7 +96,7 @@ function SettingsNav({
                 to='/settings'
               >
                 <Icon aria-hidden='true' className='size-4' />
-                {settingsLabels[id]}
+                {label}
               </Link>
             );
           })}
@@ -115,7 +114,7 @@ function SettingsList({ groups }: { groups: SettingsSection[][] }) {
         {groups.map((group) => (
           <ul key={group[0]} className='flex flex-col gap-0.5'>
             {group.map((id) => {
-              const Icon = settingsIcons[id];
+              const { icon: Icon, label } = settings[id];
 
               return (
                 <ListRow key={id} asChild>
@@ -128,9 +127,7 @@ function SettingsList({ groups }: { groups: SettingsSection[][] }) {
                       aria-hidden='true'
                       className='size-4 shrink-0 text-muted-foreground'
                     />
-                    <span className='flex-1 truncate'>
-                      {settingsLabels[id]}
-                    </span>
+                    <span className='flex-1 truncate'>{label}</span>
                     <ChevronRight
                       aria-hidden='true'
                       className='size-4 shrink-0 text-muted-foreground'

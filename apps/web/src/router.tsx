@@ -257,7 +257,6 @@ const projectRoute = createRoute({
   getParentRoute: () => chatRoute,
   params: {
     parse: ({ projectId }) => ({ projectId: positiveId(projectId) }),
-    stringify: ({ projectId }) => ({ projectId: String(projectId) }),
   },
   loader: ({ params }) =>
     readySoon([
@@ -273,7 +272,6 @@ const conversationRoute = createRoute({
   gcTime: 0,
   params: {
     parse: ({ id }) => ({ id: positiveId(id) }),
-    stringify: ({ id }) => ({ id: String(id) }),
   },
   loader: async ({ location, params }) => {
     const { at } = conversationSearchSchema.parse(location.search);
@@ -299,10 +297,6 @@ const appRoute = createRoute({
       artifactId: artifactIdParam(artifactId),
       conversationId: positiveId(conversationId),
     }),
-    stringify: ({ artifactId, conversationId }) => ({
-      artifactId,
-      conversationId: String(conversationId),
-    }),
   },
   path: '/apps/$conversationId/$artifactId',
 });
@@ -321,10 +315,6 @@ const documentRoute = createRoute({
 
       return { conversationId: positiveId(conversationId), uploadId };
     },
-    stringify: ({ conversationId, uploadId }) => ({
-      conversationId: String(conversationId),
-      uploadId,
-    }),
   },
   path: '/documents/$conversationId/$uploadId',
 });
