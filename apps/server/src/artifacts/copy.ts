@@ -13,7 +13,7 @@ import { type SQL, and, eq, inArray } from 'drizzle-orm';
 
 import { copySources } from '../app-data/sources';
 import { readChat } from '../chats/changes';
-import { type Place, startChat } from '../chats/start';
+import { type Place, limitsOf, startChat } from '../chats/start';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { isShared } from '../core/records';
@@ -217,7 +217,7 @@ export async function startAppChat(
 
   const conversation = await harness().createConversation(
     {
-      agent: { model, thinkingLevel },
+      agent: { model, thinkingLevel, ...limitsOf(agent) },
       ownership: { kind: 'ownerless' },
     },
     BACKGROUND_CONTEXT

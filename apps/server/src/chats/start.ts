@@ -199,13 +199,19 @@ export async function startChat(
   return conversation.id;
 }
 
-function withheldTools() {
-  return registry
+export function limitsOf(agent: string | undefined): AgentChange {
+  if (agent === undefined) {
+    return {};
+  }
+
+  const withheld = registry
     .snapshot()
     .tools()
     .flatMap(({ tool }) =>
       isToolName(tool.name) && toolPolicy[tool.name].withheld ? [tool] : []
     );
+
+  return { tools: { remove: withheld } };
 }
 
 export async function createChat(
@@ -235,7 +241,7 @@ export async function createChat(
       agent: {
         ...change,
         ...(people && sharedAgent),
-        ...(agent !== undefined && { tools: { remove: withheldTools() } }),
+        ...limitsOf(agent),
       },
       ownership: { kind: 'ownerless' },
     },
