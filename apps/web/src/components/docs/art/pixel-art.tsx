@@ -29,12 +29,14 @@ export type Easel = {
   ) => void;
   ink: Ink;
   pen: Pen;
+  posed: boolean;
   seconds: number;
 };
 
 function easel(
   context: CanvasRenderingContext2D,
   ink: Ink,
+  posed: boolean,
   seconds: number
 ): Easel {
   const at =
@@ -62,8 +64,71 @@ function easel(
     },
     ink,
     pen: at(0, 0),
+    posed,
     seconds,
   };
+}
+
+export type Label = {
+  center?: boolean;
+  name: string;
+  width: number;
+  x: number;
+  y: number;
+};
+
+function largestCell(columns: number, width: number) {
+  return Math.min(4, Math.max(1, Math.floor(width / columns)));
+}
+
+export function Figure({
+  columns,
+  draw,
+  labels,
+  rows,
+}: {
+  columns: number;
+  draw: (easel: Easel) => void;
+  labels: readonly Label[];
+  rows: number;
+}) {
+  const [room, setRoom] = useState<HTMLDivElement | null>(null);
+  const [cell, setCell] = useState(1);
+
+  useLayoutEffect(() => {
+    if (!room) {
+      return undefined;
+    }
+
+    const fit = () => setCell(largestCell(columns, room.clientWidth));
+
+    fit();
+
+    const observer = new ResizeObserver(fit);
+
+    observer.observe(room);
+
+    return () => observer.disconnect();
+  }, [columns, room]);
+
+  return (
+    <div ref={setRoom}>
+      <PixelArt cell={cell} columns={columns} draw={draw} rows={rows}>
+        {labels.map(({ center, name, width, x, y }) => (
+          <span
+            key={name}
+            className={cn(
+              'absolute text-xs/4 font-medium sm:text-sm/4.5',
+              center && 'text-center'
+            )}
+            style={{ left: x * cell, top: y * cell, width: width * cell }}
+          >
+            {name}
+          </span>
+        ))}
+      </PixelArt>
+    </div>
+  );
 }
 
 export function PixelArt({
@@ -95,7 +160,7 @@ export function PixelArt({
 
     const paint = (seconds: number) => {
       context.clearRect(0, 0, columns, rows);
-      draw(easel(context, inkFor(dark), seconds));
+      draw(easel(context, inkFor(dark), !moving, seconds));
     };
 
     if (!moving) {

@@ -10,10 +10,14 @@ test('the agent finds and reads pages of the documentation', async () => {
 
   script(
     toolCall('docs_read', {}),
-    toolCall('docs_read', { page: '/docs/reference/coding-agents' }),
+    toolCall('docs_read', { page: '/docs/start/local-models' }),
     toolCall('docs_read', { page: 'foo' }),
     fauxAssistantMessage('bar')
   );
+
+  const source = await Bun.file(
+    new URL('../../../../docs/start/local-models.md', import.meta.url)
+  ).text();
 
   const [list, page, missing] = await toolOutputs(
     headers,
@@ -22,9 +26,7 @@ test('the agent finds and reads pages of the documentation', async () => {
 
   expect([list?.split('\n')[0], page, missing]).toEqual([
     '[start/install] Install: What you need, what the command does and how to sign in.',
-    await Bun.file(
-      new URL('../../../../docs/reference/coding-agents.md', import.meta.url)
-    ).text(),
+    source.replaceAll(/<!--.*-->\n+/g, ''),
     'No page has that name. Call docs_read without a page to list them.',
   ]);
 });
