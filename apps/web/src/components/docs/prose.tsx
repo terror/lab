@@ -1,8 +1,9 @@
 import { loadMarkdown } from '@/components/markdown/load-markdown';
 import { useHashScroll } from '@/lib/hash-scroll';
 import { Link } from '@tanstack/react-router';
-import { type ComponentProps, Suspense, use } from 'react';
+import { type ComponentProps, type ReactNode, Suspense, use } from 'react';
 
+import { anchorOf } from './blocks';
 import { ProseSkeleton } from './loading';
 
 const linkSafety = { enabled: false };
@@ -11,12 +12,21 @@ const link =
   'font-medium underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground';
 
 function anchor(children: unknown) {
-  return typeof children === 'string'
-    ? children
-        .toLowerCase()
-        .replaceAll(/[^a-z0-9]+/g, '-')
-        .replaceAll(/^-|-$/g, '')
-    : undefined;
+  return typeof children === 'string' ? anchorOf(children) : undefined;
+}
+
+function Numbered({ children }: { children: ReactNode }) {
+  const [, number, title] =
+    (typeof children === 'string' && /^(\d+)\. (.+)$/.exec(children)) || [];
+
+  return number === undefined ? (
+    children
+  ) : (
+    <>
+      <span className='mr-3 text-muted-foreground'>{number}</span>
+      {title}
+    </>
+  );
 }
 
 const components = {
@@ -40,7 +50,7 @@ const components = {
       className='scroll-mt-24 pt-7 text-xl font-semibold tracking-tight'
       id={anchor(children)}
     >
-      {children}
+      <Numbered>{children}</Numbered>
     </h2>
   ),
   h3: ({ children }: ComponentProps<'h3'>) => (
@@ -50,10 +60,8 @@ const components = {
   ),
 };
 
-function Rendered({ children }: { children: string }) {
+export function Markdown({ children }: { children: string }) {
   const { plugins, streamdown } = use(loadMarkdown());
-
-  useHashScroll();
 
   return (
     <streamdown.Streamdown
@@ -69,11 +77,18 @@ function Rendered({ children }: { children: string }) {
   );
 }
 
-export function Prose({ children }: { children: string }) {
+function Arrival({ children }: { children: ReactNode }) {
+  use(loadMarkdown());
+  useHashScroll();
+
+  return children;
+}
+
+export function Prose({ children }: { children: ReactNode }) {
   return (
     <div className='text-base/7'>
       <Suspense fallback={<ProseSkeleton />}>
-        <Rendered>{children}</Rendered>
+        <Arrival>{children}</Arrival>
       </Suspense>
     </div>
   );

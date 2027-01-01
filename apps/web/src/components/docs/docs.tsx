@@ -3,10 +3,14 @@ import type { Page } from '@lab/protocol/docs';
 import { Link, Navigate } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 
+import { sectionsOf } from './blocks';
+import { Body } from './body';
 import { Frame } from './frame';
 import { House, hasRoom } from './house';
 import { docs } from './pages';
-import { Prose } from './prose';
+import { Markdown, Prose } from './prose';
+
+const MOST_SECTIONS = 8;
 
 const all = docs.sections.flatMap(({ pages }) => pages);
 
@@ -23,7 +27,9 @@ function Contents() {
   return (
     <main className='pt-6 pb-24 md:pt-10'>
       <div className='min-h-58 max-w-3xl md:min-h-39'>
-        <Prose>{docs.intro}</Prose>
+        <Prose>
+          <Markdown>{docs.intro}</Markdown>
+        </Prose>
       </div>
       <div className='mt-10'>
         <House pages={rooms} />
@@ -53,11 +59,36 @@ function Contents() {
   );
 }
 
-function Sidebar() {
+function Sections({ page }: { page: Page }) {
+  const sections = sectionsOf(page.source);
+
+  if (sections.length > MOST_SECTIONS) {
+    return null;
+  }
+
+  return (
+    <ul className='py-1'>
+      {sections.map(({ anchor, title }) => (
+        <li key={anchor}>
+          <Link
+            className='flex min-h-7.5 items-center pr-3 pl-6 text-sm text-muted-foreground transition-colors hover:text-foreground'
+            hash={anchor}
+            params={{ _splat: page.path }}
+            to='/docs/$'
+          >
+            {title}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Sidebar({ current }: { current: Page }) {
   return (
     <nav
       aria-label='Documentation'
-      className='sticky top-10 hidden w-52 shrink-0 self-start md:block'
+      className='sticky top-0 hidden max-h-svh w-52 shrink-0 self-start overflow-y-auto py-10 md:block'
     >
       {docs.sections.map(({ name, pages }) => (
         <div key={name} className='mb-7'>
@@ -65,16 +96,17 @@ function Sidebar() {
             {name}
           </h2>
           <ul className='mt-1.5 flex flex-col gap-0.5'>
-            {pages.map(({ path, title }) => (
-              <li key={path}>
+            {pages.map((page) => (
+              <li key={page.path}>
                 <Link
                   activeProps={{ className: 'bg-muted font-medium' }}
                   className='flex min-h-8 items-center rounded-lg px-3 py-1 text-sm transition-colors hover:bg-muted'
-                  params={{ _splat: path }}
+                  params={{ _splat: page.path }}
                   to='/docs/$'
                 >
-                  {title}
+                  {page.title}
                 </Link>
+                {page === current && <Sections page={page} />}
               </li>
             ))}
           </ul>
@@ -88,9 +120,9 @@ function Article({ page }: { page: Page }) {
   const next = all[all.indexOf(page) + 1];
 
   return (
-    <div className='flex gap-16 pt-4 pb-24 md:pt-10'>
-      <Sidebar />
-      <main className='max-w-2xl min-w-0 flex-1'>
+    <div className='flex gap-16 pt-4 pb-24 md:pt-0'>
+      <Sidebar current={page} />
+      <main className='max-w-2xl min-w-0 flex-1 md:pt-10'>
         <Link
           className='mb-2 flex h-11 items-center text-muted-foreground md:hidden'
           params={{ _splat: '' }}
@@ -98,7 +130,9 @@ function Article({ page }: { page: Page }) {
         >
           All documentation
         </Link>
-        <Prose key={page.path}>{page.source}</Prose>
+        <Prose key={page.path}>
+          <Body source={page.source} />
+        </Prose>
         {next && (
           <Link
             className='group mt-16 flex items-center justify-between gap-4 rounded-card bg-muted p-5'
