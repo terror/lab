@@ -30,16 +30,19 @@ function Numbered({ children }: { children: ReactNode }) {
 }
 
 const components = {
-  a: ({ children, href = '' }: ComponentProps<'a'>) =>
-    href.startsWith('/docs') ? (
-      <Link className={link} to={href}>
+  a: ({ children, href = '' }: ComponentProps<'a'>) => {
+    const [to, hash] = href.split('#');
+
+    return href.startsWith('/docs') ? (
+      <Link className={link} hash={hash} to={to}>
         {children}
       </Link>
     ) : (
       <a className={link} href={href} rel='noreferrer' target='_blank'>
         {children}
       </a>
-    ),
+    );
+  },
   h1: ({ children }: ComponentProps<'h1'>) => (
     <h1 className='text-3xl/9 font-semibold tracking-tight text-balance md:text-4xl/11'>
       {children}

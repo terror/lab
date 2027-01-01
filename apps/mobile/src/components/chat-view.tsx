@@ -4,12 +4,14 @@ import {
   chatQueryOptions,
   meQueryOptions,
   useAnswers,
+  useRetry,
   useSend,
   useStop,
 } from '@/lib/chats';
 import { useColors } from '@/lib/colors';
 import { returnToDraft } from '@/lib/drafts';
 import { openLink } from '@/lib/open-link';
+import { askedByMe } from '@/lib/speakers';
 import type { Row } from '@/lib/transcript';
 import {
   KeyboardAwareLegendList,
@@ -125,6 +127,7 @@ export function ChatView({ id }: { id: number }) {
   const send = useSend(id);
   const stop = useStop(id);
   const answers = useAnswers(id);
+  const { isPending: retrying, mutate: retry } = useRetry(id);
   const peeking = useIsPreview();
   const colors = useColors();
   const extraHeight = useSharedValue(0);
@@ -175,6 +178,8 @@ export function ChatView({ id }: { id: number }) {
 
   const reader = useMemo(() => ({ me, owner }), [me, owner]);
 
+  const onRetry = askedByMe(rows, reader) ? retry : undefined;
+
   const renderItem = useCallback(
     ({ item }: { item: Row }) => (
       <TranscriptRow
@@ -182,11 +187,13 @@ export function ChatView({ id }: { id: number }) {
         loading={loading}
         onEarlier={onEarlier}
         onGap={onGap}
+        onRetry={onRetry}
         reader={reader}
+        retrying={retrying}
         row={item}
       />
     ),
-    [id, loading, onEarlier, onGap, reader]
+    [id, loading, onEarlier, onGap, onRetry, reader, retrying]
   );
 
   if (!ready) {

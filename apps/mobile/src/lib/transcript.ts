@@ -33,6 +33,7 @@ export type Row =
       text: string;
     }
   | { key: string; kind: 'earlier' }
+  | { key: string; kind: 'failure'; retry: boolean; text: string }
   | { gap: Gap; key: string; kind: 'gap' }
   | { key: string; kind: 'notice'; text: string }
   | {
@@ -290,7 +291,8 @@ export function liveRows(
   if (ending) {
     all.rows.push({
       key: 'failure',
-      kind: 'notice',
+      kind: 'failure',
+      retry: ending !== 'aborted' && ending !== 'nothing_to_answer',
       text: runEndingTitles[ending],
     });
   }

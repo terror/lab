@@ -197,6 +197,23 @@ export function useAlwaysApprove() {
   });
 }
 
+export function useRetry(id: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      await call(
+        client().conversations[':id'].retry.$post({
+          json: {},
+          param: { id: String(id) },
+        })
+      );
+    },
+    onError: ({ message }) => Alert.alert(message),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: chatKeys.list }),
+  });
+}
+
 export function useStop(id: number) {
   return useMutation({
     mutationFn: async () => {
