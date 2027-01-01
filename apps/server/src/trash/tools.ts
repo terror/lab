@@ -9,39 +9,14 @@ import {
   whenApproved,
 } from '@lab/harness';
 import { conversationTitle } from '@lab/protocol/chats';
-import type { TrashEntry, TrashKind } from '@lab/protocol/details';
+import type { TrashEntry } from '@lab/protocol/details';
 
-import { agentTool } from '../actions/agent-tool';
+import { chatTool } from '../actions/agent-tool';
 import { requireOwner } from '../core/records';
-import { requireTrashed, trashList, trashPurge, trashRestore } from './actions';
+import { trashList, trashPurge, trashRestore } from './actions';
 import { listTrash, purgeAll } from './service';
 
 const names = new Intl.ListFormat('en');
-
-const purges: Record<TrashKind, string> = {
-  conversation: 'The chat will be permanently deleted.',
-  project:
-    'The project and its chats, files, and memories will be permanently deleted.',
-};
-
-const purging = agentTool(trashPurge, {
-  before: async ({ ownerId }, input) => {
-    const item = await requireTrashed(ownerId, input);
-
-    return {
-      approval: {
-        request: {
-          action: `Delete “${conversationTitle(item.title)}” forever`,
-          summary: [purges[item.kind]],
-        },
-        when: 'always',
-      },
-      done: { item },
-    };
-  },
-  declined: 'The user declined to delete it.',
-  note: 'The user approves it first.',
-});
 
 const NAMED_ITEMS = 10;
 
@@ -111,5 +86,10 @@ const trashEmpty = waitingTool({
 
 export const trash = defineExtension({
   name: 'lab.trash',
-  tools: [trashEmpty, agentTool(trashList), purging, agentTool(trashRestore)],
+  tools: [
+    trashEmpty,
+    chatTool(trashList),
+    chatTool(trashPurge),
+    chatTool(trashRestore),
+  ],
 });

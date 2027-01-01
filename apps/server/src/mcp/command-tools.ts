@@ -84,17 +84,12 @@ export const coveredCommands: Readonly<Record<string, string>> = {
   chat_list: 'chat_list',
   chat_move: 'chat_move',
   chat_pin: 'chat_pin',
-  chat_purge: 'trash_purge',
   chat_question: 'chat_wait',
   chat_rename: 'chat_rename',
-  chat_restore: 'trash_restore',
   chat_take_out: 'chat_move',
   chat_unpin: 'chat_pin',
   memory_list: 'memory_list',
-  project_purge: 'trash_purge',
-  project_restore: 'trash_restore',
   skill_list: 'skill_list',
-  trash_list: 'trash_list',
 };
 
 export const withheldCommands: Readonly<Record<string, readonly string[]>> = {

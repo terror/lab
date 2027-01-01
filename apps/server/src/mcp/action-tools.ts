@@ -10,7 +10,6 @@ import {
   projectFileList,
   requireProject,
 } from '../projects/actions';
-import { trashList, trashPurge, trashRestore } from '../trash/actions';
 import { actionTool } from './action-tool';
 import { operations } from './operations';
 import { tool } from './tool';
@@ -89,7 +88,4 @@ export const actionTools = [
   projectRead,
   ...operations.flatMap((offered) => offered.tool ?? []),
   skillList,
-  actionTool(trashList),
-  actionTool(trashPurge),
-  actionTool(trashRestore),
 ];

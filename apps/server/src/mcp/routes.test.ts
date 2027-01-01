@@ -54,10 +54,10 @@ test('an agent connects by signing in and lists the tools', async () => {
     ['skill_delete', deletes],
     ['skill_read', looks],
     ['skill_update', deletes],
-    ['skill_list', looks],
     ['trash_list', looks],
     ['trash_purge', deletes],
     ['trash_restore', changes],
+    ['skill_list', looks],
     ['command_list', looks],
     ['command_run', deletes],
   ]);
