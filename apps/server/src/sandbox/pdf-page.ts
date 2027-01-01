@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 
-import { type Where, computerFor } from './chat-computer';
+import type { Computer } from './chat-computer';
 import { run } from './commands';
 import { MAX_SAVE_BYTES, readFile } from './files';
 import setup from './pdf-page-setup.sh' with { type: 'text' };
@@ -14,15 +14,9 @@ const pageFailures = new Map([
 ]);
 
 export async function renderPage(
-  where: Where,
-  {
-    page,
-    path,
-    signal,
-  }: { page: number; path: string; signal: AbortSignal | undefined }
+  computer: Computer,
+  { page, path }: { page: number; path: string }
 ): Promise<{ content: Uint8Array; pages: number } | { reason: string }> {
-  const computer = await computerFor(where);
-
   if (computer.mac) {
     return { reason: "PDF pages can't be drawn on the user's Mac" };
   }
@@ -33,8 +27,7 @@ export async function renderPage(
     const { exitCode, output } = await run(
       computer,
       `${setup}
-python3 -c ${quoted(drawing)} ${quoted(posix.normalize(path))} ${page} ${quoted(target)}`,
-      { signal }
+python3 -c ${quoted(drawing)} ${quoted(posix.normalize(path))} ${page} ${quoted(target)}`
     );
 
     if (exitCode !== 0) {

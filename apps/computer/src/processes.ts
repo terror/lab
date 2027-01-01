@@ -149,7 +149,6 @@ export function openProcesses(separate: boolean) {
         output: Buffer.concat(output),
       };
     },
-    separate,
     start,
   };
 }

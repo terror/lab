@@ -49,12 +49,7 @@ function carriedPath(source: string) {
   return /^(\/|~|\.\.)/.test(relative) ? posix.basename(relative) : relative;
 }
 
-async function copyFile(
-  from: Computer,
-  to: Computer,
-  source: string,
-  signal: AbortSignal | undefined
-) {
+async function copyFile(from: Computer, to: Computer, source: string) {
   const content = await readFile(from, source, MAX_SAVE_BYTES);
 
   if (!content) {
@@ -75,7 +70,7 @@ async function copyFile(
     return Buffer.from(existing).equals(content);
   }
 
-  signal?.throwIfAborted();
+  to.signal?.throwIfAborted();
 
   await to.provider.write(to, target, content);
 
@@ -95,7 +90,7 @@ async function copyFiles(from: Where, to: Where, files: readonly string[]) {
   const kept: string[] = [];
 
   for (const file of files) {
-    if (!(await copyFile(source, target, file, to.change?.signal))) {
+    if (!(await copyFile(source, target, file))) {
       kept.push(file);
     }
   }

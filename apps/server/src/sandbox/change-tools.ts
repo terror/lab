@@ -75,25 +75,20 @@ export const sandboxEdit = labTool({
     changing<ToolDetails<'sandbox_edit'>>(api, context, async (where) => {
       const computer = await computerFor(where);
 
-      return changingFile(
-        computer,
-        args.path,
-        context.abortSignal,
-        async () => {
-          const edited = await editedFile(computer, args.path, args.edits);
+      return changingFile(computer, args.path, async () => {
+        const edited = await editedFile(computer, args.path, args.edits);
 
-          if (edited.error !== undefined) {
-            return failure(edited.error);
-          }
-
-          const written = await writeFile(computer, args.path, edited.content);
-
-          return {
-            details: written,
-            output: text(`Edited ${written.path}, now ${written.size} bytes.`),
-          };
+        if (edited.error !== undefined) {
+          return failure(edited.error);
         }
-      );
+
+        const written = await writeFile(computer, args.path, edited.content);
+
+        return {
+          details: written,
+          output: text(`Edited ${written.path}, now ${written.size} bytes.`),
+        };
+      });
     }),
 });
 
@@ -112,11 +107,8 @@ export const sandboxWrite = labTool({
     changing<ToolDetails<'sandbox_write'>>(api, context, async (where) => {
       const computer = await computerFor(where);
 
-      const written = await changingFile(
-        computer,
-        args.path,
-        context.abortSignal,
-        () => writeFile(computer, args.path, args.content)
+      const written = await changingFile(computer, args.path, () =>
+        writeFile(computer, args.path, args.content)
       );
 
       return {

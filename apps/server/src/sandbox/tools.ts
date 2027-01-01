@@ -95,7 +95,6 @@ const sandboxExec = waitingTool({
                 onOutput: (chunk) => api.output(chunk),
                 onStart: (started) => api.memo('command', started, context),
                 running,
-                signal: context.abortSignal,
                 sites: approving,
                 timeoutMs: timeout * 1_000,
               });

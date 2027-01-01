@@ -2,7 +2,14 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { expect, test } from 'bun:test';
 
 import { signIn } from '../../test/auth';
-import { chat, ran, toolDetails, toolOutputs } from '../../test/client';
+import {
+  call,
+  chat,
+  ran,
+  stopsQuickly,
+  toolDetails,
+  toolOutputs,
+} from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { script, toolCall } from '../../test/models';
 import { useSandboxProvider } from './active-provider';
@@ -109,4 +116,49 @@ test('edits made at once to the same file all land', async () => {
       Buffer.from(content).toString()
     )
   ).toEqual(['qux bob']);
+});
+
+test('a change still waiting for its file when the answer stops is not made', async () => {
+  const headers = await signIn();
+
+  const writing = Promise.withResolvers<void>();
+
+  const written = Promise.withResolvers<void>();
+
+  const contents: string[] = [];
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    write: async (_computer, _path, content) => {
+      contents.push(Buffer.from(content).toString());
+      writing.resolve();
+
+      await written.promise;
+    },
+  });
+
+  script(
+    toolCall('codemode', {
+      code: `await Promise.all([
+        tools.sandbox_write({ content: 'foo', path: 'bar' }),
+        tools.sandbox_write({ content: 'foo', path: 'bar' }),
+      ]);`,
+    })
+  );
+
+  const { body } = await call(headers, 'POST', '/conversations', {
+    content: 'baz',
+  });
+
+  await writing.promise;
+
+  await Bun.sleep(100);
+
+  await stopsQuickly(headers, body.id);
+
+  written.resolve();
+
+  await Bun.sleep(100);
+
+  expect(contents).toEqual(['foo']);
 });
