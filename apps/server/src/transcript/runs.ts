@@ -202,6 +202,15 @@ type Outcome =
     }
   | { answerId: EntryId; entryId: EntryId | null; status: 'done' | 'quiet' };
 
+async function hasNote(id: number) {
+  const [run] = await db
+    .select({ note: table.note })
+    .from(table)
+    .where(eq(table.id, id));
+
+  return run !== undefined && run.note !== null;
+}
+
 async function outcome(
   { id }: Run,
   submission: SubmissionRecord
@@ -225,13 +234,7 @@ async function outcome(
 
       const placed = { answerId: answer, entryId: entry ?? null };
 
-      // The note may have been saved since the run was read.
-      const [saved] = await db
-        .select({ note: table.note })
-        .from(table)
-        .where(eq(table.id, id));
-
-      if (saved && saved.note !== null) {
+      if (await hasNote(id)) {
         return { ...placed, status: 'quiet' };
       }
 
