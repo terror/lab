@@ -14,8 +14,8 @@ import {
   useLibrarySearch,
 } from '@/lib/data/library';
 import { type NextPage, loadedItems } from '@/lib/data/paged-list';
-import { useMoment } from '@/lib/feel/moment';
 import { fade } from '@/lib/feel/motion';
+import { useReduced } from '@/lib/media';
 import { period } from '@/lib/time';
 import {
   useLocation,
@@ -115,7 +115,7 @@ export function Library() {
     }
   };
 
-  const grows = useMoment('places.grow').on;
+  const reduced = useReduced();
 
   const kind = filter === 'all' || filter === 'app' ? undefined : filter;
 
@@ -246,7 +246,7 @@ export function Library() {
                   glide={glide}
                   items={group}
                   onOpen={openFile}
-                  shared={grows && !stepped}
+                  shared={!reduced && !stepped}
                   title={title}
                 />
               ))}
@@ -262,7 +262,7 @@ export function Library() {
           </div>
           {open !== undefined && (
             <Viewer
-              grow={grows && !stepped}
+              grow={!reduced && !stepped}
               hasMore={next.status !== 'none'}
               id={open}
               items={items}

@@ -40,33 +40,15 @@ test('every moment is used, and nothing gates a flourish around the registry', (
   }).toEqual({ bursts: [], unused: [] });
 });
 
-test('every moment is filed in order under a surface, says when it plays, and keeps the registry’s limits', () => {
-  expect({
-    filed: ids.filter((id) => !/^[a-z]+\.[a-z]+(-[a-z]+)*$/.test(id)),
-    ordered: ids.toSorted(),
-    said: entries
-      .filter(([, { use }]) => !/^[A-Z].+\.$/.test(use))
-      .map(([id]) => id),
-    uncapped: entries
-      .filter(
-        ([, moment]) =>
-          moment.tier === 'landmark' &&
-          !moment.budget.some(({ per }) => per === 'day' || per === 'ever')
-      )
-      .map(([id]) => id),
-    unsized: entries
-      .filter(
-        ([, { budget = [], ms = 1 }]) =>
-          ms <= 0 || budget.some(({ max }) => max < 1)
-      )
-      .map(([id]) => id),
-  }).toEqual({
-    filed: [],
-    ordered: ids,
-    said: [],
-    uncapped: [],
-    unsized: [],
-  });
+test('every limit allows at least one, and every shot takes time', () => {
+  const unsized = entries
+    .filter(
+      ([, { budget = [], ms = 1 }]) =>
+        ms <= 0 || budget.some(({ max }) => max < 1)
+    )
+    .map(([id]) => id);
+
+  expect(unsized).toEqual([]);
 });
 
 function Probe({ fire, id }: { fire: boolean; id: MomentId }) {

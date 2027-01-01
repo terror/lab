@@ -11,10 +11,10 @@ import {
   modelsQueryOptions,
   sameModel,
 } from '@/lib/data/models';
-import { useMoment } from '@/lib/feel/moment';
 import { moments } from '@/lib/feel/moments';
 import { notify, notifyError } from '@/lib/feel/notify';
 import type { ReadProgress } from '@/lib/files/pdf';
+import { useReduced } from '@/lib/media';
 import { useUnsent } from '@/lib/storage';
 import {
   attachmentLimitMessage,
@@ -114,7 +114,7 @@ export function useAttachmentIntake({
     name: `reading:${draftId}`,
   });
 
-  const pours = useMoment('file.read').on;
+  const reduced = useReduced();
 
   const latest = useRef(attachments);
 
@@ -194,7 +194,7 @@ export function useAttachmentIntake({
 
     const poured = new Map<number, Reading>(
       added
-        .filter((group) => pours && !left.includes(group))
+        .filter((group) => !reduced && !left.includes(group))
         .map((group) => [group.id, { ...group, kind: 'attached', pour }])
     );
 

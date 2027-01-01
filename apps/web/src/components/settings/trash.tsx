@@ -16,10 +16,10 @@ import {
   useDeleteForever,
   useTrashAction,
 } from '@/lib/data/trash';
-import { useMoment } from '@/lib/feel/moment';
 import { dissolve } from '@/lib/feel/motion';
 import { emptyCopy } from '@/lib/feel/voice';
 import { plural, shortDate } from '@/lib/format';
+import { useReduced } from '@/lib/media';
 import { useQuery } from '@tanstack/react-query';
 import {
   AnimatePresence,
@@ -49,7 +49,7 @@ function TrashRow({
 
   const present = useIsPresent();
   const emptying = usePresenceData() === true;
-  const still = !useMoment('places.dissolve').on;
+  const reduced = useReduced();
 
   const { description, icon: Icon, name: title } = trashKinds[item.kind];
 
@@ -60,7 +60,7 @@ function TrashRow({
   const deleting = !remove.isIdle && !remove.isError;
 
   const exit = (emptied: boolean) => {
-    if (still || !(emptied || deleting)) {
+    if (reduced || !(emptied || deleting)) {
       return gone;
     }
 
@@ -105,7 +105,7 @@ function TrashRow({
       }
     >
       <Dissolve
-        active={!present && !still && (emptying || deleting)}
+        active={!present && !reduced && (emptying || deleting)}
         className='items-center gap-3'
         order={emptying ? index : 0}
       >

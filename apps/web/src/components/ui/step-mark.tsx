@@ -1,4 +1,3 @@
-import { useMoment } from '@/lib/feel/moment';
 import { cn } from '@/lib/utils';
 
 import { markOutline, markShapes } from './lab-mark';
@@ -20,8 +19,6 @@ export function StepMark({
   filled: readonly MarkShape[];
   label: string;
 }) {
-  const { on } = useMoment('welcome.pour');
-
   return (
     <svg
       aria-label={label}
@@ -35,9 +32,8 @@ export function StepMark({
         <path
           key={shape}
           className={cn(
-            'origin-bottom transform-fill',
+            'origin-bottom transition-transform duration-story ease-out transform-fill motion-reduce:transition-none',
             colors[shape],
-            on && 'transition-transform duration-story ease-out',
             !filled.includes(shape) && 'scale-y-0'
           )}
           d={markShapes[shape]}

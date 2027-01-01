@@ -15,7 +15,6 @@ import { AnswerActions } from '@/lib/chat/answer-actions';
 import { plain } from '@/lib/chat/plain';
 import { copyText } from '@/lib/clipboard';
 import type { ModelChoice } from '@/lib/data/models';
-import { useMoment } from '@/lib/feel/moment';
 import { notifyError } from '@/lib/feel/notify';
 import { usePhone } from '@/lib/media';
 import { canShare, shareText } from '@/lib/share';
@@ -97,7 +96,6 @@ function RetryMenu({
   onRetry: Retry;
 }) {
   const [turns, setTurns] = useState(0);
-  const spins = useMoment('retry.spin').on;
 
   const retry = (next?: ModelChoice) => {
     setTurns((count) => count + 1);
@@ -113,10 +111,7 @@ function RetryMenu({
           <RotateCcw
             key={turns}
             aria-hidden='true'
-            className={cn(
-              'size-4',
-              turns > 0 && spins && 'motion-safe:animate-retry'
-            )}
+            className={cn('size-4', turns > 0 && 'motion-safe:animate-retry')}
           />
         </IconButton>
       }

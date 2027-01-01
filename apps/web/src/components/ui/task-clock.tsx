@@ -1,5 +1,5 @@
-import { useMoment } from '@/lib/feel/moment';
 import { story } from '@/lib/feel/motion';
+import { useReduced } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
 
@@ -16,7 +16,7 @@ function TaskClock({
   since?: string;
   winds?: boolean;
 }) {
-  const still = !useMoment('places.wind').on;
+  const reduced = useReduced();
 
   const fraction =
     paused || progress === undefined || !Number.isFinite(progress)
@@ -61,7 +61,7 @@ function TaskClock({
     return () => cancelAnimationFrame(frame);
   }, [winds]);
 
-  const wound = still ? 0 : wind.turns;
+  const wound = reduced ? 0 : wind.turns;
 
   const [settled, setSettled] = React.useState(wound);
 
@@ -93,9 +93,8 @@ function TaskClock({
     >
       <circle cx='12' cy='12' r='10' />
       <line
-        data-still={still || undefined}
         data-winding={wound !== settled || undefined}
-        className='transition-transform duration-slow ease-out data-still:transition-none data-winding:duration-story motion-reduce:transition-none'
+        className='transition-transform duration-slow ease-out data-winding:duration-story motion-reduce:transition-none'
         style={{
           transform: `rotate(${(cycle.fraction + cycle.laps + wound) * 360}deg)`,
           transformOrigin: '12px 12px',

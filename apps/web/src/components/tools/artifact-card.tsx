@@ -28,7 +28,7 @@ import { useAppFrame } from '@/lib/data/app-frame';
 import { appSeed } from '@/lib/data/artifact-ids';
 import { refreshArtifact, useArtifact } from '@/lib/data/artifacts';
 import { addToDraft, useDraft } from '@/lib/data/drafts';
-import { useMoment } from '@/lib/feel/moment';
+import { useReduced } from '@/lib/media';
 import { useSteady } from '@/lib/steady';
 import { APP_KIT } from '@lab/app-kit/kit';
 import { useQueryClient } from '@tanstack/react-query';
@@ -52,9 +52,8 @@ const CELL_CHARACTERS = 600;
 
 function BuildingFace({ id, length }: { id?: string; length: number }) {
   const conversationId = useToolConversation();
-  const face = useMoment('apps.face').on;
 
-  if (!id || !face) {
+  if (!id) {
     return undefined;
   }
 
@@ -258,9 +257,7 @@ function Preview({
   trying: boolean;
 }) {
   const [arrival] = useState(() => built.has(callId));
-  const develop = useMoment('apps.develop').on;
-  const glide = useMoment('apps.glide').on;
-  const peek = useMoment('apps.peek').on;
+  const reduced = useReduced();
   const [showCode, setShowCode] = useState(false);
   const { errors, held, onError, onHeld, readErrors } = useAppErrors(
     artifact.version
@@ -292,7 +289,7 @@ function Preview({
   return (
     <section aria-label={title} className='relative'>
       <MarkSeen artifactId={artifact.id} conversationId={conversationId} />
-      <Peek className='right-4' rise={peek} shown={asking} />
+      <Peek className='right-4' shown={asking} />
       <Card className='gap-0 overflow-hidden p-0' variant='inset'>
         <header className='flex items-center gap-2 px-4 py-2'>
           <h3 className='truncate text-sm font-medium'>{title}</h3>
@@ -354,9 +351,9 @@ function Preview({
           >
             {frame && (
               <SandboxFrame
-                arriving={arrival && develop}
+                arriving={arrival}
                 from={arrival ? PREVIEW_HEIGHT : undefined}
-                glide={glide}
+                glide={!reduced}
                 html={frame.html}
                 kit={artifact.kit}
                 on={{

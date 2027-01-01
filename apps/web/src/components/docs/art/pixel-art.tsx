@@ -1,6 +1,6 @@
 import { useDark } from '@/lib/feel/dark';
-import { useMoment } from '@/lib/feel/moment';
 import { useInView } from '@/lib/in-view';
+import { useReduced } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { type ReactNode, useLayoutEffect, useState } from 'react';
 
@@ -149,7 +149,7 @@ export function PixelArt({
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const dark = useDark();
   const visible = useInView(canvas, false);
-  const moving = useMoment('docs.picture').on && visible;
+  const moving = !useReduced() && visible;
 
   useLayoutEffect(() => {
     const context = canvas?.getContext('2d');

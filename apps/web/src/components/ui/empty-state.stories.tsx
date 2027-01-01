@@ -1,4 +1,4 @@
-import { RotateCw, TriangleAlert } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
 
 import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';
@@ -12,7 +12,7 @@ const meta = preview.meta({
     docs: {
       description: {
         component:
-          'What a data view shows when it has nothing. Give it a title, a one-line description, and at most one action. The default glyph is the empty flask. Pass glyph to swap it, for example a warning icon when a load fails.',
+          'What a data view shows when it has nothing. Give it a title, a one-line description, and at most one action. The default glyph is the empty flask.',
       },
     },
   },
@@ -41,7 +41,7 @@ export const LoadError = meta.story({
       </Button>
     ),
     description: 'Check your connection and try again.',
-    glyph: <TriangleAlert aria-hidden='true' className='size-5' />,
+    pose: 'tipped',
     title: 'Couldn’t load memories',
   },
 });
