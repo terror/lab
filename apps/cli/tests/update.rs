@@ -181,9 +181,9 @@ fn interrupted() {
       .failure();
   }
 
-  const UNDO: &str = "Going back to Lab foo was interrupted. Run `./lab start` to finish it.";
+  const UNDO: &str = "Going back to Lab foo was interrupted. Run `lab start` to finish it.";
 
-  const UPDATE: &str = "The update to Lab bar was interrupted. Run `./lab start` to finish it, or `./lab update foo` to go back.";
+  const UPDATE: &str = "The update to Lab bar was interrupted. Run `lab start` to finish it, or `lab update foo` to go back.";
 
   case(["backup"], false, UPDATE);
   case(["computer"], false, UPDATE);
@@ -230,7 +230,7 @@ fn interrupted_failure() {
       "
 error: Lab did not start. The end of its log is above.
   `docker compose up --detach --quiet-pull --remove-orphans --wait lab` failed: exit status: 1
-error: Lab bar did not start. The reason is above. To go back to foo as it was before the update, run `./lab update foo`.
+error: Lab bar did not start. The reason is above. To go back to foo as it was before the update, run `lab update foo`.
 ",
     )
     .stdout("Finishing the update to Lab bar\n")
@@ -246,7 +246,7 @@ error: Lab bar did not start. The reason is above. To go back to foo as it was b
     .settings(UPDATED)
     .stderr(
       "\
-error: Could not go back to Lab foo, so Lab is off. Run `./lab start` to try again, or `./lab update bar` to stay on bar.
+error: Could not go back to Lab foo, so Lab is off. Run `lab start` to try again, or `lab update bar` to stay on bar.
   Could not restore 2026-01-02T03-04-05.678Z
   `docker compose --file compose.yaml.old --progress quiet run --rm --no-deps -T lab lab restore 2026-01-02T03-04-05.678Z` failed: exit status: 1
 ",
@@ -365,7 +365,7 @@ Updating Lab from 0.10.0 to 0.9.0
 Backing Lab up first. It’s off until the update is done, which can take a few minutes.
 Lab is running at http://localhost:3000
 Lab 0.9.0 may not work with what 0.10.0 changed in your chats and settings.
-Go back to the backup from just before you updated: find it with `./lab backups`, then run `./lab restore` with its name.
+Go back to the backup from just before you updated: find it with `lab backups`, then run `lab restore` with its name.
 ",
     )
     .success();

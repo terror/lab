@@ -20,10 +20,10 @@ import { z } from 'zod';
 
 import { db } from '../core/db';
 import { takeAll, tooOften } from '../core/rate';
+import { accountAddress } from '../core/standing';
 import { env } from '../env';
 import { access, accessTurn, refusals, unfinished } from './access';
 import { disconnectAgents } from './agent-sign-in';
-import { accountAddress } from './roster';
 
 const LIFETIME_MS = 7 * 24 * 60 * 60_000;
 

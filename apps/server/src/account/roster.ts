@@ -1,16 +1,14 @@
 import { schema } from '@lab/db';
-import { type SQL, eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import { db } from '../core/db';
-import { memberStanding, standing } from '../core/standing';
+import { accountAddress, standing } from '../core/standing';
 
 const table = schema.workspaceMember;
 
-export const accountAddress = sql<string>`lower(${schema.user.email} collate "C")`;
-
-function everyone(match: SQL, order: readonly AnyPgColumn[] = []) {
-  return db
+export async function roster(...order: AnyPgColumn[]) {
+  const users = await db
     .select({
       email: schema.user.email,
       emailVerified: schema.user.emailVerified,
@@ -20,21 +18,8 @@ function everyone(match: SQL, order: readonly AnyPgColumn[] = []) {
       name: schema.user.name,
     })
     .from(schema.user)
-    .leftJoin(table, match)
+    .leftJoin(table, eq(accountAddress, table.email))
     .orderBy(...order);
-}
-
-export async function roster(...order: AnyPgColumn[]) {
-  const users = await everyone(eq(table.userId, schema.user.id), order);
-
-  return users.map((user) => ({
-    ...user,
-    access: memberStanding(user, user.member),
-  }));
-}
-
-export async function invited() {
-  const users = await everyone(eq(accountAddress, table.email));
 
   return users.map((user) => ({
     ...user,

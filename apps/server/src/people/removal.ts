@@ -4,10 +4,9 @@ import { and, eq, lte } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { removeLink } from '../account/passwords';
-import { accountAddress } from '../account/roster';
 import { db } from '../core/db';
 import { report } from '../core/report';
-import { emailAllowed, isAdmin } from '../core/standing';
+import { accountAddress, emailAllowed, isAdmin } from '../core/standing';
 import { every } from '../core/turns';
 import { env } from '../env';
 import { found } from '../http/found';

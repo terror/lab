@@ -187,7 +187,7 @@ function NoComputer() {
           </Link>
         </Button>
       }
-      description='Connect a provider such as Vercel Sandbox. If you run Lab yourself, ./lab computer sets one up next to it.'
+      description='Connect a provider such as Vercel Sandbox. If you run Lab yourself, the command “lab computer” sets one up next to it.'
       title='No computer yet'
     />
   );

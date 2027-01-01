@@ -12,14 +12,13 @@ import { report } from '../core/report';
 import { type Identity, isAdmin } from '../core/standing';
 import { changeUserDoc } from '../core/user-docs';
 import { env } from '../env';
-import { access, accountAccess, refusals, unfinished } from './access';
+import { access, refusals, unfinished } from './access';
 import { agentApproval, agentSignIn } from './agent-sign-in';
 import { handoff } from './handoff';
-import { saveMember } from './memberships';
 import { passwords } from './passwords';
 
-export async function allowed(user: Identity & { id: string }) {
-  return (await accountAccess(user)) === 'active';
+export async function allowed(user: Identity) {
+  return (await access(user)) === 'active';
 }
 
 const origin = new URL(env.LAB_ORIGIN).origin;
@@ -49,13 +48,7 @@ async function admit(userId: string) {
     .from(schema.user)
     .where(eq(schema.user.id, userId));
 
-  const current = await access(user ?? {});
-
-  if (user && current === 'active') {
-    await saveMember(user);
-  }
-
-  return current;
+  return access(user ?? {});
 }
 
 const GREET_WAIT_MS = 3000;
@@ -167,8 +160,8 @@ export const requireAdmin = defineMiddleware<{ Variables: { user: User } }>(
   }
 );
 
-export async function requireAccess(user: Identity & { id: string }) {
-  const current = await accountAccess(user);
+export async function requireAccess(user: Identity) {
+  const current = await access(user);
 
   if (current !== 'active') {
     throw new HTTPException(403, {

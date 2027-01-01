@@ -39,7 +39,7 @@ mod tests {
     case(Ok("foo".into()), "ok       foo");
     case(
       error::NotRunning.fail(),
-      "problem  Lab is not running. Start it with `./lab start`.",
+      "problem  Lab is not running. Start it with `lab start`.",
     );
     case(
       Err(error::Stdin.into_error(io::Error::other("foo"))),

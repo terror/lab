@@ -34,8 +34,7 @@ It prints an address such as `https://computer.example.ts.net`. The first time,
 it may ask you to turn on HTTPS for your account. Tell Lab about the address:
 
 ```sh
-cd ~/lab
-./lab address https://computer.example.ts.net
+lab address https://computer.example.ts.net
 ```
 
 ### Your own domain
@@ -52,8 +51,7 @@ lab.example.com {
 Tell Lab about the address:
 
 ```sh
-cd ~/lab
-./lab address https://lab.example.com
+lab address https://lab.example.com
 ```
 
 ## After that
@@ -62,7 +60,7 @@ cd ~/lab
    [add Lab to the home screen](../using/phone.md).
 2. [Invite people](people.md).
 
-`./lab address` on its own shows the address you have now. If you chose another
+`lab address` on its own shows the address you have now. If you chose another
 port than 3000 when you installed Lab, use that one.
 
 <!-- fold -->

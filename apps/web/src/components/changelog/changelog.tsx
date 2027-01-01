@@ -10,33 +10,18 @@ import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { Calendar } from './calendar';
 import { type Month, byMonth, changelog } from './changes';
 import { monthName, weekdayName } from './dates';
+import { Description } from './description';
 import { Recording } from './recording';
 
 function counted(count: number) {
   return `${count.toLocaleString('en-US')} ${count === 1 ? 'change' : 'changes'}`;
 }
 
-function Description({ children }: { children: string }) {
-  return (
-    <p className='mt-1 text-pretty text-muted-foreground'>
-      {children.split('`').map((part, index) =>
-        index % 2 === 1 ? (
-          <code key={index} className='font-mono text-sm text-foreground'>
-            {part}
-          </code>
-        ) : (
-          part
-        )
-      )}
-    </p>
-  );
-}
-
 function Entry({ change }: { change: Change }) {
   return (
-    <li>
+    <li className='scroll-mt-10' id={String(change.number)}>
       <h4 className='font-medium text-pretty'>{change.title}</h4>
-      <Description>{change.description}</Description>
+      <Description className='mt-1'>{change.description}</Description>
       {change.video && <Recording title={change.title} url={change.video} />}
     </li>
   );

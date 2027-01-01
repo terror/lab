@@ -120,7 +120,7 @@ impl Display for Help {
       .max()
       .unwrap_or_default();
 
-    writeln!(f, "Usage: {Program} COMMAND")?;
+    writeln!(f, "Usage: lab COMMAND")?;
 
     for (title, lines) in groups {
       if lines.is_empty() {

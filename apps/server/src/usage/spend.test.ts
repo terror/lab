@@ -5,7 +5,6 @@ import {
 } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { expect, spyOn, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
 
 import { signInAdmin } from '../../test/auth';
 import {
@@ -97,9 +96,9 @@ test('the limit comes from the person’s membership', async () => {
     change: Partial<typeof table.$inferInsert>,
     expected: string
   ) {
-    const { id } = await person();
+    const { email, id } = await person();
 
-    await db.update(table).set(change).where(eq(table.userId, id));
+    await db.insert(table).values({ ...change, email });
 
     await db.insert(schema.usageEvent).values({
       ...charge({ cost: 25, kind: 'web', model: 'foo', provider: 'bar' }),
@@ -119,7 +118,10 @@ test('the limit comes from the person’s membership', async () => {
   await check({ monthlyLimit: 5 }, over('$5.00'));
   await check({ suspendedAt: new Date() }, lockedOut);
   await check({ removedAt: new Date() }, lockedOut);
-  await check({ userId: null }, lockedOut);
+
+  env.LAB_ALLOWED_EMAILS = [];
+
+  await check({ allowedByServer: true }, lockedOut);
 
   await db.delete(table);
 });

@@ -87,7 +87,7 @@ impl Update {
     println!(
       "\
 Lab {version} may not work with what {current} changed in your chats and settings.
-Go back to the backup from just before you updated: find it with `./lab backups`, then run `./lab restore` with its name."
+Go back to the backup from just before you updated: find it with `lab backups`, then run `lab restore` with its name."
     )
   }
 

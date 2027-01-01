@@ -4,14 +4,13 @@ import { and, eq, isNotNull } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 
 import { access, accessTurn } from '../account/access';
-import { saveMember } from '../account/memberships';
 import { removeLink } from '../account/passwords';
 import { refreshConnector } from '../connectors/connections';
 import { db } from '../core/db';
 import { harness } from '../core/harness';
 import { conversationOwner } from '../core/records';
 import { report } from '../core/report';
-import { emailAllowed, isAdmin } from '../core/standing';
+import { accountAddress, emailAllowed, isAdmin } from '../core/standing';
 import { env } from '../env';
 import { found } from '../http/found';
 import { closeStreams } from '../http/user-streams';
@@ -62,7 +61,7 @@ async function haltComputer(ownerId: string) {
 
 async function member(id: string, refusal: string) {
   const [user] = await db
-    .select({ email: schema.user.email })
+    .select({ email: accountAddress })
     .from(schema.user)
     .where(eq(schema.user.id, id));
 
@@ -72,7 +71,7 @@ async function member(id: string, refusal: string) {
     throw new HTTPException(403, { message: refusal });
   }
 
-  return email.toLowerCase();
+  return email;
 }
 
 async function memberTurn(
@@ -91,9 +90,19 @@ async function memberTurn(
   });
 }
 
+async function saveMember(
+  email: string,
+  change: Partial<typeof table.$inferInsert>
+) {
+  await db
+    .insert(table)
+    .values({ allowedByServer: true, email, ...change })
+    .onConflictDoUpdate({ set: change, target: table.email });
+}
+
 export function setLimit(id: string, monthlyLimit: number) {
   return memberTurn(id, 'The admin has no limit', (email) =>
-    saveMember({ email, id }, { monthlyLimit })
+    saveMember(email, { monthlyLimit })
   );
 }
 
@@ -103,7 +112,7 @@ async function lockOut(
   change: { removedAt: Date } | { suspendedAt: Date }
 ) {
   await memberTurn(id, refusal, async (email) => {
-    await saveMember({ email, id }, change);
+    await saveMember(email, change);
 
     await db.transaction(async (tx) => {
       await removeLink(tx, email);

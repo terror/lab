@@ -40,7 +40,7 @@ test('every command in the steps is one the pages explain', () => {
       )
       .flatMap((command) =>
         command
-          .replace('./lab ', '')
+          .replace(/^lab /, '')
           .split(/(?<=^OLLAMA_HOST=0\.0\.0\.0) | (?=--host 0\.0\.0\.0$)/)
       )
   );

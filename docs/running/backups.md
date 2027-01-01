@@ -6,8 +6,7 @@ Lab goes back by itself.
 ## Update
 
 ```sh
-cd ~/lab
-./lab update
+lab update
 ```
 
 Lab gets the new version, backs up, and starts again. It’s off while it makes
@@ -15,13 +14,13 @@ the backup, which takes a few minutes if you have many files. If the new version
 doesn’t start, you’re back on the one you had, with everything as it was. Read
 what changed on the [releases page](https://github.com/terror/lab/releases).
 
-If an update was interrupted, for example by a power cut, `./lab start` finishes
-it. `./lab status` tells you when that’s needed.
+If an update was interrupted, for example by a power cut, `lab start` finishes
+it. `lab status` tells you when that’s needed.
 
 ## Back up
 
 Lab makes a backup about every 24 hours and before each update, and keeps two
-weeks of them in the `backups` folder. To make one now, run `./lab backup`.
+weeks of them in the `backups` folder. To make one now, run `lab backup`.
 
 <!-- picture backup -->
 
@@ -37,8 +36,8 @@ another disk or computer. Backups aren’t encrypted, so keep them private.
 ## Go back to a backup
 
 ```sh
-./lab backups
-./lab restore 2026-12-30T09-00-00.000Z
+lab backups
+lab restore 2026-12-30T09-00-00.000Z
 ```
 
 Lab stops, goes back to that moment and starts again. It backs up what you have
@@ -50,8 +49,8 @@ Move to that version first, then restore the backup from just before you
 updated. Anything you did after that backup isn’t in it.
 
 ```sh
-./lab update 0.12.0
-./lab restore 2026-12-30T09-00-00.000Z
+lab update 0.12.0
+lab restore 2026-12-30T09-00-00.000Z
 ```
 
 This doesn’t work for 0.13.1 and 0.14.0, which can’t start with data from a
@@ -59,7 +58,7 @@ newer version.
 
 ## Move to another computer
 
-1. Make a backup with `./lab backup`, then stop Lab with `./lab stop`.
+1. Make a backup with `lab backup`, then stop Lab with `lab stop`.
 2. Copy the whole `lab` folder to the new computer.
 3. There, run the [installer](../start/install.md). It keeps your settings,
    starts Lab and shows the command that brings your chats back.

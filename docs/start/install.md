@@ -21,9 +21,12 @@ It asks for your email, puts Lab in `~/lab` and starts it. When it’s done, it
 prints a link. Open the link to choose your password, and you’re in as the
 admin.
 
+It also adds the `lab` command to your terminal, which works from any folder. If
+your terminal doesn’t know it yet, the installer shows you the line to run.
+
 The link opens only on the computer Lab runs on. On a server,
 [give Lab an address](../running/address.md) first, then get a new link with
-`./lab people link`.
+`lab people link`.
 
 <!-- end -->
 
@@ -42,8 +45,7 @@ The link opens only on the computer Lab runs on. On a server,
 It works once, for 7 days at most. Get a new one:
 
 ```sh
-cd ~/lab
-./lab people link
+lab people link
 ```
 
 <!-- fold -->
@@ -67,7 +69,7 @@ On a Mac, have Docker Desktop open when you sign in.
 
 | File           | What it is                                   |
 | -------------- | -------------------------------------------- |
-| `lab`          | The command you use to look after Lab        |
+| `lab`          | The command itself. Keep it here             |
 | `.env`         | Your settings and secrets. Keep it private   |
 | `compose.yaml` | Tells Docker what to run. Updates replace it |
 | `backups`      | A backup from each day, for two weeks        |
@@ -96,6 +98,5 @@ This makes a last backup, then deletes Lab with all its chats and files. The
 backups and your settings stay until you delete the folder.
 
 ```sh
-cd ~/lab
-./lab uninstall
+lab uninstall
 ```

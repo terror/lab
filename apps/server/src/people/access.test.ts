@@ -1,13 +1,12 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
 import { afterEach, expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 
 import { idOf, signIn, signInAdmin } from '../../test/auth';
 import { call, chat, raw, settle, spent } from '../../test/client';
 import { script } from '../../test/models';
 import { access } from '../account/access';
-import { enrolEveryone } from '../account/memberships';
 import { connectorState, refreshConnector } from '../connectors/connections';
 import { db } from '../core/db';
 import { conversationOwner } from '../core/records';
@@ -157,7 +156,6 @@ test('someone invited back gets their connectors, and no run they missed', async
 
   env.LAB_ALLOWED_EMAILS = [];
 
-  await enrolEveryone();
   await refreshConnector(connector);
 
   const out = connectorState(connector.id);
@@ -222,5 +220,169 @@ test('each person has their own monthly limit', async () => {
       spent: 25,
     },
     raised: { blocked: false, limit: 30, spent: 25 },
+  });
+});
+
+async function rows() {
+  const members = await db
+    .select()
+    .from(schema.workspaceMember)
+    .orderBy(asc(schema.workspaceMember.email));
+
+  return members.map(({ allowedByServer, email, monthlyLimit }) => [
+    email,
+    allowedByServer,
+    monthlyLimit,
+  ]);
+}
+
+async function together<T>(run: () => Promise<T>) {
+  const started = await db.transaction(async (tx) => {
+    await tx.execute('lock table workspace_member in exclusive mode');
+
+    const runs = Array.from({ length: 8 }, run);
+
+    await Bun.sleep(200);
+
+    return { runs };
+  });
+
+  return Promise.all(started.runs);
+}
+
+test('people who are invited or changed at once are saved once', async () => {
+  const admin = await signInAdmin();
+
+  const id = await idOf(
+    await signIn({ email: 'waldo@invited.com', emailVerified: true })
+  );
+
+  const limits = await together(() =>
+    call(admin, 'PATCH', `/people/${id}`, { limit: 5 })
+  );
+
+  const invites = await together(() =>
+    call(admin, 'POST', '/people/invites', { email: 'fred@invited.com' })
+  );
+
+  expect({
+    invites: invites.map(({ status }) => status).toSorted((a, b) => a - b),
+    limits: new Set(limits.map(({ status }) => status)),
+    rows: await rows(),
+  }).toEqual({
+    invites: [201, ...Array.from({ length: 7 }, () => 409)],
+    limits: new Set([200]),
+    rows: [
+      ['fred@invited.com', false, null],
+      ['waldo@invited.com', true, 5],
+    ],
+  });
+});
+
+test('changing someone the server allows does not invite them', async () => {
+  env.LAB_ALLOWED_EMAILS = ['*@listed.com'];
+
+  const admin = await signInAdmin();
+
+  const emails = [
+    'foo@invited.com',
+    'bar@listed.com',
+    'baz@listed.com',
+    'qux@listed.com',
+    'corge@listed.com',
+    'fred@listed.com',
+  ];
+
+  for (const email of emails) {
+    await signIn({ email, emailVerified: true });
+  }
+
+  await call(admin, 'POST', '/people/invites', { email: 'foo@invited.com' });
+
+  const users = await db
+    .select({ email: schema.user.email, id: schema.user.id })
+    .from(schema.user);
+
+  const ids = new Map(users.map(({ email, id }) => [email, id]));
+
+  const change = async (email: string, ...changes: object[]) => {
+    const statuses = new Array<number>();
+
+    for (const body of changes) {
+      const path = `/people/${ids.get(email)}`;
+
+      statuses.push((await call(admin, 'PATCH', path, body)).status);
+    }
+
+    return statuses;
+  };
+
+  const standings = () =>
+    Promise.all(
+      emails.map(async (email) => [
+        email,
+        await access({ email, emailVerified: true }),
+      ])
+    ).then(Object.fromEntries);
+
+  const pause = [{ suspended: true }, { suspended: false }];
+
+  await change('foo@invited.com', { limit: 5 }, ...pause);
+  await change('bar@listed.com', { limit: 5 });
+  await change('baz@listed.com', ...pause);
+  await change('qux@listed.com', { removed: true }, { removed: false });
+  await change('corge@listed.com', { suspended: true });
+  await change('fred@listed.com', { removed: true });
+
+  env.LAB_ALLOWED_EMAILS = [];
+
+  const refused = await change(
+    'baz@listed.com',
+    { limit: 5 },
+    { suspended: true },
+    { removed: true }
+  );
+
+  const stopped = await standings();
+
+  await change('bar@listed.com', { suspended: false }, { removed: false });
+  await change('corge@listed.com', { suspended: false });
+  await change('fred@listed.com', { removed: false });
+
+  const restored = await standings();
+
+  env.LAB_ALLOWED_EMAILS = ['*@listed.com'];
+
+  expect({
+    refused,
+    restored,
+    rows: await rows(),
+    stopped,
+  }).toEqual({
+    refused: [404, 404, 404],
+    restored: {
+      'bar@listed.com': 'uninvited',
+      'baz@listed.com': 'uninvited',
+      'corge@listed.com': 'active',
+      'foo@invited.com': 'active',
+      'fred@listed.com': 'active',
+      'qux@listed.com': 'uninvited',
+    },
+    rows: [
+      ['bar@listed.com', true, 5],
+      ['baz@listed.com', true, null],
+      ['corge@listed.com', false, null],
+      ['foo@invited.com', false, 5],
+      ['fred@listed.com', false, null],
+      ['qux@listed.com', true, null],
+    ],
+    stopped: {
+      'bar@listed.com': 'uninvited',
+      'baz@listed.com': 'uninvited',
+      'corge@listed.com': 'suspended',
+      'foo@invited.com': 'active',
+      'fred@listed.com': 'removed',
+      'qux@listed.com': 'uninvited',
+    },
   });
 });

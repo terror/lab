@@ -8,7 +8,7 @@ fn every_way_to_ask() {
       .args(arguments)
       .stdout(
         "\
-Usage: ./lab COMMAND
+Usage: lab COMMAND
 
 Run Lab
   start                                              Start Lab

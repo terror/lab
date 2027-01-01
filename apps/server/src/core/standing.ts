@@ -1,6 +1,13 @@
-import type { schema } from '@lab/db';
+import { schema } from '@lab/db';
+import { sql } from 'drizzle-orm';
 
 import { env } from '../env';
+
+export function address(email: typeof schema.user.email | string) {
+  return sql<string>`lower(${email} collate "C")`;
+}
+
+export const accountAddress = address(schema.user.email);
 
 export function isAdmin({ email }: { email?: string | null }) {
   return email?.toLowerCase() === env.LAB_ADMIN_EMAIL.toLowerCase();
@@ -51,11 +58,4 @@ export function standing(
   return invited || emailAllowed(email, env.LAB_ALLOWED_EMAILS)
     ? 'active'
     : 'uninvited';
-}
-
-export function memberStanding(
-  user: Identity,
-  member: Membership | null | undefined
-) {
-  return member ? standing(user, member) : 'uninvited';
 }

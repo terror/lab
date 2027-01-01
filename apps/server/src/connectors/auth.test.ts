@@ -13,6 +13,7 @@ import {
   connectorKey,
   finishingAuth,
   renewalAuth,
+  saveKey,
   startedSignIn,
   startingAuth,
 } from './auth';
@@ -130,28 +131,29 @@ test('signing in from two tabs finishes the one that opened last', async () => {
   ]);
 });
 
+async function signIn(row: Parameters<typeof startingAuth>[0], client: string) {
+  const { save, state } = await start(row, client);
+
+  await save();
+
+  const started = await startedSignIn(row.id, state);
+
+  return (name = client) =>
+    finishingAuth(row, started!).saveTokens(tokens(name));
+}
+
 test('a sign-in replaces the one before it, also while that is being renewed', async () => {
   const row = await added();
 
-  const signIn = async (name: string) => {
-    const { save, state } = await start(row, name);
-
-    await save();
-
-    const started = await startedSignIn(row.id, state);
-
-    return () => finishingAuth(row, started!).saveTokens(tokens(name));
-  };
-
   await (
-    await signIn('foo')
+    await signIn(row, 'foo')
   )();
 
   const renewal = renewalAuth(row);
 
   const renewing = [await renewal.clientInformation(), await renewal.tokens()];
 
-  const finish = await signIn('bar');
+  const finish = await signIn(row, 'bar');
 
   await renewal.saveTokens(tokens('baz'));
 
@@ -176,6 +178,40 @@ test('a sign-in replaces the one before it, also while that is being renewed', a
   });
 });
 
+test.each([
+  {
+    expected: { key: undefined, saved: tokens('baz') },
+    name: 'a sign-in with another account',
+    replace: async (row: Awaited<ReturnType<typeof added>>) =>
+      (await signIn(row, 'foo'))('baz'),
+  },
+  {
+    expected: { key: 'baz', saved: undefined },
+    name: 'a new API key',
+    replace: ({ id }: Awaited<ReturnType<typeof added>>) => saveKey(id, 'baz'),
+  },
+])(
+  '$name is kept when an older sign-in finishes renewing',
+  async ({ expected, replace }) => {
+    const row = await added();
+
+    await (
+      await signIn(row, 'foo')
+    )('bar');
+
+    const renewal = renewalAuth(row);
+
+    await renewal.tokens();
+    await replace(row);
+    await renewal.saveTokens(tokens('qux'));
+
+    expect({
+      key: await connectorKey(row.id),
+      saved: await renewalAuth(row).tokens(),
+    }).toEqual(expected);
+  }
+);
+
 test('a new sign-in takes the place of an API key saved before', async () => {
   const row = await added();
 
@@ -183,7 +219,7 @@ test('a new sign-in takes the place of an API key saved before', async () => {
     .update(schema.connectorAuth)
     .set({
       state: sealSecret(
-        { apiKey: 'foo', nonce: 'bar', tokens: tokens('baz') },
+        { apiKey: 'foo', tokens: tokens('baz') },
         `connector:${row.id}`
       ),
     })
@@ -193,11 +229,13 @@ test('a new sign-in takes the place of an API key saved before', async () => {
 
   const before = [await connectorKey(row.id), await provider.tokens()];
 
-  await provider.saveTokens(tokens('bob'));
+  await (
+    await signIn(row, 'bob')
+  )();
 
   expect([
     before,
-    [await connectorKey(row.id), await provider.tokens()],
+    [await connectorKey(row.id), await renewalAuth(row).tokens()],
   ]).toEqual([
     ['foo', undefined],
     [undefined, tokens('bob')],
