@@ -163,8 +163,8 @@ export function useChat(id: number) {
   const saved = useMemo(() => savedRows(items ?? []), [items]);
 
   const rows = useMemo(
-    () => liveRows(saved, live, inbox),
-    [inbox, live, saved]
+    () => liveRows(saved, live, inbox, items ?? []),
+    [inbox, items, live, saved]
   );
 
   const ask = useMemo(() => pendingAsk(live), [live]);

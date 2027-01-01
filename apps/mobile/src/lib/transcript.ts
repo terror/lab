@@ -11,7 +11,11 @@ import { assertNever } from '@lab/protocol/assert';
 import { DENIED, readDetails } from '@lab/protocol/details';
 import { failureEnding } from '@lab/protocol/failure';
 import { type Sender, parseMessage, senderOf } from '@lab/protocol/messages';
-import { CONTINUE_PROMPT, MESSAGE_KIND } from '@lab/protocol/schemas';
+import {
+  CONTINUE_PROMPT,
+  MESSAGE_KIND,
+  quietEnding,
+} from '@lab/protocol/schemas';
 import { asksQuestion } from '@lab/protocol/tools';
 
 export type Gap = Extract<TranscriptItem, { kind: 'gap' }>;
@@ -269,7 +273,8 @@ export function savedRows(items: readonly TranscriptItem[]) {
 export function liveRows(
   saved: Rows,
   live: LiveState | undefined,
-  inbox: InboxState | undefined
+  inbox: InboxState | undefined,
+  items: readonly TranscriptItem[]
 ): Row[] {
   const all = new Rows(saved);
 
@@ -279,9 +284,11 @@ export function liveRows(
     all.finish();
   }
 
-  if (live?.runFailure) {
-    const ending = failureEnding(live.runFailure);
+  const quiet = live?.run ? undefined : quietEnding(items);
 
+  const ending = live?.runFailure ? failureEnding(live.runFailure) : quiet;
+
+  if (ending) {
     all.rows.push({
       key: 'failure',
       kind: 'failure',

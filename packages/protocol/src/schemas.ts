@@ -4,6 +4,7 @@ import type {
   ConversationView,
   DocumentContent,
   RunFailureReason,
+  TranscriptItem,
 } from '@earendil-works/pi-durable';
 import { z } from 'zod';
 
@@ -86,6 +87,14 @@ export function messageEnding(
     default:
       return assertNever(message);
   }
+}
+
+export function quietEnding(items: readonly TranscriptItem[]) {
+  const last = items.at(-1);
+
+  return messageEnding(
+    last?.kind === 'entry' ? last.entry.model?.at(-1) : undefined
+  );
 }
 
 export const MAX_ATTACHMENT_TEXT = 4_000_000;
