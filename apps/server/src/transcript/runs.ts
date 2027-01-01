@@ -203,7 +203,7 @@ type Outcome =
   | { answerId: EntryId; entryId: EntryId | null; status: 'done' | 'quiet' };
 
 async function outcome(
-  { note }: Run,
+  { id }: Run,
   submission: SubmissionRecord
 ): Promise<Outcome | undefined> {
   switch (submission.status) {
@@ -225,7 +225,13 @@ async function outcome(
 
       const placed = { answerId: answer, entryId: entry ?? null };
 
-      if (note !== null) {
+      // The note may have been saved since the run was read.
+      const [saved] = await db
+        .select({ note: table.note })
+        .from(table)
+        .where(eq(table.id, id));
+
+      if (saved && saved.note !== null) {
         return { ...placed, status: 'quiet' };
       }
 
