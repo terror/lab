@@ -55,7 +55,10 @@ export function ThreadMessages({
       >
         <MessageScrollerContent
           className={className}
-          spacerClassName={cn(!transcript.running && 'hidden!')}
+          spacerClassName={cn(
+            !transcript.running &&
+              'h-0! transition-height duration-slow ease-out motion-reduce:transition-none'
+          )}
         >
           <AnswerActions value={actions}>
             <Choose value={thread.choose}>

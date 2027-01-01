@@ -169,6 +169,7 @@
   --transition-duration-base: var(--motion-base);
   --transition-duration-slow: var(--motion-slow);
   --transition-duration-story: var(--motion-story);
+  --transition-property-height: height;
   --default-transition-duration: var(--motion-fast);
   --default-transition-timing-function: var(--ease-out);
 }
