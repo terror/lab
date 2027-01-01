@@ -12,7 +12,7 @@ const DOOR = 57;
 const labels = [
   { name: 'Lab', width: 50, x: 3, y: 10 },
   { center: true, name: 'Your phone', width: 36, x: 83, y: 14 },
-  { center: true, name: 'Someone else', width: 40, x: 126, y: 14 },
+  { center: true, name: 'Someone else', width: 44, x: 124, y: 14 },
 ];
 
 function person(pen: Pen, ink: Ink, x: number, color: string) {
