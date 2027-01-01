@@ -13,6 +13,12 @@ export TARGET
 
 bin/build-cli
 
+export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
+
+HOME="$(mktemp -d)"
+
+export HOME
+
 LAB_DIRECTORY="$(mktemp -d)/my lab"
 
 export LAB_ADMIN_EMAIL=foo@example.com
@@ -107,7 +113,7 @@ fi
 
 ./lab address | grep "http://localhost:"
 ./lab stop --help | grep "Usage"
-./lab status
+(cd / && "$HOME/.local/bin/lab" status)
 
 if sh "$OLDPWD/install.sh"; then
   exit 1

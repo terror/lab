@@ -11,8 +11,8 @@ fn disk_full() {
       .args(["status"])
       .stderr(
         "\
-error: The disk is full. Free up some space, then run `./lab restart`.
-  Lab is not running. Start it with `./lab start`.
+error: The disk is full. Free up some space, then run `lab restart`.
+  Lab is not running. Start it with `lab start`.
 ",
       )
       .failure();

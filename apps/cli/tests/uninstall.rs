@@ -20,7 +20,7 @@ fn success() {
   #[track_caller]
   fn case<const N: usize>(test: Test, arguments: [&str; N], backup: &str) {
     let stdout = format!(
-      "Lab is gone. To install it again, run `./lab start`. To delete your backups too, delete {}.\n",
+      "Lab is gone. To install it again, run `lab start`. To delete your backups too, delete {}.\n",
       test.directory().display(),
     );
 
@@ -83,7 +83,7 @@ fn unfinished_update() {
     .interrupted(true, false);
 
   let stdout = format!(
-    "Lab is gone. To install it again, run `./lab start`. To delete your backups too, delete {}.\n",
+    "Lab is gone. To install it again, run `lab start`. To delete your backups too, delete {}.\n",
     test.directory().display(),
   );
 

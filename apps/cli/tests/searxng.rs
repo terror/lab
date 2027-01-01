@@ -30,7 +30,7 @@ COMPOSE_PROFILES=searxng
     .args(["searxng"])
     .stderr(
       "\
-error: SearXNG did not start. Run `./lab start` to try again, or `./lab searxng off` to do without it.
+error: SearXNG did not start. Run `lab start` to try again, or `lab searxng off` to do without it.
   `docker compose --profile searxng up --detach --no-deps --quiet-pull --wait searxng` failed: exit status: 1
 ",
     )
@@ -51,7 +51,7 @@ COMPOSE_PROFILES=searxng
 ",
     )
     .args(["searxng"])
-    .stderr("error: Lab is not running. Start it with `./lab start`.\n")
+    .stderr("error: Lab is not running. Start it with `lab start`.\n")
     .stdout("Lab is running at http://localhost:3000\n")
     .failure();
 }

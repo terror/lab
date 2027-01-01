@@ -35,7 +35,7 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     backup: Backup,
   },
-  #[snafu(display("There is no backup from the last two days. Run `./lab backup`."))]
+  #[snafu(display("There is no backup from the last two days. Run `lab backup`."))]
   BackupOld { backtrace: Option<Backtrace> },
   #[snafu(display("Could not restore {backup}"))]
   BackupRestore {
@@ -59,7 +59,7 @@ pub(crate) enum Error {
   },
   #[snafu(display("Nothing was changed"))]
   ConfirmCanceled { backtrace: Option<Backtrace> },
-  #[snafu(display("The disk is full. Free up some space, then run `./lab restart`."))]
+  #[snafu(display("The disk is full. Free up some space, then run `lab restart`."))]
   DiskFull {
     backtrace: Option<Backtrace>,
     #[snafu(source(from(Error, Box::new)))]
@@ -108,10 +108,10 @@ pub(crate) enum Error {
   #[snafu(display("Only local models can be tested"))]
   ModelHosted { backtrace: Option<Backtrace> },
   #[snafu(display(
-    "No model is connected. Run `{Program} providers connect local` to use your own, or `{Program} providers --all` for others."
+    "No model is connected. Run `lab providers connect local` to use your own, or `lab providers --all` for others."
   ))]
   ModelMissing { backtrace: Option<Backtrace> },
-  #[snafu(display("Lab is not running. Start it with `./lab start`."))]
+  #[snafu(display("Lab is not running. Start it with `lab start`."))]
   NotRunning { backtrace: Option<Backtrace> },
   #[snafu(transparent)]
   Origin {
@@ -126,7 +126,7 @@ pub(crate) enum Error {
     count: usize,
   },
   #[snafu(display(
-    "{profile} isn’t running. Run `./lab start` to start it, or `./lab {} off` to do without it.",
+    "{profile} isn’t running. Run `lab start` to start it, or `lab {} off` to do without it.",
     profile.command()
   ))]
   ProfileDown {
@@ -134,7 +134,7 @@ pub(crate) enum Error {
     profile: Profile,
   },
   #[snafu(display(
-    "{profile} did not start. Run `./lab start` to try again, or `./lab {} off` to do without it.",
+    "{profile} did not start. Run `lab start` to try again, or `lab {} off` to do without it.",
     profile.command()
   ))]
   ProfileStart {
@@ -142,9 +142,7 @@ pub(crate) enum Error {
     profile: Profile,
     source: CommandError,
   },
-  #[snafu(display(
-    "There is no provider named {id}. Run `{Program} providers --all` to see them."
-  ))]
+  #[snafu(display("There is no provider named {id}. Run `lab providers --all` to see them."))]
   ProviderMissing {
     backtrace: Option<Backtrace>,
     id: String,
@@ -174,7 +172,7 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
     source: io::Error,
   },
-  #[snafu(display("Lab could not check who runs this command. See why with `./lab logs`."))]
+  #[snafu(display("Lab could not check who runs this command. See why with `lab logs`."))]
   SessionLost { backtrace: Option<Backtrace> },
   #[snafu(display("{path} has no {name}"))]
   SettingMissing {
@@ -227,7 +225,7 @@ pub(crate) enum Error {
     source: io::Error,
   },
   #[snafu(display(
-    "Could not go back to Lab {previous}, so Lab is off. Run `./lab start` to try again, or `./lab update {version}` to stay on {version}."
+    "Could not go back to Lab {previous}, so Lab is off. Run `lab start` to try again, or `lab update {version}` to stay on {version}."
   ))]
   UndoFailed {
     backtrace: Option<Backtrace>,
@@ -236,9 +234,7 @@ pub(crate) enum Error {
     source: Box<Error>,
     version: Version,
   },
-  #[snafu(display(
-    "Going back to Lab {previous} was interrupted. Run `./lab start` to finish it."
-  ))]
+  #[snafu(display("Going back to Lab {previous} was interrupted. Run `lab start` to finish it."))]
   UndoUnfinished {
     backtrace: Option<Backtrace>,
     previous: Version,
@@ -258,7 +254,7 @@ pub(crate) enum Error {
   ))]
   UpdateBackupMissing { backtrace: Option<Backtrace> },
   #[snafu(display(
-    "Lab {version} did not start. The reason is above. To go back to {previous} as it was before the update, run `./lab update {previous}`."
+    "Lab {version} did not start. The reason is above. To go back to {previous} as it was before the update, run `lab update {previous}`."
   ))]
   UpdateStuck {
     backtrace: Option<Backtrace>,
@@ -274,7 +270,7 @@ pub(crate) enum Error {
     version: Version,
   },
   #[snafu(display(
-    "The update to Lab {version} was interrupted. Run `./lab start` to finish it, or `./lab update {previous}` to go back."
+    "The update to Lab {version} was interrupted. Run `lab start` to finish it, or `lab update {previous}` to go back."
   ))]
   UpdateUnfinished {
     backtrace: Option<Backtrace>,
@@ -292,7 +288,7 @@ pub(crate) enum Error {
     backtrace: Option<Backtrace>,
   },
   #[snafu(display(
-    "Lab {running} is still running, because the update to {version} was interrupted. Run `./lab start` to finish it."
+    "Lab {running} is still running, because the update to {version} was interrupted. Run `lab start` to finish it."
   ))]
   VersionBehind {
     backtrace: Option<Backtrace>,

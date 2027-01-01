@@ -44,7 +44,6 @@ use {
     person::Person,
     place::Place,
     profile::Profile,
-    program::Program,
     provider::Provider,
     session::Session,
     settings::Settings,
@@ -147,7 +146,6 @@ mod people;
 mod person;
 mod place;
 mod profile;
-mod program;
 mod provider;
 mod session;
 mod settings;

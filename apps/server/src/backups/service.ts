@@ -536,7 +536,7 @@ async function finish(folder: string, stayAlone: StayAlone) {
     const reason = error instanceof Error ? error.message : String(error);
 
     throw new Error(
-      `Could not finish going back to ${name}: ${reason}. If the disk is full, free up space, and Lab finishes when it next starts. You can also go back to another backup with \`./lab restore\``,
+      `Could not finish going back to ${name}: ${reason}. If the disk is full, free up space, and Lab finishes when it next starts. You can also go back to another backup with \`lab restore\``,
       { cause: error }
     );
   }

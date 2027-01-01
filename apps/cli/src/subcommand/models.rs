@@ -22,12 +22,10 @@ impl Models {
   fn list(lab: &Lab) -> Result {
     let Catalog { default, models } = lab.api()?.get("models", &[])?;
 
-    let empty = format!("No models yet. Run `{Program} providers connect local` to use your own.");
-
     println!(
       "{}",
       Table {
-        empty: &empty,
+        empty: "No models yet. Run `lab providers connect local` to use your own.",
         headings: &["Model", "Name", "Context", ""],
         rows: models
           .into_iter()

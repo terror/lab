@@ -350,7 +350,7 @@ test('doctor checks what is turned on beside Lab', async () => {
 
   expect({ code, last: stdout.trimEnd().split('\n').at(-1) }).toEqual({
     code: 1,
-    last: 'problem  SearXNG isn’t running. Run `./lab start` to start it, or `./lab searxng off` to do without it.',
+    last: 'problem  SearXNG isn’t running. Run `lab start` to start it, or `lab searxng off` to do without it.',
   });
 });
 
@@ -519,7 +519,7 @@ test('Lab doesn’t start while a restore can’t be finished', async () => {
     code: 1,
     stderr: expect.stringMatching(
       new RegExp(
-        `^error: Could not finish going back to ${name}: .+\\. If the disk is full, free up space, and Lab finishes when it next starts. You can also go back to another backup with \`./lab restore\`\n$`
+        `^error: Could not finish going back to ${name}: .+\\. If the disk is full, free up space, and Lab finishes when it next starts. You can also go back to another backup with \`lab restore\`\n$`
       )
     ),
   });
