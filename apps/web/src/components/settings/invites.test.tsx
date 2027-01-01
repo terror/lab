@@ -6,7 +6,7 @@ import { expect, test, vi } from 'vitest';
 import { People } from './people';
 
 const invite = {
-  createdAt: '2026-01-02T12:00:00.000Z',
+  createdAt: '2020-01-02T12:00:00.000Z',
   email: 'foo@bar.com',
   id: 7,
 };
@@ -44,7 +44,7 @@ test('inviting someone lists them and offers a link to copy', async () => {
   await screen.getByRole('button', { name: 'Copy link' }).click();
 
   await expect.element(screen.getByText('Link copied.')).toBeVisible();
-  await expect.element(screen.getByText('Invited Jan 2')).toBeVisible();
+  await expect.element(screen.getByText('Invited Jan 2, 2020')).toBeVisible();
 
   expect([copy.mock.calls, sent(fetch, 'POST')]).toEqual([
     [[window.location.origin]],
