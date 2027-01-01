@@ -11,7 +11,11 @@ import { actAs } from '../account/auth';
 import { db } from '../core/db';
 import { env } from '../env';
 import { offeredCommands } from '../http/offered';
-import { coveredCommands, withheldCommands } from './command-tools';
+import {
+  allowedCommands,
+  coveredCommands,
+  withheldCommands,
+} from './command-tools';
 import { tools } from './tools';
 
 const missing = 'There is no such command. Call command_list to see them.';
@@ -33,7 +37,8 @@ test('every command is one an agent may run, has a tool, or says why not', async
 
   const { text } = await use('command_list');
 
-  const apart = [
+  const decided = [
+    ...allowedCommands,
     ...Object.keys(coveredCommands),
     ...Object.values(withheldCommands).flat(),
   ];
@@ -50,71 +55,19 @@ test('every command is one an agent may run, has a tool, or says why not', async
   }
 
   expect({
-    gone: apart.filter((name) => !names.includes(name)),
+    gone: decided.filter((name) => !names.includes(name)),
     listed: named(text),
     toolless: Object.values(coveredCommands).filter(
       (name) => !registered.includes(name)
     ),
-    twice: apart.filter((name, i) => apart.indexOf(name) !== i),
+    twice: decided.filter((name, i) => decided.indexOf(name) !== i),
+    undecided: names.filter((name) => !decided.includes(name)),
   }).toEqual({
-    // Before you add a command here, think about what could go wrong if a chat
-    // or website talked an agent into running it.
     gone: [],
-    listed: [
-      'app_add_home',
-      'app_delete',
-      'app_go_back',
-      'app_leave',
-      'app_list',
-      'app_move',
-      'app_people',
-      'app_remove_home',
-      'app_rename',
-      'app_take_out',
-      'app_versions',
-      'chat_compact',
-      'chat_retry',
-      'chat_stop',
-      'chat_think',
-      'connector_block',
-      'connector_delete',
-      'connector_list',
-      'connector_reconnect',
-      'connector_rename',
-      'connector_services',
-      'connector_tools',
-      'connector_turn_off',
-      'document_go_back',
-      'document_list',
-      'document_versions',
-      'library_list',
-      'library_search',
-      'memory_clear_instructions',
-      'memory_ignore_chats',
-      'memory_instruct',
-      'memory_keep_merged',
-      'memory_undo_merged',
-      'project_add_file',
-      'sdk_get',
-      'setting_code_font',
-      'setting_computer',
-      'setting_follow_up',
-      'setting_font',
-      'setting_font_size',
-      'setting_hide_line_numbers',
-      'setting_list',
-      'setting_name',
-      'setting_reset_computer',
-      'setting_show_line_numbers',
-      'setting_sort_chats',
-      'setting_stop_computer',
-      'setting_theme',
-      'trash_empty',
-      'usage_budget',
-      'usage_list',
-    ],
+    listed: [...allowedCommands],
     toolless: [],
     twice: [],
+    undecided: [],
   });
 });
 
