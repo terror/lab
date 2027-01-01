@@ -11,6 +11,11 @@ export function imageUri({
   return `data:${mimeType};base64,${data}`;
 }
 
+export function thumbnailUri(uploadId: string) {
+  return client().uploads[':id'].thumbnail.$url({ param: { id: uploadId } })
+    .href;
+}
+
 export function messageImageUri(chatId: number, image: MessageImage) {
   if ('data' in image) {
     return imageUri(image);

@@ -1,11 +1,5 @@
 import { isHeic, isImageType, readImage } from '@/lib/files/attachment-images';
 import {
-  type TextLimit,
-  checkText,
-  tooLarge,
-  tooMuchText,
-} from '@/lib/files/attachment-limits';
-import {
   checkOldOffice,
   officeFormat,
   readOffice,
@@ -14,7 +8,15 @@ import { isPdf, readPdf } from '@/lib/files/attachment-pdf';
 import type { ReadProgress } from '@/lib/files/pdf';
 import { type UnsentKey, changeUnsent, useUnsent } from '@/lib/storage';
 import { assertNever } from '@lab/protocol/assert';
-import { ATTACHMENT_NAME_LENGTH, DOCUMENT_BYTES } from '@lab/protocol/lengths';
+import {
+  type TextLimit,
+  checkText,
+  decodeText,
+  shortName,
+  tooLarge,
+  tooMuchText,
+} from '@lab/protocol/attachments';
+import { DOCUMENT_BYTES } from '@lab/protocol/lengths';
 import type { AttachedFile, Attachment } from '@lab/protocol/schemas';
 
 import { type LibraryItem, isBinary, libraryItemUrl } from './library';
@@ -23,27 +25,11 @@ import { uploadUrl } from './uploads';
 export type { AttachedFile, Attachment };
 
 function shortenName(file: File) {
-  if (file.name.length <= ATTACHMENT_NAME_LENGTH) {
-    return file;
-  }
+  const name = shortName(file.name);
 
-  const extension = /\.[a-z\d]{1,10}$/i.exec(file.name)?.[0] ?? '';
-
-  const title = file.name
-    .slice(0, ATTACHMENT_NAME_LENGTH - extension.length)
-    .replace(/\p{Surrogate}$/u, '');
-
-  return new File([file], `${title}${extension}`, { type: file.type });
-}
-
-function decodeText(bytes: ArrayBuffer) {
-  try {
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-
-    return text.includes('\u0000') ? undefined : text;
-  } catch {
-    return undefined;
-  }
+  return name === file.name
+    ? file
+    : new File([file], name, { type: file.type });
 }
 
 export async function readAttachment(

@@ -1,7 +1,6 @@
 import { readAttachment } from '@/lib/data/attachments';
+import { textLimit } from '@lab/protocol/attachments';
 import { expect, test, vi } from 'vitest';
-
-import { textLimit } from './attachment-limits';
 
 test('photos stay small in browsers that can’t make webp', async () => {
   const canvas = new OffscreenCanvas(2001, 1);
