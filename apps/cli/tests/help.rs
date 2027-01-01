@@ -177,6 +177,9 @@ Settings
   settings sort-chats <ORDER>                        Set how your chats are sorted
   settings stop-computer                             Stop Lab’s computer until it needs it again
   settings theme <THEME>                             Set the colors
+
+Your own scripts
+  sdk                                                Get a TypeScript file for using Lab in your own scripts
 ",
       )
       .success();

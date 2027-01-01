@@ -2017,6 +2017,16 @@
     "set": {}
   },
   {
+    "about": "Get a TypeScript file for using Lab in your own scripts",
+    "asks": null,
+    "command": ["sdk"],
+    "method": "GET",
+    "name": "sdk_get",
+    "parameters": [],
+    "path": "sdk",
+    "set": {}
+  },
+  {
     "about": "Set the font for code",
     "asks": null,
     "command": ["settings", "code-font"],

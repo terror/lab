@@ -10,6 +10,7 @@ const layers = {
     'places',
     'account',
     'http',
+    'sdk',
     'preferences',
     'transcript',
     'actions',

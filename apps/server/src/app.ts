@@ -48,6 +48,7 @@ import providers from './providers/routes';
 import push from './push/routes';
 import computer from './sandbox/routes';
 import schedules from './schedules/routes';
+import sdk from './sdk/routes';
 import search from './search/routes';
 import { readPage, site } from './site';
 import skills from './skills/routes';
@@ -190,6 +191,7 @@ const api = new Hono()
   .route('/schedules', schedules)
   .route('/search', search)
   .get('/sign-in', (c) => c.json({ passwords: passwordsOn() }))
+  .route('/sdk', sdk)
   .route('/skills', skills)
   .route('/trash', trash)
   .route('/uploads', uploads)
