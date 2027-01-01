@@ -47,6 +47,8 @@ Lab…**.
 
 - **Add this page** puts the text of the page, or the PDF, in your message. The
   camera adds a screenshot. Nothing is sent until you send the message.
+- Google Docs, Sheets and Slides come in as files, if you’re allowed to download
+  them.
 - Right-click a page, a selection, a link or an image to add just that.
   Alt+Shift+A adds the page.
 - Type `lab` and a space in the address bar, then a few words, to find a chat.
