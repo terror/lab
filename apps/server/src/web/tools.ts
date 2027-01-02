@@ -50,8 +50,25 @@ function pictured(images: readonly WebImage[]) {
   return ['Images on this page:', ...lines].join('\n');
 }
 
-function framed({ frames = [], text: read }: WebPage) {
-  if (read.length >= THIN_PAGE || frames.length === 0) {
+function opened({ viewed }: WebPage) {
+  if (!viewed) {
+    return undefined;
+  }
+
+  const documents = viewed.documents.map(
+    ({ path, url }) =>
+      `It shows a PDF from ${url}, saved on your computer as ${path}. Read that with sandbox_read, one page at a time.`
+  );
+
+  return [
+    'This page shows more in a browser, so it was opened in one on your computer, and the text above includes what the browser showed.',
+    ...documents,
+    `A picture of the page is at ${viewed.picture}, to look at with sandbox_read when the text leaves something out.`,
+  ].join(' ');
+}
+
+function framed({ frames = [], text: read, viewed }: WebPage) {
+  if (viewed || read.length >= THIN_PAGE || frames.length === 0) {
     return undefined;
   }
 
@@ -189,6 +206,7 @@ const webFetch = readTool({
             text: [
               shown.text,
               images && pictured(fetched.images),
+              opened(fetched),
               framed(fetched),
             ]
               .filter(Boolean)

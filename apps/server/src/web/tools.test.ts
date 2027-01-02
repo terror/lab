@@ -13,11 +13,13 @@ import {
   stopsQuickly,
   toolOutputs,
 } from '../../test/client';
+import { memoryProvider } from '../../test/computer';
 import { stubFetch, urlOf } from '../../test/fetch';
 import { script, toolCall } from '../../test/models';
 import { pictureSite, servePictures } from '../../test/pictures';
 import { db } from '../core/db';
 import { env } from '../env';
+import { useSandboxProvider } from '../sandbox/active-provider';
 
 function body(init: RequestInit | undefined) {
   return typeof init?.body === 'string'
@@ -226,6 +228,110 @@ test('a page that keeps its content in a viewer says so', async () => {
   expect(await toolOutputs(headers, id)).toEqual([
     `${read('foo', 'Foo', 'baz')}\n\nThis page has little text of its own. What it shows is in “foo”, which only loads in a browser. Its address isn’t in the page, so downloading the page won’t show it either. Look for it on another site, or give the user the link to this page.`,
   ]);
+});
+
+test('a page that only shows in a browser is opened on the computer', async () => {
+  const headers = await signIn();
+
+  const view = {
+    documents: [{ path: 'pages/foo/document-1.pdf', url: 'https://foo/a.pdf' }],
+    frames: [
+      { text: 'bar', url: `${pictureSite}/foo` },
+      { text: 'Two eggs 9.95', url: 'https://foo/viewer' },
+      { text: 'bar', url: 'https://foo/other' },
+    ],
+    picture: 'pages/foo/page.png',
+    title: 'Menu',
+  };
+
+  const opened: string[] = [];
+
+  useSandboxProvider({
+    ...memoryProvider(),
+    run: async (_computer, { command, onOutput }) => {
+      const [address] = /http:\/\/[\w./]+/.exec(command) ?? [];
+
+      opened.push(address ?? '');
+
+      if (address?.endsWith('/empty')) {
+        return { exitCode: 1 };
+      }
+
+      const found = address?.endsWith('/same')
+        ? { ...view, documents: [], frames: [{ text: 'bar', url: address }] }
+        : view;
+
+      onOutput(
+        `\npage=${Buffer.from(JSON.stringify(found)).toString('base64')}\n`
+      );
+
+      return { exitCode: 0 };
+    },
+  });
+
+  servePictures((path) => {
+    const pages: Record<string, string> = {
+      '/empty': '<title>Foo</title><main></main><script src="/a.js"></script>',
+      '/plain': '<title>Foo</title><main><p>bar</p></main>',
+      '/same':
+        '<title>Foo</title><main><p><a href="/bob">bar</a></p></main><script></script>',
+    };
+
+    return new Response(
+      pages[path] ??
+        '<title>Foo</title><main><p>bar</p><iframe title="foo"></iframe></main>',
+      { headers: { 'content-type': 'text/html' } }
+    );
+  });
+
+  script(
+    toolCall('web_fetch', { url: `${pictureSite}/asking` }),
+    toolCall('web_fetch', { url: `${pictureSite}/foo` }),
+    toolCall('web_fetch', { url: `${pictureSite}/plain` }),
+    toolCall('web_fetch', { url: `${pictureSite}/empty` }),
+    fauxAssistantMessage('bar')
+  );
+
+  const urls = ['asking', 'foo', 'plain', 'same', 'empty']
+    .map((path) => `${pictureSite}/${path}`)
+    .join(' ');
+
+  const asking = await chat(headers, { content: urls });
+
+  await call(headers, 'PATCH', '/computer', { network: 'any' });
+
+  script(
+    toolCall('web_fetch', { url: `${pictureSite}/foo` }),
+    toolCall('web_fetch', { url: `${pictureSite}/plain` }),
+    toolCall('web_fetch', { links: true, url: `${pictureSite}/same` }),
+    toolCall('web_fetch', { url: `${pictureSite}/empty` }),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await chat(headers, { content: urls });
+
+  const unopened = `${read('asking', 'Foo', 'bar')}\n\nThis page has little text of its own. What it shows is in “foo”, which only loads in a browser. Its address isn’t in the page, so downloading the page won’t show it either. Look for it on another site, or give the user the link to this page.`;
+
+  const empty = `Unable to read ${pictureSite}/empty. It has no text without running its scripts.`;
+
+  expect({
+    asking: (await toolOutputs(headers, asking)).slice(0, 1),
+    opened,
+    outputs: await toolOutputs(headers, id),
+  }).toEqual({
+    asking: [unopened],
+    opened: [
+      `${pictureSite}/foo`,
+      `${pictureSite}/same`,
+      `${pictureSite}/empty`,
+    ],
+    outputs: [
+      `${read('foo', 'Foo', 'bar\n\nTwo eggs 9.95')}\n\nThis page shows more in a browser, so it was opened in one on your computer, and the text above includes what the browser showed. It shows a PDF from https://foo/a.pdf, saved on your computer as pages/foo/document-1.pdf. Read that with sandbox_read, one page at a time. A picture of the page is at pages/foo/page.png, to look at with sandbox_read when the text leaves something out.`,
+      read('plain', 'Foo', 'bar'),
+      read('same', 'Foo', `[bar](${pictureSite}/bob)`),
+      empty,
+    ],
+  });
 });
 
 test('searches and pages name their images when asked', async () => {

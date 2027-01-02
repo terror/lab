@@ -66,6 +66,14 @@ test "$(run foo 'echo bar > bar.md && pandoc bar.md -o bar.docx && soffice --hea
 test -z "$(run foo "python -W error -c 'import matplotlib.pyplot as p; p.title(\"日本 ไทย हिन्दी עברית\"); p.savefig(\"bar.png\")' 2>&1")"
 test "$(run foo '{ node --version && git --version && rg --version && sqlite3 --version && magick -version; } > /dev/null && echo bar')" = bar
 
+view=$(
+  cat apps/server/src/sandbox/page-view-setup.sh
+  printf 'node -e %q -- %q pages\n' "$(cat apps/server/src/sandbox/page-browser.cjs)" \
+    'data:text/html,<body><script>document.body.append("bar")</script>'
+)
+test "$(run foo "$view" | sed -n 's/^page=//p' | base64 --decode | jq --raw-output '.frames[0].text')" = bar
+test "$(run foo 'file --brief --mime-type pages/page.png')" = image/png
+
 docker restart "$container"
 sleep 2
 test "$(run bar whoami)" = lab10001

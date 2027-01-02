@@ -55,6 +55,20 @@ function framesIn(html: string) {
   return frames.slice(0, PAGE_FRAMES);
 }
 
+function scriptedIn(html: string) {
+  let scripted = false;
+
+  new HTMLRewriter()
+    .on('script:not([type="application/ld+json"])', {
+      element: () => {
+        scripted = true;
+      },
+    })
+    .transform(html);
+
+  return scripted;
+}
+
 async function parsePage({
   html,
   images,
@@ -78,6 +92,7 @@ async function parsePage({
   return {
     frames: framesIn(html),
     images: images ? imagesIn(html, url) : [],
+    scripted: scriptedIn(html),
     text,
     title,
   };
