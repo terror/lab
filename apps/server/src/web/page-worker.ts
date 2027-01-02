@@ -3,6 +3,7 @@ import { parseHTML } from 'linkedom';
 import { parentPort, workerData } from 'node:worker_threads';
 
 import {
+  PAGE_FRAMES,
   PAGE_IMAGES,
   type ParsedPage,
   type UnparsedPage,
@@ -30,6 +31,30 @@ function imagesIn(html: string, page: string) {
   return images.slice(0, PAGE_IMAGES);
 }
 
+const HIDDEN = /display:\s*none|visibility:\s*hidden/i;
+
+function framesIn(html: string) {
+  const frames: string[] = [];
+
+  new HTMLRewriter()
+    .on('iframe:not([src]), object:not([data])', {
+      element: (frame) => {
+        const read = (name: string) => frame.getAttribute(name) ?? '';
+
+        if (
+          read('width') !== '0' &&
+          read('height') !== '0' &&
+          !HIDDEN.test(read('style'))
+        ) {
+          frames.push((read('title') || read('aria-label')).trim());
+        }
+      },
+    })
+    .transform(html);
+
+  return frames.slice(0, PAGE_FRAMES);
+}
+
 async function parsePage({
   html,
   images,
@@ -50,7 +75,12 @@ async function parsePage({
         image ? '' : label
       );
 
-  return { images: images ? imagesIn(html, url) : [], text, title };
+  return {
+    frames: framesIn(html),
+    images: images ? imagesIn(html, url) : [],
+    text,
+    title,
+  };
 }
 
 parentPort?.postMessage(await parsePage(workerData as UnparsedPage), []);

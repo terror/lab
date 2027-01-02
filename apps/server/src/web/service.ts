@@ -61,7 +61,7 @@ export const searchProviders: readonly SearchProvider[] = [
 
 const DIRECT_TIMEOUT = 8_000;
 
-const THIN_PAGE = 500;
+export const THIN_PAGE = 500;
 
 async function connected() {
   for (const { connection, search } of searchProviders) {
@@ -108,7 +108,10 @@ export async function fetchPage(
     return direct.value;
   }
 
-  return readWithExa(conversationId, options, signal, key).catch(
+  const { frames } = direct.value;
+
+  return readWithExa(conversationId, options, signal, key).then(
+    (page) => ({ ...page, frames }),
     () => direct.value
   );
 }
