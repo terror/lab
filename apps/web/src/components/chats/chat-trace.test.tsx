@@ -100,7 +100,7 @@ test('a trace tells the story, then opens the step that failed', async () => {
     )
     .toBeVisible();
 
-  const failure = screen.getByRole('button', { name: 'broken' });
+  const failure = screen.getByRole('button', { name: /broken$/ });
 
   await failure.click();
 

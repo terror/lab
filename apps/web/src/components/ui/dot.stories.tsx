@@ -9,7 +9,7 @@ const meta = preview.meta({
     docs: {
       description: {
         component:
-          'A 7px marker beside a row. Live is blue and pulses on a step or a subagent lane that is running. Attention is coral and still, on a chat with something you haven’t seen. When the chat needs you, the row says so too. On is blue and still, for a service that is connected. Failed is red and off is hollow, and both sit beside words that say so. Raw coral is 2.3:1 on a light surface and the dot is hidden from screen readers, so give that row a medium-weight title and screen-reader text too. For a running chat in the activity line or the sidebar, use LiveMark, not a dot.',
+          'A 7px marker beside a row. Live is blue and pulses on a step or a subagent lane that is running. Attention is coral and still, on a chat with something you haven’t seen. When the chat needs you, the row says so too. On is blue and still, for a service that is connected. Failed is red and off is hollow, and both sit beside words that say so. Step is the text color and still, for a step in a trace. Raw coral is 2.3:1 on a light surface and the dot is hidden from screen readers, so give that row a medium-weight title and screen-reader text too. For a running chat in the activity line or the sidebar, use LiveMark, not a dot.',
       },
     },
   },
@@ -83,6 +83,16 @@ export const Away = meta.story({
     <span className='flex items-center gap-2.5 text-sm'>
       <Dot {...args} />
       Away
+    </span>
+  ),
+});
+
+export const Step = meta.story({
+  args: { tone: 'step' },
+  render: (args) => (
+    <span className='flex items-center gap-2.5 text-sm'>
+      <Dot {...args} />
+      Wrote budget.py
     </span>
   ),
 });

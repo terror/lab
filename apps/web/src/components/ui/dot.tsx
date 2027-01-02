@@ -9,6 +9,7 @@ const tones = {
   off: 'border border-muted-foreground',
   on: 'bg-status-live',
   online: 'bg-presence-online',
+  step: 'bg-foreground',
 };
 
 function Dot({
