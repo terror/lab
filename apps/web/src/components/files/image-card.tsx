@@ -10,13 +10,16 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAfterClose } from '@/components/ui/use-after-close';
+import { AnswerActions } from '@/lib/chat/answer-actions';
 import { useMoment } from '@/lib/feel/moment';
 import { useCloseOnBack } from '@/lib/location';
 import { usePhone } from '@/lib/media';
 import { cn } from '@/lib/utils';
-import { Download } from 'lucide-react';
-import { type ComponentProps, useState } from 'react';
+import { Download, LassoSelect } from 'lucide-react';
+import { type ComponentProps, use, useState } from 'react';
 
+import { MarkPicture } from './mark-picture';
 import { type Picture, PictureScreen } from './picture-screen';
 
 const box =
@@ -48,6 +51,9 @@ export function ImageCard({
   const [status, setStatus] = useState<'failed' | 'loaded' | 'loading'>(
     'loading'
   );
+  const [marking, setMarking] = useState(false);
+  const { onMark } = use(AnswerActions);
+  const { afterClose, onCloseAutoFocus } = useAfterClose();
   const loaded = status === 'loaded';
   const develop = useMoment('image.develop', { when: loaded }).on;
 
@@ -73,8 +79,20 @@ export function ImageCard({
     );
   }
 
+  const change = (next: boolean) => {
+    setOpen(next);
+    setMarking(false);
+  };
+
+  const finish =
+    onMark &&
+    ((picture: string, marked: File) => {
+      afterClose(() => onMark(picture, marked));
+      change(false);
+    });
+
   return (
-    <Dialog onOpenChange={setOpen} open={open}>
+    <Dialog onOpenChange={change} open={open}>
       <DialogTrigger aria-label={`Open ${name}`} className={frameClass}>
         {skeleton}
         <img
@@ -94,31 +112,56 @@ export function ImageCard({
         <PhonePictures
           initial={index}
           onClose={() => setOpen(false)}
+          onMark={onMark}
           pictures={pictures ?? [{ name, src }]}
         />
       )}
       {!phone && (
-        <DialogContent className='sm:max-w-4xl'>
+        <DialogContent
+          className='sm:max-w-4xl'
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
           <DialogHeader>
             <DialogTitle className='truncate pr-8'>{name}</DialogTitle>
             <DialogDescription className='sr-only'>
               Full size view of the image
             </DialogDescription>
           </DialogHeader>
-          <img
-            alt={name}
-            className='mx-auto max-w-full rounded-card object-contain'
-            src={src}
-            style={{ maxHeight: '75dvh' }}
-          />
-          <DialogFooter>
-            <Button asChild>
-              <a download={name} href={src}>
-                <Download aria-hidden='true' />
-                Download
-              </a>
-            </Button>
-          </DialogFooter>
+          {marking && finish ? (
+            <MarkPicture
+              name={name}
+              onCancel={() => setMarking(false)}
+              onMark={finish}
+              src={src}
+            />
+          ) : (
+            <>
+              <img
+                alt={name}
+                className='mx-auto max-w-full rounded-card object-contain'
+                src={src}
+                style={{ maxHeight: '75dvh' }}
+              />
+              <DialogFooter>
+                {finish && (
+                  <Button
+                    onClick={() => setMarking(true)}
+                    type='button'
+                    variant='outline'
+                  >
+                    <LassoSelect aria-hidden='true' />
+                    Mark a part
+                  </Button>
+                )}
+                <Button asChild>
+                  <a download={name} href={src}>
+                    <Download aria-hidden='true' />
+                    Download
+                  </a>
+                </Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       )}
     </Dialog>

@@ -172,7 +172,7 @@ function ConversationView({
     transcript,
   });
 
-  const { anchor, ledger, quote, speakerOf } = thread;
+  const { anchor, ledger, markPicture, quote, speakerOf } = thread;
 
   const others = useOthers(id);
 
@@ -225,8 +225,13 @@ function ConversationView({
   const { onView } = trace;
 
   const answerActions = useMemo(
-    () => ({ onFork, onSide: onStartSide, onViewRun: onView }),
-    [onFork, onStartSide, onView]
+    () => ({
+      onFork,
+      onMark: markPicture,
+      onSide: onStartSide,
+      onViewRun: onView,
+    }),
+    [markPicture, onFork, onStartSide, onView]
   );
 
   const opener = useMemo(
