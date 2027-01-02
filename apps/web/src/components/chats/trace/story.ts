@@ -1,6 +1,7 @@
 import { toolRenderer } from '@/components/tools';
+import { plain } from '@/lib/chat/plain';
 import type { Trace } from '@/lib/data/trace';
-import { capitalized, plural } from '@/lib/format';
+import { capitalized, plural, withinSentence } from '@/lib/format';
 import { duration } from '@/lib/time';
 import { runEndingTitles } from '@lab/protocol/alerts';
 import { assertNever } from '@lab/protocol/assert';
@@ -21,7 +22,11 @@ import {
 
 const LIMIT = 7;
 
-const SLOW_MS = 60_000;
+const SLOW_MS = 10_000;
+
+const SLOW_SHARE = 0.1;
+
+const SHORTEST_TRACK = 0.1;
 
 const UNFINISHED = 'Stopped before it finished';
 
@@ -37,32 +42,33 @@ const reasons: Record<ModelFailure, string> = {
 
 export type Status = Pick<Trace, 'ending' | 'running'>;
 
-export type Note = {
-  name?: string;
-  red: boolean;
-  step?: string;
-  text: string;
-};
+export type Mark = 'broken' | 'done' | 'failed' | 'live' | 'reply' | 'several';
 
 export type Line = {
+  detour?: boolean;
   key: string;
   lines: readonly Line[];
-  note?: Note;
+  mark: Mark;
+  note?: string;
   step?: string;
+  time?: string;
   title: string;
+  track?: number;
 };
 
 export type Verdict = {
   red?: boolean;
-  step?: string;
   text: string;
+  time?: string;
   trouble?: boolean;
 };
 
 type Lane = {
   agent?: TraceAgent;
+  done: boolean;
   key: string;
   reason?: string;
+  summary?: string;
   title: string;
 };
 
@@ -80,7 +86,7 @@ function errorLine(text: string) {
   const lines = text.trim().split('\n');
 
   const line =
-    lines.find((each) => /^(?:\[error\]|error\b)/i.test(each)) ??
+    lines.find((each) => /^(?:\[error\]|\w*error\b)/i.test(each)) ??
     lines[0] ??
     '';
 
@@ -134,12 +140,18 @@ function lanesOf({ agents, call, key, tool }: TraceAction): Lane[] {
   const subagents = readDetails(call.name, tool?.detail.details)?.subagents;
 
   if (!subagents) {
-    return agents.map((agent) => ({
-      agent,
-      key: agent.key,
-      reason: laneReason(agent, undefined),
-      title: agent.title,
-    }));
+    return agents.map((agent) => {
+      const last = agent.actions.at(-1);
+
+      return {
+        agent,
+        done: last?.model !== undefined && !last.call && !last.failed,
+        key: agent.key,
+        reason: laneReason(agent, undefined),
+        summary: last?.model?.detail.text,
+        title: agent.title,
+      };
+    });
   }
 
   return subagents.map(({ id, status, summary, title }, index) => {
@@ -147,11 +159,13 @@ function lanesOf({ agents, call, key, tool }: TraceAction): Lane[] {
 
     return {
       agent,
+      done: status === 'done',
       key: agent?.key ?? `${key}:${index}`,
       reason: laneReason(
         agent,
         status === 'failed' ? (summary ?? UNFINISHED) : undefined
       ),
+      summary,
       title,
     };
   });
@@ -309,20 +323,8 @@ function leading(actions: readonly TraceAction[]) {
   return actions.find((action) => outcomeOf(action) === 'done') ?? actions[0];
 }
 
-function titleOf({ actions, kind }: Unit) {
+function titleOf({ actions, kind }: Pick<Unit, 'actions' | 'kind'>) {
   const more = actions.length - 1;
-
-  if (kind === 'retry') {
-    const [first] = actions;
-
-    const tries = actions.filter(
-      (action) => first && repeats(first, action)
-    ).length;
-
-    const times = Math.max(2, tries);
-
-    return `${first && callTitle(first, 'done')} ${times === 2 ? 'twice' : `${times} times`}`;
-  }
 
   if (kind === 'mixed') {
     const lead =
@@ -344,99 +346,119 @@ function titleOf({ actions, kind }: Unit) {
   return more > 0 ? `${title} and ${more} more` : title;
 }
 
-function stopNote(lanes: readonly Lane[]): Note | undefined {
-  const stopped = stoppedLanes(lanes);
+function firstLine(text: string) {
+  return plain(text).trim().split('\n')[0];
+}
 
-  const [lane] = stopped;
+function outputOf({ call, tool }: TraceAction) {
+  if (call?.name !== 'sandbox_exec') {
+    return undefined;
+  }
+
+  const [, ...output] = tool?.text.trim().split('\n') ?? [];
+
+  return output.at(-1);
+}
+
+function failureOf(action: TraceAction) {
+  const reason = errorLine(errorOf(action));
+
+  if (actionTitle(action) !== callTitle(action, 'done')) {
+    return reason;
+  }
+
+  return /^exit code/i.test(reason)
+    ? `Failed with ${withinSentence(reason)}`
+    : `Failed, ${reason}`;
+}
+
+function timeOf(actions: readonly TraceAction[], { length }: Work) {
+  const waited = actions.some(
+    ({ call, tool }) =>
+      asksQuestion(call?.name ?? '') || readApproval(tool?.detail.details)
+  );
+
+  const { end, start } = spanOf(actions);
+
+  const ran = end - start;
+
+  return waited || ran < SLOW_MS || ran < length * SLOW_SHARE
+    ? undefined
+    : duration(ran);
+}
+
+function stepLine(action: TraceAction, work: Work): Line {
+  const line = {
+    key: action.key,
+    lines: [],
+    step: action.key,
+    time: timeOf([action], work),
+    title: actionTitle(action),
+  };
+
+  const outcome = outcomeOf(action);
+
+  switch (outcome) {
+    case 'declined':
+      return { ...line, mark: 'failed' };
+    case 'done':
+      return { ...line, mark: 'done' };
+    case 'failed':
+      return { ...line, mark: 'failed', note: failureOf(action) };
+    case 'stopped':
+      return work.running
+        ? { ...line, mark: 'live' }
+        : { ...line, mark: 'failed', note: UNFINISHED };
+    default:
+      return assertNever(outcome);
+  }
+}
+
+function stoppedNote(lanes: readonly Lane[]) {
+  const [lane, ...others] = stoppedLanes(lanes);
 
   if (!lane) {
     return undefined;
   }
 
-  return stopped.length === 1
-    ? {
-        name: lane.title,
-        red: true,
-        step: lane.agent?.actions.at(-1)?.key,
-        text: lane.reason ?? '',
-      }
-    : { red: true, text: `${stopped.length} stopped early` };
+  return others.length === 0
+    ? `${lane.title}: ${lane.reason}`
+    : `${others.length + 1} stopped early`;
 }
 
-function failureNote(actions: readonly TraceAction[]): Note | undefined {
-  const failed = actions.filter((action) => outcomeOf(action) === 'failed');
+function foldedState(
+  actions: readonly TraceAction[],
+  { running }: Work
+): Pick<Line, 'mark' | 'note'> {
+  const outcomes = actions.map(outcomeOf);
 
-  const [first] = failed;
-
-  if (!first) {
-    return undefined;
+  if (outcomes.includes('stopped')) {
+    return running ? { mark: 'live' } : { mark: 'several', note: UNFINISHED };
   }
 
+  const failed = outcomes.filter((outcome) => outcome === 'failed').length;
+
   return {
-    red: false,
-    step: failed.length === 1 ? first.key : undefined,
-    text:
-      actions.length === 1
-        ? errorLine(errorOf(first))
-        : `${failed.length} failed`,
+    mark: 'several',
+    note: failed > 0 ? `${failed} failed` : undefined,
   };
 }
 
-function slowNote(
-  actions: readonly TraceAction[],
-  { length }: Work
-): Note | undefined {
-  const slow = actions.find(({ call, tool }) => {
-    const ran = tool?.detail.durationMs ?? 0;
+function foldedLine(
+  { actions, kind, lanes }: Unit,
+  lines: readonly Line[],
+  work: Work
+): Line {
+  const stopped = stoppedNote(lanes);
 
-    return (
-      ran > SLOW_MS &&
-      ran > length / 2 &&
-      !asksQuestion(call?.name ?? '') &&
-      !readApproval(tool?.detail.details)
-    );
-  });
-
-  return (
-    slow && {
-      red: false,
-      step: slow.key,
-      text: `Took ${duration(slow.tool?.detail.durationMs ?? 0)}`,
-    }
-  );
-}
-
-function noteOf({ actions, kind, lanes }: Unit, work: Work) {
-  const stopped = stopNote(lanes);
-
-  if (stopped) {
-    return stopped;
-  }
-
-  const unfinished = actions.find((action) => outcomeOf(action) === 'stopped');
-
-  if (unfinished && !work.running) {
-    return { red: false, step: unfinished.key, text: UNFINISHED };
-  }
-
-  if (kind === 'retry') {
-    return {
-      red: false,
-      step: actions[0]?.key,
-      text: 'Failed first, then worked',
-    };
-  }
-
-  return failureNote(actions) ?? slowNote(actions, work);
-}
-
-function stepLine(action: TraceAction, work: Work): Line {
   return {
-    key: action.key,
-    lines: [],
-    note: noteOf(unit('same', [action]), work),
-    step: action.key,
-    title: actionTitle(action),
+    key: `${kind}:${actions[0]?.key}`,
+    lines,
+    ...(stopped === undefined
+      ? foldedState(actions, work)
+      : { mark: 'broken', note: stopped }),
+    time: timeOf(actions, work),
+    title: titleOf({ actions, kind }),
   };
 }
 
@@ -444,83 +466,168 @@ function told(actions: readonly TraceAction[]) {
   return actions.filter(({ call }) => call && !toolRenderer(call.name).quiet);
 }
 
-function laneLine({ agent, key, reason, title }: Lane, work: Work): Line {
+function endLine(action: TraceAction, work: Work): Line {
+  return {
+    key: action.key,
+    lines: [],
+    mark: action.failed ? 'broken' : 'done',
+    step: action.key,
+    time: timeOf([action], work),
+    title: actionTitle(action),
+  };
+}
+
+function laneState(
+  { agent, done, reason, summary }: Lane,
+  { running }: Work
+): Pick<Line, 'mark' | 'note'> {
+  if (reason !== undefined) {
+    return { mark: 'broken', note: capitalized(reason) };
+  }
+
+  if (done) {
+    return { mark: 'done', note: firstLine(summary ?? '') };
+  }
+
+  if (!running) {
+    return { mark: 'failed', note: UNFINISHED };
+  }
+
+  const last = agent?.actions.at(-1);
+
+  return {
+    mark: 'live',
+    note:
+      last?.call && outcomeOf(last) === 'stopped'
+        ? actionTitle(last)
+        : 'Thinking',
+  };
+}
+
+function laneLength({ agent }: Lane) {
+  if (!agent || agent.actions.length === 0) {
+    return 0;
+  }
+
+  const { end, start } = spanOf(agent.actions);
+
+  return end - start;
+}
+
+function laneLine(lane: Lane, longest: number, work: Work): Line {
+  const { agent, key, title } = lane;
+
   const actions = told(agent?.actions ?? []);
 
   const last = agent?.actions.at(-1);
 
-  const end = last && !last.call ? last : undefined;
-
   const steps =
     actions.length > LIMIT
-      ? fit(unitsOf(actions)).map((each) => lineOf(each, work))
+      ? fit(unitsOf(actions)).flatMap((each) => linesOf(each, work))
       : actions.map((action) => stepLine(action, work));
 
-  const note =
-    reason === undefined
-      ? failureNote(actions)
-      : { red: true, step: last?.key, text: capitalized(reason) };
+  const state = laneState(lane, work);
 
   return {
+    ...state,
     key,
-    lines: [
-      ...steps,
-      ...(end
-        ? [
-            {
-              key: end.key,
-              lines: [],
-              note: end.failed ? note : undefined,
-              step: end.key,
-              title: actionTitle(end),
-            },
-          ]
-        : []),
-    ],
-    note:
-      note && actions.length === 1 && !note.red
-        ? { ...note, text: '1 failed' }
-        : note,
+    lines: last && !last.call ? [...steps, endLine(last, work)] : steps,
     title,
+    track:
+      state.mark === 'live' || longest === 0
+        ? 1
+        : Math.max(SHORTEST_TRACK, laneLength(lane) / longest),
   };
 }
 
-function childrenOf({ actions, kind, lanes, units }: Unit, work: Work) {
+function agentLines({ actions, lanes }: Unit, work: Work): Line[] {
+  const longest = Math.max(0, ...lanes.map(laneLength));
+
+  return [
+    ...actions.map((action) => ({
+      ...stepLine(action, work),
+      ...(lanes.length > 0 && { mark: 'done' as const, note: undefined }),
+    })),
+    ...lanes.map((lane) => laneLine(lane, longest, work)),
+  ];
+}
+
+function retryLines({ actions }: Unit, work: Work): Line[] {
+  const [first, ...rest] = actions;
+
+  const last = rest.pop();
+
+  if (!first || !last) {
+    return [];
+  }
+
+  return [
+    ...[
+      stepLine(first, work),
+      ...unitsOf(rest).flatMap((each) => linesOf(each, work)),
+    ].map((line) => ({ ...line, detour: true })),
+    { ...stepLine(last, work), note: outputOf(last) },
+  ];
+}
+
+function linesOf(each: Unit, work: Work): Line[] {
+  const { actions, kind, units } = each;
+
   switch (kind) {
     case 'agents':
-      return lanes.map((lane) => laneLine(lane, work));
+      return agentLines(each, work);
     case 'mixed':
-      return units.map((each) => lineOf(each, work));
+      return [
+        foldedLine(
+          each,
+          units.flatMap((inside) => linesOf(inside, work)),
+          work
+        ),
+      ];
     case 'retry':
-    case 'same':
-      return actions.length === 1
-        ? []
-        : actions.map((action) => stepLine(action, work));
+      return retryLines(each, work);
+    case 'same': {
+      const lines = actions.map((action) => stepLine(action, work));
+
+      return lines.length === 1 ? lines : [foldedLine(each, lines, work)];
+    }
     default:
       return assertNever(kind);
   }
 }
 
-function lineOf(each: Unit, work: Work): Line {
-  const [first] = each.actions;
+function replyLine(action: TraceAction, work: Work): Line {
+  const line = endLine(action, work);
 
-  const lines = childrenOf(each, work);
+  if (!action.failed) {
+    return {
+      ...line,
+      mark: 'reply',
+      note: plain(action.model?.detail.text ?? '')
+        .replaceAll(/\s+/g, ' ')
+        .trim(),
+    };
+  }
 
-  return {
-    key: `${each.kind}:${first?.key}`,
-    lines,
-    note: noteOf(each, work),
-    step: lines.length === 0 ? first?.key : undefined,
-    title: titleOf(each),
-  };
+  return modelEnding(action) === 'aborted'
+    ? { ...line, mark: 'failed' }
+    : { ...line, note: capitalized(modelReason(action)) };
 }
 
 export function storyOf(turn: TraceTurn, { running }: Status) {
   const { end, start } = spanOf(turn.actions, turn.start);
 
-  return fit(unitsOf(told(turn.actions))).map((each) =>
-    lineOf(each, { length: end - start, running })
+  const work = { length: end - start, running };
+
+  const last = turn.actions.at(-1);
+
+  const lines = fit(unitsOf(told(turn.actions))).flatMap((each) =>
+    linesOf(each, work)
   );
+
+  return last?.model && !last.call && (last.failed || last.model.detail.text)
+    ? [...lines, replyLine(last, work)]
+    : lines;
 }
 
 function stoppedText(lanes: readonly Lane[]) {
@@ -545,31 +652,33 @@ export function verdictOf(
     return { text: 'Still working' };
   }
 
+  const { end, start } = spanOf(turn.actions, turn.start);
+
+  const time = last && duration(end - start);
+
   const ended = ending ?? (last && modelEnding(last));
 
   if (ended) {
     return {
       red: ended !== 'aborted' && ended !== 'reset',
-      step: last?.failed ? last.key : undefined,
       text: runEndingTitles[ended],
+      time,
     };
   }
 
   if (last?.call?.name === UNCHANGED_TOOL) {
-    return { text: actionTitle(last) };
+    return { text: actionTitle(last), time };
   }
 
   if (!last?.model?.detail.text.trim() || last.call) {
-    return { text: 'Ended without a reply' };
+    return { text: 'Ended without a reply', time };
   }
 
   const stopped = stoppedText(turn.actions.flatMap(lanesOf));
 
   if (stopped) {
-    return { text: stopped, trouble: true };
+    return { text: stopped, time, trouble: true };
   }
-
-  const { end, start } = spanOf(turn.actions, turn.start);
 
   return { text: `Replied in ${duration(end - start)}` };
 }
