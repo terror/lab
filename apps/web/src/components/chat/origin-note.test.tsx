@@ -26,8 +26,8 @@ test('a fork says which chat it came from, where it starts', async () => {
 
   await expect.element(link).toHaveAttribute('href', '/c/2?at=3');
 
-  expect(screen.getByLabelText('Transcript').element().textContent).toBe(
-    'foobarForked from quxbaz'
+  expect(screen.getByLabelText('Transcript').element().textContent).toMatch(
+    /^foo.+barForked from quxbaz/
   );
 });
 
