@@ -2,7 +2,7 @@ import type { Part } from '@/lib/chat/parts';
 import { ToolConversation } from '@/lib/chat/tool-history';
 import { running, savedReply, streamingReply } from '@/test/replies';
 import { useEffect, useState } from 'react';
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 
 import preview from '../../../.storybook/preview';
 import { themes } from '../../../.storybook/themes';
@@ -31,6 +31,13 @@ const meta = preview.meta({
 
 export const Answer = meta.story({
   args: { latest: true, row: savedReply([{ text: answer, type: 'text' }]) },
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[style*="--hls-light"]')).not.toBe(
+        null
+      )
+    );
+  },
 });
 
 export const Streaming = meta.story({
