@@ -210,7 +210,7 @@ test('the agent creates and edits images that land in the library', async () => 
       [`Saved baz.png to the library as id ${body.items[0].id}.`],
     ],
     section:
-      "<images>\nYou can create images with image_generate. To edit or combine images, pass their library ids, which library_search finds. Each image is saved to the user's library and shown in the chat.\n</images>",
+      "<images>\nYou can create images with image_generate. To edit or combine images, pass their library ids, which library_search finds. When the user marks part of an image, they attach a copy with a red outline drawn on it. Pass the original's id first and the copy's second, and say in the prompt to change only what is inside the outline in the second image, to keep everything else as it is in the first, and to leave the outline out. Each image is saved to the user's library and shown in the chat.\n</images>",
     usage: [
       {
         cost: 0.04,
@@ -475,7 +475,7 @@ test('a shared chat lists its images so they can be edited', async () => {
   }).toEqual({
     edits: 1,
     outputs: [`Saved foo.png to the library as id ${edited?.id}.`],
-    section: `<images>\nYou can create images with image_generate. To edit or combine images, pass their library ids. The newest images in this chat are [${source?.id}] bar. Each image is saved to the user's library and shown in the chat.\n</images>`,
+    section: `<images>\nYou can create images with image_generate. To edit or combine images, pass their library ids. The newest images in this chat are [${source?.id}] bar. When the user marks part of an image, they attach a copy with a red outline drawn on it. Pass the original's id first and the copy's second, and say in the prompt to change only what is inside the outline in the second image, to keep everything else as it is in the first, and to leave the outline out. Each image is saved to the user's library and shown in the chat.\n</images>`,
   });
 });
 

@@ -58,12 +58,13 @@ export function useThread({
 
   const waiting = live && askOf(callsOf(ledger), progress, results);
 
-  const { ask, choose, quote, ...composer } = useConversationComposer(
-    id,
-    waiting?.kind === 'question' ? waiting.call.id : undefined,
-    onSend,
-    shared
-  );
+  const { ask, choose, markPicture, quote, ...composer } =
+    useConversationComposer(
+      id,
+      waiting?.kind === 'question' ? waiting.call.id : undefined,
+      onSend,
+      shared
+    );
 
   const shownPlan = useShownPlan(plan, running && !reader);
 
@@ -112,6 +113,7 @@ export function useThread({
     model,
     onRetry,
     opened: view !== undefined,
+    markPicture,
     quote,
     speakerOf,
     transcript,

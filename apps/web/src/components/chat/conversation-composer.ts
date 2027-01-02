@@ -1,6 +1,6 @@
 import { useMessageScroller } from '@/components/ui/message-scroller';
 import { useChatComposer } from '@/lib/chat/chat-composer';
-import { withQuotes } from '@/lib/chat/quotes';
+import { markQuote, withQuotes } from '@/lib/chat/quotes';
 import { useAnswer } from '@/lib/data/chat-requests';
 import { settleDraft } from '@/lib/data/drafts';
 import {
@@ -8,8 +8,11 @@ import {
   setConversationModel,
   usePreferredModel,
 } from '@/lib/data/models';
+import { readImage } from '@/lib/files/attachment-images';
 import { focusAtEnd } from '@/lib/focus';
+import { attachmentLimitMessage } from '@lab/protocol/attachments';
 import { ANSWER_LENGTH } from '@lab/protocol/details';
+import { ATTACHMENT_LIMIT } from '@lab/protocol/lengths';
 import { LAB_MENTION, askLab, asksLab } from '@lab/protocol/mentions';
 import { useMutation } from '@tanstack/react-query';
 import { useLocation } from '@tanstack/react-router';
@@ -23,8 +26,15 @@ export function useConversationComposer(
 ) {
   const { scrollToEnd } = useMessageScroller();
   const { composer, send } = useChatComposer(id);
-  const { attachments, inputRef, onQuotesChange, quotes, skill, submitting } =
-    composer;
+  const {
+    attachments,
+    inputRef,
+    onAttachmentsChange,
+    onQuotesChange,
+    quotes,
+    skill,
+    submitting,
+  } = composer;
 
   const answer = useAnswer(id, question ?? '');
 
@@ -100,11 +110,29 @@ export function useConversationComposer(
     [onSend, scrollToEnd, send]
   );
 
+  const { mutate: markPicture } = useMutation({
+    mutationFn: ({ marked }: { marked: File; name: string }) => {
+      if (attachments.length >= ATTACHMENT_LIMIT) {
+        throw new Error(attachmentLimitMessage);
+      }
+
+      return readImage(marked);
+    },
+    onSuccess: (attachment, { name }) => {
+      onAttachmentsChange((current) => [...current, attachment]);
+      onQuotesChange((current) => [...current, markQuote(name)]);
+    },
+  });
+
   return {
     ...composer,
     answering,
     ask: submitting ? undefined : ask,
     choose: submitting ? undefined : choose,
+    markPicture: (name: string, marked: File) => {
+      inputRef.current?.focus();
+      markPicture({ marked, name });
+    },
     onModelChange: (model: ModelChoice) => changeModel.mutate(model),
     onSubmit: (content: string) =>
       answering ? void reply(content) : submit(content),

@@ -4,7 +4,7 @@ import { useReturnFocus } from '@/components/ui/return-focus';
 import { watchSwipeAway } from '@/components/ui/swipe-away';
 import { watchView } from '@/lib/in-view';
 import { cn } from '@/lib/utils';
-import { Download, X } from 'lucide-react';
+import { Download, LassoSelect, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import {
   type ReactNode,
@@ -14,6 +14,8 @@ import {
   useRef,
   useState,
 } from 'react';
+
+import { MarkPicture } from './mark-picture';
 
 const CLOSE_PX = 120;
 
@@ -28,6 +30,7 @@ export type Picture = {
 type Shown = {
   initial: number;
   onClose: () => void;
+  onMark?: (name: string, marked: File) => void;
   onShow?: (index: number) => void;
   pictures: readonly Picture[];
 };
@@ -98,7 +101,13 @@ function Slide({
   );
 }
 
-function Pictures({ initial, onClose, onShow, pictures }: Shown) {
+function Pictures({
+  initial,
+  onClose,
+  onMark,
+  onShow,
+  pictures,
+}: Omit<Shown, 'onMark'> & { onMark?: (index: number) => void }) {
   const track = useRef<HTMLUListElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   const [first] = useState(initial);
@@ -154,6 +163,17 @@ function Pictures({ initial, onClose, onShow, pictures }: Shown) {
           <Dialog.Title className='min-w-0 flex-1 truncate text-center text-sm font-medium'>
             {name}
           </Dialog.Title>
+          {onMark && (
+            <Button
+              aria-label='Mark a part'
+              onClick={() => onMark(index)}
+              size='icon'
+              type='button'
+              variant='ghost'
+            >
+              <LassoSelect aria-hidden='true' />
+            </Button>
+          )}
           <Button asChild size='icon' variant='ghost'>
             <a aria-label='Download' download={name} href={download ?? src}>
               <Download aria-hidden='true' />
@@ -174,8 +194,12 @@ function Pictures({ initial, onClose, onShow, pictures }: Shown) {
   );
 }
 
-export function PictureScreen(props: Shown) {
+export function PictureScreen({ onMark, ...props }: Shown) {
   const returnFocus = useReturnFocus({});
+  const [index, setIndex] = useState(props.initial);
+  const [marking, setMarking] = useState(false);
+
+  const chosen = marking ? props.pictures[index] : undefined;
 
   return (
     <Dialog.Root onOpenChange={props.onClose} open>
@@ -184,7 +208,37 @@ export function PictureScreen(props: Shown) {
           className='dark fixed inset-0 z-50 animate-in overflow-hidden text-foreground duration-base ease-out fade-in-0 outline-none zoom-in-95'
           {...returnFocus}
         >
-          <Pictures {...props} />
+          {chosen && onMark ? (
+            <div className='flex size-full flex-col gap-4 bg-background px-4 pt-safe pb-safe-4'>
+              <Dialog.Title className='truncate text-center text-sm font-medium'>
+                {chosen.name}
+              </Dialog.Title>
+              <Dialog.Description className='sr-only'>
+                Draw around the part to change
+              </Dialog.Description>
+              <MarkPicture
+                name={chosen.name}
+                onCancel={() => setMarking(false)}
+                onMark={(name, marked) => {
+                  props.onClose();
+                  onMark(name, marked);
+                }}
+                src={chosen.src}
+              />
+            </div>
+          ) : (
+            <Pictures
+              {...props}
+              initial={index}
+              onMark={
+                onMark &&
+                ((at) => {
+                  setIndex(at);
+                  setMarking(true);
+                })
+              }
+            />
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

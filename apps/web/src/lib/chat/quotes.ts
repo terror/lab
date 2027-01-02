@@ -23,6 +23,10 @@ export function partQuote(
   ].join('\n');
 }
 
+export function markQuote(picture: string) {
+  return `The marked part of “${picture}”`;
+}
+
 export function quotePreview(quote: string) {
   return (
     plain(quote.replace(partCode, ''))

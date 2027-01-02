@@ -75,6 +75,9 @@ You can add up to 8 files to a message: pictures, PDFs, Word, Excel and
 PowerPoint files, and anything that is plain text. PDFs and office files can be
 up to 20 MB each.
 
+To change part of a picture in a chat, open it and choose Mark a part. Draw
+around the part, add it to your message and say what should be different.
+
 Word, Excel and PowerPoint files have an Edit button, so you can change them
 right in Lab. Every save is a version you can go back to.
 
