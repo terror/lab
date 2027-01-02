@@ -173,7 +173,7 @@
 }
 
 [data-markdown='code-block'] [style*='--hls-light'] {
-  color: var(--hls-light);
+  color: color-mix(in srgb, var(--hls-light) 80%, black);
 }
 
 .dark [data-markdown='code-block'] [style*='--hls-dark'] {
