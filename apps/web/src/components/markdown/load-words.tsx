@@ -49,8 +49,8 @@ export const loadWords = loadOnce(async (): Promise<Modules> => {
   ] = await Promise.all([
     import('@pierre/words/react'),
     import('@pierre/words/highlights'),
-    import('@pierre/highlights/themes/github-dark'),
-    import('@pierre/highlights/themes/github-light'),
+    import('@pierre/highlights/themes/github-dark-default'),
+    import('@pierre/highlights/themes/github-light-default'),
     import('./cards/card-block'),
     import('./diagrams/diagram-block'),
   ]);
