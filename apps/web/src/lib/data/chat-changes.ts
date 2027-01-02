@@ -9,7 +9,7 @@ import { chatKeys } from './conversations';
 import { invalidateAll, useRefreshMutation } from './mutations';
 import { movedToast, projectsQueryOptions } from './projects';
 
-async function updateConversation(
+export async function updateConversation(
   id: number,
   json: {
     aside?: false;

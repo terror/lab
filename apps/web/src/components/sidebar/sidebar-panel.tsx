@@ -1,3 +1,4 @@
+import { ChatSelection } from '@/components/chats/chat-selection';
 import { AccountMenu } from '@/components/sidebar/account-menu';
 import { LabMark } from '@/components/ui/lab-mark';
 import { SidebarRow } from '@/components/ui/sidebar-row';
@@ -34,7 +35,10 @@ export function SidebarPanel({
   const refocus = useRefocusNewChat();
 
   return (
-    <aside className='flex h-full min-w-52 flex-col gap-4 bg-sidebar px-3 pb-safe-3 text-sidebar-foreground'>
+    <ChatSelection
+      className='flex h-full min-w-52 flex-col gap-4 bg-sidebar px-3 pb-safe-3 text-sidebar-foreground'
+      footer={<AccountMenu user={user} />}
+    >
       <div className='-mb-1.5 flex h-12 shrink-0 items-center justify-between px-1'>
         <button
           aria-label='New chat'
@@ -78,7 +82,6 @@ export function SidebarPanel({
           <RecentsSection recents={recents} selected={selected} />
         </div>
       </div>
-      <AccountMenu user={user} />
-    </aside>
+    </ChatSelection>
   );
 }

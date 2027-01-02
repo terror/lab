@@ -14,7 +14,7 @@ export function useChatOptions(
     temporary?: boolean;
   },
   trigger: RefObject<HTMLElement | null>,
-  { listed }: { listed: boolean }
+  { listed, onChoose }: { listed: boolean; onChoose?: () => void }
 ) {
   const { afterClose, onCloseAutoFocus } = useAfterClose();
 
@@ -55,6 +55,7 @@ export function useChatOptions(
       ...actions.menu,
       ...items,
       ...(chat.temporary && { onDelete: () => setDeleting(true) }),
+      onChoose: onChoose && (() => afterClose(onChoose)),
       onRename: () => afterClose(start),
       onTrace: onView && (() => onView()),
       temporary: chat.temporary,

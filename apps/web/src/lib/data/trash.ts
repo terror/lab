@@ -102,7 +102,7 @@ export async function emptyTrash() {
   }
 }
 
-const trashedQueryKeys = [
+export const trashedQueryKeys = [
   trashQueryKey,
   chatKeys.all,
   libraryQueryKey,
@@ -124,13 +124,9 @@ export function useDeleteForever() {
   });
 }
 
-export function useMoveToTrash(
-  item: TrashRef,
-  isInside: (path: string) => boolean
-) {
+export function useTrashedToast() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const currentPath = useCurrentPath();
 
   const undo = useMutation({
     mutationFn: async ({
@@ -138,10 +134,17 @@ export function useMoveToTrash(
       trashed,
     }: {
       back?: string;
-      trashed: TrashRef;
+      trashed: TrashRef[];
     }) => {
-      await restoreFromTrash(trashed);
+      const results = await Promise.allSettled(trashed.map(restoreFromTrash));
+
       await invalidateAll(queryClient, trashedQueryKeys);
+
+      const failed = results.find((result) => result.status === 'rejected');
+
+      if (failed) {
+        throw failed.reason;
+      }
 
       if (back) {
         await navigate({ href: back });
@@ -149,15 +152,26 @@ export function useMoveToTrash(
     },
   });
 
+  return (message: string, trashed: TrashRef[], back?: string) =>
+    undoToast(message, () => undo.mutate({ back, trashed }));
+}
+
+export function useMoveToTrash(
+  item: TrashRef,
+  isInside: (path: string) => boolean
+) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const currentPath = useCurrentPath();
+  const toast = useTrashedToast();
+
   return useMutation({
     mutationFn: () => moveToTrash(item),
     onSuccess: async () => {
       const path = currentPath();
       const back = isInside(path) ? path : undefined;
 
-      undoToast(`${trashKinds[item.kind].label} moved to Trash.`, () =>
-        undo.mutate({ back, trashed: item })
-      );
+      toast(`${trashKinds[item.kind].label} moved to Trash.`, [item], back);
 
       if (back) {
         await navigate({ to: '/' });
