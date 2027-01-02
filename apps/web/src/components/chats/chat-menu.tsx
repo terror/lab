@@ -18,6 +18,7 @@ import {
   FolderInput,
   FolderMinus,
   GitFork,
+  ListChecks,
   LogOut,
   Pencil,
   Pin,
@@ -47,21 +48,62 @@ export const contextParts = {
 
 type MenuParts = typeof dropdownParts | typeof contextParts;
 
+export function useMoveTargets(from: readonly (number | null)[]) {
+  const projects = useProjects();
+
+  const [only] = new Set(from).size === 1 ? from : [];
+
+  return {
+    removable: from.some((projectId) => projectId !== null),
+    targets:
+      projects.data?.projects.filter((project) => project.id !== only) ?? [],
+  };
+}
+
+export function MoveTargets({
+  onMove,
+  parts: { Item, Separator },
+  removable,
+  targets,
+}: ReturnType<typeof useMoveTargets> & {
+  onMove: (projectId: number | null) => void;
+  parts: MenuParts;
+}) {
+  return (
+    <>
+      {targets.map((project) => (
+        <Item key={project.id} onSelect={() => onMove(project.id)}>
+          <Folder aria-hidden='true' />
+          <span className='truncate'>{project.name}</span>
+        </Item>
+      ))}
+      {removable && (
+        <>
+          {targets.length > 0 && <Separator />}
+          <Item onSelect={() => onMove(null)}>
+            <FolderMinus aria-hidden='true' />
+            Remove from project
+          </Item>
+        </>
+      )}
+    </>
+  );
+}
+
 function MoveItems({
   onMove,
-  parts: { Item, Separator, Sub, SubContent, SubTrigger },
+  parts,
   projectId,
 }: {
   onMove: (projectId: number | null) => void;
   parts: MenuParts;
   projectId: number | null;
 }) {
-  const projects = useProjects();
+  const { Sub, SubContent, SubTrigger } = parts;
 
-  const targets =
-    projects.data?.projects.filter((project) => project.id !== projectId) ?? [];
+  const moves = useMoveTargets([projectId]);
 
-  if (targets.length === 0 && projectId === null) {
+  if (moves.targets.length === 0 && !moves.removable) {
     return null;
   }
 
@@ -72,27 +114,14 @@ function MoveItems({
         Move to project
       </SubTrigger>
       <SubContent className='max-h-80 overflow-y-auto'>
-        {targets.map((project) => (
-          <Item key={project.id} onSelect={() => onMove(project.id)}>
-            <Folder aria-hidden='true' />
-            <span className='truncate'>{project.name}</span>
-          </Item>
-        ))}
-        {projectId !== null && (
-          <>
-            {targets.length > 0 && <Separator />}
-            <Item onSelect={() => onMove(null)}>
-              <FolderMinus aria-hidden='true' />
-              Remove from project
-            </Item>
-          </>
-        )}
+        <MoveTargets {...moves} onMove={onMove} parts={parts} />
       </SubContent>
     </Sub>
   );
 }
 
 export function ChatMenuItems({
+  onChoose,
   onDelete,
   onFind,
   onFork,
@@ -108,6 +137,7 @@ export function ChatMenuItems({
   projectId,
   temporary = false,
 }: {
+  onChoose?: () => void;
   onDelete: () => void;
   onFind?: () => void;
   onFork?: () => void;
@@ -202,6 +232,12 @@ export function ChatMenuItems({
       )}
       <MoveItems onMove={onMove} parts={parts} projectId={projectId} />
       {trace}
+      {onChoose && (
+        <Item onSelect={onChoose}>
+          <ListChecks aria-hidden='true' />
+          Select chats
+        </Item>
+      )}
       {remove}
     </>
   );

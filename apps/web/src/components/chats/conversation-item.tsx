@@ -5,7 +5,9 @@ import {
 } from '@/components/chats/chat-menu';
 import { useChatOptions } from '@/components/chats/chat-options';
 import { RenameInput } from '@/components/chats/chat-rename';
+import { CHAT_ROW, useSelectableChat } from '@/components/chats/chat-selection';
 import { ArrivingWords } from '@/components/ui/arriving-words';
+import { CheckboxRow } from '@/components/ui/checkbox';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -80,7 +82,13 @@ export const ConversationItem = memo(function ConversationItem({
   const presence = useRowPresence();
   const trigger = useRef<HTMLButtonElement>(null);
 
-  const options = useChatOptions(conversation, trigger, { listed: true });
+  const { checked, choosing, onChoose, onToggle } =
+    useSelectableChat(conversation);
+
+  const options = useChatOptions(conversation, trigger, {
+    listed: true,
+    onChoose,
+  });
 
   const { activity } = conversation;
 
@@ -117,50 +125,69 @@ export const ConversationItem = memo(function ConversationItem({
       />
     );
 
+  const words = (
+    <>
+      <span className='truncate'>
+        {arrived ? <ArrivingWords text={title} /> : title}
+      </span>
+      {indicator && <ActivityWords activity={current} />}
+    </>
+  );
+
   return (
     <>
       <ContextMenu>
-        <ContextMenuTrigger asChild>
+        <ContextMenuTrigger asChild disabled={choosing}>
           <MotionSidebarRow
             {...presence}
             actions={
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    aria-label={`Options for ${title}`}
-                    className={rowAction}
-                    ref={trigger}
-                    type='button'
+              choosing ? undefined : (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      aria-label={`Options for ${title}`}
+                      className={rowAction}
+                      ref={trigger}
+                      type='button'
+                    >
+                      <Ellipsis aria-hidden='true' />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align='start'
+                    onCloseAutoFocus={options.onCloseAutoFocus}
                   >
-                    <Ellipsis aria-hidden='true' />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align='start'
-                  onCloseAutoFocus={options.onCloseAutoFocus}
-                >
-                  <ChatMenuItems {...options.items} parts={dropdownParts} />
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    <ChatMenuItems {...options.items} parts={dropdownParts} />
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )
             }
             asChild
             className={cn(
               arrived && 'animate-title-wash',
               indicator?.attention && 'font-medium'
             )}
-            selected={selected}
+            selected={choosing ? checked : selected}
             status={mark}
           >
-            <Link
-              aria-current={selected ? 'page' : undefined}
-              params={{ id: conversation.id }}
-              to='/c/$id'
-            >
-              <span className='truncate'>
-                {arrived ? <ArrivingWords text={title} /> : title}
-              </span>
-              {indicator && <ActivityWords activity={current} />}
-            </Link>
+            {choosing ? (
+              <CheckboxRow
+                {...{ [CHAT_ROW]: conversation.id }}
+                checked={checked}
+                onClick={onToggle}
+              >
+                {words}
+              </CheckboxRow>
+            ) : (
+              <Link
+                {...{ [CHAT_ROW]: conversation.id }}
+                aria-current={selected ? 'page' : undefined}
+                params={{ id: conversation.id }}
+                to='/c/$id'
+              >
+                {words}
+              </Link>
+            )}
           </MotionSidebarRow>
         </ContextMenuTrigger>
         <ContextMenuContent onCloseAutoFocus={options.onCloseAutoFocus}>

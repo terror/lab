@@ -20,6 +20,8 @@ Right-click a chat, or open its Options menu.
 - **Rename** gives it a title you’ll recognize.
 - **Move to project** puts it with others about the same thing.
 - **Find in this chat** looks for a word in a long one.
+- **Select chats** lets you pick several, then pin, move or delete them
+  together. Hold ⇧ and click to pick all the chats in between.
 
 A dot means something new, and “Needs you” means Lab is waiting for an answer.
 
