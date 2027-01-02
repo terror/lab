@@ -29,18 +29,22 @@ import { Unavailable } from '@/components/shared/unavailable';
 import { OpenApp } from '@/components/tools/artifact-card';
 import { OpenSubagent } from '@/components/tools/delegate';
 import { MessageScrollerProvider } from '@/components/ui/message-scroller';
+import { rowElement } from '@/lib/chat/found-text';
 import { ReadOnly } from '@/lib/chat/read-only';
 import type { Row } from '@/lib/chat/rows';
 import { senderSpeaker, useOthers } from '@/lib/chat/speakers';
+import { startEdit } from '@/lib/data/branches';
 import { useChatComputer } from '@/lib/data/chat-changes';
 import { useConversation } from '@/lib/data/conversation-stream';
 import { useConversationSummary } from '@/lib/data/conversations';
 import { keepDraftInMemory } from '@/lib/data/drafts';
 import { useArrivals } from '@/lib/feel/glide';
+import { focusAtEnd } from '@/lib/focus';
 import { useTouch } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { wantsAnswer } from '@lab/protocol/messages';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 type ConversationProps = {
   agent?: number;
@@ -204,6 +208,26 @@ function ConversationView({
     view !== undefined
   );
 
+  const own =
+    onBranch &&
+    transcript.keyed.findLast(
+      ({ row }) => row.kind === 'user' && row.bubble.sender.kind === 'owner'
+    );
+
+  const onEditLast = () => {
+    if (own?.row.kind !== 'user' || !viewport.current) {
+      return;
+    }
+
+    const { bubble, entryId } = own.row;
+
+    flushSync(() => startEdit(id, entryId, bubble.text));
+
+    focusAtEnd(
+      rowElement(viewport.current, own.key)?.querySelector('textarea') ?? null
+    );
+  };
+
   const room = usePaneRoom();
 
   const sidePane = useSidePane({
@@ -224,16 +248,6 @@ function ConversationView({
 
   const { onView } = trace;
 
-  const answerActions = useMemo(
-    () => ({ onFork, onSide: onStartSide, onViewRun: onView }),
-    [onFork, onStartSide, onView]
-  );
-
-  const opener = useMemo(
-    () => ({ open: onAgent, shown: agent }),
-    [agent, onAgent]
-  );
-
   const { inputRef } = thread.composer;
 
   const focusComposer = useCallback(() => {
@@ -241,6 +255,21 @@ function ConversationView({
       inputRef.current?.focus();
     }
   }, [inputRef, touch]);
+
+  const answerActions = useMemo(
+    () => ({
+      focusComposer,
+      onFork,
+      onSide: onStartSide,
+      onViewRun: onView,
+    }),
+    [focusComposer, onFork, onStartSide, onView]
+  );
+
+  const opener = useMemo(
+    () => ({ open: onAgent, shown: agent }),
+    [agent, onAgent]
+  );
 
   const { opener: appOpener, pane: appPane } = useAppPane({
     app,
@@ -333,6 +362,7 @@ function ConversationView({
                           ? { ...computer, disabled: running }
                           : undefined
                       }
+                      onEditLast={own && onEditLast}
                       onSkillChange={
                         temporary ? undefined : thread.composer.onSkillChange
                       }

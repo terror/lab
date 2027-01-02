@@ -34,6 +34,7 @@ const writingShortcuts: Shortcut[] = [
   { keys: ['/'], label: 'Skills and actions' },
   { keys: ['@'], label: 'Files, chats, apps and people' },
   { keys: ['⌥', '↵'], label: 'Start in background' },
+  { keys: ['↑'], label: 'Edit your last message' },
 ];
 
 const searchShortcuts: Shortcut[] = [

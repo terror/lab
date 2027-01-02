@@ -21,6 +21,7 @@ import {
   MessageFooter,
 } from '@/components/ui/message';
 import { UserAvatar } from '@/components/ui/user-avatar';
+import { AnswerActions } from '@/lib/chat/answer-actions';
 import type { BubbleFile, UserBubble } from '@/lib/chat/bubbles';
 import { quotePreview, splitQuotes } from '@/lib/chat/quotes';
 import { splitSkill } from '@/lib/chat/skill';
@@ -55,6 +56,7 @@ import {
 import {
   type KeyboardEvent,
   type ReactNode,
+  use,
   useCallback,
   useContext,
   useRef,
@@ -323,6 +325,7 @@ export function UserMessage({
   const { skill, text } = splitSkill(said);
 
   const cancelled = useRef(false);
+  const { focusComposer } = use(AnswerActions);
 
   const editButton = useCallback((node: HTMLButtonElement | null) => {
     if (node && cancelled.current) {
@@ -383,7 +386,13 @@ export function UserMessage({
           <EditMessage
             focus={opened}
             onCancel={() => {
-              cancelled.current = true;
+              if (opened || !focusComposer) {
+                cancelled.current = true;
+              } else {
+                focusComposer();
+              }
+
+              setOpened(false);
               setEdit(undefined);
             }}
             onChange={setEdit}

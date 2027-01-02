@@ -43,6 +43,7 @@ Ctrl for ⌘ and Alt for ⌥.
 | `↵`         | Send. On a phone it starts a new line            |
 | `⇧ ↵`       | Start a new line                                 |
 | `⌥ ↵`       | On the home page, send it and stay there         |
+| `↑`         | In an empty message box, edit your last message  |
 | `/`         | Pick a skill or an action                        |
 | `@`         | Point at a file, chat, app or person             |
 | `⌘ F`       | Find in the chat you have open                   |
