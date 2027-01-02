@@ -40,12 +40,22 @@ test('usage is summarized from assistant responses', async () => {
 
   const { body } = await call(headers, 'GET', '/usage?days=7');
 
-  const written = (
-    await db
-      .select({ cacheWrite: schema.usageEvent.cacheWrite })
-      .from(schema.usageEvent)
-      .where(eq(schema.usageEvent.conversationId, id))
-  ).reduce((total, { cacheWrite }) => total + cacheWrite, 0);
+  const events = await db
+    .select({
+      cacheWrite: schema.usageEvent.cacheWrite,
+      input: schema.usageEvent.input,
+      kind: schema.usageEvent.kind,
+    })
+    .from(schema.usageEvent)
+    .where(eq(schema.usageEvent.conversationId, id));
+
+  const inputOf = (kind: string) =>
+    events
+      .filter((event) => event.kind === kind)
+      .reduce((total, { cacheWrite, input }) => total + cacheWrite + input, 0);
+
+  const title = inputOf('title');
+  const response = inputOf('response');
 
   expect({
     conversations: body.conversations,
@@ -58,7 +68,7 @@ test('usage is summarized from assistant responses', async () => {
     models: [
       {
         cost: 0,
-        input: 39,
+        input: title,
         maker: 'anthropic',
         model: 'anthropic/claude-haiku-5.5',
         name: 'anthropic/claude-haiku-5.5',
@@ -68,7 +78,7 @@ test('usage is summarized from assistant responses', async () => {
       },
       {
         cost: 0,
-        input: written,
+        input: response,
         maker: 'anthropic',
         model: 'anthropic/claude-sonnet-5.5',
         name: 'anthropic/claude-sonnet-5.5',
@@ -77,7 +87,7 @@ test('usage is summarized from assistant responses', async () => {
         responses: 1,
       },
     ],
-    summary: { cost: 0, input: 39 + written, output: 2, responses: 1 },
+    summary: { cost: 0, input: title + response, output: 2, responses: 1 },
   });
 });
 
