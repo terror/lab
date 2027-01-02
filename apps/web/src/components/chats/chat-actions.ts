@@ -1,10 +1,12 @@
 import { useBranch } from '@/lib/data/branches';
 import {
+  useMarkChat,
   useMoveChat,
   usePinChat,
   useRenameChat,
 } from '@/lib/data/chat-changes';
 import { useMoveToTrash } from '@/lib/data/trash';
+import type { ListedActivity } from '@lab/protocol/activity';
 import { useIsPresent } from 'motion/react';
 import { type RefObject, useLayoutEffect } from 'react';
 
@@ -12,6 +14,7 @@ import { arrive, close, land, landed, leave } from './chat-landing';
 
 export function useChatActions(
   chat: {
+    activity?: ListedActivity;
     id: number;
     pinned: boolean;
     projectId: number | null;
@@ -53,12 +56,19 @@ export function useChatActions(
     (path) => path === `/c/${chat.id}`
   );
   const branch = useBranch(chat.id);
+  const mark = useMarkChat(chat.id);
+
+  const unread = chat.activity === 'unread';
 
   return {
     closed: (event: Event) => close(event, chat.id),
     menu: {
       onDelete: () => remove.mutate(),
       onFork: chat.shared ? undefined : () => branch.mutate({ kind: 'fork' }),
+      onMark:
+        unread || chat.activity === 'idle'
+          ? () => mark.mutate(unread)
+          : undefined,
       onMove: (projectId: number | null) => {
         landIn(projectId);
         move.mutate({ from: chat.projectId, to: projectId });
@@ -69,6 +79,7 @@ export function useChatActions(
       },
       pinned,
       projectId: chat.projectId,
+      unread,
     },
     rename: rename.mutate,
   };

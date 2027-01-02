@@ -18,6 +18,7 @@ Right-click a chat, or open its Options menu.
 
 - **Pin** keeps it at the top.
 - **Rename** gives it a title you’ll recognize.
+- **Mark as unread** puts a dot on it, in the sidebar, to come back to later.
 - **Move to project** puts it with others about the same thing.
 - **Find in this chat** looks for a word in a long one.
 

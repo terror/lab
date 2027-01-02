@@ -37,11 +37,21 @@ import { flushProjections } from './projections';
 
 export const unreadColumn = sql<boolean>`coalesce(${schema.conversation.readAt} < ${schema.conversation.lastMessageAt}, true)`;
 
-export function unreadBy(userId: string) {
+function readAtBy(userId: string) {
   const table = schema.conversation;
 
-  return sql<boolean>`coalesce(case when ${table.ownerId} = ${userId} then ${table.readAt} else ${schema.conversationMember.readAt} end < ${table.lastMessageAt}, true)`;
+  return sql`case when ${table.ownerId} = ${userId} then ${table.readAt} else ${schema.conversationMember.readAt} end`;
 }
+
+export function unreadBy(userId: string) {
+  return sql<boolean>`coalesce(${readAtBy(userId)} < ${schema.conversation.lastMessageAt}, true)`;
+}
+
+function newsBy(userId: string) {
+  return sql<boolean>`coalesce(${readAtBy(userId)} < ${schema.conversation.lastMessageAt} - interval '1 microsecond', true)`;
+}
+
+const newsColumn = sql<boolean>`coalesce(${schema.conversation.readAt} < ${schema.conversation.lastMessageAt} - interval '1 microsecond', true)`;
 
 export function membership(userId: string) {
   const member = schema.conversationMember;
@@ -80,7 +90,7 @@ async function sharedNews(userId: string, busy: ReadonlySet<ConversationId>) {
       and(
         isNotNull(table.sharedAt),
         openChats(userId),
-        unreadBy(userId),
+        newsBy(userId),
         gt(table.lastMessageAt, recent)
       )
     )
@@ -233,7 +243,7 @@ export async function listUnread(user: User) {
           condition,
           or(isNull(table.agent), byTask),
           isNull(table.sharedAt),
-          unreadColumn,
+          newsColumn,
           or(
             gt(table.lastMessageAt, recent),
             exists(

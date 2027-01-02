@@ -131,6 +131,12 @@ export async function readConversation(id: number) {
   );
 }
 
+export async function unreadConversation(id: number) {
+  await call(
+    client.conversations[':id'].unread.$post({ param: { id: String(id) } })
+  );
+}
+
 export async function abortConversation(id: number) {
   const { withdrawn } = await call(
     client.conversations[':id'].abort.$post({ param: { id: String(id) } })
