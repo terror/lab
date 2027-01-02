@@ -17,7 +17,7 @@ import { sent, stubChat, stubFetch, stubRequestId } from '@/test/helpers';
 import * as trace from '@/test/trace';
 import { defaultPreferences } from '@lab/protocol/preferences';
 import { expect, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 
 const user = said(1, 'foo');
 
@@ -464,4 +464,34 @@ test('a reply opens the trace of its own run', async () => {
   await expect
     .element(screen.getByRole('heading', { name: 'Replied in 4s' }))
     .toBeVisible();
+});
+
+test('the up arrow in an empty message box edits your last message', async () => {
+  stubChat({});
+
+  const { screen } = await openChat();
+
+  emitChat([user, reply, said(3, 'baz'), replied(4, 'qux')]);
+
+  const composer = screen.getByRole('textbox', { name: 'Message' }).last();
+
+  await composer.fill('a');
+  await userEvent.keyboard('{ArrowUp}');
+
+  const form = screen.getByRole('form', { name: 'Edit message' });
+
+  await expect.element(form).not.toBeInTheDocument();
+
+  await composer.fill('');
+  await userEvent.keyboard('{ArrowUp}');
+
+  const edit = form.getByRole('textbox', { name: 'Message' });
+
+  await expect.element(edit).toHaveFocus();
+  await expect.element(edit).toHaveValue('baz');
+
+  await userEvent.keyboard('{Escape}');
+
+  await expect.element(form).not.toBeInTheDocument();
+  await expect.element(composer).toHaveFocus();
 });

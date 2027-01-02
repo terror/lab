@@ -89,6 +89,7 @@ export function Composer({
   onAttachmentsChange,
   onBackground,
   onDraftChange,
+  onEditLast,
   onModelChange,
   onQuotesChange = ignoreQuotes,
   onSkillChange,
@@ -115,6 +116,7 @@ export function Composer({
   onAttachmentsChange: Dispatch<SetStateAction<Attachment[]>>;
   onBackground?: (content: string) => void;
   onDraftChange: Dispatch<SetStateAction<string>>;
+  onEditLast?: () => void;
   onModelChange?: (model: ModelChoice) => void;
   onQuotesChange?: (quotes: string[]) => void;
   onSkillChange?: (skill: string | undefined) => void;
@@ -280,6 +282,22 @@ export function Composer({
     const command = event.metaKey || event.ctrlKey;
 
     const { selectionEnd, selectionStart, value } = event.currentTarget;
+
+    if (
+      event.key === 'ArrowUp' &&
+      onEditLast &&
+      value === '' &&
+      attachments.length === 0 &&
+      intake.reading.length === 0 &&
+      quotes.length === 0 &&
+      skill === undefined &&
+      !(command || event.altKey || event.shiftKey) &&
+      !composing(event)
+    ) {
+      event.preventDefault();
+      onEditLast();
+      return;
+    }
 
     if (
       event.key === 'Enter' &&

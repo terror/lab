@@ -38,6 +38,10 @@ export function useUnsentEdit(id?: number, entryId?: number) {
   return useUnsent(editKey(id, entryId));
 }
 
+export function startEdit(id: number, entryId: number, text: string) {
+  changeUnsent(editKey(id, entryId), (current) => current ?? text);
+}
+
 export function useBranch(id: number) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
