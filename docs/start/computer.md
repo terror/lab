@@ -7,7 +7,7 @@ documents, and work on files you send. One command sets it up next to Lab:
 lab computer
 ```
 
-This downloads about 1 GB and takes about 2.5 GB of disk space. The computer
+This downloads about 1.1 GB and takes about 2.8 GB of disk space. The computer
 uses little memory until Lab works on it, and at most 4 GB.
 
 Then ask for something, such as “Turn these receipts into a spreadsheet”.
@@ -43,7 +43,9 @@ Lab. Each person chooses what Lab lets through in Settings, then Computer:
 
 - **Ask first**: Lab can download packages, and code from GitHub. It asks you
   before a command reaches any other site.
-- **Full**: Any site on the internet.
+- **Full**: Any site on the internet. Lab also opens web pages there that only
+  show in a browser, such as a menu in a viewer, and reads what the browser
+  shows.
 - **None**: Nothing.
 
 <!-- end -->

@@ -6,12 +6,16 @@ export type WebRecency = 'day' | 'month' | 'week' | 'year';
 
 export type WebImage = { alt: string; url: string };
 
+export type WebDocument = { path: string; url: string };
+
 export type WebPage = {
   frames?: string[];
   images: WebImage[];
+  scripted?: boolean;
   text: string;
   title: string;
   url: string;
+  viewed?: { documents: WebDocument[]; picture: string };
 };
 
 export type UnparsedPage = {
@@ -22,7 +26,7 @@ export type UnparsedPage = {
 };
 
 export type ParsedPage = Required<
-  Pick<WebPage, 'frames' | 'images' | 'text' | 'title'>
+  Pick<WebPage, 'frames' | 'images' | 'scripted' | 'text' | 'title'>
 >;
 
 export type WebResult = {

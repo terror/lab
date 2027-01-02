@@ -25,6 +25,7 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends \
     build-essential \
     ca-certificates \
+    chromium-headless-shell \
     curl \
     file \
     fonts-crosextra-caladea \
@@ -74,7 +75,8 @@ RUN apt-get update \
   && pip install --break-system-packages --no-cache-dir \
     pdfplumber==0.11.11 \
     python-pptx==1.0.2 \
-  && rm -rf /var/lib/apt/lists/* /home/node
+  && npm install --global --no-audit --no-fund playwright-core@1.66.1 \
+  && rm -rf /var/lib/apt/lists/* /home/node /root/.npm
 
 COPY --from=source /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=build /app/apps/computer/dist /opt/lab

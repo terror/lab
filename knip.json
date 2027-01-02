@@ -4,7 +4,7 @@
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     "apps/server": {
-      "ignore": ["src/**/*.d.*.ts"],
+      "ignore": ["src/**/*.d.*.ts", "src/sandbox/page-browser.*"],
       "ignoreDependencies": ["@earendil-works/pi-codemode", "chart.js", "d3"]
     },
     "apps/web": {

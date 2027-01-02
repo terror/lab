@@ -17,6 +17,16 @@ const HTML = /^(?:text\/html|application\/xhtml\+xml)\b/i;
 
 const TEXT = /^(?:text\/|application\/(?:[\w.-]+\+)?(?:json|xml)\b)/i;
 
+export class EmptyPageError extends Error {
+  readonly url: string;
+
+  constructor(url: string) {
+    super(`Unable to read ${url}. It has no text without running its scripts.`);
+
+    this.url = url;
+  }
+}
+
 const workerCode = pageWorkerCode();
 
 const inTurn = takeTurns(2);
@@ -95,9 +105,7 @@ export async function readPage(
   );
 
   if (!parsed.text.trim()) {
-    throw new Error(
-      `Unable to read ${url}. It has no text without running its scripts.`
-    );
+    throw new EmptyPageError(url);
   }
 
   return { ...parsed, title: parsed.title || url, url };

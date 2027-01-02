@@ -6,7 +6,7 @@ import { type Field, addressField, keyField } from '../core/fields';
 import { within } from '../core/requests';
 import { EXA, readWithExa, searchExa } from './exa';
 import { EXA_FREE, searchExaFree } from './exa-free';
-import { readPage } from './page-reader';
+import { EmptyPageError, readPage } from './page-reader';
 import {
   SEARXNG,
   SEARXNG_EXAMPLE,
@@ -15,6 +15,7 @@ import {
   searxngAddress,
 } from './searxng';
 import type { PageOptions, SearchOptions, WebPage, WebResult } from './types';
+import { viewed } from './viewer';
 
 type SearchProvider = {
   about?: string;
@@ -79,41 +80,79 @@ export async function searchAvailable() {
   return (await connected()) !== undefined;
 }
 
+function blank({ url }: EmptyPageError): WebPage {
+  return { images: [], scripted: true, text: '', title: url, url };
+}
+
+async function direct(
+  options: PageOptions,
+  signal: AbortSignal | undefined
+): Promise<{ failure?: unknown; page?: WebPage }> {
+  try {
+    return { page: await readPage(options, signal) };
+  } catch (failure) {
+    return failure instanceof EmptyPageError
+      ? { failure, page: blank(failure) }
+      : { failure };
+  }
+}
+
+async function read(
+  conversationId: ConversationId,
+  options: PageOptions,
+  signal: AbortSignal | undefined
+): Promise<{ failure?: unknown; page: WebPage }> {
+  const key = await apiKey(EXA);
+
+  const { failure, page: own } = await direct(
+    options,
+    key ? within(DIRECT_TIMEOUT, signal) : signal
+  );
+
+  signal?.throwIfAborted();
+
+  if (own && (!key || own.text.length >= THIN_PAGE)) {
+    return { failure, page: own };
+  }
+
+  if (!key || (!own && failure instanceof PrivateAddressError)) {
+    throw failure;
+  }
+
+  try {
+    const page = await readWithExa(conversationId, options, signal, key);
+
+    return {
+      page: own
+        ? { ...page, frames: own.frames, scripted: own.scripted }
+        : page,
+    };
+  } catch (error) {
+    if (!own) {
+      throw error;
+    }
+
+    return { failure: failure && error, page: own };
+  }
+}
+
 export async function fetchPage(
   conversationId: ConversationId,
   options: PageOptions,
   signal: AbortSignal | undefined
 ): Promise<WebPage> {
-  const key = await apiKey(EXA);
+  const { failure, page } = await read(conversationId, options, signal);
 
-  if (!key) {
-    return readPage(options, signal);
+  const shown =
+    page.text.length < THIN_PAGE
+      ? await viewed(conversationId, page, signal)
+      : page;
+
+  if (failure && !shown.viewed) {
+    throw failure;
   }
 
-  const [direct] = await Promise.allSettled([
-    readPage(options, within(DIRECT_TIMEOUT, signal)),
-  ]);
-
-  signal?.throwIfAborted();
-
-  if (direct.status === 'rejected') {
-    if (direct.reason instanceof PrivateAddressError) {
-      throw direct.reason;
-    }
-
-    return readWithExa(conversationId, options, signal, key);
-  }
-
-  if (direct.value.text.length >= THIN_PAGE) {
-    return direct.value;
-  }
-
-  const { frames } = direct.value;
-
-  return readWithExa(conversationId, options, signal, key).then(
-    (page) => ({ ...page, frames }),
-    () => direct.value
-  );
+  return shown;
 }
 
 export async function searchWeb(

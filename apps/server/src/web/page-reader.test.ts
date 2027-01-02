@@ -11,7 +11,7 @@ const article = `<html><head><title>Foo</title></head><body>
 <nav><a href="/baz">baz</a></nav>
 <article><h1>Foo</h1><p>${'bar '.repeat(60)}<a href="/bob">bob</a>.</p>
 <img alt="foo" src="/foo.png" width="600" height="400"></article>
-</body></html>`;
+<script type="application/ld+json">{}</script></body></html>`;
 
 const pages: Record<string, () => Response> = {
   '/bare': html('<article><a href="/foo"><img src="/foo.png"></a></article>'),
@@ -21,7 +21,7 @@ const pages: Record<string, () => Response> = {
 <iframe title="foo"></iframe><iframe aria-label="baz"></iframe><object></object>
 <iframe height="0"></iframe><iframe style="display: none"></iframe>
 <iframe src="/qux" title="qux"></iframe>
-</main></body></html>`),
+</main><script src="/bob.js"></script></body></html>`),
   '/inside': () => Response.redirect('http://127.0.0.1/foo'),
   '/json': html('{"foo":"bar"}', 'application/json'),
   '/latin': () =>
@@ -62,6 +62,7 @@ test('pages are read as text without a service', async () => {
   const page = {
     frames: [],
     images: [],
+    scripted: false,
     title: 'Foo',
     url: `${pictureSite}/foo`,
   };
@@ -83,6 +84,7 @@ test('pages are read as text without a service', async () => {
     framed: {
       ...page,
       frames: ['foo', 'baz', ''],
+      scripted: true,
       text: `bar\n\n<iframe src="${pictureSite}/qux" title="qux"></iframe>`,
       url: `${pictureSite}/framed`,
     },
