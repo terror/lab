@@ -3,7 +3,7 @@ import { schema } from '@lab/db';
 import { expect, test } from 'bun:test';
 
 import { signIn, signInAdmin } from '../../test/auth';
-import { call, chat, saying } from '../../test/client';
+import { call, chat, saying, until } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
 import { mac, share } from '../../test/mac';
 import { script, toolCall } from '../../test/models';
@@ -40,9 +40,8 @@ test('the computer can be stopped, reset, and cleaned up from the trash', async 
 
   await call(headers, 'DELETE', `/conversations/${id}`);
   await call(headers, 'DELETE', `/trash/conversation/${id}`);
-  await Bun.sleep(10);
 
-  const files = [...provider.files.keys()];
+  await until('the files to go', () => provider.files.size === 0);
 
   await call(headers, 'DELETE', '/computer');
 
@@ -54,14 +53,12 @@ test('the computer can be stopped, reset, and cleaned up from the trash', async 
 
   expect({
     applied,
-    files,
     network: network.body.network,
     reset,
     running,
     stopped,
   }).toEqual({
     applied: ['ask', 'none'],
-    files: [],
     network: 'none',
     reset: null,
     running: { createdAt: '2026-01-01T00:00:00.000Z', state: 'running' },

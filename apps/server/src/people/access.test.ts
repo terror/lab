@@ -1,10 +1,10 @@
 import { fauxAssistantMessage } from '@earendil-works/pi-ai';
 import { schema } from '@lab/db';
-import { afterEach, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { asc, eq } from 'drizzle-orm';
 
 import { idOf, signIn, signInAdmin } from '../../test/auth';
-import { call, chat, raw, settle, spent } from '../../test/client';
+import { call, chat, raw, settle, spent, until } from '../../test/client';
 import { script } from '../../test/models';
 import { access } from '../account/access';
 import { connectorState, refreshConnector } from '../connectors/connections';
@@ -14,10 +14,6 @@ import { env } from '../env';
 import { checkSpend } from '../usage/spend';
 
 const person = { email: 'foo@quux.com', emailVerified: true };
-
-afterEach(async () => {
-  await db.delete(schema.workspaceMember);
-});
 
 async function ownWork(ownerId: string) {
   const [connector] = await db
@@ -43,9 +39,10 @@ async function ownWork(ownerId: string) {
 }
 
 async function resumed(ownerId: string, connectorId: number) {
-  while (['connecting', 'off'].includes(connectorState(connectorId).kind)) {
-    await Bun.sleep(5);
-  }
+  await until(
+    'the connector to connect',
+    () => !['connecting', 'off'].includes(connectorState(connectorId).kind)
+  );
 
   const [task] = await db
     .select({ nextRunAt: schema.scheduledTask.nextRunAt })

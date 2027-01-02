@@ -143,11 +143,16 @@ test('a half-finished instruction draft gives way to a newer version of the proj
   await open.click();
   await field.fill('bar');
   await userEvent.keyboard('{Escape}');
+
+  await expect.element(field).not.toBeInTheDocument();
+
   await open.click();
 
   await expect.element(field).toHaveValue('bar');
 
   await userEvent.keyboard('{Escape}');
+
+  await expect.element(field).not.toBeInTheDocument();
 
   instructions = 'baz';
 

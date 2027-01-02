@@ -74,10 +74,6 @@ test('someone who joined is listed as a person, not an invite', async () => {
 
   const chats = await call(headers, 'GET', '/conversations');
 
-  await db
-    .delete(schema.workspaceMember)
-    .where(eq(schema.workspaceMember.id, id));
-
   expect({
     again,
     canceled,

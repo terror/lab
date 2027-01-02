@@ -115,7 +115,7 @@ test('focus moves to the message box when a stopped run ends', async () => {
 test('a second tap right after sending leaves the answer going, and stop works a moment later', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
 
-  vi.useFakeTimers({ toFake: ['performance'] });
+  const now = vi.spyOn(performance, 'now').mockReturnValue(0);
 
   const onStop = vi.fn();
 
@@ -136,7 +136,7 @@ test('a second tap right after sending leaves the answer going, and stop works a
 
   expect(onStop).not.toHaveBeenCalled();
 
-  vi.advanceTimersByTime(400);
+  now.mockReturnValue(400);
 
   await stop.click();
 

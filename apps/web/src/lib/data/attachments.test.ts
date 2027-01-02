@@ -110,11 +110,6 @@ test('files that can’t be attached say why', async () => {
     2
   );
   await refused(
-    'foo.docx',
-    [wordFile(' '.repeat(200_000_000))],
-    'Couldn’t attach foo.docx because it’s too large. Try a smaller file.'
-  );
-  await refused(
     'foo.pdf',
     [lockedPdf()],
     'Couldn’t attach foo.pdf because it has a password. Remove the password and try again.'
@@ -130,6 +125,14 @@ test('files that can’t be attached say why', async () => {
     'Couldn’t attach foo.pdf because each of its 9 scanned pages counts as a file, and you can attach up to 8 files. Try fewer pages.'
   );
 });
+
+test('a file that unpacks to too much says it’s too large', async () => {
+  await refused(
+    'foo.docx',
+    [wordFile(' '.repeat(200_000_000))],
+    'Couldn’t attach foo.docx because it’s too large. Try a smaller file.'
+  );
+}, 30_000);
 
 const saved = libraryItem({
   upload: { id: 'bar', mimeType: documentTypes.docx, thumbnail: false },

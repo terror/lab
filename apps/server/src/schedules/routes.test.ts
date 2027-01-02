@@ -27,6 +27,7 @@ import {
   settle,
   toolDetails,
   toolOutputs,
+  until,
   untilAsked,
 } from '../../test/client';
 import { memoryProvider } from '../../test/computer';
@@ -1003,14 +1004,13 @@ test('a run that was sent before a crash is not sent again', async () => {
   ]);
 });
 
-async function question(id: ConversationId) {
-  const asked = async () =>
-    (await harness().snapshot(QuestionsDoc, id, BACKGROUND_CONTEXT))?.asked
-      ?.qux;
-
-  while (!(await asked())) {
-    await Bun.sleep(10);
-  }
+function question(id: ConversationId) {
+  return until(
+    'the question',
+    async () =>
+      (await harness().snapshot(QuestionsDoc, id, BACKGROUND_CONTEXT))?.asked
+        ?.qux
+  );
 }
 
 async function fire(headers: Headers, id: ConversationId, day: number) {
