@@ -33,6 +33,28 @@ weeks of them in the `backups` folder. To make one now, run `lab backup`.
 **A disk can break.** Now and then, copy the `backups` folder and `.env` to
 another disk or computer. Backups aren’t encrypted, so keep them private.
 
+## Keep a copy somewhere else
+
+Lab can copy a backup every day to a bucket at Amazon S3, Cloudflare R2 or
+another service that works like S3. Make a bucket that only Lab uses, and a key
+that can read, write and delete in it. Add them to the
+[settings file](../reference/settings-file.md#a-bucket-for-backups) and run
+`lab restart`:
+
+```sh
+LAB_BACKUP_S3_BUCKET=lab-backups
+LAB_BACKUP_S3_ENDPOINT=https://ACCOUNT.r2.cloudflarestorage.com
+LAB_BACKUP_S3_ACCESS_KEY_ID=…
+LAB_BACKUP_S3_SECRET_ACCESS_KEY=…
+```
+
+Lab copies the newest backup right away, then one a day, and keeps two weeks of
+them in the bucket. `lab logs` says “Copied the backup” each time, and says why
+when it can’t.
+
+To go back to a backup that is only in the bucket, download its folder into
+`backups` first.
+
 ## Go back to a backup
 
 ```sh

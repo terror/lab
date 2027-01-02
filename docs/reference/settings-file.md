@@ -38,6 +38,19 @@ Lab sends no error reports unless you add these.
 | `SENTRY_DSN`     | Where errors on the server go, such as a Sentry project |
 | `SENTRY_WEB_DSN` | Where errors in the web app go                          |
 
+## A bucket for backups
+
+Lab copies a backup a day to this bucket. See
+[Updates and backups](../running/backups.md#keep-a-copy-somewhere-else).
+
+| Setting                           | What it does                                                  |
+| --------------------------------- | ------------------------------------------------------------- |
+| `LAB_BACKUP_S3_BUCKET`            | The name of the bucket                                        |
+| `LAB_BACKUP_S3_ENDPOINT`          | The address of the service. Leave it out for Amazon S3        |
+| `LAB_BACKUP_S3_REGION`            | The region of the bucket, for Amazon S3 outside `us-east-1`   |
+| `LAB_BACKUP_S3_ACCESS_KEY_ID`     | The ID of a key that can read, write and delete in the bucket |
+| `LAB_BACKUP_S3_SECRET_ACCESS_KEY` | The secret of that key                                        |
+
 ## Services that need your own app
 
 These connect to accounts, so the service wants to know which app is asking.

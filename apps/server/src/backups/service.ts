@@ -16,6 +16,7 @@ import { db } from '../core/db';
 import { report } from '../core/report';
 import { every } from '../core/turns';
 import { env } from '../env';
+import { type Bucket, backupBucket } from './bucket';
 
 const DAY_MS = 86_400_000;
 
@@ -32,6 +33,8 @@ const OLD_SCRIPT = 'restore.sql';
 const SUMS = 'SHA256SUMS';
 
 const FILES = ['lab.dump', 'lab.sqlite', 'version'];
+
+const COPIED = ['lab.dump', 'lab.sqlite', SUMS, 'version'];
 
 const NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z$/;
 
@@ -341,19 +344,19 @@ function isRecent(name: string, now: Date) {
   return now.getTime() - dateOf(name).getTime() < DAY_MS;
 }
 
-async function prune(folder: string, now: Date, keptDays: number) {
-  const names = await takenBy(folder, now);
-
+function outdated(names: string[], now: Date, keptDays: number) {
   const days = [...Map.groupBy(names, (name) => name.slice(0, 10)).values()];
 
   const newest = new Set(
     days.slice(0, keptDays).flatMap(([name]) => name ?? [])
   );
 
-  for (const name of names) {
-    if (!newest.has(name) && !isRecent(name, now)) {
-      await discard(join(folder, name));
-    }
+  return names.filter((name) => !newest.has(name) && !isRecent(name, now));
+}
+
+async function prune(folder: string, now: Date, keptDays: number) {
+  for (const name of outdated(await takenBy(folder, now), now, keptDays)) {
+    await discard(join(folder, name));
   }
 }
 
@@ -366,6 +369,65 @@ export async function backUpDaily(folder: string, now = new Date()) {
   }
 
   await prune(folder, now, KEPT_DAYS);
+}
+
+async function copiesIn(bucket: Bucket, now: Date) {
+  const keys = await bucket.keys();
+
+  const copies = Map.groupBy(
+    keys.filter((key) => NAME.test(key.split('/')[0] ?? '')),
+    (key) => key.slice(0, key.indexOf('/'))
+  );
+
+  const whole = [...copies.keys()]
+    .filter((name) => copies.get(name)?.includes(`${name}/version`))
+    .toSorted()
+    .toReversed();
+
+  return { copies, taken: whole.filter((name) => dateOf(name) <= now), whole };
+}
+
+async function upload(
+  bucket: Bucket,
+  folder: string,
+  name: string,
+  copied: string[]
+) {
+  for (const file of COPIED) {
+    const key = `${name}/${file}`;
+
+    if (!copied.includes(key) && existsSync(join(folder, name, file))) {
+      await bucket.put(key, join(folder, name, file));
+    }
+  }
+
+  console.log(`Copied the backup ${name} to the bucket`);
+}
+
+export async function copyDaily(
+  bucket: Bucket,
+  folder: string,
+  now = new Date()
+) {
+  const before = await copiesIn(bucket, now);
+
+  const [last] = before.taken;
+
+  const [newest] = await takenBy(folder, now);
+
+  if (newest && (!last || (newest > last && !isRecent(last, now)))) {
+    await upload(bucket, folder, newest, before.copies.get(newest) ?? []);
+  }
+
+  const { copies, taken, whole } = await copiesIn(bucket, now);
+
+  const old = new Set(outdated(taken, now, KEPT_DAYS));
+
+  for (const [name, keys] of copies) {
+    if (old.has(name) || !whole.includes(name)) {
+      await Promise.all(keys.map((key) => bucket.remove(key)));
+    }
+  }
 }
 
 type StayAlone = (message: string) => Promise<void>;
@@ -628,7 +690,20 @@ export async function restore(folder: string, name: string) {
 export function startBackups() {
   const folder = env.LAB_BACKUP_PATH;
 
-  return folder
-    ? every(POLL_MS, () => backUpDaily(folder), { immediately: true })
-    : () => Promise.resolve();
+  if (!folder) {
+    return () => Promise.resolve();
+  }
+
+  const bucket = backupBucket();
+
+  const stops = [
+    every(POLL_MS, () => backUpDaily(folder), { immediately: true }),
+    ...(bucket
+      ? [every(POLL_MS, () => copyDaily(bucket, folder), { immediately: true })]
+      : []),
+  ];
+
+  return async () => {
+    await Promise.all(stops.map((stop) => stop()));
+  };
 }

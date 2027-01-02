@@ -22,6 +22,11 @@ const schema = z.object({
         .filter(Boolean)
     ),
   LAB_BACKUP_PATH: z.string().min(1).optional(),
+  LAB_BACKUP_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+  LAB_BACKUP_S3_BUCKET: z.string().min(1).optional(),
+  LAB_BACKUP_S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+  LAB_BACKUP_S3_REGION: z.string().min(1).optional(),
+  LAB_BACKUP_S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   LAB_CREDENTIALS_KEY: z.string().min(32).optional(),
   LAB_CREDENTIALS_KEY_PREVIOUS: z.string().min(32).optional(),
   LAB_COMPUTER_PATH: z.string().min(1).default('/run/computer'),

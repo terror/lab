@@ -15,10 +15,12 @@ import { delimiter, join } from 'node:path';
 
 import { db } from '../core/db';
 import { env } from '../env';
+import { openBucket } from './bucket';
 import {
   backUp,
   backUpBeforeUpdate,
   backUpDaily,
+  copyDaily,
   finishRestore,
   listBackups,
   restore,
@@ -68,6 +70,53 @@ async function keep(name: string) {
   for (const file of ['lab.dump', 'lab.sqlite', 'version']) {
     await Bun.write(join(folder, name, file), 'foo');
   }
+}
+
+function bucketOf(stored: Map<string, string>) {
+  const server = Bun.serve({
+    fetch: async (request) => {
+      const { pathname, searchParams } = new URL(request.url);
+
+      const key = decodeURIComponent(pathname.slice('/foo/'.length));
+
+      if (request.method === 'PUT') {
+        stored.set(key, await request.text());
+
+        return new Response();
+      }
+
+      if (request.method === 'DELETE') {
+        stored.delete(key);
+
+        return new Response(null, { status: 204 });
+      }
+
+      const after = searchParams.get('continuation-token') ?? '';
+
+      const [first, second, next] = [...stored.keys()]
+        .toSorted()
+        .filter((name) => name > after);
+
+      const keys = [first, second].flatMap((name) => name ?? []);
+
+      return new Response(
+        `<ListBucketResult>
+          ${keys.map((name) => `<Contents><Key>${name}</Key></Contents>`).join('')}
+          <IsTruncated>${Boolean(next)}</IsTruncated>
+          ${next ? `<NextContinuationToken>${second}</NextContinuationToken>` : ''}
+        </ListBucketResult>`,
+        { headers: { 'content-type': 'application/xml' } }
+      );
+    },
+    port: 0,
+  });
+
+  return openBucket({
+    accessKeyId: 'bar',
+    bucket: 'foo',
+    endpoint: server.url.href,
+    secretAccessKey: 'baz',
+  });
 }
 
 function tables(file: string) {
@@ -613,5 +662,51 @@ test.each([
   expect({ kept: (await readdir(folder)).toSorted(), message }).toEqual({
     kept: before,
     message: expected,
+  });
+});
+
+test('the newest backup is copied to the bucket once a day, and two weeks of copies are kept', async () => {
+  const stored = new Map<string, string>();
+
+  const bucket = bucketOf(stored);
+
+  for (let day = 1; day <= 16; day++) {
+    await keep(named(day, 12));
+    await copyDaily(bucket, folder, noon(day));
+    await keep(named(day, 18));
+    await copyDaily(bucket, folder, new Date(Date.UTC(2026, 0, day, 19)));
+  }
+
+  expect(Object.fromEntries(stored)).toEqual(
+    Object.fromEntries(
+      Array.from({ length: 14 }, (_, index) => named(index + 3, 12)).flatMap(
+        (name) => [
+          [`${name}/lab.dump`, 'foo'],
+          [`${name}/lab.sqlite`, 'foo'],
+          [`${name}/version`, 'foo'],
+        ]
+      )
+    )
+  );
+});
+
+test('a copy that was cut off is finished, and what is left of an older one is cleared', async () => {
+  const stored = new Map([
+    [`${named(1, 12)}/lab.dump`, 'bar'],
+    [`${named(2, 12)}/lab.dump`, 'bar'],
+    ['qux/version', 'bar'],
+  ]);
+
+  await keep(named(1, 12));
+  await keep(named(2, 12));
+  await Bun.write(join(folder, named(2, 12), 'SHA256SUMS'), 'foo');
+  await copyDaily(bucketOf(stored), folder, noon(3));
+
+  expect(Object.fromEntries(stored)).toEqual({
+    [`${named(2, 12)}/SHA256SUMS`]: 'foo',
+    [`${named(2, 12)}/lab.dump`]: 'bar',
+    [`${named(2, 12)}/lab.sqlite`]: 'foo',
+    [`${named(2, 12)}/version`]: 'foo',
+    'qux/version': 'bar',
   });
 });
