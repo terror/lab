@@ -5,7 +5,8 @@ Everything in Lab starts with the message box.
 <!-- picture composer -->
 
 - **Add** photos and files, something from your library, a skill or an idea to
-  try. You can also paste files or drop them anywhere on the chat.
+  try. You can also paste files or drop them anywhere on the chat. Long text you
+  paste becomes a file too, unless you choose Keep as text.
 - **Write**. Type `@` to point at a file, a chat, an app or a project, and `/`
   for skills and actions.
 - **Model** picks who answers. Some models also have Thinking levels: higher is
