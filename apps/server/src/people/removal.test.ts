@@ -1,5 +1,5 @@
 import { schema } from '@lab/db';
-import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
+import { beforeEach, expect, spyOn, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 
 import { idOf, signIn, signInAdmin } from '../../test/auth';
@@ -43,10 +43,6 @@ function names(entries: { email: string }[]) {
 
 beforeEach(() => {
   env.LAB_ALLOWED_EMAILS = [];
-});
-
-afterEach(async () => {
-  await db.delete(schema.workspaceMember);
 });
 
 test('deleting someone who was removed spares an address that only looks the same', async () => {

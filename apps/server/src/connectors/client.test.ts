@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 
 import { signInAdmin } from '../../test/auth';
-import { call } from '../../test/client';
+import { call, until } from '../../test/client';
 import { clearConnectors, track } from '../../test/connectors';
 import {
   serveEndlessMcp,
@@ -48,7 +48,8 @@ test('a server that floods Lab with pings connects and few are answered', async 
     url: server.url,
   });
 
-  await Bun.sleep(100);
+  await until('ten replies', () => replied.mock.calls.length >= 10);
+  await Bun.sleep(20);
 
   expect([body.connectors[0].state.kind, replied.mock.calls.length]).toEqual([
     'connected',

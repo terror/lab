@@ -48,6 +48,36 @@ test('the agent searches and reads the library in pages', async () => {
   ]);
 });
 
+test('the agent sees pictures in the library', async () => {
+  const headers = await signIn();
+
+  await chat(headers, {
+    attachments: [
+      { data: 'Zm9v', mimeType: 'image/png', name: 'foo.png', type: 'image' },
+    ],
+    content: 'bar',
+  });
+
+  const [item] = (await call(headers, 'GET', '/library')).body.items;
+
+  const seen: unknown[] = [];
+
+  script(toolCall('library_read', { id: item.id }), ({ messages }) => {
+    seen.push(messages.at(-1)?.content);
+
+    return fauxAssistantMessage('baz');
+  });
+
+  await chat(headers, { content: 'baz' });
+
+  expect(seen).toEqual([
+    [
+      { text: 'foo.png', type: 'text' },
+      { data: 'Zm9v', mimeType: 'image/png', type: 'image' },
+    ],
+  ]);
+});
+
 test('a library search says when it leaves files out', async () => {
   const headers = await signIn();
 

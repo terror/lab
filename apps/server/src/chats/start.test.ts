@@ -203,8 +203,12 @@ test('a title is asked for again only when the first try failed', async () => {
   const headers = await signIn();
 
   const attempt = async (first: AssistantMessage) => {
+    const asked = Promise.withResolvers<void>();
+
     const helper = spyOn(models, 'completeSimple').mockImplementationOnce(
       async () => {
+        asked.resolve();
+
         await Bun.sleep(100);
 
         return first;
@@ -212,6 +216,12 @@ test('a title is asked for again only when the first try failed', async () => {
     );
 
     helper.mockClear();
+
+    script(async () => {
+      await asked.promise;
+
+      return fauxAssistantMessage('foo');
+    });
 
     const id = await chat(headers, {
       content: 'foo',
@@ -469,19 +479,11 @@ test('an answer is tried again when Lab’s keys can’t be read', async () => {
     BACKGROUND_CONTEXT
   );
 
-  const failure = async (): Promise<string> => {
+  const failed = await until('the answer to fail', async () => {
     const live = await harness().snapshot(LiveDoc, id, BACKGROUND_CONTEXT);
 
-    if (live?.generation?.retry) {
-      return live.generation.retry.error;
-    }
-
-    await Bun.sleep(5);
-
-    return failure();
-  };
-
-  const failed = await failure();
+    return live?.generation?.retry?.error;
+  });
 
   read.mockRestore();
 

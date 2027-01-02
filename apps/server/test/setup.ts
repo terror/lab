@@ -74,12 +74,12 @@ const { env } = await import('../src/env');
 
 const initial = { ...env };
 
-const { applyMigrations, createDatabase } = await import('@lab/db');
+const { applyMigrations, createDatabase, schema } = await import('@lab/db');
 
-const db = createDatabase(url.href);
+const migrating = createDatabase(url.href);
 
-await applyMigrations(db);
-await db.$client.close();
+await applyMigrations(migrating);
+await migrating.$client.close();
 
 const faux = fauxProvider({
   models,
@@ -106,6 +106,8 @@ const { harness } = await import('../src/core/harness');
 
 harness().resume();
 
+const { db } = await import('../src/core/db');
+
 const { settle } = await import('./client');
 
 const { useSandboxProvider } = await import('../src/sandbox/active-provider');
@@ -130,6 +132,14 @@ afterEach(async () => {
   }
 
   Object.assign(env, initial);
+
+  for (const table of [
+    schema.pushSubscription,
+    schema.scheduledTask,
+    schema.workspaceMember,
+  ]) {
+    await db.delete(table);
+  }
 
   patience.ms = waits.patience;
   settling.ms = waits.settling;

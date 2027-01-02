@@ -82,6 +82,28 @@ test('apps are listed once under their latest title, also when their chat is del
   });
 });
 
+test('an app deleted from a chat stays with its fork once that chat is deleted forever', async () => {
+  const headers = await signIn();
+
+  const id = await artifactChat(headers);
+
+  const fork = await branch(headers, id, { kind: 'fork' });
+
+  await call(headers, 'DELETE', `/conversations/${id}/artifacts/bar`);
+  await call(headers, 'DELETE', `/conversations/${id}`);
+  await call(headers, 'DELETE', `/trash/conversation/${id}`);
+
+  const { body } = await call(headers, 'GET', '/library/apps');
+
+  expect(body.apps).toEqual([
+    expect.objectContaining({
+      artifactId: 'bar',
+      conversationId: fork,
+      title: 'Baz',
+    }),
+  ]);
+});
+
 test('a deleted app is gone for everyone and stays gone', async () => {
   const [owner, member] = await Promise.all([person(), person()]);
 

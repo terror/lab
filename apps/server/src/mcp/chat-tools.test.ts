@@ -3,7 +3,14 @@ import { expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import { agent } from '../../test/agent';
 import { signIn } from '../../test/auth';
-import { call, chat, holdTool, settle, toolOutputs } from '../../test/client';
+import {
+  call,
+  chat,
+  holdTool,
+  settle,
+  toolOutputs,
+  until,
+} from '../../test/client';
 import { script, toolCall } from '../../test/models';
 import { person } from '../../test/people';
 import { chatState } from '../chats/activity';
@@ -156,9 +163,9 @@ test('waiting for a long answer says how far Lab is', async () => {
 
   const { id } = await start(run);
 
-  while (!(await chatState(id)).calls.some(isTrash)) {
-    await Bun.sleep(20);
-  }
+  await until('Lab to look in the trash', async () =>
+    (await chatState(id)).calls.some(isTrash)
+  );
 
   const now = Date.now();
 

@@ -1,6 +1,7 @@
 import { Database } from 'bun:sqlite';
-import { beforeEach, expect, test } from 'bun:test';
+import { beforeEach, expect, spyOn, test } from 'bun:test';
 import { existsSync } from 'node:fs';
+import * as files from 'node:fs/promises';
 import {
   chmod,
   mkdir,
@@ -13,6 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
+import { until } from '../../test/client';
 import { db } from '../core/db';
 import { env } from '../env';
 import {
@@ -150,11 +152,14 @@ test('a backup that can’t be deleted doesn’t stop new ones', async () => {
     await keep(named(day, 12));
   }
 
-  await chmod(join(folder, named(1, 12)), 0o500);
-  await backUpDaily(folder, noon(15));
-  await chmod(join(folder, named(1, 12)), 0o700);
+  spyOn(files, 'rm').mockRejectedValue(new Error('foo'));
+  spyOn(console, 'error').mockImplementation(() => undefined);
 
-  expect((await listBackups(folder))[0]).toBe(named(15, 12));
+  await backUpDaily(folder, noon(15));
+
+  const kept = await listBackups(folder);
+
+  expect([kept[0], kept.at(-1)]).toEqual([named(15, 12), named(1, 12)]);
 });
 
 test('Lab is backed up before a new version starts', async () => {
@@ -494,7 +499,16 @@ test('one restore runs at a time, and starting Lab waits for it', async () => {
     running = false;
   });
 
-  await Bun.sleep(200);
+  await until('the first restore to start', async () => {
+    const [lock] = await db.$client`
+      select from pg_locks
+      where locktype = 'advisory' and granted and database = (
+        select oid from pg_database where datname = current_database()
+      )
+    `;
+
+    return lock;
+  });
 
   const second = await restore(folder, name).catch(
     (error: Error) => error.message
