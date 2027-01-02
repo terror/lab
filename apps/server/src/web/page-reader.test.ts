@@ -17,6 +17,11 @@ const pages: Record<string, () => Response> = {
   '/bare': html('<article><a href="/foo"><img src="/foo.png"></a></article>'),
   '/empty': html('<div id="foo"></div><script>bar()</script>'),
   '/foo': html(article),
+  '/framed': html(`<html><head><title>Foo</title></head><body><main><p>bar</p>
+<iframe title="foo"></iframe><iframe aria-label="baz"></iframe><object></object>
+<iframe height="0"></iframe><iframe style="display: none"></iframe>
+<iframe src="/qux" title="qux"></iframe>
+</main></body></html>`),
   '/inside': () => Response.redirect('http://127.0.0.1/foo'),
   '/json': html('{"foo":"bar"}', 'application/json'),
   '/latin': () =>
@@ -54,11 +59,17 @@ test('pages are read as text without a service', async () => {
 
   const bar = 'bar '.repeat(60);
 
-  const page = { images: [], title: 'Foo', url: `${pictureSite}/foo` };
+  const page = {
+    frames: [],
+    images: [],
+    title: 'Foo',
+    url: `${pictureSite}/foo`,
+  };
 
   expect({
     bare: await read('/bare'),
     empty: await read('/empty'),
+    framed: await read('/framed'),
     full: await read('/foo', { images: true, links: true }),
     inside: await read('/inside'),
     json: await read('/json'),
@@ -69,6 +80,12 @@ test('pages are read as text without a service', async () => {
   }).toEqual({
     bare: `Unable to read ${pictureSite}/bare. It has no text without running its scripts.`,
     empty: `Unable to read ${pictureSite}/empty. It has no text without running its scripts.`,
+    framed: {
+      ...page,
+      frames: ['foo', 'baz', ''],
+      text: `bar\n\n<iframe src="${pictureSite}/qux" title="qux"></iframe>`,
+      url: `${pictureSite}/framed`,
+    },
     full: {
       ...page,
       images: [{ alt: 'foo', url: `${pictureSite}/foo.png` }],

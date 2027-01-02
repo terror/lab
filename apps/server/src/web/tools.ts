@@ -17,8 +17,8 @@ import {
 } from '@lab/harness';
 
 import { domain, mayOpen, rememberFound } from './addresses';
-import { fetchPage, searchAvailable, searchWeb } from './service';
-import type { WebImage, WebResult } from './types';
+import { THIN_PAGE, fetchPage, searchAvailable, searchWeb } from './service';
+import type { WebImage, WebPage, WebResult } from './types';
 
 const UNSEEN =
   'Not opened, because this address didn’t come from the user, a search result, or a page read in this chat. Find it with web_search, or read a page that links to it with links set to true. If neither turns it up, ask the user for the link.';
@@ -48,6 +48,21 @@ function pictured(images: readonly WebImage[]) {
   );
 
   return ['Images on this page:', ...lines].join('\n');
+}
+
+function framed({ frames = [], text: read }: WebPage) {
+  if (read.length >= THIN_PAGE || frames.length === 0) {
+    return undefined;
+  }
+
+  const names = [...new Set(frames.filter(Boolean))];
+
+  const viewer =
+    names.length > 0
+      ? names.map((name) => `“${name}”`).join(' and ')
+      : 'an embedded frame';
+
+  return `This page has little text of its own. What it shows is in ${viewer}, which only loads in a browser. Its address isn’t in the page, so downloading the page won’t show it either. Look for it on another site, or give the user the link to this page.`;
 }
 
 const webSearch = readTool({
@@ -171,9 +186,13 @@ const webFetch = readTool({
         },
         output: text(
           templates.webPage({
-            text: images
-              ? `${shown.text}\n\n${pictured(fetched.images)}`
-              : shown.text,
+            text: [
+              shown.text,
+              images && pictured(fetched.images),
+              framed(fetched),
+            ]
+              .filter(Boolean)
+              .join('\n\n'),
             title: fetched.title,
             url: fetched.url,
           })

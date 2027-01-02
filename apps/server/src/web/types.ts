@@ -1,10 +1,13 @@
 export const PAGE_IMAGES = 30;
 
+export const PAGE_FRAMES = 5;
+
 export type WebRecency = 'day' | 'month' | 'week' | 'year';
 
 export type WebImage = { alt: string; url: string };
 
 export type WebPage = {
+  frames?: string[];
   images: WebImage[];
   text: string;
   title: string;
@@ -18,7 +21,9 @@ export type UnparsedPage = {
   url: string;
 };
 
-export type ParsedPage = Pick<WebPage, 'images' | 'text' | 'title'>;
+export type ParsedPage = Required<
+  Pick<WebPage, 'frames' | 'images' | 'text' | 'title'>
+>;
 
 export type WebResult = {
   image: string | null;

@@ -197,6 +197,37 @@ test('pages are read directly, and by Exa when that finds too little', async () 
   });
 });
 
+test('a page that keeps its content in a viewer says so', async () => {
+  const headers = await signInAdmin();
+
+  stubFetch((_url, init) =>
+    Response.json({
+      results: [{ text: 'baz', title: 'Foo', url: body(init).urls?.[0] }],
+    })
+  );
+
+  servePictures(
+    () =>
+      new Response(
+        '<title>Foo</title><main><p>bar</p><iframe title="foo"></iframe></main>',
+        { headers: { 'content-type': 'text/html' } }
+      )
+  );
+
+  await connectProvider(headers, 'exa');
+
+  script(
+    toolCall('web_fetch', { url: `${pictureSite}/foo` }),
+    fauxAssistantMessage('bar')
+  );
+
+  const id = await chat(headers, { content: `${pictureSite}/foo` });
+
+  expect(await toolOutputs(headers, id)).toEqual([
+    `${read('foo', 'Foo', 'baz')}\n\nThis page has little text of its own. What it shows is in “foo”, which only loads in a browser. Its address isn’t in the page, so downloading the page won’t show it either. Look for it on another site, or give the user the link to this page.`,
+  ]);
+});
+
 test('searches and pages name their images when asked', async () => {
   const headers = await signInAdmin();
 
