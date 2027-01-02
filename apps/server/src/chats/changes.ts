@@ -117,6 +117,26 @@ export async function readChat(userId: string, id: ConversationId) {
     .where(and(eq(member.conversationId, id), eq(member.userId, userId)));
 }
 
+const justBefore = sql`${table.lastMessageAt} - interval '1 microsecond'`;
+
+export async function setUnread(userId: string, id: ConversationId) {
+  await flushProjections();
+
+  const member = schema.conversationMember;
+
+  await db
+    .update(table)
+    .set({ readAt: justBefore })
+    .where(liveChat(userId, id));
+
+  await db
+    .update(member)
+    .set({
+      readAt: sql`(select ${justBefore} from ${table} where ${table.id} = ${id})`,
+    })
+    .where(and(eq(member.conversationId, id), eq(member.userId, userId)));
+}
+
 export async function markUnread(userId: string, id: ConversationId) {
   const member = schema.conversationMember;
 

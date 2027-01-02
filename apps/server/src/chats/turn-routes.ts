@@ -23,7 +23,7 @@ import { requirePayer } from '../transcript/payer';
 import { checkSpend } from '../usage/spend';
 import { answerAsks, asksIn } from './asks';
 import { branchChat, branchSchema } from './branches';
-import { readChat } from './changes';
+import { readChat, setUnread } from './changes';
 import { chatParam, chatTakes } from './chat-param';
 import {
   DRAFT_BYTES,
@@ -448,6 +448,11 @@ const turns = new Hono()
   )
   .post('/:id/read', chatParam, readableChat, async (c) => {
     await readChat(c.get('user').id, c.var.conversation.id);
+
+    return c.body(null, 204);
+  })
+  .post('/:id/unread', chatParam, readableChat, async (c) => {
+    await setUnread(c.get('user').id, c.var.conversation.id);
 
     return c.body(null, 204);
   })

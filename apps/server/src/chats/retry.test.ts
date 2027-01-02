@@ -188,3 +188,39 @@ test('a provider that is down for a while still gets to answer', async () => {
     { text: 'baz', type: 'text' },
   ]);
 });
+
+test('a chat marked unread says so in the list, without becoming news until its next answer', async () => {
+  const headers = await signIn();
+
+  const id = await chat(headers, { content: 'foo' });
+
+  await settle(id);
+
+  const state = async () => {
+    const [list, unread] = await Promise.all([
+      call(headers, 'GET', '/conversations'),
+      call(headers, 'GET', '/conversations/unread'),
+    ]);
+
+    return [list.body.conversations[0].activity, unread.body.chats.length];
+  };
+
+  await call(headers, 'POST', `/conversations/${id}/read`);
+
+  const read = await state();
+
+  await call(headers, 'POST', `/conversations/${id}/unread`);
+
+  const marked = await state();
+
+  await call(headers, 'POST', `/conversations/${id}/messages`, {
+    content: 'bar',
+  });
+  await settle(id);
+
+  expect([read, marked, await state()]).toEqual([
+    ['idle', 0],
+    ['unread', 0],
+    ['unread', 1],
+  ]);
+});

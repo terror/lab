@@ -27,6 +27,7 @@ export const withoutCommands: Readonly<Record<string, readonly string[]>> = {
     'GET /api/conversations/:id/events',
     'GET /api/conversations/:id/matches',
     'POST /api/conversations/:id/read',
+    'POST /api/conversations/:id/unread',
     'GET /api/conversations/:id/subagents/:agentId/entries',
     'GET /api/conversations/:id/subagents/:agentId/events',
     'GET /api/conversations/:id/view',

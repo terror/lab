@@ -502,3 +502,33 @@ test('renaming a chat while it is being pinned keeps it pinned', async () => {
     .element(screen.getByRole('menuitem', { name: 'Unpin' }))
     .toBeVisible();
 });
+
+test('a chat can be marked unread and read again, unless it is running', async () => {
+  const fetch = stubFetch(() => new Response(null, { status: 204 }));
+
+  const mark = async (activity: ListedActivity, name: string) => {
+    const { screen } = await renderItem({ activity });
+
+    await screen.getByRole('button', { name: 'Options for foo' }).click();
+    await screen.getByRole('menuitem', { name }).click();
+    await screen.unmount();
+  };
+
+  await mark('idle', 'Mark as unread');
+  await mark('unread', 'Mark as read');
+
+  await expect
+    .poll(() => sent(fetch, 'POST').map(([, path]) => path))
+    .toEqual(['/api/conversations/1/unread', '/api/conversations/1/read']);
+
+  const { screen } = await renderItem({ activity: 'running' });
+
+  await screen.getByRole('button', { name: 'Options for foo' }).click();
+
+  await expect
+    .element(screen.getByRole('menuitem', { name: 'Rename' }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole('menuitem', { name: /^Mark/ }))
+    .not.toBeInTheDocument();
+});

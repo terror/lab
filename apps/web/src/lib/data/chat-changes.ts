@@ -3,6 +3,7 @@ import type { ComputerPlace } from '@lab/protocol/details';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 
+import { readConversation, unreadConversation } from './chat-requests';
 import { renameKey } from './chat-title';
 import { call, client } from './client';
 import { chatKeys } from './conversations';
@@ -65,6 +66,13 @@ export function useRenameChat(id: number) {
       mutationKey: renameKey(id),
       scope: `chat:${id}`,
     }
+  );
+}
+
+export function useMarkChat(id: number) {
+  return useRefreshMutation(
+    (read: boolean) => (read ? readConversation(id) : unreadConversation(id)),
+    { invalidate: [chatKeys.lists], scope: `chat:${id}` }
   );
 }
 

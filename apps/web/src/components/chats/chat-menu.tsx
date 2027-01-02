@@ -19,6 +19,8 @@ import {
   FolderMinus,
   GitFork,
   LogOut,
+  Mail,
+  MailOpen,
   Pencil,
   Pin,
   PinOff,
@@ -97,6 +99,7 @@ export function ChatMenuItems({
   onFind,
   onFork,
   onLeave,
+  onMark,
   onMove,
   onPeople,
   onPin,
@@ -107,11 +110,13 @@ export function ChatMenuItems({
   pinned,
   projectId,
   temporary = false,
+  unread = false,
 }: {
   onDelete: () => void;
   onFind?: () => void;
   onFork?: () => void;
   onLeave?: () => void;
+  onMark?: () => void;
   onMove: (projectId: number | null) => void;
   onPeople?: () => void;
   onPin: () => void;
@@ -122,6 +127,7 @@ export function ChatMenuItems({
   pinned: boolean;
   projectId: number | null;
   temporary?: boolean;
+  unread?: boolean;
 }) {
   const { Item } = parts;
 
@@ -129,6 +135,13 @@ export function ChatMenuItems({
     <Item onSelect={onFind}>
       <Search aria-hidden='true' />
       Find in this chat
+    </Item>
+  );
+
+  const mark = onMark && (
+    <Item onSelect={onMark}>
+      {unread ? <MailOpen aria-hidden='true' /> : <Mail aria-hidden='true' />}
+      {unread ? 'Mark as read' : 'Mark as unread'}
     </Item>
   );
 
@@ -166,6 +179,7 @@ export function ChatMenuItems({
   if (onLeave) {
     return (
       <>
+        {mark}
         {find}
         {people}
         <Item onSelect={onLeave} variant='destructive'>
@@ -186,6 +200,7 @@ export function ChatMenuItems({
         <Pencil aria-hidden='true' />
         Rename
       </Item>
+      {mark}
       {find}
       {people}
       {onShare && (
