@@ -194,3 +194,54 @@ test('editing a held message takes the keyboard from the message box', async () 
     .element(screen.getByRole('textbox', { name: 'Message' }))
     .toHaveFocus();
 });
+
+test('your own message says when you sent it, and a shared one once', async () => {
+  const sent = new Date(2020, 0, 2, 15, 4).getTime();
+
+  const { screen } = await renderWithQuery(
+    <>
+      <UserMessage bubble={bubble} entryId={1} sent={sent} />
+      <UserMessage
+        bubble={bubble}
+        entryId={2}
+        place='first'
+        sent={sent}
+        speaker={{ id: 'baz', image: null, name: 'baz' }}
+      />
+    </>
+  );
+
+  expect(
+    [...screen.container.querySelectorAll('time')].map(
+      ({ textContent }) => textContent
+    )
+  ).toEqual(['Jan 2, 2020 3:04 PM', 'Jan 2, 2020 3:04 PM']);
+});
+
+test('holding your message on a phone says when you sent it', async () => {
+  await emulateTouch();
+  await page.viewport(400, 700);
+
+  const { screen } = await renderWithQuery(
+    <UserMessage
+      bubble={bubble}
+      entryId={1}
+      sent={new Date(2020, 0, 2, 15, 4).getTime()}
+    />
+  );
+
+  const time = screen.getByText('Jan 2, 2020 3:04 PM');
+
+  await expect.element(time).not.toBeVisible();
+
+  screen
+    .getByText('bar')
+    .element()
+    .dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    );
+
+  await expect
+    .element(screen.getByRole('menu').getByText(/3:04/))
+    .toBeVisible();
+});

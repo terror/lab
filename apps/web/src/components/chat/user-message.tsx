@@ -195,19 +195,26 @@ function AttachedFile({
   return <FileChip href={uploadUrl(uploadId)} name={name} />;
 }
 
-function SpeakerName({ sent, speaker }: { sent?: number; speaker: Speaker }) {
-  const { day, time } = dayTime(sent ?? 0);
+function SentTime({ className, sent }: { className?: string; sent: number }) {
+  const { day, time } = dayTime(sent);
 
+  return (
+    <time
+      className={cn('shrink-0', className)}
+      dateTime={new Date(sent).toISOString()}
+    >
+      {day === 'today' ? time : `${day} ${time}`}
+    </time>
+  );
+}
+
+function SpeakerName({ sent, speaker }: { sent?: number; speaker: Speaker }) {
   return (
     <p className='flex items-baseline gap-2 text-xs text-muted-foreground'>
       <span className={cn('truncate text-sm font-medium', speaker.tone?.ink)}>
         {speaker.label ?? speaker.name}
       </span>
-      {sent !== undefined && (
-        <time className='shrink-0' dateTime={new Date(sent).toISOString()}>
-          {day === 'today' ? time : `${day} ${time}`}
-        </time>
-      )}
+      {sent !== undefined && <SentTime sent={sent} />}
     </p>
   );
 }
@@ -239,10 +246,12 @@ function MentionText({
 function HoldMenu({
   children,
   onEdit,
+  sent,
   text,
 }: {
   children: ReactNode;
   onEdit: (() => void) | undefined;
+  sent: number | undefined;
   text: string;
 }) {
   const phone = usePhone();
@@ -262,6 +271,11 @@ function HoldMenu({
           }
         }}
       >
+        {sent !== undefined && (
+          <p className='px-2 py-1.5 text-xs text-muted-foreground first-letter:uppercase'>
+            <SentTime sent={sent} />
+          </p>
+        )}
         <ContextMenuItem
           onSelect={() => {
             copyText(text).catch((error: Error) => notifyError(error.message));
@@ -398,7 +412,11 @@ export function UserMessage({
               !speaker && 'flex-row-reverse'
             )}
           >
-            <HoldMenu onEdit={onEdit && startEditing} text={bubble.text}>
+            <HoldMenu
+              onEdit={onEdit && startEditing}
+              sent={speaker ? undefined : sent}
+              text={bubble.text}
+            >
               <Bubble align={align}>
                 <BubbleContent
                   className={cn(
@@ -452,6 +470,12 @@ export function UserMessage({
         )}
         {!editing && (actionable || versions) && (
           <MessageFooter className='min-h-8 gap-0.5 px-0 pointer-coarse:gap-4'>
+            {!speaker && sent !== undefined && (
+              <SentTime
+                className='px-1 font-normal hover-reveal group-hover/message:opacity-100 first-letter:uppercase phone:hidden'
+                sent={sent}
+              />
+            )}
             {onEdit && (
               <div className='hover-reveal group-hover/message:opacity-100'>
                 <IconButton

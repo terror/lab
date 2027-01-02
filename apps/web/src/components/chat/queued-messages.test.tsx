@@ -46,9 +46,9 @@ test('a message left behind by a failed run can be sent', async () => {
   const transcript = screen.getByLabelText('Transcript');
 
   await expect
-    .element(transcript)
-    .toHaveTextContent(
-      'foobarCouldn’t answer because this model isn’t available · the partial answer is keptRetryfooNot sentSend'
+    .poll(() => transcript.element().textContent)
+    .toMatch(
+      /^foo.+barCouldn’t answer because this model isn’t available · the partial answer is keptRetryfoo.*Not sentSend$/
     );
 
   await transcript.getByRole('button', { name: 'Send' }).click();

@@ -440,7 +440,7 @@ test('a chat loads once on hover and appears complete', async () => {
 
   observer.disconnect();
 
-  expect([...seen]).toEqual(['foo: baz']);
+  expect([...seen]).toEqual([expect.stringMatching(/^foo: baz/)]);
   expect(views()).toHaveLength(1);
 });
 
