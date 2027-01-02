@@ -9,6 +9,10 @@ export function notify(
   toast(message, options);
 }
 
+export function dismissNotice(id: string) {
+  toast.dismiss(id);
+}
+
 export function notifyError(message: string) {
   toast.error(message, { duration: ERROR_MS, id: message });
 }

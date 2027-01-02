@@ -1,10 +1,13 @@
 import { StartComposer } from '@/components/composer/start-composer';
 import { Toaster } from '@/components/ui/sonner';
+import type { Attachment } from '@/lib/data/attachments';
 import { usePath } from '@/lib/location';
 import { composer, files, paste } from '@/test/composer';
 import { scannedPdf } from '@/test/files';
 import { renderWithQuery, renderWithRouter, stubFetch } from '@/test/helpers';
+import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 test('pasted files fill the attachment slots that are left', async () => {
   stubFetch(() => Response.json({ default: null, models: [] }));
@@ -129,4 +132,74 @@ test('a file still being read is there when you come back', async () => {
   await expect
     .element(screen.getByRole('button', { name: 'Remove bar' }))
     .toBeVisible();
+});
+
+function Writing() {
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [draft, setDraft] = useState('foo ');
+
+  return (
+    <>
+      {composer({
+        attachments,
+        draft,
+        onAttachmentsChange: setAttachments,
+        onDraftChange: setDraft,
+      })}
+      <Toaster />
+    </>
+  );
+}
+
+test('a long paste becomes a file, or text again if you keep it', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const { screen } = await renderWithQuery(<Writing />);
+
+  const box = screen.getByLabelText('Message');
+  const long = 'bar '.repeat(2_000);
+
+  await box.click();
+  await userEvent.keyboard('{End}');
+
+  expect([
+    paste(box.element(), [], 'bar'),
+    paste(box.element(), [], long),
+  ]).toEqual([true, false]);
+
+  const remove = screen.getByRole('button', { name: 'Remove Pasted text.txt' });
+
+  await expect.element(remove).toBeVisible();
+  await expect.element(box).toHaveValue('foo ');
+
+  await screen.getByRole('button', { name: 'Keep as text' }).click();
+
+  await expect.element(remove).not.toBeInTheDocument();
+  await expect.element(box).toHaveValue(`foo ${long}`);
+});
+
+test('a long paste can no longer become text once its file is gone', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const { screen } = await renderWithQuery(<Writing />);
+
+  paste(screen.getByLabelText('Message').element(), [], 'a'.repeat(6_000));
+
+  const keep = screen.getByRole('button', { name: 'Keep as text' });
+
+  await expect.element(keep).toBeVisible();
+  await screen.getByRole('button', { name: 'Remove Pasted text.txt' }).click();
+  await expect.element(keep).not.toBeInTheDocument();
+});
+
+test('a long paste stays text when no more files fit', async () => {
+  stubFetch(() => Response.json({ default: null, models: [] }));
+
+  const { screen } = await renderWithQuery(
+    composer({ attachments: [...files, ...files.slice(0, 1)] })
+  );
+
+  expect(
+    paste(screen.getByLabelText('Message').element(), [], 'a'.repeat(6_000))
+  ).toBe(true);
 });

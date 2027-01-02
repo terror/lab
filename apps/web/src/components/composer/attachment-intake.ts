@@ -1,3 +1,4 @@
+import { typeInto } from '@/components/composer/caret';
 import {
   type AttachedFile,
   fromWeb,
@@ -12,7 +13,7 @@ import {
   sameModel,
 } from '@/lib/data/models';
 import { moments } from '@/lib/feel/moments';
-import { notify, notifyError } from '@/lib/feel/notify';
+import { dismissNotice, notify, notifyError } from '@/lib/feel/notify';
 import type { ReadProgress } from '@/lib/files/pdf';
 import { useReduced } from '@/lib/media';
 import { useUnsent } from '@/lib/storage';
@@ -34,6 +35,20 @@ import {
 const SHOWN = 1500;
 
 const POUR = 600;
+
+const LONG_PASTE = 5_000;
+
+const PASTED_NOTICE = 'pasted-text';
+
+function pastedName(taken: readonly string[]) {
+  let name = 'Pasted text.txt';
+
+  for (let copy = 2; taken.includes(name); copy += 1) {
+    name = `Pasted text ${copy}.txt`;
+  }
+
+  return name;
+}
 
 function pastedText(data: DataTransfer, files: File[]) {
   const lines = data
@@ -118,9 +133,25 @@ export function useAttachmentIntake({
 
   const latest = useRef(attachments);
 
+  const pasted = useRef<AttachedFile>(undefined);
+
   useEffect(() => {
     latest.current = attachments;
+
+    if (pasted.current && !attachments.includes(pasted.current)) {
+      pasted.current = undefined;
+      dismissNotice(PASTED_NOTICE);
+    }
   }, [attachments]);
+
+  useEffect(
+    () => () => {
+      if (pasted.current) {
+        dismissNotice(PASTED_NOTICE);
+      }
+    },
+    []
+  );
 
   const roomWithout = (items: LibraryItem[]) =>
     ATTACHMENT_LIMIT -
@@ -222,6 +253,8 @@ export function useAttachmentIntake({
     }
 
     onAttachmentsChange((current) => addGroups(current, added));
+
+    return added.flatMap((group) => group.attachments);
   };
 
   const addFiles = (files: File[], source?: string) =>
@@ -254,10 +287,51 @@ export function useAttachmentIntake({
 
   const chosen = new Set([...attached, ...loading]);
 
+  const addPasted = async (text: string, field: HTMLTextAreaElement) => {
+    const name = pastedName(
+      [...attachments, ...reading].map((file) => file.name)
+    );
+
+    const [file] = await addFiles([
+      new File([text], name, { type: 'text/plain' }),
+    ]);
+
+    if (!file || !field.isConnected) {
+      return;
+    }
+
+    pasted.current = file;
+
+    notify('Attached the pasted text as a file.', {
+      action: {
+        label: 'Keep as text',
+        onClick: () => {
+          if (pasted.current !== file) {
+            return;
+          }
+
+          onAttachmentsChange((current) =>
+            current.filter((attachment) => attachment !== file)
+          );
+          field.focus();
+          typeInto(field, text, field.selectionStart, field.selectionEnd);
+        },
+      },
+      id: PASTED_NOTICE,
+    });
+  };
+
   const onPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = [...event.clipboardData.files];
 
     if (files.length === 0) {
+      const text = event.clipboardData.getData('text/plain');
+
+      if (text.length > LONG_PASTE && text.length <= limit.chars && room > 0) {
+        event.preventDefault();
+        void addPasted(text, event.currentTarget);
+      }
+
       return;
     }
 
